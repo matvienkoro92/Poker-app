@@ -137,11 +137,12 @@
   function counterpartyLabel(value){return {allfriends:'All friends',sergeyMarina:'Сергей/Марина',romaPpc:'Рома PPC',owner:'Владельцу',zp:'ЗП'}[value]||'';}
   function allFriendsField(id,value){if(id!=='other')return '';var choices=[['allfriends','All friends'],['sergeyMarina','Сергей/Марина'],['romaPpc','Рома PPC'],['owner','Владельцу']];return '<fieldset class="deposits__rooms deposits__destinations"><legend>Куда отправляем</legend>'+choices.map(function(item){return '<label><input type="radio" name="counterparty" value="'+item[0]+'"'+(value===item[0]?' checked':'')+'><span>'+item[1]+'</span></label>';}).join('')+(!choices.some(function(item){return item[0]===value;})?'<input type="hidden" name="counterparty" value="'+(value==='zp'?'zp':'other')+'" data-counterparty-fallback>':'')+'</fieldset>';}
   function paymentFormsTotals(forms){
-    var clubs=new Map();
-    function settlement(id,name){
-      id=String(id);
-      if(!clubs.has(id))clubs.set(id,{name:(data.clubNames||{})[id]||'Клуб '+id,received:0,sent:0});
-      var item=clubs.get(id);
+    var clubs=new Map(), hasPoker21Deals=Array.isArray(data.poker21ClubDeals);
+    function settlement(id,name,currency){
+      id=String(id);currency=currency||'rub';
+      var key=id+':'+currency;
+      if(!clubs.has(key))clubs.set(key,{name:(data.clubNames||{})[id]||'Клуб '+id,currency:currency,received:0,sent:0});
+      var item=clubs.get(key);
       if(name)item.name=name;
       return item;
     }
@@ -165,13 +166,18 @@
     (data.channelOperations||[]).forEach(function(r){
       if(r.voidedAt||r.createdAt<forms.period.start||r.createdAt>=forms.period.end||!matchesPaymentManager(r))return;
       if(r.channelId==='clubs'&&r.clubId&&r.direction==='income'){
-        settlement(r.clubId,r.clubName).sent+=r.amount;
+        if(!hasPoker21Deals)settlement(r.clubId,r.clubName).sent+=r.amount;
         return;
       }
       var key=isAllFriendsOperation(r)?'allfriends':r.channelId==='other'?r.counterparty:'';
       if(!settlements[key])return;
       if(r.direction==='income')settlements[key].received+=r.amount;
       else if(r.direction==='outgoing')settlements[key].sent+=r.amount;
+    });
+    (data.poker21ClubDeals||[]).forEach(function(deal){
+      if(deal.at<forms.period.start||deal.at>=forms.period.end||!matchesPaymentManager({createdBy:deal.actorId}))return;
+      if(deal.direction!=='received'&&deal.direction!=='sent')return;
+      settlement(deal.clubId,deal.clubName,deal.currency)[deal.direction]+=deal.amount;
     });
     var af=settlements.allfriends;
     return {clubs:Array.from(clubs.values()),allfriendsSent:af.sent,allfriendsReceived:af.received,allfriendsBalance:af.received-af.sent,settlements:settlements,withdrawals:withdrawals,sources:sources,deposits:tipDeposits+sources.player+forms.providers.filter(function(p){return p.id!=='transfer'&&p.id!=='bonuses';}).reduce(function(sum,p){return sum+(p.total||0);},0)};
@@ -183,8 +189,10 @@
       return Object.assign({name:row[1]},totals.settlements[row[0]]);
     }).concat(totals.clubs).map(function(item){
       if(!item.received&&!item.sent)return '';
-      return '<div class="deposits__allfriends"><span><span>'+esc(item.name)+'</span><b>'+money(item.received)+'</b></span><span class="deposits__allfriends-out"><span>Уход им</span><b>−'+money(item.sent)+'</b></span><span class="deposits__allfriends-total"><span>Итого</span><b>'+money(item.received-item.sent)+'</b></span></div>';
+      var formatAmount=item.currency==='usd'?function(value){return money(value).replace('₽','$');}:money;
+      return '<div class="deposits__allfriends"><span><span>'+esc(item.name)+'</span><b>'+formatAmount(item.received)+'</b></span><span class="deposits__allfriends-out"><span>Уход им</span><b>−'+formatAmount(item.sent)+'</b></span><span class="deposits__allfriends-total"><span>Итого</span><b>'+formatAmount(item.received-item.sent)+'</b></span></div>';
     }).join('');
+    if(data.poker21ClubDeals===null)sources+='<small>Сводка Poker21 недоступна. Показаны операции из «Депозитов».</small>';
     return '<dl class="deposits__payment-summary"><div><dt>Итого депозитов за '+esc(periodLabel)+'</dt><dd>'+money(totals.deposits)+'</dd></div><div><dt>Пришло на выводы</dt><dd>'+money(totals.withdrawals)+'<div class="deposits__payment-sources" aria-label="Состав поступлений на выводы">'+sources+'</div></dd></div></dl>';
   }
 
