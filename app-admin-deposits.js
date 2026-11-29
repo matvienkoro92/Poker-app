@@ -185,13 +185,26 @@
   function paymentFormsTotalsHtml(forms){
     var totals=paymentFormsTotals(forms),format=new Intl.DateTimeFormat('ru-RU',{timeZone:forms.period.timeZone||'Europe/Moscow',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),periodLabel=format.format(forms.period.start)+' — '+format.format(forms.period.end);
     var sources='<span><span>От игроков</span><b>'+money(totals.sources.player)+'</b></span>';
-    sources+=[['owner','Владелец'],['allfriends','AllFriends'],['sergeyMarina','Сергей/Марина'],['romaPpc','Рома PPC']].map(function(row){
-      return Object.assign({name:row[1]},totals.settlements[row[0]]);
-    }).concat(totals.clubs).map(function(item){
+    var settlements=[['owner','Владелец'],['allfriends','AllFriends'],['sergeyMarina','Сергей/Марина'],['romaPpc','Рома PPC']].map(function(row){
+      return Object.assign({name:row[1],owner:row[0]==='owner'},totals.settlements[row[0]]);
+    }).concat(totals.clubs);
+    function signedAmount(value,formatAmount){
+      return (value<0?'−':value>0?'+':'')+formatAmount(Math.abs(value));
+    }
+    sources+=settlements.map(function(item){
       if(!item.received&&!item.sent)return '';
       var formatAmount=item.currency==='usd'?function(value){return money(value).replace('₽','$');}:money;
-      return '<div class="deposits__allfriends"><span><span>'+esc(item.name)+'</span><b>'+formatAmount(item.received)+'</b></span><span class="deposits__allfriends-out"><span>Уход им</span><b>−'+formatAmount(item.sent)+'</b></span><span class="deposits__allfriends-total"><span>Итого</span><b>'+formatAmount(item.received-item.sent)+'</b></span></div>';
+      return '<div class="deposits__allfriends"><span><span>'+esc(item.name)+'</span><b>'+signedAmount(-item.received,formatAmount)+'</b></span><span class="deposits__allfriends-out"><span>Уход им</span><b>'+signedAmount(item.sent,formatAmount)+'</b></span><span class="deposits__allfriends-total"><span>Итого</span><b>'+signedAmount(item.sent-item.received,formatAmount)+'</b></span></div>';
     }).join('');
+    var clubNet={rub:0,usd:0},hasUsd=false;
+    settlements.forEach(function(item){
+      if(item.owner)return;
+      var currency=item.currency==='usd'?'usd':'rub';
+      clubNet[currency]+=item.sent-item.received;
+      if(currency==='usd'&&(item.received||item.sent))hasUsd=true;
+    });
+    sources+='<div class="deposits__allfriends deposits__club-total"><span><span>Итого по клубам</span><b>'+signedAmount(clubNet.rub,money)+
+      (hasUsd?' · '+signedAmount(clubNet.usd,money).replace('₽','$'):'')+'</b></span></div>';
     if(data.poker21ClubDeals===null)sources+='<small>Сводка Poker21 недоступна. Показаны операции из «Депозитов».</small>';
     return '<dl class="deposits__payment-summary"><div><dt>Итого депозитов за '+esc(periodLabel)+'</dt><dd>'+money(totals.deposits)+'</dd></div><div><dt>Пришло на выводы</dt><dd>'+money(totals.withdrawals)+'<div class="deposits__payment-sources" aria-label="Состав поступлений на выводы">'+sources+'</div></dd></div></dl>';
   }

@@ -698,3 +698,5 @@ html body #app.app:has(#headerAdminShortcuts:not([hidden])) > .card > .card__hea
   border-color: #e4b83c;
   color: #282015;
 }
+
+.deposits__payment-sources>.deposits__club-total{margin-top:4px;border:1px solid #bba36680;background:#bba36624;color:#f0d69e}
