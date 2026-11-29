@@ -115,8 +115,19 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   assert.equal(files.get('poker21:withdrawal-receipt:'+second),receipt);
   const paidState=structuredClone(state);
   assert.equal((await call('telegram-confirm',second,'123')).code,400);
-  assert.equal((await call('telegram-confirm',second,'758417')).code,200);
+  const deliveryPath=require.resolve('../lib/poker21-credit-delivery');
+  require(deliveryPath);
+  const delivery=Promise.withResolvers();
+  const deliver=t.mock.method(require.cache[deliveryPath],'exports',()=>delivery.promise);
+  try {
+    assert.equal((await call('telegram-confirm',second,'758417')).code,200);
+    assert.equal(deliver.mock.callCount(),1);
+    assert.equal(deliver.mock.calls[0].arguments[1].reservationId,second);
+  } finally {
+    delivery.resolve();
+  }
   assert.equal((await call('telegram-confirm',second,'758417')).data.alreadyConfirmed,true);
+  assert.equal(deliver.mock.callCount(),1);
   assert.equal(state.entries[0].payments.filter(p=>p.reservationId===second).length,1);
   assert.deepEqual(state.poker21Credits.map(c=>[c.id,c.clubId,c.amountCents]),[[second,'123',900000]]);
   assert.equal(summary(state.entries[0]).paid,900000);
