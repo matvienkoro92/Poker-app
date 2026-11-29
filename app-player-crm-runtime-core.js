@@ -919,6 +919,8 @@
   function renderList() {
     var el = document.getElementById("playerCrmList");
     if (!el) return;
+    var unlink = document.getElementById("playerCrmPoker21Unlink");
+    if (unlink) unlink.hidden = !state.permissions || state.permissions.role !== "owner";
     if (state.filter === "blocked") {
       el.innerHTML = blockedRowsHtml(state.search);
       return;
@@ -5251,6 +5253,25 @@
     }, "Связки ID сохранены.");
   }
 
+  function unlinkPoker21(button) {
+    var accountId = val("playerCrmUnlinkAccountId").trim().toUpperCase();
+    var pokerPlusId = val("playerCrmUnlinkPoker21Id").trim();
+    var result = document.getElementById("playerCrmUnlinkPoker21Result");
+    if (!/^ID\d{6}$/.test(accountId) || !/^\d+$/.test(pokerPlusId)) {
+      result.textContent = "Укажите ID профиля и ID Poker21.";
+      return;
+    }
+    if (!window.confirm("Отвязать Poker21 " + pokerPlusId + " от " + accountId + "?")) return;
+    button.disabled = true;
+    result.textContent = "Отвязываем Poker21…";
+    postCrmAction({ action: "unlink_poker21", accountId: accountId, pokerPlusId: pokerPlusId }, "Poker21 отвязан.", {
+      onFinally: function (ok, data) {
+        button.disabled = false;
+        result.textContent = ok ? "Poker21 отвязан." : (data && data.error || "Не удалось проверить отвязку.");
+      },
+    });
+  }
+
   function setSelectedPlayerBlocked(blocked, explicitId, actionButton) {
     var p = selectedPlayer();
     var targetId = explicitId || (p && (p.accountId || p.id));
@@ -6486,6 +6507,7 @@
       if (e.target && e.target.id === "playerCrmSavePlayerBtn") saveSelectedPlayer();
       if (e.target && e.target.id === "playerCrmAddEventBtn") addSelectedEvent();
       if (e.target && e.target.id === "playerCrmLinkIdentityBtn") linkSelectedIdentity();
+      if (e.target && e.target.id === "playerCrmUnlinkPoker21Btn") unlinkPoker21(e.target);
       if (e.target && e.target.id === "playerCrmBlockPlayerBtn") setSelectedPlayerBlocked(true);
       if (e.target && e.target.id === "playerCrmUnblockPlayerBtn") setSelectedPlayerBlocked(false);
       var unblock = e.target.closest("[data-crm-unblock-id]");
