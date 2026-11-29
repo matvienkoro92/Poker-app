@@ -6641,4 +6641,243 @@ var SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE = {
       ]
     }
   ]
+,
+  "28.11.2026": [
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "time2bass",
+          "place": 1,
+          "reward": 4449,
+          "points": 135
+        },
+        {
+          "nick": "fomichga",
+          "place": 2,
+          "reward": 1869.02,
+          "points": 110
+        },
+        {
+          "nick": "kriak",
+          "place": 5,
+          "reward": 515.08,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "AlenaSt",
+          "place": 1,
+          "reward": 6247.35,
+          "points": 135
+        },
+        {
+          "nick": "kriak",
+          "place": 3,
+          "reward": 835.94,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "AlenaSt",
+          "place": 1,
+          "reward": 18500,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "CD_u_Dymau",
+          "place": 2,
+          "reward": 1450,
+          "points": 110
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 4,
+          "reward": 870,
+          "points": 70
+        },
+        {
+          "nick": "Tanechka",
+          "place": 6,
+          "reward": 170,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Фаст-Трек",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "AlenaSt",
+          "place": 5,
+          "reward": 14089.84,
+          "points": 60
+        },
+        {
+          "nick": "Monfokon",
+          "place": 8,
+          "reward": 5937.5,
+          "points": 30
+        },
+        {
+          "nick": "RedRocket🚀",
+          "place": 6,
+          "reward": 5411.72,
+          "points": 50
+        },
+        {
+          "nick": "MaxVerstappen",
+          "place": 7,
+          "reward": 4510.94,
+          "points": 40
+        },
+        {
+          "nick": "Luck_is_Suck",
+          "place": 4,
+          "reward": 2887.11,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "19:00",
+      "name": "[Mo]ney 500K",
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Hazzzzz",
+          "place": 4,
+          "reward": 19472,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Tournament PLO6",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "GUCCI",
+          "place": 1,
+          "reward": 4330,
+          "points": 135
+        },
+        {
+          "nick": "Porquinho",
+          "place": 4,
+          "reward": 862.5,
+          "points": 70
+        },
+        {
+          "nick": "ДжекПотный",
+          "place": 3,
+          "reward": 600,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "myhomor4ik",
+          "place": 4,
+          "reward": 2900,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "WiNifly",
+          "place": 1,
+          "reward": 20444.22,
+          "points": 135
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 2,
+          "reward": 3789.98,
+          "points": 110
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 5,
+          "reward": 1526.25,
+          "points": 60
+        },
+        {
+          "nick": "myhomor4ik",
+          "place": 20,
+          "reward": 633.31,
+          "points": 0
+        },
+        {
+          "nick": "😈777😈",
+          "place": 11,
+          "reward": 612.44,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Black Magic 120K",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Откотика_Я",
+          "place": 3,
+          "reward": 14179,
+          "points": 90
+        },
+        {
+          "nick": "Khalil",
+          "place": 18,
+          "reward": 655,
+          "points": 0
+        }
+      ]
+    }
+  ]
 };
