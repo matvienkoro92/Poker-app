@@ -150,8 +150,8 @@ html.app--telegram-miniapp .play-card-layout { --play-shelf-top-inset: 32px; }
 .play-card-exhibit[aria-pressed="true"] .play-card-exhibit__label strong { color: #ffe09a; }
 .play-card-layout .play-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 39%);
+  gap: 6px 12px;
   padding: 9px;
   margin: 0 5px 7px;
   border: 1px solid #d5a557;
@@ -161,7 +161,7 @@ html.app--telegram-miniapp .play-card-layout { --play-shelf-top-inset: 32px; }
 }
 .play-card__session {
   display: flex;
-  grid-column: 1 / -1;
+  grid-column: 1;
   justify-content: space-between;
   align-items: baseline;
   gap: 6px;
@@ -182,15 +182,24 @@ html.app--telegram-miniapp .play-card-layout { --play-shelf-top-inset: 32px; }
   font: bold clamp(15px, 4.65cqw, 25px)/1 Georgia, serif;
   cursor: pointer;
 }
-.play-card-extras { display: flex; grid-column: 1 / -1; gap: 8px; flex-wrap: wrap; }
+.play-card__actions { display: grid; grid-area: 1 / 2 / span 2; min-width: 0; gap: 5px; align-self: center; }
+.play-card-extras { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
 .play-card-extras button {
-  color: #f2d6a3;
-  padding: 4px 6px;
-  border: 1px solid #b3864980;
-  border-radius: 5px;
-  background: #09261c;
-  font-size: clamp(10px, 2.8cqw, 14px);
+  min-width: 0;
+  min-height: 32px;
+  padding: 5px 3px;
+  border: 1px solid #cdb27480;
+  border-radius: 6px;
+  background: linear-gradient(#244637, #142c23);
+  color: #ffe8b9;
+  font: 650 clamp(11px, 2.55cqw, 14px)/1.1 system-ui, sans-serif;
   cursor: pointer;
+}
+.play-card-extras button:focus-visible { outline: 2px solid #ffe8b9; outline-offset: 2px; }
+@container (max-width: 460px) {
+  .play-card-layout .play-card { grid-template-columns: minmax(0, 1fr) minmax(0, 48%); column-gap: 6px; }
+  .play-card-extras { gap: 3px; }
+  .play-card-extras button { padding-inline: 2px; font-size: clamp(9px, 2.65cqw, 12px); }
 }
 .play-card-extras button[hidden] { display: none; }
 .play-card-games__grid {

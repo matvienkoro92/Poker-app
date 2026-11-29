@@ -2495,7 +2495,7 @@ var PLAY_TROPHY_ART = [
   "thursday-v2", "friday-v1", "saturday-v1"
 ];
 
-function pokerEveningCupsHtml(nick, title) {
+function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
   var normalize = function (value) {
     var name = typeof normalizeWinterNick === "function" ? normalizeWinterNick(value) : String(value || "").trim();
     return name.normalize("NFKC").toLowerCase();
@@ -2516,7 +2516,8 @@ function pokerEveningCupsHtml(nick, title) {
   return '<div class="evening-cups"><div class="evening-cups__heading"><strong>' + title + '</strong><span>' +
     (known ? earnedCount + ' / 7' : '— / 7') + '</span></div><ul class="evening-cups__list">' + cups +
     '<li class="evening-cups__item evening-cups__item--ring" data-evening-ring-nick="' + encodeURIComponent(nick || "") + '" title="Перстень «Игрок месяца»">' +
-    '<img src="./assets/play-card/month-champion-ring.webp" alt="Перстень «Игрок месяца»" loading="lazy" decoding="async"><small aria-hidden="true">МЕС</small></li></ul></div>';
+    '<img src="./assets/play-card/month-champion-ring.webp" alt="Перстень «Игрок месяца»" loading="lazy" decoding="async"><small aria-hidden="true">МЕС</small></li></ul>' +
+    (showCollectionPrize ? '<p class="evening-cups__prize">Собери все 7 кубков первым и получи <strong>50 000 ₽</strong></p>' : '') + '</div>';
 }
 
 function renderPlayPersonalCups() {
@@ -2524,10 +2525,10 @@ function renderPlayPersonalCups() {
   if (!host || host.dataset.cupsReady === "true") return;
   if (typeof loadCurrentProfileUserInfo !== "function") return;
   host.dataset.cupsReady = "true";
-  host.innerHTML = pokerEveningCupsHtml("", "Ваши кубки");
+  host.innerHTML = pokerEveningCupsHtml("", "Ваши кубки", true);
   loadCurrentProfileUserInfo().then(function (profile) {
     if (host.isConnected && profile && profile.ok) {
-      host.innerHTML = pokerEveningCupsHtml(profile.pokerPlusNickname || profile.poker21Nickname || profile.ratingNick, "Ваши кубки");
+      host.innerHTML = pokerEveningCupsHtml(profile.pokerPlusNickname || profile.poker21Nickname || profile.ratingNick, "Ваши кубки", true);
       window.pokerHydrateEveningCupRings?.(host);
     }
   }).catch(function () {});

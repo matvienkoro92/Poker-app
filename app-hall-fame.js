@@ -1947,7 +1947,7 @@ function hallFishRenderHomePlayerMonth(data) {
     {key:'dayHero',title:'Герой дня',bonus:'30 000',suit:'♥',leader:hero,description:'Больше всего званий «Герой дня» за месяц.'},
     {key:'threeRebuys',title:'Выиграть 3 турнира DV-ребай подряд',bonus:'25 000',suit:'♣',condition:'Три победы. Одна серия.',description:'Выиграть 3 турнира DV-ребай подряд. Бонус — 25 000 ₽.'},
     {key:'pokermankiKnockout',title:'Выбить ПокерМанки',bonus:'5 000',suit:'♦',description:'Выбей ПокерМанки после окончания регистрации в турнире вечера в понедельник, среду, пятницу или субботу. Награда — билет за 5 000 ₽.'},
-    {key:'collectSevenCups',title:'Собери все 7 кубков',bonus:'25 000',suit:'♠',condition:'По одному кубку за каждый день недели',description:'Займи первое место в турнире вечера каждого дня недели, с понедельника по воскресенье, и собери все 7 кубков.'}
+    {key:'collectSevenCups',title:'Собери все 7 кубков',bonus:'50 000',suit:'♠',condition:'По одному кубку за каждый день недели',description:'Займи первое место в турнире вечера каждого дня недели, с понедельника по воскресенье. Собери все 7 кубков первым и получи 50 000 ₽.'}
   ];
   var monthLabel = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'][Number(month.split('.')[0])-1];
   var heading = 'Награды клуба в ' + monthLabel;
@@ -1959,7 +1959,7 @@ function hallFishRenderHomePlayerMonth(data) {
     var art = knockout ? '<span class="reward-ace__knockout-art"><img src="./assets/home-reward-pokermanki-boxing-v1.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+hallFishEsc(image.src)+'" alt="Голограмма '+hallFishEsc(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+(reward.key==='threeRebuys'?'<i>A♠</i><i>A♥</i><i>A♣</i>':reward.suit)+'</span>';
     if (reward.key === 'collectSevenCups') {
       art = '<span class="reward-ace__cups" aria-hidden="true">' + HOME_TOURNAMENT_WEEK_ORDER.map(function(weekday) {
-        return '<img src="./assets/player-hall/trophy-' + PLAY_TROPHY_ART[weekday] + '-thumb-v2.webp" alt="" width="48" height="55" decoding="async">';
+        return '<span class="reward-ace__cup"><img src="./assets/player-hall/trophy-' + PLAY_TROPHY_ART[weekday] + '-thumb-v2.webp" alt="" width="48" height="55" decoding="async"></span>';
       }).join('') + '</span>';
     }
     return '<button type="button" class="reward-ace'+(/[♥♦]/.test(reward.suit)?' reward-ace--red':'')+'" '+(hasConditions?'data-home-month-achievement="'+reward.key+'"':'data-home-reward-tab="'+reward.key+'"')+' title="'+hallFishEsc(reward.title)+'" data-description="'+hallFishEsc(reward.description)+'" aria-haspopup="dialog">'+
