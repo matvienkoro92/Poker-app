@@ -25,9 +25,9 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
     if(command[2]===3)files.set(command[5],command[pos+3]);
     state=JSON.parse(command[pos+1]);return [{result:1}];
   });
-  async function call(action,item,clubId='123',receipt,userId='42',ownerOverview=false){
+  async function call(action,item,clubId='123',receipt,userId='42',ownerOverview=false,includePublications=false){
     const res={code:200,setHeader(){},status(n){this.code=n;return this;},json(data){this.data=data;},end(){}};
-    await handle({method:'POST',headers:{authorization:'Bearer test-connection'},body:{action,item,clubId,userId,receipt,ownerOverview}},res);
+    await handle({method:'POST',headers:{authorization:'Bearer test-connection'},body:{action,item,clubId,userId,receipt,ownerOverview,includePublications}},res);
     return res;
   }
   state.entries.push({...state.entries[0],id:randomUUID(),paymentType:'usdt',bank:'USDT'});
@@ -35,6 +35,7 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   state.entries[0].poker21Offer={id:legacyOfferId,amount:100000};
   const beforePayment=(await call('list')).data.items[0];
   assert.equal(beforePayment.amount,9000);
+  assert.deepEqual((await call('confirmed-withdrawals',undefined,'123',undefined,'42',false,true)).data.publications.map(p=>p.amountCents),[900000]);
   const paymentId=randomUUID();
   state=applyOperation(state,{action:'payment',entryId,requestId:paymentId,amount:500000},'admin').state;
   assert.equal((await call('list')).data.items[0].amount,4000);
@@ -120,6 +121,10 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   assert.deepEqual(state.poker21Credits.map(c=>[c.id,c.clubId,c.amountCents]),[[second,'123',900000]]);
   assert.equal(summary(state.entries[0]).paid,900000);
   assert.equal(await overview(),undefined);
+  const journal=(await call('confirmed-withdrawals',undefined,'123',undefined,'42',false,true)).data;
+  assert.equal(journal.publications.filter(p=>p.id===offerId).length,1);
+  assert.equal(journal.publications.find(p=>p.id===offerId).amountCents,900000);
+  assert.equal(journal.credits.filter(c=>c.id===second).length,1);
   state=paidState;
   assert.equal((await call('remove',second,'123')).code,403);
   assert.equal((await call('remove',second,'123',undefined,'5053253480')).code,200);
