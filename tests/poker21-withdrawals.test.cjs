@@ -25,9 +25,9 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
     if(command[2]===3)files.set(command[5],command[pos+3]);
     state=JSON.parse(command[pos+1]);return [{result:1}];
   });
-  async function call(action,item,clubId='123',receipt,userId='42',ownerOverview=false,includePublications=false){
+  async function call(action,item,clubId='123',receipt,userId='42',ownerOverview=false,includePublications=false,includeActors=false){
     const res={code:200,setHeader(){},status(n){this.code=n;return this;},json(data){this.data=data;},end(){}};
-    await handle({method:'POST',headers:{authorization:'Bearer test-connection'},body:{action,item,clubId,userId,receipt,ownerOverview,includePublications}},res);
+    await handle({method:'POST',headers:{authorization:'Bearer test-connection'},body:{action,item,clubId,userId,receipt,ownerOverview,includePublications,includeActors}},res);
     return res;
   }
   state.entries.push({...state.entries[0],id:randomUUID(),paymentType:'usdt',bank:'USDT'});
@@ -142,6 +142,11 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   assert.equal(journal.publications.filter(p=>p.id===offerId).length,1);
   assert.equal(journal.publications.find(p=>p.id===offerId).amountCents,900000);
   assert.equal(journal.credits.filter(c=>c.id===second).length,1);
+  assert.equal(journal.credits[0].actors,undefined);
+  const withActors=await call('confirmed-withdrawals',undefined,'123',undefined,'42',false,false,true);
+  assert.equal(withActors.data.credits[0].actors.booking.id,'tg_42');
+  assert.equal(withActors.data.credits[0].actors.payment.id,'tg_42');
+  assert.equal(withActors.data.credits[0].actors.confirmation.id,'tg_42');
   state=paidState;
   assert.equal((await call('remove',second,'123')).code,403);
   assert.equal((await call('remove',second,'123',undefined,'5053253480')).code,200);
