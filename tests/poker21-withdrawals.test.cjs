@@ -35,6 +35,8 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   state.entries[0].poker21Offer={id:legacyOfferId,amount:100000};
   const beforePayment=(await call('list')).data.items[0];
   assert.equal(beforePayment.amount,9000);
+  assert.equal(beforePayment.number,undefined);
+  assert.equal(beforePayment.details,undefined);
   assert.deepEqual((await call('confirmed-withdrawals',undefined,'123',undefined,'42',false,true)).data.publications.map(p=>p.amountCents),[900000]);
   const paymentId=randomUUID();
   state=applyOperation(state,{action:'payment',entryId,requestId:paymentId,amount:500000},'admin').state;
@@ -87,6 +89,10 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   assert.equal((await call('remove',offerId,'758417')).code,409);
   assert.equal(summary(state.entries[0]).available,0);
   const reservationId=state.entries[0].reservations[0].id;
+  const booked=(await call('list')).data.items.find(row=>row.taker);
+  assert.equal(booked.number,entry.phone);
+  assert.ok(booked.details.startsWith(entry.phone));
+  assert.ok((await call('list',undefined,'321')).data.items.every(row=>!row.number&&!row.details));
   assert.equal((await call('cancel',reservationId)).code,200);
   assert.equal(summary(state.entries[0]).available,900000);
   await call('take',offerId);
