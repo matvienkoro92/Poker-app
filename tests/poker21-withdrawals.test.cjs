@@ -110,6 +110,13 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   assert.equal((await call('paid',second,'123',receipt)).code,409);
   const overview=async(clubId='758417')=>(await call('list',undefined,clubId,undefined,'42',true)).data.items[0];
   const ownerCard=await overview();
+  assert.equal(ownerCard.bookings[0].canConfirm,true);
+  assert.equal(ownerCard.bookings[0].hasReceipt,true);
+  assert.equal(ownerCard.bookings[1].canConfirm,false);
+  assert.equal(ownerCard.bookings[1].hasReceipt,false);
+  const directBooking=(await call('list',second,'758417',undefined,'42',true)).data.selectedBooking;
+  assert.equal(directBooking.hasReceipt,true);
+  assert.equal(directBooking.canConfirm,true);
   assert.equal(ownerCard.historyOnly,true);
   assert.equal(ownerCard.availableCents,0);
   assert.deepEqual(ownerCard.bookings.map(r=>[r.clubId,r.amountCents,r.stage]),[
