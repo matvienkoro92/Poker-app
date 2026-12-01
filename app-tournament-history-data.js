@@ -1909,6 +1909,16 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             187625
           ]
         ]
+      ],
+      [
+        "29.11.2026",
+        [
+          [
+            1,
+            "Waaar",
+            188937.52
+          ]
+        ]
       ]
     ]
   }

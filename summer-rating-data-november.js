@@ -6880,4 +6880,213 @@ var SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE = {
       ]
     }
   ]
+,
+  "29.11.2026": [
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "AlenaSt",
+          "place": 1,
+          "reward": 5364.18,
+          "points": 135
+        },
+        {
+          "nick": "cadillac",
+          "place": 5,
+          "reward": 456.65,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Fresh Bounty 20K",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Бардюр",
+          "place": 1,
+          "reward": 10276,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Анубис",
+          "place": 3,
+          "reward": 409.37,
+          "points": 90
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 4,
+          "reward": 150,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "DV Turbo 500🏆 50K",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Em13!!",
+          "place": 1,
+          "reward": 16200,
+          "points": 135
+        },
+        {
+          "nick": "Freedom",
+          "place": 6,
+          "reward": 2700,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "AlenaSt",
+          "place": 2,
+          "reward": 12300,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "14:00",
+      "name": "[C]hain 500K",
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "odna.pluha",
+          "place": 8,
+          "reward": 6641,
+          "points": 30
+        },
+        {
+          "nick": "Бабник",
+          "place": 13,
+          "reward": 5245,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Алёшенька",
+          "place": 4,
+          "reward": 1142.5,
+          "points": 70
+        },
+        {
+          "nick": "myhomor4ik",
+          "place": 2,
+          "reward": 790,
+          "points": 110
+        },
+        {
+          "nick": "Анубис",
+          "place": 6,
+          "reward": 150,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "🏆Волшебный Пятак🏆",
+      "buyin": 5000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaar",
+          "place": 1,
+          "reward": 188937.52,
+          "points": 135
+        },
+        {
+          "nick": "Rifa",
+          "place": 7,
+          "reward": 16618.75,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "BLACKOUT 220K",
+      "buyin": 1100,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 4,
+          "reward": 9167,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "myhomor4ik",
+          "place": 5,
+          "reward": 3161.66,
+          "points": 60
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 3,
+          "reward": 3141.46,
+          "points": 90
+        },
+        {
+          "nick": "Malek3084",
+          "place": 6,
+          "reward": 1894.97,
+          "points": 50
+        },
+        {
+          "nick": "your_trouble",
+          "place": 18,
+          "reward": 208.3,
+          "points": 0
+        },
+        {
+          "nick": "OMGRaise27",
+          "place": 24,
+          "reward": 66.66,
+          "points": 0
+        }
+      ]
+    }
+  ]
 };
