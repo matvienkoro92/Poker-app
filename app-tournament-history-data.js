@@ -562,6 +562,16 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             24680
           ]
         ]
+      ],
+      [
+        "30.11.2026",
+        [
+          [
+            3,
+            "time2bass",
+            27810
+          ]
+        ]
       ]
     ]
   },

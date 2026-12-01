@@ -7089,4 +7089,255 @@ var SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE = {
       ]
     }
   ]
+,
+  "30.11.2026": [
+    {
+      "time": "06:00",
+      "name": "First Blood 15K",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Evgen1722",
+          "place": 3,
+          "reward": 2380,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Анубис",
+          "place": 1,
+          "reward": 7742.17,
+          "points": 135
+        },
+        {
+          "nick": "cadillac",
+          "place": 2,
+          "reward": 406.66,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "DV Turbo 500🏆 50K",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "odna.pluha",
+          "place": 3,
+          "reward": 7411,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "GUCCI",
+          "place": 3,
+          "reward": 673.12,
+          "points": 90
+        },
+        {
+          "nick": "Палач",
+          "place": 4,
+          "reward": 332.5,
+          "points": 70
+        },
+        {
+          "nick": "Malek3084",
+          "place": 5,
+          "reward": 280,
+          "points": 60
+        },
+        {
+          "nick": "Local",
+          "place": 11,
+          "reward": 203.75,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Ksuha🐉",
+          "place": 1,
+          "reward": 16300,
+          "points": 135
+        },
+        {
+          "nick": "PLOtnik",
+          "place": 2,
+          "reward": 9400,
+          "points": 110
+        },
+        {
+          "nick": "FrankL",
+          "place": 3,
+          "reward": 5120,
+          "points": 90
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 4,
+          "reward": 3600,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "YuraK700",
+          "place": 2,
+          "reward": 3790,
+          "points": 110
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 4,
+          "reward": 240,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Турнир Понедельника",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Luck_is_Suck",
+          "place": 8,
+          "reward": 45970,
+          "points": 30
+        },
+        {
+          "nick": "time2bass",
+          "place": 3,
+          "reward": 27810,
+          "points": 90
+        },
+        {
+          "nick": "Em13",
+          "place": 5,
+          "reward": 12880,
+          "points": 60
+        },
+        {
+          "nick": "Tanechka",
+          "place": 9,
+          "reward": 970,
+          "points": 0
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 15,
+          "reward": 940,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Tournament PLO6",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "YuraK700",
+          "place": 1,
+          "reward": 2660,
+          "points": 135
+        },
+        {
+          "nick": "Tanechka",
+          "place": 5,
+          "reward": 230,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "ПокерМанки",
+          "place": 1,
+          "reward": 27002.5,
+          "points": 135
+        },
+        {
+          "nick": "Tanechka",
+          "place": 4,
+          "reward": 8527.5,
+          "points": 70
+        },
+        {
+          "nick": "Даунстрик",
+          "place": 5,
+          "reward": 500,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "ПокерМанки",
+          "place": 1,
+          "reward": 20474.94,
+          "points": 135
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 4,
+          "reward": 1730.18,
+          "points": 70
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 5,
+          "reward": 1487.48,
+          "points": 60
+        },
+        {
+          "nick": "XXL13",
+          "place": 35,
+          "reward": 349.99,
+          "points": 0
+        }
+      ]
+    }
+  ]
 };
