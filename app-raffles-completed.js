@@ -172,11 +172,9 @@ function initRafflesCompletedRuntime(opts) {
   function raffleReadyCountdownText(deadlineMs) {
     var d = new Date(deadlineMs);
     if (!isFinite(d.getTime())) return "";
-    if (d.getTime() <= Date.now()) return "0 сек.";
-    if (typeof pokerRafflesFormatCountdown === "function") {
-      return pokerRafflesFormatCountdown(d).replace(/^Завершён$/, "0 сек.");
-    }
-    var ms = Math.max(0, d.getTime() - Date.now());
+    var now = raffleServerNow();
+    if (!isFinite(now)) return "уточняется";
+    var ms = Math.max(0, d.getTime() - now);
     var sec = Math.floor(ms / 1000) % 60;
     var min = Math.floor(ms / 60000) % 60;
     var hours = Math.floor(ms / 3600000) % 24;
@@ -286,7 +284,7 @@ function initRafflesCompletedRuntime(opts) {
       }
       return;
     }
-    var now = Date.now();
+    var now = raffleServerNow();
     timers.forEach(function (el) {
       var raw = el.getAttribute("data-raffle-ready-deadline") || "";
       var deadlineMs = new Date(raw).getTime();
@@ -297,13 +295,6 @@ function initRafflesCompletedRuntime(opts) {
       el.textContent = label + ": " + (expired ? "0 сек." : raffleReadyCountdownText(deadlineMs));
       el.classList.toggle("raffle-ready-timer--expired", expired);
       if (expired) {
-        var winnerRow = el.closest ? el.closest(".raffle-winner-row") : null;
-        var readyBtn = winnerRow && winnerRow.querySelector ? winnerRow.querySelector(".raffle-winner-ready-btn") : null;
-        if (mode !== "seating" && readyBtn && !readyBtn.classList.contains("raffle-winner-ready-btn--active")) {
-          readyBtn.disabled = true;
-          readyBtn.setAttribute("aria-disabled", "true");
-          readyBtn.textContent = "Время вышло";
-        }
         var refreshKeyBase = el.getAttribute("data-raffle-ready-refresh-key") || raw;
         var timerVisible = typeof el.getClientRects !== "function" || el.getClientRects().length > 0;
         if (!document.hidden && timerVisible) requestRaffleTimerRefresh(refreshKeyBase + ":expired");
@@ -1688,6 +1679,7 @@ function initRafflesCompletedRuntime(opts) {
       return "&" + encodeURIComponent(key) + "=" + encodeURIComponent(params[key]);
     }).join("");
     return fetch(base + "/api/raffles" + query + "&scope=" + encodeURIComponent(scope) + suffix + "&_t=" + Date.now())
+      .then(syncRaffleClock)
       .then(function (response) {
         return response.json().catch(function () { return { ok: false, error: "Ошибка ответа сервера" }; })
           .then(function (data) {
@@ -2163,6 +2155,7 @@ function initRafflesCompletedRuntime(opts) {
     var query = typeof pokerRafflesApiQueryLeading === "function" ? pokerRafflesApiQueryLeading() : "?initData=";
     var url = base + "/api/raffles" + query + "&id=" + encodeURIComponent(raffleId) + "&_t=" + Date.now();
     fetch(url)
+      .then(syncRaffleClock)
       .then(function (r) {
         return r.json().catch(function () { return { ok: false, error: "Ошибка ответа сервера" }; });
       })

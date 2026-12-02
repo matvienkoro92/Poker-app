@@ -477,7 +477,7 @@
     var timer = setTimeout(function () { controller.abort(); }, 15000);
     var entry = { key: key, at: Date.now() };
     entry.promise = fetch(base + "/api/raffles" + query + "&scope=active&_t=" + entry.at, { signal: controller.signal })
-      .then(function (response) { return response.ok ? response : null; })
+      .then(function (response) { entry.receivedAt = performance.now(); return response.ok ? response : null; })
       .catch(function () { return null; })
       .finally(function () { clearTimeout(timer); });
     window.__pokerRafflesPrefetch = entry;

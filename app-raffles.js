@@ -3367,9 +3367,9 @@ function initRaffles() {
       var listRequest;
       if (canUsePrefetch) {
         window.__pokerRafflesPrefetch = null;
-        listRequest = prefetch.promise.then(function (response) { return response || fetch(url); });
+        listRequest = prefetch.promise.then(function (response) { return response ? syncRaffleClock(response, prefetch.receivedAt) : fetch(url).then(syncRaffleClock); });
       } else {
-        listRequest = fetch(url);
+        listRequest = fetch(url).then(syncRaffleClock);
       }
       var requestTimer;
       var requestDeadline = new Promise(function (_, reject) {
@@ -4459,4 +4459,20 @@ function initRaffles() {
   };
   initRaffles.__openRequestedActiveTab();
   loadRaffles();
+}
+
+function syncRaffleClock(response, receivedAt) {
+  var date = response.headers && response.headers.get("Date");
+  var serverMs = Date.parse(date);
+  if (Number.isFinite(serverMs)) {
+    var age = Number(response.headers.get("Age")) || 0;
+    window.raffleServerClockOffset = serverMs + age * 1000 -
+      (Number.isFinite(receivedAt) ? receivedAt : performance.now());
+  }
+  return response;
+}
+
+function raffleServerNow() {
+  return Number.isFinite(window.raffleServerClockOffset)
+    ? window.raffleServerClockOffset + performance.now() : NaN;
 }
