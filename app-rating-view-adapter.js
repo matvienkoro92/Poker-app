@@ -1182,6 +1182,7 @@ function getWinterRatingPlayerSummary(nick, options) {
   mergeWinterRatingDateMap(historyTournaments, typeof SUMMER_RATING_TOURNAMENTS_SEPTEMBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_SEPTEMBER_BY_DATE : {});
   mergeWinterRatingDateMap(historyTournaments, typeof SUMMER_RATING_TOURNAMENTS_OCTOBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_OCTOBER_BY_DATE : {});
   mergeWinterRatingDateMap(historyTournaments, typeof SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE : {});
+  mergeWinterRatingDateMap(historyTournaments, typeof SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE : {});
   tournamentsByDate = historyTournaments;
   var byDate = getRatingByDate();
   if (isSeasonal && typeof WINTER_RATING_BY_DATE !== "undefined") {
@@ -1310,6 +1311,7 @@ function pokerRatingAchievementTournamentRowsForSeason(seasonKey) {
     maps.push(typeof SUMMER_RATING_TOURNAMENTS_SEPTEMBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_SEPTEMBER_BY_DATE : {});
     maps.push(typeof SUMMER_RATING_TOURNAMENTS_OCTOBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_OCTOBER_BY_DATE : {});
     maps.push(typeof SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE : {});
+    maps.push(typeof SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE : {});
   }
   var rows = [];
   maps.forEach(function (map) {
@@ -1871,7 +1873,7 @@ function applyWinterRatingPlayerModalFilterAndRender(modal) {
         byMonth[monthKey].sum += Number(fullSummaryForMonths[mi].reward) || 0;
       }
     }
-    var monthOrder = ["12.2025", "01.2026", "02.2026", "03.2026", "04.2026", "05.2026", "06.2026", "07.2026", "08.2026", "09.2026", "10.2026", "11.2026"];
+    var monthOrder = ["12.2025", "01.2026", "02.2026", "03.2026", "04.2026", "05.2026", "06.2026", "07.2026", "08.2026", "09.2026", "10.2026", "11.2026", "12.2026"];
     var monthRows = "";
     monthOrder.forEach(function (monthKey) {
       if (byMonth[monthKey] && byMonth[monthKey].sum) {

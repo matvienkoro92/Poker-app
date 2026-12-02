@@ -14,6 +14,7 @@ const sources = [
   "summer-rating-data-september.js",
   "summer-rating-data-october.js",
   "summer-rating-data-november.js",
+  "summer-rating-data-december.js",
 ];
 const context = vm.createContext({
   window: {},
@@ -72,6 +73,7 @@ Object.keys(context.WINTER_RATING_BY_DATE || {}).forEach((date) => {
   context.SUMMER_RATING_TOURNAMENTS_SEPTEMBER_BY_DATE,
   context.SUMMER_RATING_TOURNAMENTS_OCTOBER_BY_DATE,
   context.SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE,
+  context.SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE,
 ].forEach(addTournamentMap);
 
 const sortedTotals = Object.keys(totals).sort((a, b) => a.localeCompare(b, "ru")).reduce((out, key) => {

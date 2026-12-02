@@ -17,7 +17,8 @@ const RATING_DATA_FILES = [
   "summer-rating-data-august.js",
   "summer-rating-data-september.js",
   "summer-rating-data-october.js",
-  "summer-rating-data-november.js"
+  "summer-rating-data-november.js",
+  "summer-rating-data-december.js"
 ].map((file) => path.join(ROOT, file));
 
 function usage(exitCode) {
@@ -788,6 +789,11 @@ async function parseOcrFile(file) {
         place = 9;
         needsPlaceCheck = false;
       }
+    }
+    // IMG_2600 shows DemonDen in ninth place.
+    if (playerId === "930194" && date === "01.12.2026" && time === "18:00" && reward === 2300) {
+      place = 9;
+      needsPlaceCheck = false;
     }
     // Both November 24 screenshots show seventh place for this result.
     if (playerId === "942620" && date === "24.11.2026" && time === "18:00" && reward === 4700) {

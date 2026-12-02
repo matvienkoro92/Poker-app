@@ -1634,4 +1634,11 @@ var SUMMER_RATING_IMAGES_LEAGUE1 = {
     "rating-compressed-preview/rating-30-11-2026-league1-super-pyatihatka-20h.jpg",
     "rating-compressed-preview/rating-30-11-2026-league1-turbina-500s-pko-2-3-22h.jpg"
   ]
+,
+  "01.12.2026": [
+    "rating-compressed-preview/rating-01-12-2026-league1-black-magic-500k-18h.jpg",
+    "rating-compressed-preview/rating-01-12-2026-league1-super-pyatihatka-20h.jpg",
+    "rating-compressed-preview/rating-01-12-2026-league1-turbina-500s-pko-2-3-22h.jpg",
+    "rating-compressed-preview/rating-01-12-2026-league1-black-magic-80k-23h.jpg"
+  ]
 };
