@@ -58,3 +58,22 @@ test('only an admin can remove a registered player, and retries refund the entry
   await f.call('m0', 'remove-entry', tournament.id, target);
   assert.equal(b.balances.get('p21-1'), 10000);
 });
+
+for (const kind of ['day', 'night']) {
+ test(kind + ' tournament credits the local bonus accounts once', async () => {
+  const credits = [];
+  const f = fixture({ creditBonus: async operation => credits.push(operation) });
+  const t = await f.create({ prizeKind: 'tickets', prizeAmounts: [500, 200] });
+  await f.call('m1', 'join', t.id);
+  await f.call('m2', 'join', t.id);
+  const raw = f.tournaments.get(t.id);
+  const [runnerUp, winner] = raw.entries;
+  Object.assign(raw, { recurring: { kind }, status: 'completed', winnerId: winner.id,
+   rounds: [{ index: 0, matches: [{ id: 'final', resolved: true, winnerId: winner.id, playerIds: [runnerUp.id, winner.id] }] }] });
+  await f.call('m1', 'get', t.id);
+  const view = await f.call('m2', 'get', t.id);
+  assert.equal(view.paymentsSettled, true);
+  assert.deepEqual(credits.map(c => [c.userId, c.amount]), [[winner.accountId, 500], [runnerUp.accountId, 200]]);
+  assert.ok(credits.every(c => c.direction === 'credit' && c.operationType === 'promo_ticket'));
+ });
+}
