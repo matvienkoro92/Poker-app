@@ -297,6 +297,18 @@ test('payment link supports a new amount and plain Отмена without duplicat
  assert.equal(await f.handle(f.message('2000',4)),false);
 });
 
+test('a chat message or receipt preserves the active payment link controls',async()=>{
+ const f=fixture(),key='poker_app:player-deposit:v1:waiting:777';
+ await f.handle(f.message('деп 1000'));
+ const waiting=f.store.get(key);
+ for(const [index,text] of ['ID игрока 123456, клуб 988232',''].entries()){
+  const update=f.message(text,102+index);
+  if(!text)update.message.document={file_id:'receipt',mime_type:'application/pdf'};
+  assert.equal(await f.handle(update),false);
+  assert.equal(f.store.get(key),waiting);
+ }
+});
+
 test('numeric IDs sent as replies to payment links pass through to the manager dialog',async()=>{
  for(const legacy of [false,true]){
   const f=fixture(),waitingKey='poker_app:player-deposit:v1:waiting:777';
