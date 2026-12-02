@@ -101,6 +101,16 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   assert.equal((await call('paid',second,'123','data:image/png;base64,AAAA')).code,400);
   assert.equal((await call('paid',second,'321',receipt)).code,409);
   assert.equal((await call('paid',reservationId,'123',receipt)).code,409);
+  assert.equal((await call('paid',second)).code,400);
+  assert.equal(booked.canSendReceipt,true);
+  assert.ok(!booked.canMarkPaid);
+  const previous=state.entries[0].reservations[1];
+  previous.poker21Paid=Date.now()-3600000;
+  previous.poker21ExpiresAt=Date.now()-1800000;
+  assert.equal((await call('telegram-confirm',second,'758417')).code,409);
+  const legacyOwner=(await call('list',undefined,'758417',undefined,'42',true)).data.items[0];
+  assert.equal(legacyOwner.bookings[0].canConfirm,false);
+  assert.equal((await call('list')).data.items[0].canSendReceipt,true);
   assert.equal(files.size,0);
   assert.equal((await call('paid',second,'123',receipt)).code,200);
   assert.throws(()=>applyOperation(state,{action:'release-reservation',entryId,reservationId:second,requestId:randomUUID()},'manager'),/Клуб уже отметил оплату/);
