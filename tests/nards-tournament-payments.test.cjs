@@ -77,3 +77,22 @@ for (const kind of ['day', 'night']) {
   assert.ok(credits.every(c => c.direction === 'credit' && c.operationType === 'promo_ticket'));
  });
 }
+
+test('reopening and sweeping a pre-release final never credits historical prizes', async () => {
+ const credits = [];
+ const f = fixture({ creditBonus: async op => credits.push(op) });
+ const t = await f.create({ prizeKind: 'tickets', prizeAmounts: [500, 200] });
+ await f.call('m1', 'join', t.id);
+ await f.call('m2', 'join', t.id);
+ const raw = f.tournaments.get(t.id);
+ const [winner, runnerUp] = raw.entries;
+ Object.assign(raw, { recurring: { kind: 'night' }, startsAt: Date.parse('2026-12-01T21:00:00Z'),
+  status: 'completed', winnerId: winner.id, rounds: [{ index: 0, matches: [
+   { id: 'final', resolved: true, winnerId: winner.id, playerIds: [winner.id, runnerUp.id] }
+  ] }] });
+ await f.service.sweep();
+ const view = await f.call('m1', 'get', t.id);
+ assert.equal(view.bonusPrizes, false);
+ assert.equal(view.ticketAwards.length, 2);
+ assert.deepEqual(credits, []);
+});
