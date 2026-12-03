@@ -551,6 +551,7 @@ async function parseOcrFile(file) {
   if (blue && date === "06.11.2026" && time === "18:00" && title === "500K Black Friday") { title = "Black Friday 500K"; buyin = 1500; }
   if (blue && date === "07.11.2026" && time === "19:00" && /300K.*Triple Chance/i.test(title)) { title = "Triple Chance 300K"; buyin = 3000; }
   if (blue && date === "10.11.2026" && time === "18:00" && /200K.*Deep Freeze/i.test(title)) { title = "Deep Freeze 200K"; buyin = 4000; }
+  if (blue && date === "02.12.2026" && time === "19:00" && title === "BLACKOUT 300K") buyin = 2000;
   if (blue && date === "29.11.2026" && time === "14:00" && title === "500K / [C]hain") {
     title = "[C]hain 500K";
     buyin = 2000;
