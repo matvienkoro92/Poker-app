@@ -273,14 +273,17 @@
     if(!dialog||!dialog.open||!loaded||busy||prodamusInFlight||document.visibilityState!=='visible')return;
     var stamp=generation, snapshot=data;prodamusInFlight=true;
     try{
-      var result=await api({action:'prodamus-pending'});
-      if(stamp!==generation||snapshot!==data||busy||!dialog.open)return;
-      if(!editing&&!statisticsOpen&&!pending){
-        var expired=data.entries.some(function(entry){return (entry.reservations||[]).some(function(r){
-          return r.poker21ExpiresAt&&!r.poker21Paid&&!r.confirmedAt&&!r.releasedAt&&r.poker21ExpiresAt<=Date.now();
-        });});
-        if(expired||(result.revision!==undefined&&result.revision!==data.revision)){await refresh(true);return;}
+      var pendingOnly=!!(editing||statisticsOpen||pending);
+      var expired=!pendingOnly && data.entries.some(function(entry){return (entry.reservations||[]).some(function(r){
+        return r.poker21ExpiresAt&&!r.poker21Paid&&!r.confirmedAt&&!r.releasedAt&&r.poker21ExpiresAt<=Date.now();
+      });});
+      var result=await api({action:'poll',pendingOnly:pendingOnly,
+        version:expired?'':(pendingOnly && data.pendingVersion || data.version || '')});
+      if(stamp!==generation||snapshot!==data||busy||!dialog.open||result.unchanged)return;
+      if(!pendingOnly&&!editing&&!statisticsOpen&&!pending){
+        data=result;render();return;
       }
+      data.pendingVersion=result.version;
       if(JSON.stringify([data.pendingProdamusPayments,data.pendingRobokassaPayments,data.pendingMandarinPayments,data.pendingCasheraPayments])===JSON.stringify([result.pendingProdamusPayments,result.pendingRobokassaPayments,result.pendingMandarinPayments,result.pendingCasheraPayments]))return;
       data.pendingProdamusPayments=result.pendingProdamusPayments;
       data.pendingRobokassaPayments=result.pendingRobokassaPayments;

@@ -292,7 +292,7 @@ class MemoryRedis {
       const keyCount = Math.max(0, parseInt(command[2], 10) || 0);
       const keys = command.slice(3, 3 + keyCount).map(String);
       const args = command.slice(3 + keyCount).map(String);
-      if (Object.values(require("../lib/tracking-link-counters")).includes(command[1])) {
+      if (command[1] === require("../lib/email-auth").LOOKUP_EMAIL_BY_ID || Object.values(require("../lib/tracking-link-counters")).includes(command[1])) {
         const runLua = require("./contract-redis-lua");
         return this.result(runLua(command[1], keys, args, parts => {
           if (parts[0] === "SINTER") return [...this.s(parts[1])].filter(id => this.s(parts[2]).has(id));
@@ -6320,6 +6320,28 @@ async function testPokerPlusChipLogsSharedBoundMailAndDtSource(redis) {
   }
 }
 
+async function testEmailReverseLookup(redis) {
+  const email = require('../lib/email-auth');
+  const source = redis.h(email.EMAIL_LINKS_KEY);
+  source.set('legacy@example.test', 'ID100001');
+  source.set('older@example.test', 'ID100002');
+  redis.h(email.EMAIL_BY_DT_ID_KEY).set('ID100002', 'current@example.test');
+  assert.strictEqual(await email.getLinkedEmailByDtId('ID100001'), 'legacy@example.test');
+  assert.strictEqual(await email.getLinkedEmailByDtId('ID100002'), 'current@example.test');
+
+  const executed = [];
+  const execute = redis.exec.bind(redis);
+  redis.exec = command => { executed.push(command[0]); return execute(command); };
+  for (const id of ['ID100003', 'ID100004', 'ID100003']) {
+    assert.strictEqual(await email.getLinkedEmailByDtId(id), null);
+  }
+  assert.ok(!executed.some(op => ['HGETALL','HSET','HSETNX','SET'].includes(op)));
+  assert.ok(await email.linkEmailToDtId('New@Example.test', 'ID100003'));
+  assert.strictEqual(await email.getLinkedEmailByDtId('ID100003'), 'new@example.test');
+  assert.strictEqual(await email.getLinkedEmailOriginalByDtId('ID100003'), 'New@Example.test');
+  assert.strictEqual(await email.getLinkedDtIdByEmail('NEW@example.test'), 'ID100003');
+}
+
 async function testAuthEmailAndPwaCode(redis) {
   process.env.RESEND_API_KEY = "contract-resend-key";
   process.env.EMAIL_AUTH_FROM = "TWO ACES <login@example.test>";
@@ -7319,6 +7341,7 @@ async function main() {
     ["pokerplus admin linked operator mails chip logs", testPokerPlusChipLogsAdminLinkedOperatorMails],
     ["pokerplus admin bound cashier source chip logs", testPokerPlusChipLogsBoundPokerPlusIds],
     ["pokerplus admin shared bound cashier source chip logs", testPokerPlusChipLogsSharedBoundMailAndDtSource],
+    ["email reverse lookup", testEmailReverseLookup],
     ["auth email and pwa code", testAuthEmailAndPwaCode],
     ["referrals trusted dt id hint", testReferralsTrustedDtIdHint],
     ["friends add/list/delete", testFriendsFlow],

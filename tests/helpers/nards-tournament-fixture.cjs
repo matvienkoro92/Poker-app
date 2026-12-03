@@ -15,6 +15,7 @@ module.exports = function fixture(options = {}) {
   const store = {
     get: async id => clone(tournaments.get(id)),
     create: async t => { if (tournaments.has(t.id)) return false; tournaments.set(t.id, clone(t)); return true; },
+    scheduleRows: async () => [...tournaments.values()].map(t => JSON.parse(require('../../lib/nards-tournament-schedule-index').scheduleRow(t))),
     list: async () => [...tournaments.values()].map(clone),
     withLock: async (id, fn) => {
       if (locks.has(id)) { const e = Error('locked'); e.status = 409; throw e; }

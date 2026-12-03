@@ -49,7 +49,8 @@ module.exports = function runLua(script, keys, args, command) {
     bind("command", (...parts) => command(parts));
     bind("encode", JSON.stringify);
     bind("decode", JSON.parse);
-    const setup = "redis={call=command}; cjson={encode=encode,decode=decode}; ";
+    bind("sha1hex", value => require("node:crypto").createHash("sha1").update(value).digest("hex"));
+    const setup = "redis={call=command,sha1hex=sha1hex}; cjson={encode=encode,decode=decode}; ";
     const status = lauxlib.luaL_dostring(state, to_luastring(setup + script));
     if (status !== lua.LUA_OK) throw new Error(String(read(-1)));
     return read(-1);

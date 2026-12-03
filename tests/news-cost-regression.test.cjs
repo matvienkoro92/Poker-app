@@ -36,12 +36,13 @@ test('cold raffle achievements read winners from both compact and legacy draws w
     commands.push(cmd);
     const [op,key]=cmd;
     if(op==='LRANGE')return {result:['compact','legacy']};
-    if(op==='GET' && key.startsWith('poker_app:raffle:')){
+    if(op==='MGET') return {result:cmd.slice(1).map(key=>{
+      assert.ok(key.startsWith('poker_app:raffle:'));
       const id=key.split(':').pop();
-      return {result:JSON.stringify({id,status:'drawn',groups:[{prize:'Ticket'}],
+      return JSON.stringify({id,status:'drawn',groups:[{prize:'Ticket'}],
         ...(id==='legacy'?{participants:[{name:'Unrelated'}]}:{participantsCount:20}),
-        winners:[{name:'Winner '+id,prize:'Ticket'}]})};
-    }
+        winners:[{name:'Winner '+id,prize:'Ticket'}]});
+    })};
     if(op==='SET')return {result:'OK'};
     if(op==='GET' && key.includes('achievements'))return {result:null};
     throw Error('Unexpected command '+cmd);
@@ -51,5 +52,5 @@ test('cold raffle achievements read winners from both compact and legacy draws w
   mod._compile(fs.readFileSync(filename,'utf8')+'\nmodule.exports.achievements=loadRaffleAchievementsPayload;',filename);
   const data=await mod.exports.achievements({query:{}});
   assert.deepEqual(data.raffles.map(r=>r.winners[0].name),['Winner compact','Winner legacy']);
-  assert.equal(commands.length,5);
+  assert.equal(commands.length,4);
 });
