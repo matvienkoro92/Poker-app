@@ -1,0 +1,44 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const {createRequire} = require('node:module');
+const file = require.resolve('../lib/api-handlers/cron-bonus-balances-report');
+const localRequire = createRequire(file);
+
+test('weekly report reads 501 ledger entries and suppresses delivery on a failed chunk', async () => {
+  const sizes = [];
+  let fail = false, delivered = 0;
+  const redis = {
+    ...localRequire('../redis'), isConfigured: () => true,
+    async pipeline(cmds, opts) {
+      switch (opts.context) {
+      case 'bonus-balances-weekly.base': return cmds.map(() => ({result:null}));
+      case 'bonus-balances-weekly.ledger.ids': return [{result:Array.from({length:501},(_,n)=>String(n))}];
+      case 'bonus-balances-weekly.ledger.entries':
+        sizes.push(cmds.length);
+        if (fail && cmds.length === 1) throw Error('unavailable');
+        return cmds.map(([,id]) => ({result:JSON.stringify({id,createdAt:new Date(Date.now()-60000).toISOString(),amount:1,direction:'credit'})}));
+      default: return [{result:'OK'}];
+      }
+    },
+  };
+  const mod = {exports:{}};
+  vm.runInNewContext(fs.readFileSync(file,'utf8'), {module:mod, process:{env:{CRON_SECRET:'test',TELEGRAM_BOT_TOKEN:'test'}},
+    require(name) {
+      if (name === '../redis') return redis;
+      if (name === '../telegram-bot-send') return {resolveTelegramOpenButtonUrl:()=>'',sendTelegramMessage:async()=>{delivered++; return {ok:true};}};
+      return localRequire(name);
+    }});
+  const res = {setHeader(){},status(code){this.code=code;return this;},json(data){this.data=data;}};
+  const req = {method:'GET',headers:{authorization:'Bearer test'}};
+  await mod.exports(req,res);
+  assert.equal(res.code,200);
+  assert.equal(res.data.credited,501);
+  assert.deepEqual(sizes,[500,1]);
+  const sent = delivered;
+  fail = true;
+  await mod.exports(req,res);
+  assert.equal(res.code,500);
+  assert.equal(sent,delivered);
+});

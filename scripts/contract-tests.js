@@ -250,6 +250,10 @@ class MemoryRedis {
     const cmd = String(command[0] || "").toUpperCase();
     const key = command[1] != null ? String(command[1]) : "";
     if (cmd === "GET") return this.result(this.kv.has(key) ? this.kv.get(key) : null);
+    if (cmd === "EXISTS") {
+      const stores = [this.kv, this.hash, this.sets, this.zsets, this.lists];
+      return this.result(command.slice(1).filter(item => stores.some(store => store.has(String(item)))).length);
+    }
     if (cmd === "MGET") {
       return this.result(command.slice(1).map((item) => {
         const itemKey = String(item);

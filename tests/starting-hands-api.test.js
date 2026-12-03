@@ -8,7 +8,7 @@ async function call(body,linked='208238',authorized=true,storedValue){
  if(name==='node:zlib')return zlib;
  if(name==='../../starting-hands/insights')return require('../starting-hands/insights');
  if(name==='../pokerplus')return {readBoundPokerPlusUserId:async()=>linked,NICKNAME_REVERSE_HASH_KEY:'nick-reverse',BIND_HASH_KEY:'bind',normalizePokerPlusNicknameKey:value=>String(value).trim().toLowerCase().replace(/ё/g,'е')};
- if(name==='../club-social')return {context:async()=>authorized?{accountId:'owner',body}:(res.status(401).json({ok:false}),null),redis:async cmds=>{commands.push(...cmds);return cmds.map(c=>c[0]==='GET'?'v1':body.action==='opponent-lookup'?(c[1]==='nick-reverse'?'ID1':'464311'):storedValue!==undefined?storedValue:zlib.gzipSync(JSON.stringify(c[2]==='list'?{playerId:linked,rows:[]}:{events:[],stacks:[{actor:'Вы',amount:12.5}]})).toString('base64'));}};
+ if(name==='../club-social')return {context:async()=>authorized?{accountId:'owner',body}:(res.status(401).json({ok:false}),null),redis:async cmds=>{commands.push(...cmds);const read=c=>c[0]==='GET'?'v1':body.action==='opponent-lookup'?(c[1]==='nick-reverse'?'ID1':'464311'):storedValue!==undefined?storedValue:zlib.gzipSync(JSON.stringify(c[2]==='list'?{playerId:linked,rows:[]}:{events:[],stacks:[{actor:'Вы',amount:12.5}]})).toString('base64');return cmds.map(c=>c[0]==='HMGET'?c.slice(2).map(id=>read(['HGET',c[1],id])):read(c));}};
  throw Error(name);
  }});await module.exports({method:'POST'},res);return {res,commands};
 }
@@ -21,7 +21,7 @@ test('invalid hand identifiers are rejected',async()=>{const {res}=await call({a
 test('insights batch is bounded and uses only bound owner keys',async()=>{
  for(const handIds of [[],['../list'],Array(101).fill('1')])assert.equal((await call({action:'insights',handIds})).res.statusCode,400);
  const {res,commands}=await call({action:'insights',handIds:['123','456'],playerId:'208238'},'999');
- assert.equal(res.statusCode,200);assert.deepEqual(Object.keys(res.data.signals),['123','456']);
+ assert.equal(commands.length,2);assert.equal(commands[1][0],'HMGET');assert.equal(res.statusCode,200);assert.deepEqual(Object.keys(res.data.signals),['123','456']);
  assert.ok(commands.every(c=>c[1].startsWith('poker_app:starting-hands:999:')));
  assert.ok(!JSON.stringify(res.data).includes('events'));
 });
