@@ -3326,3 +3326,32 @@ button.home-player-month__medal:focus-visible{outline:2px solid #ffe1a0;outline-
   min-height: 0;
   margin: 0;
 }
+
+.home-month-award-dialog:has(.home-cup-leaders:not([hidden])) {
+  width: min(440px, calc(100% - 24px));
+  padding: 18px;
+  background: radial-gradient(ellipse at 85% 0, #263d36, transparent 280px), #101b1c;
+  text-align: left;
+  border-color: #796447;
+  max-height: 86dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.home-month-award-dialog:has(.home-cup-leaders:not([hidden])) h2 { margin: 0 32px 10px 0; font-size: 19px; line-height: 1.15; }
+.home-month-award-dialog h2 strong { display: block; font: bold 40px/1.1 Georgia, serif; color: #ffda8b; }
+.home-month-award-dialog:has(.home-cup-leaders:not([hidden])) > p { font-size: 13px; color: #d3d9d2; }
+.home-cup-leaders__rank { color: #e7cc91; border: 1px solid #816e4a; border-radius: 50%; width: 23px; line-height: 23px; text-align: center; font-size: 12px; }
+.home-cup-leaders { margin-top: 16px; text-align: left; }
+.home-cup-leaders h3 { margin: 0 0 8px; font-size: 16px; }
+.home-cup-leaders ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.home-cup-leaders li { padding: 10px; border: 1px solid #526457; border-radius: 10px; background: linear-gradient(115deg,#203f34,#152b25); }
+.home-cup-leaders__player { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; }
+.home-cup-leaders__player b { overflow-wrap: anywhere; }
+.home-cup-leaders__player b small { display: block; color: #b7c8bb; font-size: 11px; font-weight: normal; }
+.home-cup-leaders__player strong { white-space: nowrap; color: #ffdb95; }
+.home-cup-leaders__shelf { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); margin-top: 5px; }
+.home-cup-leaders__cup { display: grid; justify-items: center; color: #b6c1b9; }
+.home-cup-leaders__cup img { width: 100%; max-width: 32px; height: 36px; object-fit: contain; opacity: .35; filter: grayscale(1); }
+.home-cup-leaders__cup small { font-size: 10px; font-weight: 700; }
+.home-cup-leaders__cup.is-earned { color: #ffdd91; }
+.home-cup-leaders__cup.is-earned img { opacity: 1; filter: drop-shadow(0 0 3px #eac36982); }

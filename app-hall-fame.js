@@ -1968,7 +1968,28 @@ function hallFishRenderHomePlayerMonth(data) {
       (knockout?'<span class="reward-ace__condition reward-ace__condition--knockout">После конца регистрации<br>Пн, ср, пт, сб · турнир вечера</span>':reward.condition?'':'<span class="reward-ace__leader"><small>Лидер '+hallFishEsc(monthName)+'</small><strong>'+(reward.leader?hallFishEsc(reward.leader.nick):'Пока не определён')+'</strong></span>')+
       '<span class="reward-ace__action">'+(hasConditions?'Условия':'Смотреть')+' <span aria-hidden="true">↗</span></span><span class="reward-ace__corner reward-ace__corner--bottom" aria-hidden="true">A<b>'+reward.suit+'</b></span></button>';
   }).join('')+'</div></section>'+
-    '<dialog class="home-month-award-dialog" aria-labelledby="homeMonthAwardTitle"><form method="dialog"><button aria-label="Закрыть" autofocus>×</button></form><div class="home-month-award-dialog__art"></div><h2 id="homeMonthAwardTitle"></h2><p></p></dialog>';
+    '<dialog class="home-month-award-dialog" aria-labelledby="homeMonthAwardTitle"><form method="dialog"><button aria-label="Закрыть" autofocus>×</button></form><div class="home-month-award-dialog__art"></div><h2 id="homeMonthAwardTitle"></h2><p></p><section class="home-cup-leaders" hidden></section></dialog>';
+}
+
+function homeCupLeaders(history) {
+  var players = new Map();
+  HOME_TOURNAMENT_WEEK_ORDER.forEach(function (day) {
+    (history?.[day]?.results || []).forEach(function ([, entries]) {
+      entries.forEach(function ([place, nick]) {
+        if (place !== 1) return;
+        var name = normalizeWinterNick(nick);
+        var key = name.normalize('NFKC').toLowerCase();
+        if (!key) return;
+        if (!players.has(key)) players.set(key, {name: name, days: new Set(), wins: 0});
+        var player = players.get(key);
+        player.days.add(day);
+        player.wins++;
+      });
+    });
+  });
+  return Array.from(players.values()).sort(function (a, b) {
+    return b.days.size - a.days.size || b.wins - a.wins || a.name.localeCompare(b.name, 'ru');
+  }).slice(0, 10);
 }
 
 document.addEventListener('click', function(event) {
@@ -1984,6 +2005,26 @@ document.addEventListener('click', function(event) {
     dialog.querySelector('.home-month-award-dialog__art').replaceChildren(...(art ? [art.cloneNode(true)] : []));
     dialog.querySelector('h2').textContent = button.title;
     dialog.querySelector('p').textContent = button.dataset.description;
+    var leaders = dialog.querySelector('.home-cup-leaders');
+    leaders.hidden = button.dataset.homeMonthAchievement !== 'collectSevenCups';
+    if (!leaders.hidden) {
+      dialog.querySelector('h2').innerHTML = '<strong>50 000 ₽</strong> за семь кубков';
+      dialog.querySelector('p').textContent = 'Первым выиграй по одному турниру вечера за каждый день недели. При равном числе кубков выше игрок с большим числом побед.';
+      var plural = new Intl.PluralRules('ru');
+      var winLabels = {one: 'победа', few: 'победы', many: 'побед'};
+      var rows = homeCupLeaders(window.HOME_TOURNAMENT_HISTORY_BY_WEEKDAY);
+      leaders.innerHTML = '<h3>Топ-10 по кубкам</h3>' + (rows.length ? '<ol>' + rows.map(function (row, index) {
+        var cups = HOME_TOURNAMENT_WEEK_ORDER.map(function (day) {
+          var earned = row.days.has(day);
+          var label = HOME_TOURNAMENT_WEEK_DAY_LABELS[day];
+          return '<span class="home-cup-leaders__cup' + (earned ? ' is-earned' : '') + '"><img src="./assets/player-hall/trophy-' +
+            PLAY_TROPHY_ART[day] + '-thumb-v2.webp" alt="' + (earned ? 'Кубок получен' : 'Кубок не получен') + '"><small>' + label + '</small></span>';
+        }).join('');
+        return '<li><div class="home-cup-leaders__player"><span class="home-cup-leaders__rank">' + (index + 1) +
+          '</span><b>' + hallFishEsc(row.name) + '<small>' + row.wins + ' ' + winLabels[plural.select(row.wins)] + '</small></b><strong>' +
+          row.days.size + ' / 7</strong></div><div class="home-cup-leaders__shelf">' + cups + '</div></li>';
+      }).join('') + '</ol>' : '<p>Пока нет данных о победителях</p>');
+    }
     dialog.showModal();
     return;
   }
