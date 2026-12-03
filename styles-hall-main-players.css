@@ -3249,7 +3249,7 @@ button.home-player-month__medal:focus-visible{outline:2px solid #ffe1a0;outline-
 
   .reward-ace__symbol i:nth-child(2) { z-index: 1; color: #9f352c; transform: translate(-50%, -55%); }
   .reward-ace__symbol i:nth-child(3) { transform: translate(-4%, -48%) rotate(17deg); }
-  .reward-ace__knockout-art { height: auto; border: 1px solid #d8925a88; border-radius: 7px; }
+  .reward-ace__knockout-art { height: auto; }
   .reward-ace__knockout-art img { height: auto; aspect-ratio: 3/2; object-fit: cover; }
   .reward-ace__condition--knockout { margin: 0; color: #ffe6cf; font-size: clamp(8px, 5.5cqw, 13px); line-height: 1.25; }
 

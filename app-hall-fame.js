@@ -1956,7 +1956,10 @@ function hallFishRenderHomePlayerMonth(data) {
     var hasConditions = knockout || Boolean(reward.condition);
     var heroSrc = reward.leader && window.pokerGetClubNewsPersonalArt?.(reward.leader.nick);
     var image = heroSrc ? {src:heroSrc,kind:'art'} : reward.leader ? hallFishLevelPlayerImage(reward.leader) : null;
-    var art = knockout ? '<span class="reward-ace__knockout-art"><img src="./assets/home-reward-pokermanki-boxing-v1.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+hallFishEsc(image.src)+'" alt="Голограмма '+hallFishEsc(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+(reward.key==='threeRebuys'?'<i>A♠</i><i>A♥</i><i>A♣</i>':reward.suit)+'</span>';
+    var art = knockout ? '<span class="reward-ace__knockout-art"><img src="./assets/home-reward-pokermanki-boxing-dark-v2.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+hallFishEsc(image.src)+'" alt="Голограмма '+hallFishEsc(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+reward.suit+'</span>';
+    if (reward.key === 'threeRebuys') {
+      art = '<span class="reward-ace__knockout-art reward-ace__three-wins"><img src="./assets/home-reward-three-wins-dark-v2.webp" width="720" height="480" alt="Три серебряных кубка" decoding="async"></span>';
+    }
     if (reward.key === 'collectSevenCups') {
       art = '<span class="reward-ace__cups" aria-hidden="true">' + HOME_TOURNAMENT_WEEK_ORDER.map(function(weekday) {
         return '<span class="reward-ace__cup"><img src="./assets/player-hall/trophy-' + PLAY_TROPHY_ART[weekday] + '-thumb-v2.webp" alt="" width="48" height="55" decoding="async"></span>';
