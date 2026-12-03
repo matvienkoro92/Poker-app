@@ -66,3 +66,19 @@ test('read-only polling saves before advancing UID and retries a failed save',as
  fail=false;await context.module.exports.poll(env);await context.module.exports.poll(env);
  assert.equal(saved,1);assert.equal(options.secure,true);assert.equal(options.logger,false);assert.equal(closed,3);
 });
+
+test('IMAP login refusal leaves the cursor untouched and provides a safe diagnostic',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const writes=[];
+ class Client {
+   on(){} close(){}
+   async connect(){throw Object.assign(Error('mailbox private detail'),{authenticationFailed:true});}
+ }
+ const ctx={module:{exports:{}},process:{env:{}},setTimeout,clearTimeout,require:id=>
+   id==='./redis'?{pipeline:async c=>{writes.push(...c);return [{result:'OK'}];}}:
+   id==='imapflow'?{ImapFlow:Client}:id==='./robokassa-payments'?{}:require(id)};
+ vm.runInNewContext(fs.readFileSync('lib/robokassa-mail.js','utf8'),ctx);
+ await assert.rejects(ctx.module.exports.poll({ROBOKASSA_MAIL_USER:'owner@example.test',ROBOKASSA_MAIL_PASSWORD:'fake',ROBOKASSA_MAIL_SINCE:'2026-11-01'}),e=>
+   e.mailStage==='connect' && e.mailReason==='authentication_failed');
+ assert.equal(writes.length,1);assert.match(writes[0][1],/:lock$/);
+});

@@ -78,3 +78,24 @@ test('a transient Redis failure before or after saving a delivery receipt does n
     assert.equal(f.sent.length,1);
   }
 });
+
+test('parsed email and signed webhook share one deposit receipt in either order and concurrently',async()=>{
+ const {parsePayment}=require('../lib/robokassa-mail');
+ const raw=Buffer.from('From: robot@robokassa.ru\r\nSubject: Notification from ROBOKASSA\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nПолучена оплата:\r\nЦена: 1234.56\r\ninv_id: 00042\r\n');
+ const verify=async()=>({results:[{signingDomain:'robokassa.ru',status:{result:'pass'},signingHeaders:{keys:'From: Subject'}}]});
+ const receipt=await parsePayment(raw,Date.now(),{verify});
+ for(const order of ['mail-first','webhook-first','concurrent']){
+   const f=fixture(), mail=()=>f.payments.savePayment({...receipt}), hook=async()=>assert.equal((await f.call()).body,'OK42');
+   if(order==='concurrent') await Promise.all([mail(),hook()]);
+   else if(order==='mail-first'){await mail();await hook();}
+   else {await hook();await mail();}
+   await mail();await hook();await f.payments.retryPending();
+   const state=f.state;
+   assert.equal(state.paymentFormPayments.length,1);
+   const screen=view(state,Date.now());
+   assert.equal(screen.pendingRobokassaPayments.length,1);
+   assert.equal(screen.pendingRobokassaPayments[0].id,'42');
+   assert.equal(screen.pendingRobokassaPayments[0].amount,123456);
+   assert.equal(f.sent.length,1);
+ }
+});
