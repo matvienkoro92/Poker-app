@@ -182,7 +182,7 @@ test('minute refresh loads current raffle state and removes deleted or unfinishe
   await refreshGroupTimers({
     pipeline: async commands => commands.map(([cmd,key,id]) => {
       if (cmd === 'SMEMBERS') return { result: ['live','deleted','active'] };
-      if (cmd === 'GET') return { result: key.endsWith(':deleted') ? null : JSON.stringify({status:key.endsWith(':active')?'active':'drawn',winners:[{winnerReady:true}]}) };
+      if (cmd === 'MGET') return { result: commands[0].slice(1).map(k => k.endsWith(':deleted') ? null : JSON.stringify({status:k.endsWith(':active')?'active':'drawn',winners:[{winnerReady:true}]})) };
       if (cmd === 'SREM') { removed.push(id); return {result:1}; }
       throw Error(cmd);
     }),

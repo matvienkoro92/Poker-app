@@ -16,6 +16,7 @@ function fixture(push,deliverNative,getLinkedUsers) {
     else if (cmd === 'SADD') {const s=sets.get(key)||new Set();s.add(args[0]);sets.set(key,s);result=1;}
     else if (cmd === 'SREM') result = Number(sets.get(key)?.delete(args[0]));
     else if (cmd === 'SSCAN') result = ['0',[...(sets.get(key)||[])]];
+    else if (cmd === 'SUNION') result=[...new Set([key,...args].flatMap(k=>[...(sets.get(k)||[])]))];
     else if (cmd === 'SMEMBERS') result=[...(sets.get(key)||[])];
     else if (cmd === 'ZADD') {const z=sorted.get(key)||new Map();z.set(args[1],Number(args[0]));sorted.set(key,z);result=1;}
     else if (cmd === 'ZREM') result=Number(sorted.get(key)?.delete(args[0]));
@@ -311,4 +312,16 @@ test('numeric player ID outside the nickname directory still reaches selection a
  const f=fixture();await f.callback('player');await f.message('602317');
  const reply=f.calls.at(-1).body;assert.match(reply.text,/Выберите игрока/);assert.equal(reply.reply_markup.inline_keyboard[0][0].callback_data,'club:sub:player:602317');
  await f.callback('player:602317');const subscriptions=await f.service.list('42');assert.equal(subscriptions.length,1);assert.equal(subscriptions[0].playerId,'602317');
+});
+
+test('overlapping game limits and many changed players use bounded index unions', async () => {
+  const f = fixture();
+  const players = Array.from({length: 70}, (_, i) => String(i + 100));
+  const games = [10, 20, 50].map(big => ({game:'NLH', limit:{small:big/2,big}}));
+  await f.service.poll([], {players, games});
+  const unions = f.commandsLog.filter(([op]) => op === 'SUNION');
+  assert.equal(unions.length, 3);
+  assert.ok(unions.every(cmd => cmd.length <= 33));
+  const thresholds = f.commandsLog.filter(([op]) => op === 'ZRANGEBYSCORE');
+  assert.deepEqual(thresholds, [['ZRANGEBYSCORE','poker21:table-subscriptions:test:index:game:NLH:from','-inf',50]]);
 });
