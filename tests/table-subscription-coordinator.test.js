@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {createCoordinator,fingerprint,interestsBetween}=require('../lib/table-subscription-coordinator');
 const base={deskId:'1',deskName:'Test',leagueId:'184691',unionId:'7158',groupId:'680649',playType:'PLO6',blindAnnotation:'5/10',playerCount:2,pos:{pos1:123,pos2:456}};
-function fixture() {
+function fixture(settleCash) {
   const db=new Map(), commands=[];let tables=[base],clubCalls=0,fetches=0,clubFail=false,clubComplete=true;
   const redis={pipeline:async rows=>rows.map(([cmd,key,...args])=>{
     commands.push([cmd,key,...args]);let result=null;
@@ -13,7 +13,7 @@ function fixture() {
     else throw Error(cmd);
     return {result};
   })};
-  const poll=createCoordinator({redis,getTables:async()=>{fetches++;return structuredClone(tables);},pollClub:async(snapshot,interests)=>{clubCalls++;assert.deepEqual(snapshot,tables);assert.ok(interests);if(clubFail)throw Error('club offline');return {sent:1,complete:clubComplete};}});
+  const poll=createCoordinator({redis,settleCash,getTables:async()=>{fetches++;return structuredClone(tables);},pollClub:async(snapshot,interests)=>{clubCalls++;assert.deepEqual(snapshot,tables);assert.ok(interests);if(clubFail)throw Error('club offline');return {sent:1,complete:clubComplete};}});
   return {poll,commands,db,stats:()=>({clubCalls,fetches}),setTables:v=>tables=v,failClub:v=>clubFail=v,setClubComplete:v=>clubComplete=v};
 }
 test('one upstream request serves the club bot and unchanged snapshots skip subscription dispatch',async()=>{
@@ -60,4 +60,21 @@ test('player count alone changes fingerprint and selects game subscribers',()=>{
  const next={...table,playerCount:3};
  assert.notEqual(fingerprint([table]),fingerprint([next]));
  assert.deepEqual(interestsBetween([table],[next]),{players:[],games:[{game:'PLO6',limit:{small:5,big:10}}]});
+});
+
+test('a blocked cash return permits fresh notifications without a second settlement',async()=>{
+  let begin,finish,calls=0;
+  const started=new Promise(resolve=>{begin=resolve;});
+  const blocked=new Promise(resolve=>{finish=resolve;});
+  const f=fixture(async()=>{calls++;begin();await blocked;});
+  const first=f.poll();
+  await started;
+  try {
+    assert.equal(f.stats().clubCalls,1);
+    f.setTables([{...base,playerCount:3}]);
+    assert.equal((await f.poll()).sent,1);
+    assert.equal(calls,1);
+  } finally { finish();await first; }
+  assert.equal((await f.poll()).unchanged,true);
+  assert.equal(calls,2);
 });

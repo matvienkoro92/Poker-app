@@ -10,7 +10,7 @@ function fixture() {
     if(op==='EVAL'){const [,lock,token]=args;return {result:db.get(lock)===token?Number(db.delete(lock)):0};}
     throw Error(op);
   });
-  const poll=createCashPoll({redis,env:{APP_URL:'https://club.example',QSTASH_TOKEN:'test',CRON_SECRET:'test'},publish:async(url,options)=>{calls.push({url,options});return {ok:!fail};}});
+  const poll=createCashPoll({redis,env:{APP_URL:'https://club.example',QSTASH_TOKEN:'test',CRON_SECRET:'test'},publish:async(url,options)=>{calls.push({url,options});return {ok:!fail,status:fail?429:200};}});
   return {poll,calls,db,count:value=>count=value,fail:value=>fail=value};
 }
 test('one shared 30 second timer for all pending winners, no duplicates',async()=>{
@@ -24,7 +24,7 @@ test('stop scheduling immediately once everyone is resolved',async()=>{
   const f=fixture();f.count(0);assert.equal(await f.poll.pending(),false);assert.equal((await f.poll.schedule()).scheduled,false);assert.equal(f.calls.length,0);
 });
 test('publish failure releases reservation so normal cron can repair the timer',async()=>{
-  const f=fixture();f.fail(true);await assert.rejects(f.poll.schedule(),/scheduling failed/);assert.equal(f.db.has(TIMER_KEY),false);
+  const f=fixture();f.fail(true);await assert.rejects(f.poll.schedule(),/HTTP 429/);assert.equal(f.db.has(TIMER_KEY),false);
   f.fail(false);assert.equal((await f.poll.schedule()).scheduled,true);
 });
 test('watch from results through readiness and payout, stop on rejection, expiry, seating or return',()=>{
