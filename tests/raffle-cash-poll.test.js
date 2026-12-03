@@ -16,6 +16,8 @@ function fixture() {
 test('one shared 30 second timer for all pending winners, no duplicates',async()=>{
   const f=fixture();assert.equal((await f.poll.schedule()).scheduled,true);
   assert.equal(f.calls[0].options.headers['Upstash-Delay'],'30s');
+  assert.equal(f.calls[0].url,'https://qstash.upstash.io/v2/publish/https://club.example/api/cron-table-subscriptions');
+  assert.equal(JSON.parse(f.calls[0].options.body).cashPoll,f.db.get(TIMER_KEY));
   assert.equal((await f.poll.schedule()).alreadyScheduled,true);assert.equal(f.calls.length,1);
   const token=f.db.get(TIMER_KEY);await f.poll.consume('stale');assert.equal(f.db.get(TIMER_KEY),token);
   await f.poll.consume(token);await f.poll.schedule();assert.equal(f.calls.length,2);

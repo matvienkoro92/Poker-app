@@ -9,7 +9,9 @@ function fixture(twoWinners = false) {
   if (twoWinners) raffle.winners.push({...raffle.winners[0], userId:'3', p21Id:'789', cashSeatingMonitor:{...raffle.winners[0].cashSeatingMonitor, userId:'789', idempotencyKey:'second-return'}});
   let queued=true,failPayment=false,failSave=false, transfers=0;
   const ledger=new Map(), penaltyEvents=new Set();
+  const cursors=new Map();
   const pipeline=async commands=>commands.map(([op,key,value])=>{
+    if(key.includes(':cursor')){if(op==='SET')cursors.set(key,value);return {result:cursors.get(key)||null};}
     if(op==='SADD'){penaltyEvents.add(value);return {result:1};}
     if(op==='SMEMBERS')return {result:queued?['r']:[]};
     if(op==='SREM'){queued=false;return {result:1};}
