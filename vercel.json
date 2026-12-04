@@ -149,6 +149,10 @@
       "schedule": "31 11 * * *"
     },
     {
+      "path": "/api/cron-raffles-cash20",
+      "schedule": "46,49 14 * * *"
+    },
+    {
       "path": "/api/cron-raffles",
       "schedule": "1,6,11 16 * * *"
     },
