@@ -1182,6 +1182,16 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             5220
           ]
         ]
+      ],
+      [
+        "03.12.2026",
+        [
+          [
+            2,
+            "Luck_is_Suck",
+            20730
+          ]
+        ]
       ]
     ]
   },
