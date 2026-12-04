@@ -195,11 +195,11 @@ test('minute refresh loads current raffle state and removes deleted or unfinishe
 
 test('cash group post distinguishes readiness from actual seating', () => {
   const text = buildRaffleCompletedAnnouncement({prizeKind:'cash',winners:[
-    {name:'Сел',winnerReady:true,winnerStatus:'ok',cashSeatingMonitor:{status:'seated'}},
+    {name:'Сел',winnerCashTable:'Classic · 20/40 · №7',winnerReady:true,winnerStatus:'ok',cashSeatingMonitor:{status:'seated'}},
     {name:'Ждём',winnerReady:true,winnerStatus:'ok',cashSeatingMonitor:{status:'pending',issuedAt:'2026-10-10T10:00:00Z'}},
     {name:'Не сел',winnerReady:true,winnerStatus:'ok',cashSeatingMonitor:{status:'returned'}},
   ]}, Date.parse('2026-10-10T10:02:00Z'));
-  assert.match(text,/✅ Сел\nГотов · сел 🪑/);
+  assert.match(text,/✅ Сел\nГотов · сел 🪑 Classic · 20\/40 · №7/);
   assert.match(text,/🔵 Ждём\nГотов · ожидаем посадку · сесть за стол: 8 мин/);
   assert.match(text,/❌ Не сел\nНе сел за 10 минут/);
 });

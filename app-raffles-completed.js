@@ -477,7 +477,9 @@ function initRafflesCompletedRuntime(opts) {
     var readyTimerLine = readyTimer ? '<span class="raffle-winner-row__ready-timer-line">' + readyTimer + "</span>" : "";
     var returnBadge = w.cashSeatingMonitor && w.cashSeatingMonitor.status === "returned"
       ? '<span class="raffle-winner-ready-badge">Возврат +' + escapeHtml(String(w.cashSeatingMonitor.amount)) + ' ₽</span>' : "";
-    var metaItems = readyBadge + poker21PayoutBadge + returnBadge;
+    var tableBadge = cashPrize && !cashReturned && w.winnerCashTable
+      ? '<span class="raffle-winner-ready-badge">Сел 🪑 ' + escapeHtml(w.winnerCashTable) + '</span>' : '';
+    var metaItems = readyBadge + poker21PayoutBadge + returnBadge + tableBadge;
     var profileMeta = metaItems ? "<span class=\"raffle-winner-row__meta\">" + metaItems + "</span>" : "";
     var identityClass = "raffle-winner-row__identity" + (isAdmin ? " raffle-winner-row__identity--admin" : "");
     var profileBlock = "<span class=\"raffle-winner-row__person\"><span class=\"" + identityClass + "\">" + profileOpen + (adminLevelLine || tgOpen) + readyTimerLine + "</span></span>";
