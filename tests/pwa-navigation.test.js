@@ -121,3 +121,12 @@ test('raffle code remains available from cache when offline',async()=>{
  r.handlers.fetch({request:{url:'https://club.test/app-raffles-completed.js?v=1',method:'GET'},respondWith:value=>pending=value});
  assert.equal(await pending,cached);
 });
+
+test('recovery link uses native navigation on its original origin', () => {
+  const r = runtime(() => assert.fail('the worker must yield to the browser'));
+  r.context.self.location.origin = 'https://poker-app-ebon.vercel.app';
+  r.handlers.fetch({
+    request: {method:'GET', mode:'navigate', url:r.context.self.location.origin+'/?startapp=raffles&_club_retry=123'},
+    respondWith: () => assert.fail('recovery was intercepted again')
+  });
+});

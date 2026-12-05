@@ -294,6 +294,8 @@ self.addEventListener("fetch", function (event) {
     if (u.origin !== self.location.origin) return;
     if (u.pathname.startsWith("/.well-known/vercel/security/")) return;
     if (event.request.mode === "navigate") {
+      // Recovery must escape the worker that produced the fallback document.
+      if (u.hostname === "poker-app-ebon.vercel.app" && u.searchParams.has("_club_retry")) return;
       event.respondWith(pokerSwNavigation(event.request));
       return;
     }
