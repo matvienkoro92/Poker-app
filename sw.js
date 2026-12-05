@@ -264,6 +264,8 @@ function pokerSwNavigation(request) {
     if (controller.signal.aborted) return Promise.resolve(pokerSwNavigationFallback(request));
     return fetch(request, { signal: controller.signal, cache: "no-store" }).then(function (response) {
       if (!response.ok) {
+        // Let the browser render the security checkpoint and complete verification.
+        if (response.headers.get("x-vercel-mitigated") === "challenge") return response;
         // Retry temporary gateway/server failures once, within the same deadline.
         if (response.status >= 500 && retriesLeft && !controller.signal.aborted) {
           if (response.body) response.body.cancel().catch(function () {});
@@ -290,6 +292,7 @@ self.addEventListener("fetch", function (event) {
   try {
     var u = new URL(event.request.url);
     if (u.origin !== self.location.origin) return;
+    if (u.pathname.startsWith("/.well-known/vercel/security/")) return;
     if (event.request.mode === "navigate") {
       event.respondWith(pokerSwNavigation(event.request));
       return;
