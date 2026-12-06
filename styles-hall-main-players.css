@@ -3180,6 +3180,17 @@ button.home-player-month__medal:focus-visible{outline:2px solid #ffe1a0;outline-
   .reward-ace__bonus strong,.reward-ace__bonus strong>span {font:850 15.4cqw/1.05 system-ui;letter-spacing:-.045em;color:#f5d296;text-shadow:0 2px 5px #0008;white-space:nowrap;}
   .reward-display,.reward-ace__hologram,.reward-ace__symbol,.reward-ace__knockout-art {display:grid;place-items:center;width:100%;height:45%;margin:0;}
   .reward-display img,.reward-ace__hologram img,.reward-ace__knockout-art img {width:100%;height:100%;object-fit:contain;}
+  .reward-ace__hologram {
+    min-height:0;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .reward-ace__hologram img {min-height:0;max-height:100%;}
+  .reward-ace__hologram--avatar img {
+    width:auto;
+    max-width:100%;
+    aspect-ratio:1;
+    object-fit:cover;
+  }
   .reward-display img {mask-image:linear-gradient(transparent,#000 3% 96%,transparent);}
   .reward-ace__leader {width:100%;margin:1% 0;gap:0;color:#f4e4c5;}
   .reward-ace__leader small,.reward-ace__condition {font:500 6.2cqw/1.25 system-ui;color:inherit;}

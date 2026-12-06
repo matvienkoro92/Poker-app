@@ -8,7 +8,7 @@ var HOME_TOURNAMENT_MONTH_KNOCKOUT_1M_BANNER_FILE = "home-tournament-month-knock
 
 var TOURNAMENT_OF_DAY_BY_WEEKDAY = [
   {
-    name: "Меджик",
+    name: "Прогрессив",
     buyin: "5 000₽",
     historyKey: "sundayMagic5000",
     guarantee: "500 000₽",
@@ -36,7 +36,7 @@ var TOURNAMENT_OF_DAY_BY_WEEKDAY = [
     bannerHeight: 915
   },
   {
-    name: "Меджик",
+    name: "Прогрессив",
     buyin: "1 000₽",
     guarantee: "275 000₽",
     banner: HOME_TOURNAMENT_WEDNESDAY_BANNER_FILE,
@@ -172,7 +172,7 @@ var POKER_FULL_TOURNAMENT_SCHEDULE = [
   {
     "repeat": "weekly",
     "category": "Турнир дня",
-    "name": "Меджик",
+    "name": "Прогрессив",
     "buyin": "1 000₽",
     "rebuy": "Не указано",
     "guarantee": "275 000₽",
@@ -256,7 +256,7 @@ var POKER_FULL_TOURNAMENT_SCHEDULE = [
   {
     "repeat": "weekly",
     "category": "Турнир дня",
-    "name": "Меджик",
+    "name": "Прогрессив",
     "buyin": "5 000₽",
     "rebuy": "Не указано",
     "guarantee": "500 000₽",
@@ -2490,10 +2490,9 @@ function closePlayerStickersModal() {
   });
 })();
 
-var PLAY_TROPHY_ART = [
-  "sunday-v1", "monday-v1", "tuesday-v1", "wednesday-v1",
-  "thursday-v2", "friday-v1", "saturday-v1"
-];
+function playTournamentCupImage(weekday) {
+  return window.PokerHallTrophies.thumbnailForTournament(TOURNAMENT_OF_DAY_BY_WEEKDAY[weekday].name);
+}
 
 function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
   var normalize = function (value) {
@@ -2514,8 +2513,8 @@ function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
     var day = HOME_TOURNAMENT_WEEK_DAY_LABELS[weekday];
     var label = day + (count ? " — побед: " + count : known ? " — кубок пока не получен" : " — прогресс неизвестен");
     return '<li class="evening-cups__item' + (count ? ' evening-cups__item--earned' : '') + '">' +
-      '<button type="button" data-week-cup="' + weekday + '" aria-label="' + label + '"><img src="./assets/player-hall/trophy-' +
-      PLAY_TROPHY_ART[weekday] + '-thumb-v2.webp" alt="" loading="lazy" decoding="async"><small aria-hidden="true">' + day +
+      '<button type="button" data-week-cup="' + weekday + '" aria-label="' + label + '"><img src="' +
+      playTournamentCupImage(weekday) + '" alt="" loading="lazy" decoding="async"><small aria-hidden="true">' + day +
       '</small>' + (count > 1 ? '<b class="evening-cups__count" aria-hidden="true">×' + count + '</b>' : '') + '</button></li>';
   }).join("");
   return '<div class="evening-cups" data-evening-cups-nick="' + encodeURIComponent(nick || "") + '"><div class="evening-cups__heading"><strong>' + title + '</strong><span>' +
@@ -2558,7 +2557,7 @@ function renderPlayTrophyShelf(now, eveningWeekday, selectedWeekday) {
       button.dataset.weekday = String(weekday);
 
       var art = document.createElement("img");
-      art.src = "./assets/player-hall/trophy-" + PLAY_TROPHY_ART[weekday] + "-thumb-v2.webp";
+      art.src = playTournamentCupImage(weekday);
       art.alt = "";
       art.decoding = "async";
 

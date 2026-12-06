@@ -1962,7 +1962,7 @@ function hallFishRenderHomePlayerMonth(data) {
     }
     if (reward.key === 'collectSevenCups') {
       art = '<span class="reward-ace__cups" aria-hidden="true">' + HOME_TOURNAMENT_WEEK_ORDER.map(function(weekday) {
-        return '<span class="reward-ace__cup"><img src="./assets/player-hall/trophy-' + PLAY_TROPHY_ART[weekday] + '-thumb-v2.webp" alt="" width="48" height="55" decoding="async"></span>';
+        return '<span class="reward-ace__cup"><img src="' + playTournamentCupImage(weekday) + '" alt="" width="48" height="55" decoding="async"></span>';
       }).join('') + '</span>';
     }
     return '<button type="button" class="reward-ace'+(/[♥♦]/.test(reward.suit)?' reward-ace--red':'')+'" '+(hasConditions?'data-home-month-achievement="'+reward.key+'"':'data-home-reward-tab="'+reward.key+'"')+' title="'+hallFishEsc(reward.title)+'" data-description="'+hallFishEsc(reward.description)+'" aria-haspopup="dialog">'+
@@ -2020,8 +2020,8 @@ document.addEventListener('click', function(event) {
         var cups = HOME_TOURNAMENT_WEEK_ORDER.map(function (day) {
           var earned = row.days.has(day);
           var label = HOME_TOURNAMENT_WEEK_DAY_LABELS[day];
-          return '<span class="home-cup-leaders__cup' + (earned ? ' is-earned' : '') + '"><img src="./assets/player-hall/trophy-' +
-            PLAY_TROPHY_ART[day] + '-thumb-v2.webp" alt="' + (earned ? 'Кубок получен' : 'Кубок не получен') + '"><small>' + label + '</small></span>';
+          return '<span class="home-cup-leaders__cup' + (earned ? ' is-earned' : '') + '"><img src="' +
+            playTournamentCupImage(day) + '" alt="' + (earned ? 'Кубок получен' : 'Кубок не получен') + '"><small>' + label + '</small></span>';
         }).join('');
         return '<li><div class="home-cup-leaders__player"><span class="home-cup-leaders__rank">' + (index + 1) +
           '</span><b>' + hallFishEsc(row.name) + '<small>' + row.wins + ' ' + winLabels[plural.select(row.wins)] + '</small></b><strong>' +
