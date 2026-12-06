@@ -19,6 +19,7 @@ function initRaffles() {
       initRaffles.__activeAdminFallbackRoot = null;
       initRaffles.__activeAdminFallbackHandler = null;
     }
+    if (initRaffles.__stopClocks) initRaffles.__stopClocks();
     initRaffles.__listenersBound = false;
     initRaffles.__profileOpenDelegate = false;
   }
@@ -714,7 +715,26 @@ function initRaffles() {
       "<span class=\"raffle-timer__value\">" + escapeHtml(value || "") + "</span>";
   }
 
+  function activeClocksVisible() {
+    return !document.hidden && document.body.dataset.view === "raffles" && rafflesCurrentTab === "active";
+  }
+  function syncActiveClocks() {
+    clearInterval(raffleTimerInterval);
+    raffleTimerInterval = null;
+    stopRafflesActiveChooserTimer();
+    if (!activeClocksVisible()) return;
+    if (currentRaffleEndDate && !rafflesDeadlineRefreshInFlight) {
+      raffleTimerInterval = setInterval(updateRaffleEndText, 1000);
+      updateRaffleEndText();
+    }
+    if (rafflesActiveChooser?.querySelector("[data-raffle-active-timer],[data-raffle-active-countdown],[data-raffle-active-batch-countdown]")) {
+      updateRafflesActiveChooserTimers();
+      ensureRafflesActiveChooserTimer();
+    }
+  }
+
   function updateRaffleEndText() {
+    if (!activeClocksVisible()) return;
     if (!raffleEnd || !currentRaffleEndDate) return;
     var text = formatRaffleCountdown(currentRaffleEndDate);
     if (text === "Завершён") {
@@ -1987,7 +2007,7 @@ function initRaffles() {
   }
 
   function ensureRafflesActiveChooserTimer() {
-    if (rafflesActiveChooserTimerInterval) return;
+    if (!activeClocksVisible() || rafflesActiveChooserTimerInterval) return;
     rafflesActiveChooserTimerInterval = setInterval(function () {
       if (typeof document !== "undefined" && (
         document.hidden || !document.querySelector('[data-view="raffles"].view--active')
@@ -3186,6 +3206,7 @@ function initRaffles() {
       raffleWinnersWrap: raffleWinnersWrap,
       raffleWinners: raffleWinners,
       buildActiveRaffleCardHeading: buildActiveRaffleCardHeading,
+      syncActiveClocks: syncActiveClocks,
       updateRaffleEndText: updateRaffleEndText,
       getRaffleTotalPrize: getRaffleTotalPrize,
       collectRaffleIdentityIds: collectRaffleIdentityIds,
@@ -3948,6 +3969,7 @@ function initRaffles() {
     }
     if (!isActive) closeRafflesActiveInfoModal();
     rafflesCurrentTab = tab;
+    if (tabChanged) syncActiveClocks();
     if (rafflesCompletedRuntime) rafflesCompletedRuntime.syncTimers();
     if (isCompleted) loadResultsRuntime();
     if (isCompleted && !rafflesArchiveLoaded) {
@@ -4479,6 +4501,15 @@ function initRaffles() {
     initRaffles.__activeAdminFallbackHandler = activeRaffleAdminFallbackHandler;
   }
 
+  const viewObserver = new MutationObserver(syncActiveClocks);
+  viewObserver.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  document.addEventListener("visibilitychange", syncActiveClocks);
+  initRaffles.__stopClocks = function () {
+    viewObserver.disconnect();
+    document.removeEventListener("visibilitychange", syncActiveClocks);
+    clearInterval(raffleTimerInterval);
+    stopRafflesActiveChooserTimer();
+  };
   initRaffles.__listenersBound = true;
   initRaffles.__boundRoot = rafflesRoot;
   initRaffles.__boundRaffleCancelBtn = raffleCancelBtn;

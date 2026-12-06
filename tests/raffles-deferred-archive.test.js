@@ -15,7 +15,7 @@ test('opening completed requests results even when the recent cache is empty', (
   let requests = 0;
   const context = {
     rafflesIsAdmin: false, rafflesCurrentTab: 'active', rafflesArchiveLoaded: false,
-    rafflesLastCompleted: [], window: {},
+    rafflesLastCompleted: [], rafflesCompletedRuntime: null, syncActiveClocks() {}, window: {},
     getRafflesScrollY: () => 0, getRafflesTabsViewportTop: () => 0,
     closeRafflesActiveInfoModal() {}, loadResultsRuntime() {}, renderCompletedRafflesPanel() {},
     restoreRafflesTabScroll() {}, requestRecentResults: () => requests++

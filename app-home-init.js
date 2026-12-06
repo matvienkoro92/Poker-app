@@ -754,10 +754,11 @@ document.addEventListener("click", function (e) {
   function stop() { clearInterval(timer); timer = null; }
   function start() {
     stop();
-    if (document.hidden) return;
+    if (document.hidden || (document.body.dataset.view || "home") !== "home") return;
     update();
     timer = setInterval(update, 1000);
   }
+  new MutationObserver(start).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
   document.addEventListener('visibilitychange', start);
   window.addEventListener('pagehide', stop);
   window.addEventListener('pageshow', start);

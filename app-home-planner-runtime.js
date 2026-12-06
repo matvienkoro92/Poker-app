@@ -189,17 +189,20 @@ function pokerInitHomePlanner() {
       if (!key) return;
       try {
         localStorage.setItem(key, JSON.stringify(tasks));
+        if (key === PLANNER_SHARED_STORAGE_KEY) cleanupRomanPlannerLegacyKeys();
       } catch (eSet) {}
       if (plannerModal.getAttribute("aria-hidden") === "false") renderTasks();
     }
-    function romanPlannerPostFullList(tasks, onDone) {
+    function romanPlannerPostFullList(tasks, onDone, initializeOnly) {
       if (!romanPlannerApiOk()) {
         if (onDone) onDone(false);
         return;
       }
+      var generation = romanPlannerSaveGeneration;
       var base = getApiBase();
       var body =
         typeof pokerApiAuthJsonBody === "function" ? pokerApiAuthJsonBody({ tasks: tasks }) : { tasks: tasks };
+      if (initializeOnly) body.initializeOnly = true;
       fetch(base + "/api/gazette-editor-planner", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -211,7 +214,7 @@ function pokerInitHomePlanner() {
         })
         .then(function (data) {
           var ok = !!(data && data.ok);
-          if (ok && Array.isArray(data.tasks) && !romanPlannerDirtySinceOpen) {
+          if (ok && generation === romanPlannerSaveGeneration && Array.isArray(data.tasks) && !romanPlannerDirtySinceOpen) {
             try {
               var k = plannerStorageKey();
               if (k) localStorage.setItem(k, JSON.stringify(data.tasks));
@@ -228,6 +231,7 @@ function pokerInitHomePlanner() {
       if (!romanPlannerApiOk()) return;
       if (romanPlannerPullInFlight) return;
       romanPlannerPullInFlight = true;
+      var generation = romanPlannerSaveGeneration;
       var base = getApiBase();
       var q = typeof pokerApiAuthQuery === "function" ? pokerApiAuthQuery("?") : "?initData=";
       fetch(base + "/api/gazette-editor-planner" + q, { cache: "no-store" })
@@ -235,12 +239,12 @@ function pokerInitHomePlanner() {
           return r.json();
         })
         .then(function (data) {
-          if (!data || !data.ok || data.offline) return;
+          if (!data || !data.ok || data.offline || generation !== romanPlannerSaveGeneration) return;
           var serverTasks = Array.isArray(data.tasks) ? data.tasks : [];
-          if (serverTasks.length === 0) {
+          if (data.initialized === false && !romanPlannerDirtySinceOpen) {
             var seed = loadTasks();
             if (seed.length) {
-              romanPlannerPostFullList(seed, function () {});
+              romanPlannerPostFullList(seed, function () {}, true);
             }
             return;
           }
@@ -267,7 +271,7 @@ function pokerInitHomePlanner() {
     /** Пока модалка открыта — периодически синхронизировать с Redis (два телефона без смены вкладки). */
     function romanPlannerStartLiveSync() {
       romanPlannerStopLiveSync();
-      if (!romanPlannerApiOk()) return;
+      if (document.hidden || !romanPlannerApiOk()) return;
       romanPlannerLiveSyncInterval = setInterval(function () {
         if (!plannerModal || plannerModal.getAttribute("aria-hidden") !== "false") {
           romanPlannerStopLiveSync();
@@ -1350,14 +1354,17 @@ function pokerInitHomePlanner() {
     }
     try {
       document.addEventListener("visibilitychange", function () {
-        if (typeof document.visibilityState !== "undefined" && document.visibilityState !== "visible") return;
+        if (document.hidden) { romanPlannerStopLiveSync(); return; }
         if (!plannerModal || plannerModal.getAttribute("aria-hidden") !== "false") return;
+        romanPlannerStartLiveSync();
         romanPlannerPullAmbient();
       });
     } catch (eVis) {}
     try {
+      window.addEventListener("pagehide", romanPlannerStopLiveSync);
       window.addEventListener("pageshow", function () {
         if (!plannerModal || plannerModal.getAttribute("aria-hidden") !== "false") return;
+        romanPlannerStartLiveSync();
         romanPlannerPullAmbient();
       });
     } catch (ePs) {}

@@ -263,6 +263,18 @@ const root = path.resolve(__dirname, '..', process.env.SMOKE_ROOT || '.');
       return typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== 'undefined' && before === snapshot();
     }, profileResult.nick);
     assert.ok(comparison, 'Historical achievements and league standings must match the original tables');
+    const friendActions = () => api.filter(call => call.path === '/api/friend-news').map(call => call.body.action);
+    const start = friendActions().length;
+    const badgeRequest = page.waitForRequest(req => req.url().includes('/api/friend-news') && req.postDataJSON()?.action === 'badge');
+    await page.evaluate(() => {
+      window.pokerApiAuthQuery = () => '?pwaSession=fixture';
+      window.dispatchEvent(new Event('poker-auth-changed'));
+    });
+    await badgeRequest;
+    assert.ok(!friendActions().slice(start).includes('feed'));
+    const feedRequest = page.waitForRequest(req => req.url().includes('/api/friend-news') && req.postDataJSON()?.action === 'feed');
+    await page.evaluate(() => window.pokerOpenFriendNews());
+    await feedRequest;
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ startupNewsDownloads: 1, startupFeatureDownloads: 0,
       discussionDetailRequests: detailRequests.length, backgroundWallRequests: 0, errors }));

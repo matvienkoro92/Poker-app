@@ -59,6 +59,7 @@
   var friendReadTimer = 0;
   var friendReadObserver = null;
   var sharedFriendEvents = [];
+  var badgeRows = null;
   var envelopePromise = null;
   var envelopeAt = 0;
   var envelopeValue = null;
@@ -360,7 +361,7 @@
   }
 
   window.pokerGetFriendNewsSummary = function () {
-    return { accountId: friendNewsAccountId, ready: friendNewsLoaded && friendTrackingSince !== null, unread: friendNewsAccountId ? events.filter(function (row) {
+    return { accountId: friendNewsAccountId, ready: (friendNewsLoaded || badgeRows !== null) && friendTrackingSince !== null, unread: friendNewsAccountId ? (badgeRows || events).filter(function (row) {
       return isUnreadFriendEvent(row);
     }).length : 0 };
   };
@@ -372,7 +373,7 @@
       countLabel.textContent = summary.accountId && summary.ready ? (summary.unread ? summary.unread + " непрочитанных" : "Вы всё прочитали") : "События ваших друзей";
     }
     if (typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") window.dispatchEvent(new CustomEvent("poker-friend-news-updated"));
-    var unread = !!friendNewsAccountId && events.some(function (row) {
+    var unread = !!friendNewsAccountId && (badgeRows || events).some(function (row) {
       return isUnreadFriendEvent(row);
     });
     // The friends module owns the combined Profile/Friends indicators.
@@ -4087,6 +4088,7 @@
           });
           saveFriendReadCache();
         }
+        badgeRows = null;
         events = rows;
         friendNewsLoading = false;
         friendNewsLoaded = true;
@@ -4523,21 +4525,45 @@
     clubNewsLoaded = false;
     function refreshVisibleClubNews() {
       var modal = el("homeFriendNewsModal");
-      if (el("homeClubNewsTrack") || (modal && !modal.hidden && newsModalMode === "club")) loadClubNews();
+      if ((document.body.dataset.view === "home" && el("homeClubNewsTrack")) || (modal && !modal.hidden && newsModalMode === "club")) loadClubNews();
+    }
+    var badgePending = null;
+    var badgeAt = 0;
+    function refreshFriendNews() {
+      if (document.hidden || !hasNewsAuth()) return;
+      var modal = el("homeFriendNewsModal");
+      if (modal && !modal.hidden && newsModalMode === "friends") return load();
+      if (friendNewsLoadPromise || badgePending || Date.now() - badgeAt < 30000) return;
+      var generation = friendAuthGeneration;
+      var sequence = loadSequence;
+      var ids = (badgeRows || events).filter(isUnreadFriendEvent).map(function (row) { return row.id; });
+      var request = friendNewsRequest({ action: "badge", accountId: friendNewsAccountId, ids: ids })
+        .then(function (data) {
+          if (generation !== friendAuthGeneration || sequence !== loadSequence || !data.accountId) return;
+          if (friendNewsAccountId !== data.accountId) { friendReadIds = {}; friendReadPending = {}; }
+          friendNewsAccountId = data.accountId;
+          friendTrackingSince = Date.parse(data.trackingSince);
+          restoreFriendReadCache();
+          (data.readIds || []).forEach(function (id) { friendReadIds[id] = true; });
+          var rows = new Map();
+          readRenderedEventsCache().filter(function (row) { return !String(row.id).startsWith("shared-tournament:"); }).concat(data.shared || []).forEach(function (row) { rows.set(row.id, row); });
+          badgeRows = Array.from(rows.values());
+          badgeAt = Date.now();
+          updateFriendNewsBadges();
+        }).catch(function () {}).finally(function () { if (badgePending === request) badgePending = null; });
+      badgePending = request;
     }
     mountWhenProfileReady();
     Promise.resolve(window.pokerNewsStartupReady).then(function () {
       refreshVisibleClubNews();
-      load();
+      refreshFriendNews();
     });
     window.addEventListener("poker-profile-friends-ready", function (event) {
-      var readyFriends = event && event.detail && Array.isArray(event.detail.friends)
-        ? event.detail.friends
-        : null;
-      load(readyFriends);
+      refreshFriendNews();
     });
     function resetFriendNewsForAuth() {
       friendAuthGeneration += 1;
+      badgePending = null; badgeRows = null; badgeAt = 0;
       eventFeedback = {};
       feedbackDetailsPending = Object.create(null);
       feedbackSummaryCache = Object.create(null);
@@ -4558,17 +4584,17 @@
       events = [];
       try { sessionStorage.removeItem(RENDERED_EVENTS_CACHE_KEY); } catch (error) {}
       render();
-      load();
+      refreshFriendNews();
       refreshVisibleClubNews();
     }
     window.addEventListener("poker-admin-access", function () { renderModalList(activeModalEvents()); });
     window.addEventListener("poker-auth-changed", resetFriendNewsForAuth);
     window.addEventListener("poker-telegram-auth", resetFriendNewsForAuth);
-    window.addEventListener("focus", function () { load(); refreshVisibleClubNews(); });
+    window.addEventListener("focus", function () { refreshFriendNews(); refreshVisibleClubNews(); });
     setInterval(function () {
       if (typeof document !== "undefined" && document.hidden) return;
       // Refresh badges even when Profile has not been opened.
-      load();
+      refreshFriendNews();
       refreshVisibleClubNews();
     }, 15 * 60 * 1000);
   }
