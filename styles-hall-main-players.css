@@ -3181,14 +3181,25 @@ button.home-player-month__medal:focus-visible{outline:2px solid #ffe1a0;outline-
   .reward-display,.reward-ace__hologram,.reward-ace__symbol,.reward-ace__knockout-art {display:grid;place-items:center;width:100%;height:45%;margin:0;}
   .reward-display img,.reward-ace__hologram img,.reward-ace__knockout-art img {width:100%;height:100%;object-fit:contain;}
   .reward-ace__hologram {
+    position:relative;
+    flex:1 1 0;
+    height:auto;
     min-height:0;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    margin:3px 0;
+    overflow:hidden;
+    container-type:size;
   }
-  .reward-ace__hologram img {min-height:0;max-height:100%;}
+  .reward-ace__hologram img {
+    position:absolute;
+    inset:0;
+    margin:auto;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+  }
   .reward-ace__hologram--avatar img {
-    width:auto;
-    max-width:100%;
-    aspect-ratio:1;
+    width:min(100cqw, 100cqh);
+    height:min(100cqw, 100cqh);
     object-fit:cover;
   }
   .reward-display img {mask-image:linear-gradient(transparent,#000 3% 96%,transparent);}
