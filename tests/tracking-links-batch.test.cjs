@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm');
-function fixture(fail = false) {
+function fixture(fail = false, failFirstVisits = false) {
   const commands = [], ids = ['aaaaaaaa', 'bbbbbbbb'];
   const records = new Map();
   let calculations = 0, incomplete = false;
@@ -22,6 +22,10 @@ function fixture(fail = false) {
       calculations++;
       if (incomplete) throw Error('unavailable');
       return {botSubscribers:7};
+    } };
+    if (name === '../tracking-first-visits') return { counts: async slugs => {
+      if (failFirstVisits) throw Error('first_visits_unavailable');
+      return new Map(slugs.map(slug => [slug, 7]));
     } };
     if (name === '../redis') return redis;
     if (name === '../tracking-read-scope') return { withReadScope: fn => fn() };
@@ -56,4 +60,10 @@ test('manual calculation saves a card report and an incomplete refresh preserves
   f.failCalculation();
   assert.equal((await f.call(query)).code, 503);
   assert.deepEqual((await f.call()).data.links[0].cardReport, saved);
+});
+
+test('unavailable first visits return a retryable API error', async () => {
+  const {code, data} = await fixture(false, true).call();
+  assert.equal(code, 503);
+  assert.equal(data.ok, false);
 });

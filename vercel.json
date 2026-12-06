@@ -17,6 +17,8 @@
     { "source": "/link-stats.html", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0" }] },
     { "source": "/app-release.json", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0" }] },
     { "source": "/club-news-data.js", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0" }] },
+    { "source": "/club-news-recent.js", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0" }] },
+    { "source": "/club-news-archive.json", "headers": [{ "key": "Cache-Control", "value": "no-store, max-age=0" }] },
     {
       "source": "/",
       "headers": [

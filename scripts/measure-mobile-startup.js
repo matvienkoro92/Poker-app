@@ -81,7 +81,14 @@ async function main() {
         horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 4,
       };
     });
+    const dealArt = startup.resources.filter(resource =>
+      /\/daily-poker-character-no-stacks-v2(?:-720)?\.webp(?:\?|$)/.test(resource.name)
+    );
+    assert.deepEqual(dealArt.map(resource => resource.name.split("?")[0]), [
+      "/assets/daily-poker-character-no-stacks-v2-720.webp",
+    ], "The mobile home must download only the selected 2x deal illustration");
     assert.equal(startup.earlySng, false);
+    assert.equal(apiCalls.some(url => url.split("?")[0] === "/api/sng-champions"), false, "Hidden SNG widget must not call its API on startup");
     assert.equal(startup.earlyBetCss, false);
     assert.equal(startup.horizontalOverflow, false);
     await page.screenshot({ path: path.join(out, "home.png") });

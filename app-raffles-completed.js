@@ -275,9 +275,14 @@ function initRafflesCompletedRuntime(opts) {
     }
   }
 
+  function completedTimersVisible() {
+    return !document.hidden && document.body.dataset.view === "raffles" &&
+      Array.from(document.querySelectorAll("[data-raffle-ready-deadline]")).some(function (el) { return el.getClientRects().length > 0; });
+  }
+
   function updateRaffleCompletedTimers() {
     var timers = document.querySelectorAll("[data-raffle-ready-deadline]");
-    if (!timers.length) {
+    if (!timers.length || !completedTimersVisible()) {
       if (raffleCompletedTimersInterval) {
         clearInterval(raffleCompletedTimersInterval);
         raffleCompletedTimersInterval = null;
@@ -306,10 +311,13 @@ function initRafflesCompletedRuntime(opts) {
 
   function syncRaffleCompletedTimers() {
     updateRaffleCompletedTimers();
-    if (!raffleCompletedTimersInterval && document.querySelector("[data-raffle-ready-deadline]")) {
+    if (!raffleCompletedTimersInterval && completedTimersVisible()) {
       raffleCompletedTimersInterval = setInterval(updateRaffleCompletedTimers, 1000);
     }
   }
+
+  document.addEventListener("visibilitychange", syncRaffleCompletedTimers);
+  new MutationObserver(syncRaffleCompletedTimers).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
 
   function openRafflePrivateCashSection() {
     if (typeof setView === "function") setView("home");
@@ -950,7 +958,6 @@ function initRafflesCompletedRuntime(opts) {
     }
     if (typeof clearRafflesCache === "function") clearRafflesCache();
     loadRaffles({
-      includeArchive: typeof shouldReloadCompletedArchiveAfterWinnerAction === "function" && shouldReloadCompletedArchiveAfterWinnerAction(),
       skipCache: true,
       keepCurrentOnLoading: true
     });
@@ -1623,308 +1630,7 @@ function initRafflesCompletedRuntime(opts) {
     }, 0);
   }
 
-  function raffleCompletedMonthTotalsByKey(items) {
-    var byMonth = {};
-    (Array.isArray(items) ? items : []).forEach(function (raffle) {
-      var key = raffleCompletedMonthKey(raffle);
-      if (!byMonth[key]) byMonth[key] = { count: 0, sum: 0 };
-      byMonth[key].count += 1;
-      byMonth[key].sum += raffleCompletedPrizeSum(raffle);
-    });
-    return byMonth;
-  }
-
-  function raffleCompletedPrizeSum(raffle) {
-    var amount = typeof getRaffleTotalPrize === "function" ? parseFloat(getRaffleTotalPrize(raffle)) : 0;
-    if (isFinite(amount) && amount > 0) return amount;
-    var winners = raffle && Array.isArray(raffle.winners) ? raffle.winners : [];
-    var total = winners.reduce(function (sum, winner) {
-      if (raffleWinnerIsReroll(winner)) return sum;
-      return sum + raffleWinnerPrizeAmount(raffleWinnerPrizeText(raffle, winner));
-    }, 0);
-    if (total > 0) return total;
-    var groups = raffle && Array.isArray(raffle.groups) ? raffle.groups : [];
-    return groups.reduce(function (sum, group) {
-      var count = Math.max(0, parseInt(group && group.count, 10) || 0);
-      var nominal = raffleWinnerPrizeAmount(group && group.prize);
-      return sum + (nominal > 0 ? nominal * (count || 1) : 0);
-    }, 0);
-  }
-
-  function raffleCompletedArchiveBadgeHtml(items, totals) {
-    var list = Array.isArray(items) ? items : [];
-    var count = totals && isFinite(parseFloat(totals.count)) ? Math.max(0, parseInt(totals.count, 10) || 0) : list.length;
-    var sum = totals && isFinite(parseFloat(totals.sum)) ? parseFloat(totals.sum) : raffleCompletedArchiveSum(list);
-    var sumText = typeof formatRaffleSum === "function"
-      ? formatRaffleSum(sum)
-      : String(Math.round(sum)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") + " ₽";
-    return "<span class=\"raffles-completed-spoiler__count\">" +
-      "<span class=\"raffles-completed-spoiler__count-number\">" + escapeHtml(count) + "</span>" +
-      "<span class=\"raffles-completed-spoiler__sum\">" + escapeHtml(sumText) + "</span>" +
-      "</span>";
-  }
-
-  function raffleArchiveLoadingHtml(count, text) {
-    var rows = "";
-    for (var i = 0; i < (count || 3); i++) {
-      rows += "<span class=\"raffles-archive-skeleton__row\"><i></i><b></b></span>";
-    }
-    return "<div class=\"raffles-archive-skeleton\" aria-busy=\"true\">" +
-      "<span class=\"raffles-archive-skeleton__label\">" + escapeHtml(text || "Загружаем") + "</span>" +
-      rows +
-      "</div>";
-  }
-
-  function raffleArchiveFetch(scope, params) {
-    var query = typeof pokerRafflesApiQueryLeading === "function" ? pokerRafflesApiQueryLeading() : "?";
-    var suffix = Object.keys(params || {}).map(function (key) {
-      return "&" + encodeURIComponent(key) + "=" + encodeURIComponent(params[key]);
-    }).join("");
-    return fetch(base + "/api/raffles" + query + "&scope=" + encodeURIComponent(scope) + suffix + "&_t=" + Date.now())
-      .then(syncRaffleClock)
-      .then(function (response) {
-        return response.json().catch(function () { return { ok: false, error: "Ошибка ответа сервера" }; })
-          .then(function (data) {
-            if (!response.ok || !data || !data.ok) throw new Error(data && data.error || "Ошибка загрузки архива");
-            return data;
-          });
-      });
-  }
-
-  function raffleArchiveBadgeFromTotals(totals) {
-    return raffleCompletedArchiveBadgeHtml([], totals || { count: 0, sum: 0 });
-  }
-
-  function raffleArchiveMonthLabelFromKey(key) {
-    var parts = String(key || "").split("-");
-    var date = new Date(Date.UTC(parseInt(parts[0], 10) || 2000, Math.max(0, (parseInt(parts[1], 10) || 1) - 1), 1));
-    var label = date.toLocaleDateString("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" });
-    label = label.charAt(0).toUpperCase() + label.slice(1);
-    return /г\.?$/.test(label) ? label : label + " г.";
-  }
-
-  function raffleArchiveShortDate(value) {
-    var parts = String(value || "").split("-");
-    var date = new Date(Date.UTC(parseInt(parts[0], 10), (parseInt(parts[1], 10) || 1) - 1, parseInt(parts[2], 10) || 1));
-    return date.toLocaleDateString("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" }).replace(/\.$/, "");
-  }
-
-  function raffleArchiveDayKey(raffle) {
-    var date = raffleCompletedDate(raffle);
-    if (!date) return "";
-    var moscow = new Date(date.getTime() + 3 * 60 * 60 * 1000);
-    return [
-      moscow.getUTCFullYear(),
-      String(moscow.getUTCMonth() + 1).padStart(2, "0"),
-      String(moscow.getUTCDate()).padStart(2, "0")
-    ].join("-");
-  }
-
-  function raffleArchiveWeekDays(weekKey) {
-    var parts = String(weekKey || "").split("-");
-    var start = Date.UTC(
-      parseInt(parts[0], 10) || 2000,
-      Math.max(0, (parseInt(parts[1], 10) || 1) - 1),
-      parseInt(parts[2], 10) || 1
-    );
-    var weekdayNames = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-    return weekdayNames.map(function (name, index) {
-      var date = new Date(start + index * 24 * 60 * 60 * 1000);
-      return {
-        key: [
-          date.getUTCFullYear(),
-          String(date.getUTCMonth() + 1).padStart(2, "0"),
-          String(date.getUTCDate()).padStart(2, "0")
-        ].join("-"),
-        name: name,
-        day: date.getUTCDate()
-      };
-    });
-  }
-
-  function raffleArchiveDayRaffleTabsHtml(items, dayKey) {
-    var raffles = sortCompletedRafflesNewestFirst(items);
-    if (!raffles.length) return "<div class=\"raffles-completed-empty\">В этот день розыгрышей не было.</div>";
-    var tabs = raffles.map(function (raffle, index) {
-      var kind = raffleRecentCompletedKindLabel(raffle);
-      var time = raffleRecentCompletedResultTime(raffle);
-      var active = index === 0;
-      return "<button type=\"button\" class=\"raffles-archive-raffle-tab" +
-        (active ? " raffles-archive-raffle-tab--active" : "") +
-        "\" role=\"tab\" aria-selected=\"" + (active ? "true" : "false") +
-        "\" data-raffles-archive-raffle-tab=\"" + index + "\">" +
-        "<strong>" + escapeHtml(kind) + "</strong>" +
-        (time ? "<span>" + escapeHtml(time) + "</span>" : "") +
-        "</button>";
-    }).join("");
-    var panels = raffles.map(function (raffle, index) {
-      var active = index === 0;
-      return "<div class=\"raffles-archive-raffle-panel" +
-        (active ? " raffles-archive-raffle-panel--active" : "") +
-        "\" role=\"tabpanel\" data-raffles-archive-raffle-panel=\"" + index + "\"" +
-        (active ? "" : " hidden") + ">" +
-        buildCompletedRaffleCardHtml(raffle) +
-        "</div>";
-    }).join("");
-    return "<section class=\"raffles-archive-raffle-tabs\" data-raffles-archive-raffle-tabs=\"" +
-      escapeHtml(dayKey || "day") + "\">" +
-      "<div class=\"raffles-archive-raffle-tabs__list\" role=\"tablist\" aria-label=\"Розыгрыши выбранного дня\">" +
-      tabs +
-      "</div>" +
-      panels +
-      "</section>";
-  }
-
-  function raffleArchiveWeekDaysHtml(weekKey, raffles) {
-    var days = raffleArchiveWeekDays(weekKey);
-    var byDay = {};
-    sortCompletedRafflesNewestFirst(raffles).forEach(function (raffle) {
-      var key = raffleArchiveDayKey(raffle);
-      if (!byDay[key]) byDay[key] = [];
-      byDay[key].push(raffle);
-    });
-    var activeKey = "";
-    days.forEach(function (day) {
-      if ((byDay[day.key] || []).length) activeKey = day.key;
-    });
-    if (!activeKey && days.length) activeKey = days[0].key;
-    var domKey = String(weekKey || "week").replace(/[^a-zA-Z0-9_-]/g, "-");
-    var tabs = days.map(function (day) {
-      var count = (byDay[day.key] || []).length;
-      var active = day.key === activeKey;
-      return "<button type=\"button\" class=\"raffles-archive-day-tab" +
-        (active ? " raffles-archive-day-tab--active" : "") +
-        (count ? "" : " raffles-archive-day-tab--empty") +
-        "\" role=\"tab\" aria-selected=\"" + (active ? "true" : "false") +
-        "\" aria-controls=\"raffles-archive-day-panel-" + escapeHtml(domKey + "-" + day.key) +
-        "\" data-raffles-archive-day-tab=\"" + escapeHtml(day.key) + "\">" +
-        "<span>" + escapeHtml(day.name) + "</span><b>" + escapeHtml(day.day) + "</b>" +
-        (count ? "<i>" + escapeHtml(count) + "</i>" : "") +
-        "</button>";
-    }).join("");
-    var panels = days.map(function (day) {
-      var items = byDay[day.key] || [];
-      var active = day.key === activeKey;
-      return "<div class=\"raffles-archive-day-panel" + (active ? " raffles-archive-day-panel--active" : "") +
-        "\" id=\"raffles-archive-day-panel-" + escapeHtml(domKey + "-" + day.key) +
-        "\" role=\"tabpanel\" data-raffles-archive-day-panel=\"" + escapeHtml(day.key) + "\"" +
-        (active ? "" : " hidden") + ">" +
-        raffleArchiveDayRaffleTabsHtml(items, day.key) +
-        "</div>";
-    }).join("");
-    return "<div class=\"raffles-archive-days\" data-raffles-archive-days>" +
-      "<div class=\"raffles-archive-day-tabs\" role=\"tablist\" aria-label=\"Дни недели\">" + tabs + "</div>" +
-      panels +
-      "</div>";
-  }
-
-  function raffleArchiveMonthHtml(month) {
-    return "<details class=\"raffles-completed-archive-month\" data-raffles-archive-month=\"" + escapeHtml(month.key) + "\">" +
-      "<summary class=\"raffles-completed-archive-month__summary\">" +
-      "<span class=\"raffles-completed-archive-month__title\">" + escapeHtml(raffleArchiveMonthLabelFromKey(month.key)) + "</span>" +
-      raffleArchiveBadgeFromTotals(month) +
-      "</summary>" +
-      "<div class=\"raffles-completed-archive-month__body\" data-raffles-archive-month-body>" +
-      raffleArchiveLoadingHtml(3, "Загрузим недели после открытия") +
-      "</div>" +
-      "</details>";
-  }
-
-  function raffleArchiveWeekHtml(week, index) {
-    return "<details class=\"raffles-completed-archive-week\" data-raffles-archive-week=\"" + escapeHtml(week.key) + "\">" +
-      "<summary class=\"raffles-completed-archive-week__summary\">" +
-      "<span class=\"raffles-completed-archive-week__title\">" +
-      escapeHtml((index === 0 ? "Текущая неделя · " : "Прошлая неделя · ") + raffleArchiveShortDate(week.key) + " — " + raffleArchiveShortDate(week.endKey)) +
-      "</span>" +
-      raffleArchiveBadgeFromTotals(week) +
-      "</summary>" +
-      "<div class=\"raffles-completed-archive-week__body\" data-raffles-archive-week-body>" +
-      raffleArchiveLoadingHtml(2, "Загрузим розыгрыши после открытия") +
-      "</div>" +
-      "</details>";
-  }
-
-  function loadDeferredArchiveIndex(details) {
-    if (!details || details.dataset.archiveLoaded === "1" || details.dataset.archiveLoading === "1") return;
-    details.dataset.archiveLoading = "1";
-    var body = details.querySelector(".raffles-completed-archive__body");
-    if (body) body.innerHTML = raffleArchiveLoadingHtml(2, "Загружаем две недели");
-    raffleArchiveFetch("archive-index")
-      .then(function (data) {
-        details.dataset.archiveLoaded = "1";
-        delete details.dataset.archiveLoading;
-        var badge = details.querySelector(".raffles-completed-spoiler__count");
-        if (badge) badge.outerHTML = raffleArchiveBadgeFromTotals(data.totals);
-        if (body) body.innerHTML = (data.weeks || []).map(raffleArchiveWeekHtml).join("") ||
-          "<div class=\"raffles-completed-empty\">Розыгрышей за две недели пока нет.</div>";
-      })
-      .catch(function (error) {
-        delete details.dataset.archiveLoading;
-        if (body) body.innerHTML = "<button type=\"button\" class=\"raffles-archive-retry\" data-raffles-archive-retry=\"index\">" +
-          escapeHtml(error && error.message || "Повторить загрузку") + "</button>";
-      });
-  }
-
-  function loadDeferredArchiveMonth(details) {
-    if (!details || details.dataset.loaded === "1" || details.dataset.loading === "1") return;
-    details.dataset.loading = "1";
-    var body = details.querySelector("[data-raffles-archive-month-body]");
-    if (body) body.innerHTML = raffleArchiveLoadingHtml(4, "Загружаем недели");
-    raffleArchiveFetch("archive-month", { month: details.getAttribute("data-raffles-archive-month") || "" })
-      .then(function (data) {
-        details.dataset.loaded = "1";
-        delete details.dataset.loading;
-        if (body) body.innerHTML = (data.weeks || []).map(raffleArchiveWeekHtml).join("") ||
-          "<div class=\"raffles-completed-empty\">В этом месяце нет розыгрышей.</div>";
-      })
-      .catch(function () {
-        delete details.dataset.loading;
-        if (body) body.innerHTML = "<button type=\"button\" class=\"raffles-archive-retry\" data-raffles-archive-retry=\"month\">Повторить загрузку</button>";
-      });
-  }
-
-  function loadDeferredArchiveWeek(details) {
-    if (!details || details.dataset.loaded === "1" || details.dataset.loading === "1") return;
-    details.dataset.loading = "1";
-    var body = details.querySelector("[data-raffles-archive-week-body]");
-    if (body) body.innerHTML = raffleArchiveLoadingHtml(3, "Загружаем розыгрыши");
-    raffleArchiveFetch("archive-week", { week: details.getAttribute("data-raffles-archive-week") || "" })
-      .then(function (data) {
-        details.dataset.loaded = "1";
-        delete details.dataset.loading;
-        if (body) body.innerHTML = (data.raffles || []).length
-          ? raffleArchiveWeekDaysHtml(data.week || details.getAttribute("data-raffles-archive-week") || "", data.raffles)
-          : "<div class=\"raffles-completed-empty\">На этой неделе нет розыгрышей.</div>";
-        syncRaffleCompletedTimers();
-      })
-      .catch(function () {
-        delete details.dataset.loading;
-        if (body) body.innerHTML = "<button type=\"button\" class=\"raffles-archive-retry\" data-raffles-archive-retry=\"week\">Повторить загрузку</button>";
-      });
-  }
-
-  function handleDeferredArchiveClick(event) {
-    var archiveRaffleTab = event && event.target && event.target.closest
-      ? event.target.closest("[data-raffles-archive-raffle-tab]")
-      : null;
-    if (archiveRaffleTab) {
-      var archiveRaffleRoot = archiveRaffleTab.closest("[data-raffles-archive-raffle-tabs]");
-      var archiveRaffleIndex = archiveRaffleTab.getAttribute("data-raffles-archive-raffle-tab") || "0";
-      if (archiveRaffleRoot) {
-        archiveRaffleRoot.querySelectorAll("[data-raffles-archive-raffle-tab]").forEach(function (tab) {
-          var active = tab === archiveRaffleTab;
-          tab.classList.toggle("raffles-archive-raffle-tab--active", active);
-          tab.setAttribute("aria-selected", active ? "true" : "false");
-        });
-        archiveRaffleRoot.querySelectorAll("[data-raffles-archive-raffle-panel]").forEach(function (panel) {
-          var active = panel.getAttribute("data-raffles-archive-raffle-panel") === archiveRaffleIndex;
-          panel.classList.toggle("raffles-archive-raffle-panel--active", active);
-          panel.hidden = !active;
-        });
-        syncRaffleCompletedTimers();
-      }
-      return true;
-    }
+  function handleRecentResultClick(event) {
     var recentTab = event && event.target && event.target.closest
       ? event.target.closest("[data-raffles-recent-tab]")
       : null;
@@ -1947,89 +1653,7 @@ function initRafflesCompletedRuntime(opts) {
       }
       return true;
     }
-    var dayTab = event && event.target && event.target.closest
-      ? event.target.closest("[data-raffles-archive-day-tab]")
-      : null;
-    if (dayTab) {
-      var daysRoot = dayTab.closest("[data-raffles-archive-days]");
-      var dayKey = dayTab.getAttribute("data-raffles-archive-day-tab") || "";
-      if (daysRoot && dayKey) {
-        daysRoot.querySelectorAll("[data-raffles-archive-day-tab]").forEach(function (tab) {
-          var active = tab === dayTab;
-          tab.classList.toggle("raffles-archive-day-tab--active", active);
-          tab.setAttribute("aria-selected", active ? "true" : "false");
-        });
-        daysRoot.querySelectorAll("[data-raffles-archive-day-panel]").forEach(function (panel) {
-          var active = panel.getAttribute("data-raffles-archive-day-panel") === dayKey;
-          panel.classList.toggle("raffles-archive-day-panel--active", active);
-          panel.hidden = !active;
-        });
-        syncRaffleCompletedTimers();
-      }
-      return true;
-    }
-    var retry = event && event.target && event.target.closest ? event.target.closest("[data-raffles-archive-retry]") : null;
-    if (retry) {
-      var retryKind = retry.getAttribute("data-raffles-archive-retry");
-      var retryDetails = retry.closest("details");
-      if (retryKind === "index") loadDeferredArchiveIndex(retryDetails);
-      else if (retryKind === "month") loadDeferredArchiveMonth(retryDetails);
-      else if (retryKind === "week") loadDeferredArchiveWeek(retryDetails);
-      return true;
-    }
-    var summary = event && event.target && event.target.closest ? event.target.closest("summary") : null;
-    var details = summary && summary.parentElement;
-    if (!details) return false;
-    if (details.getAttribute("data-raffles-archive-deferred") === "1") {
-      setTimeout(function () { loadDeferredArchiveIndex(details); }, 0);
-      return true;
-    }
-    if (details.hasAttribute("data-raffles-archive-month")) {
-      setTimeout(function () { loadDeferredArchiveMonth(details); }, 0);
-      return true;
-    }
-    if (details.hasAttribute("data-raffles-archive-week")) {
-      setTimeout(function () { loadDeferredArchiveWeek(details); }, 0);
-      return true;
-    }
     return false;
-  }
-
-  function buildCompletedArchiveHtml(archive, monthTotalsByKey) {
-    archive = sortCompletedRafflesNewestFirst(archive);
-    if (!archive.length) return "";
-    var byMonth = {};
-    var order = [];
-    archive.forEach(function (raffle) {
-      var key = raffleCompletedMonthKey(raffle);
-      if (!byMonth[key]) {
-        byMonth[key] = [];
-        order.push(key);
-      }
-      byMonth[key].push(raffle);
-    });
-    var monthsHtml = order.map(function (key) {
-      var items = byMonth[key] || [];
-      var first = items[0] || null;
-      return "<details class=\"raffles-completed-archive-month\">" +
-        "<summary class=\"raffles-completed-archive-month__summary\">" +
-        "<span class=\"raffles-completed-archive-month__title\">" + escapeHtml(raffleCompletedMonthLabel(key, first)) + "</span>" +
-        raffleCompletedArchiveBadgeHtml(items, monthTotalsByKey && monthTotalsByKey[key]) +
-        "</summary>" +
-        "<div class=\"raffles-completed-archive-month__body\">" +
-        items.map(buildCompletedRaffleCardHtml).join("") +
-        "</div>" +
-        "</details>";
-    }).join("");
-    return "<details class=\"raffles-completed-spoiler raffles-completed-archive\">" +
-      "<summary class=\"raffles-completed-spoiler__summary\">" +
-      "<span class=\"raffles-completed-spoiler__title\">Архив</span>" +
-      raffleCompletedArchiveBadgeHtml(archive) +
-      "</summary>" +
-      "<div class=\"raffles-completed-spoiler__body raffles-completed-archive__body\">" +
-      monthsHtml +
-      "</div>" +
-      "</details>";
   }
 
   function raffleRecentCompletedKindLabel(raffle) {
@@ -2136,10 +1760,7 @@ function initRafflesCompletedRuntime(opts) {
     var list = sortCompletedRafflesNewestFirst(completed);
     if (list.length <= 0) return "";
     var currentHtml = raffleRecentCompletedTabsHtml(list);
-    var archive = list.slice(2);
-    return currentHtml +
-      raffleCurrentWeekIssueTotalsHtml(list) +
-      buildCompletedArchiveHtml(archive, raffleCompletedMonthTotalsByKey(list));
+    return currentHtml + raffleCurrentWeekIssueTotalsHtml(list);
   }
 
   function refreshCompletedRaffleCard(refreshBtn) {
@@ -2343,11 +1964,12 @@ function initRafflesCompletedRuntime(opts) {
 
 
     return {
+      syncTimers: syncRaffleCompletedTimers,
       renderPanel: renderCompletedRafflesPanel,
       setCurrentWeekIssueTotals: setRaffleCurrentWeekIssueTotals,
       buildWinnerRowHtml: buildRaffleWinnerRowHtml,
       bindWinnerStatusButtons: bindRaffleWinnerStatusButtons,
-      handleDeferredArchiveClick: handleDeferredArchiveClick
+      handleRecentResultClick: handleRecentResultClick
     };
   }
 }

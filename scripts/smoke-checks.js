@@ -2487,7 +2487,7 @@ add("iOS/PWA chat keyboard dock has metric and recovery smoke coverage", () =>
 
 add("Chat JavaScript domain is lazy-loaded before entering chat", () =>
   hasAll("html", [
-    'type="application/poker-lazy" data-poker-lazy-domain="chat" src="./app-chat-utils.js',
+    'type="application/poker-lazy" data-poker-lazy-domain="public-player" src="./app-chat-utils.js',
     'type="application/poker-lazy" data-poker-lazy-domain="chat" src="./app-chat-open-peer-hydrate.js',
     'type="application/poker-lazy" data-poker-lazy-domain="chat" src="./app-chat-contact-swipe-actions.js',
     'type="application/poker-lazy" data-poker-lazy-domain="chat" src="./app-chat-bootstrap.js',
@@ -2550,7 +2550,7 @@ add("Startup root JavaScript includes every eager app module", () => {
   const startup = localStartupScriptFilesFromIndex();
   return startup.length >= 50 &&
     startup.includes("app.js") &&
-    startup.includes("app-profile.js") &&
+    ["app-profile.js", "club-news-data.js", "club-news-recent.js", "app-home-friend-news.js"].every(file => !startup.includes(file)) &&
     !startup.includes("app-chat-lifecycle.js") &&
     !startup.includes("app-raffles.js");
 });

@@ -293,7 +293,12 @@ function initHomeClubInfoModals() {
 
   (function initClubGuestbook() {
     var openBtn = document.getElementById("clubGuestbookOpenBtn");
-    if (!openBtn) return;
+    if (!openBtn || openBtn.dataset.guestbookBound) return;
+    openBtn.dataset.guestbookBound = "1";
+    if (document.getElementById("clubGuestbook") && window.pokerOpenClubGuestbook) {
+      openBtn.addEventListener("click", function () { window.pokerOpenClubGuestbook("review"); });
+      return;
+    }
     var activeTab = "review";
     var posts = [];
     var feedback = {};
@@ -524,7 +529,7 @@ function initHomeClubInfoModals() {
       var ratingsReady = typeof window.pokerGetClubNewsTournamentSnapshotsReady === "function"
         ? readRatings()
         : (typeof window.pokerEnsureScriptDomains === "function"
-            ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-common", "rating-winter", "rating-spring", "rating-summer"])).then(readRatings)
+            ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-common", "rating-winter", "achievement-history", "rating-summer"])).then(readRatings)
             : Promise.resolve({}));
       return Promise.all([request("/api/club-guestbook", { action: "list" }), ratingsReady.catch(function () { return {}; })]).then(function (results) { posts = results[0].posts || []; canPost = results[0].canPost === true; isAdmin = results[0].isAdmin === true; ratingSnapshots = results[1] || {}; return loadFeedback(); }).catch(function (error) { feed.innerHTML = '<div class="club-guestbook__empty">' + esc(error.message) + '</div>'; }).finally(function () { loading = false; render(); });
     }
@@ -563,7 +568,7 @@ function initHomeClubInfoModals() {
         window.openChatUserModalById(profileId, profileName, profileAvatar);
         opened = true;
       } else if (typeof window.pokerEnsureScriptDomains === "function") {
-        opened = Promise.resolve(window.pokerEnsureScriptDomains(["chat"])).then(function () {
+        opened = Promise.resolve(window.pokerEnsureScriptDomains(["public-player"])).then(function () {
           if (typeof window.openChatUserModalById !== "function") return false;
           window.openChatUserModalById(profileId, profileName, profileAvatar);
           return true;

@@ -111,8 +111,7 @@
     var base = getApiBase();
     if (!base || typeof pokerApiHasCredential !== "function" || !pokerApiHasCredential()) return "";
     var q = typeof pokerRafflesApiQueryLeading === "function" ? pokerRafflesApiQueryLeading() : "?initData=";
-    var sep = q.indexOf("?") >= 0 ? "&" : "?";
-    return base + "/api/player-crm" + q + sep + "access=1";
+    return base + "/api/player-menu-access" + q;
   }
 
   function setCrmButtonAllowed(btn, allowed) {

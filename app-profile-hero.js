@@ -40,7 +40,7 @@ function getProfileGreetingName() {
   return "NoName";
 }
 
-function updateProfileUserName() {
+function updateProfileUserName(options) {
   var el = document.getElementById("profileUserName");
   if (!el) return;
   var textEl = document.getElementById("profileUserNameText") || el;
@@ -49,7 +49,7 @@ function updateProfileUserName() {
   textEl.textContent = isEmptyName ? "Добавьте имя" : name;
   el.classList.toggle("profile-hero-card__name--empty", isEmptyName);
   updateProfileUserMeta();
-  if (typeof refreshProfilePublicShowcase === "function") refreshProfilePublicShowcase();
+  if (!options?.skipShowcase && typeof refreshProfilePublicShowcase === "function") refreshProfilePublicShowcase();
   pokerScheduleProfileHeroTextFit();
 }
 

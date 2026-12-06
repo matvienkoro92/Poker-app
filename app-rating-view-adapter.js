@@ -667,6 +667,9 @@ function getTournamentRatingTournamentsBySeason(seasonKey) {
 
 function getTournamentRatingOverallByLeagueForSeason(seasonKey, leagueNum) {
   seasonKey = normalizeWinterRatingPlayerSeasonKey(seasonKey);
+  if (seasonKey === "spring" && typeof SPRING_RATING_TOURNAMENTS_BY_DATE === "undefined" && window.pokerAchievementHistory) {
+    return window.pokerAchievementHistory.leagues[leagueNum - 1] || [];
+  }
   var tournamentsByDate = getTournamentRatingTournamentsBySeason(seasonKey);
   var seasonConfig = getWinterRatingPlayerSeasonConfig(seasonKey) || {};
   var monthRegex = seasonConfig.monthRegex || (seasonKey === "summer" ? /\.(06|07|08)\.2026$/ : /\.(03|04|05)\.2026$/);
@@ -961,7 +964,7 @@ function pokerOpenUnifiedPlayerProfileByRatingNick(nick, options) {
         return modalPromise
           .then(function () {
             return typeof window.pokerEnsureScriptDomains === "function"
-              ? window.pokerEnsureScriptDomains(["chat"])
+              ? window.pokerEnsureScriptDomains(["public-player"])
               : null;
           })
           .then(openUnified)
@@ -1115,7 +1118,7 @@ function mergeWinterRatingDateMap(target, source) {
 }
 
 function getWinterRatingActualSpringTournamentsByDate() {
-  return typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SPRING_RATING_TOURNAMENTS_BY_DATE || {} : {};
+  return typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SPRING_RATING_TOURNAMENTS_BY_DATE || {} : (window.pokerAchievementHistory?.tournaments || {});
 }
 
 function getWinterRatingActiveSeasonTournamentsByDate(seasonKey) {
@@ -1554,7 +1557,7 @@ function pokerGetTournamentAchievementStats(nick) {
 function pokerGetTournamentAchievementStatsReady(nick) {
   var ensure = [];
   if (typeof window.pokerEnsureScriptDomains === "function") {
-    ensure.push(Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "rating-spring", "rating-summer"])).catch(function () { return false; }));
+    ensure.push(Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "achievement-history", "rating-summer"])).catch(function () { return false; }));
   }
   return Promise.all(ensure).then(function () {
     return pokerGetTournamentAchievementStats(nick);
@@ -1674,7 +1677,7 @@ function pokerGetFriendNewsTournamentSnapshots(nicks) {
 
 function pokerGetFriendNewsTournamentSnapshotsReady(nicks) {
   var ready = typeof window.pokerEnsureScriptDomains === "function"
-    ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "rating-spring", "rating-summer"])).catch(function () { return false; })
+    ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "achievement-history", "rating-summer"])).catch(function () { return false; })
     : Promise.resolve(false);
   return ready.then(function () {
     return pokerGetFriendNewsTournamentSnapshots(nicks);
@@ -1683,7 +1686,7 @@ function pokerGetFriendNewsTournamentSnapshotsReady(nicks) {
 
 function pokerGetClubNewsTournamentSnapshotsReady() {
   var ready = typeof window.pokerEnsureScriptDomains === "function"
-    ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "rating-spring", "rating-summer"])).catch(function () { return false; })
+    ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "achievement-history", "rating-summer"])).catch(function () { return false; })
     : Promise.resolve(false);
   return ready.then(function () {
     function clubNewsRatingNickKey(nick) {

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(require('node:path').join(__dirname, '../app-home-friend-news.js'), 'utf8');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../app-news-archive-view.js'), 'utf8');
 function context(extra = {}) {
   const ctx = vm.createContext({ clubProfileForNick: () => null, clubNewsFallbackAvatar: () => './avatar.webp', esc: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), ...extra });
   ctx.window = ctx;
@@ -34,19 +34,11 @@ test('unfinished results are skipped and team champions are escaped', () => {
   assert.match(posts[0].html, /&lt;A> и B/);
   assert.match(posts[0].html, /Чемпионы турнира/);
 });
-test('winner loader refreshes open news once and retains previous rows on failure', async () => {
-  let renders = 0;
-  const rows = [{ title: 'SNG', completedAt: '2026-10-03', winners: [{ place: 1, nick: 'Jeweler' }] }];
-  const ctx = context({ clubSngNewsRows: [], clubSngNewsPromise: null, clubSngNewsCheckedAt: 0, apiBase: () => 'https://example.test', cachedFetchJson: async () => ({ ok: true, rows }), newsModalMode: 'club', clubNewsTab: 'news', renderModalList: () => renders++ });
-  ctx.loadClubSngWinnerNews();
-  await ctx.clubSngNewsPromise;
-  assert.equal(ctx.clubSngNewsRows, rows);
-  assert.equal(renders, 1);
-  ctx.loadClubSngWinnerNews();
-  assert.equal(ctx.clubSngNewsPromise, null);
-  ctx.clubSngNewsCheckedAt = 0;
-  ctx.cachedFetchJson = async () => { throw new Error('offline'); };
-  ctx.loadClubSngWinnerNews();
-  await ctx.clubSngNewsPromise;
-  assert.equal(ctx.clubSngNewsRows, rows);
+test('inactive SNG uses saved results without loading its widget or API', () => {
+  const ctx = context();
+  vm.runInContext(fs.readFileSync(require('node:path').join(__dirname, '../app-home-data.js'), 'utf8'), ctx);
+  const rows = ctx.pokerSavedSngAchievementRows();
+  assert.equal(rows.length, 4);
+  assert.ok(rows.every(row => row.completedAt && row.winners.length));
+  assert.equal(ctx.pokerSavedSngAchievementRows(), rows);
 });

@@ -2629,7 +2629,7 @@ function hallFishEnsureProfileModalReady() {
   if (typeof window.pokerEnsureLazyDomains !== "function" ||
       typeof window.pokerEnsureGlobalModalsHtml !== "function") return Promise.resolve(false);
   return Promise.all([
-    Promise.resolve(window.pokerEnsureLazyDomains(["chat"])),
+    Promise.resolve(window.pokerEnsureLazyDomains(["public-player"])),
     Promise.resolve(window.pokerEnsureGlobalModalsHtml()),
   ]).then(function () {
     return hallFishEnsureProfileModal();
@@ -2998,7 +2998,7 @@ function hallFishLoadBirthdayRows(forceRefresh) {
   }
   var base = hallFishGetApiBase();
   if (!base) return hallFishLoadRows();
-  hallFishBirthdayRowsPromise = hallFishFetch(base + "/api/player-crm?publicBirthdays=1&_t=" + Date.now(), { cache: "no-store" })
+  hallFishBirthdayRowsPromise = hallFishFetch(base + "/api/public-player-directory?publicBirthdays=1&_t=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.json(); })
     .then(function (data) {
       if (!data || !data.ok || !Array.isArray(data.birthdayRows)) throw new Error((data && data.error) || "bad-response");
@@ -3075,16 +3075,7 @@ function hallFishLoadClubChoiceAchievementRows() {
 }
 
 function hallFishLoadSngChampionAchievementRows() {
-  var base = hallFishGetApiBase();
-  if (!base) return Promise.resolve([]);
-  return hallFishFetch(base + "/api/sng-champions?mode=achievements", { cache: "default" })
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      return data && data.ok && Array.isArray(data.rows) ? data.rows : [];
-    })
-    .catch(function () {
-      return Array.isArray(window.POKER_SNG_CHAMPIONS_ACHIEVEMENTS) ? window.POKER_SNG_CHAMPIONS_ACHIEVEMENTS : [];
-    });
+  return Promise.resolve(window.pokerSavedSngAchievementRows());
 }
 
 function hallFishLoadReferralRows() {
@@ -3101,14 +3092,14 @@ function hallFishLoadReferralRows() {
 
 function hallFishAchievementRatingDataReady() {
   return typeof WINTER_RATING_TOURNAMENTS_BY_DATE !== "undefined" &&
-    typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" &&
+    (typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" || !!window.pokerAchievementHistory) &&
     typeof SUMMER_RATING_TOURNAMENTS_BY_DATE !== "undefined";
 }
 
 function hallFishEnsureAchievementRatingData() {
   if (hallFishAchievementRatingDataReady()) return Promise.resolve(true);
   if (typeof window.pokerEnsureScriptDomains !== "function") return Promise.resolve(false);
-  return Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "rating-spring", "rating-summer"]))
+  return Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "achievement-history", "rating-summer"]))
     .then(function () { return hallFishAchievementRatingDataReady(); })
     .catch(function () { return hallFishAchievementRatingDataReady(); });
 }

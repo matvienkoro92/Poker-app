@@ -102,9 +102,6 @@
   var clubNewsLoaded = false;
   var clubNewsLoadPromise = null;
   var clubNewsUpdatedAt = 0;
-  var clubSngNewsRows = [];
-  var clubSngNewsPromise = null;
-  var clubSngNewsCheckedAt = 0;
   var clubWallLoadPromise = null;
   var clubWallLoading = false;
   var clubWallUpdatedAt = 0;
@@ -530,7 +527,7 @@
       return true;
     }
     if (typeof window.pokerEnsureScriptDomains === "function") {
-      Promise.resolve(window.pokerEnsureScriptDomains(["chat"])).then(function () {
+      Promise.resolve(window.pokerEnsureScriptDomains(["public-player"])).then(function () {
         if (typeof window.openChatUserModalById === "function") {
           window.openChatUserModalById(id, name || "Игрок", avatar || "", openOptions);
         }
@@ -613,7 +610,7 @@
         '<section class="profile-friend-news-card" id="homeFriendNews" data-profile-friends-panel>' +
           '<button type="button" id="homeFriendNewsOpen" aria-haspopup="dialog" aria-controls="homeFriendNewsModal">' +
             '<span class="profile-friend-news-card__copy"><strong>Новости друзей</strong><b id="profileFriendNewsUnread">События ваших друзей</b><small>Результаты и события друзей.</small></span>' +
-            '<img src="./assets/summary-friends-news-monkeys-v1.webp" alt="" aria-hidden="true" loading="lazy">' +
+            '<img ' + (friendsPanel.closest("#profileView")?.dataset.profileActiveTab === "friends" ? "src" : "data-friends-src") + '="./assets/summary-friends-news-monkeys-v1.webp" alt="" aria-hidden="true" loading="lazy">' +
           '</button></section>');
     }
     if (!el("homeFriendNewsModal")) {
@@ -2457,35 +2454,18 @@
   }
 
   function showReactionUsers(feedback, emoji) {
-    var rows = (Array.isArray(feedback && feedback.reactors) ? feedback.reactors : []).filter(function (row) {
-      return row && row.emoji === emoji;
+    return withReactionDialogs(function (dialogs) {
+      dialogs.showUsers(feedback, emoji, esc, handoffNewsModalToPlayer);
     });
-    var old = document.querySelector(".profile-reaction-users");
-    if (old) old.remove();
-    var overlay = document.createElement("div");
-    overlay.className = "profile-reaction-users profile-reaction-users--news";
-    overlay.innerHTML = '<div class="profile-reaction-users__dialog" role="dialog" aria-modal="true" aria-label="Кто поставил реакцию">' +
-      '<button type="button" class="profile-reaction-users__close" aria-label="Закрыть">×</button>' +
-      '<h3>' + esc(emoji) + ' Кто поставил реакцию</h3><div class="profile-reaction-users__list">' +
-      (rows.length ? rows.map(function (row) {
-        var name = String(row.name || "Игрок");
-        return '<button type="button" class="profile-reaction-users__person" data-reaction-profile-id="' + esc(row.profileId || "") +
-          '" data-reaction-profile-name="' + esc(name) + '" data-reaction-profile-avatar="' + esc(row.avatar || "") + '">' +
-          (row.avatar ? '<img src="' + esc(row.avatar) + '" alt="">' : '<span>' + esc(name.charAt(0).toUpperCase()) + "</span>") +
-          "<strong>" + esc(name) + "</strong></button>";
-      }).join("") : '<p class="profile-reaction-users__empty">Пока никого</p>') +
-      "</div></div>";
-    document.body.appendChild(overlay);
-    overlay.addEventListener("click", function (event) {
-      if (event.target === overlay || event.target.closest(".profile-reaction-users__close")) {
-        overlay.remove();
-        return;
-      }
-      var person = event.target.closest("[data-reaction-profile-id]");
-      if (!person) return;
-      var profileId = person.getAttribute("data-reaction-profile-id");
-      overlay.remove();
-      if (profileId) handoffNewsModalToPlayer(profileId, person.getAttribute("data-reaction-profile-name") || "Игрок", person.getAttribute("data-reaction-profile-avatar") || "");
+  }
+
+  function withReactionDialogs(open) {
+    if (window.pokerNewsReactionDialogs) return open(window.pokerNewsReactionDialogs);
+    return Promise.resolve(window.pokerEnsureScriptDomains(["news-reaction-dialogs"])).then(function () {
+      open(window.pokerNewsReactionDialogs);
+    }).catch(function () {
+      homeNewsLongPressTriggered = false;
+      window.alert("Не удалось открыть реакции. Попробуйте ещё раз.");
     });
   }
   window.pokerShowProfileReactionUsers = showReactionUsers;
@@ -2498,26 +2478,8 @@
   }, true);
 
   function openReactionPicker(onSelect) {
-    var old = document.querySelector(".profile-reaction-picker");
-    if (old) old.remove();
-    var picker = document.createElement("div");
-    picker.className = "profile-reaction-picker profile-reaction-picker--news";
-    picker.innerHTML = '<div class="profile-reaction-picker__panel" role="dialog" aria-label="Выберите реакцию">' +
-      HOME_NEWS_REACTIONS.map(function (emoji) {
-        return '<button type="button" data-picker-reaction="' + esc(emoji) + '">' + esc(emoji) + "</button>";
-      }).join("") + "</div>";
-    document.body.appendChild(picker);
-    picker.addEventListener("click", function (event) {
-      var button = event.target.closest("[data-picker-reaction]");
-      if (button) {
-        var emoji = button.getAttribute("data-picker-reaction");
-        homeNewsLongPressTriggered = false;
-        picker.remove();
-        onSelect(emoji);
-      } else if (event.target === picker) {
-        homeNewsLongPressTriggered = false;
-        picker.remove();
-      }
+    return withReactionDialogs(function (dialogs) {
+      dialogs.openPicker(onSelect, HOME_NEWS_REACTIONS, esc, function () { homeNewsLongPressTriggered = false; });
     });
   }
   window.pokerOpenProfileReactionPicker = openReactionPicker;
@@ -3038,147 +3000,45 @@
     if (typeof window.pokerHydrateGarageNews === "function") window.pokerHydrateGarageNews(list);
   }
 
-  function clubSngWinnerPosts(rows) {
-    return (Array.isArray(rows) ? rows : []).map(function (tournament) {
-      var date = String(tournament && tournament.completedAt || "");
-      if (!Number.isFinite(Date.parse(date))) return null;
-      var winners = (Array.isArray(tournament.winners) ? tournament.winners : []).filter(function (winner) {
-        return Number(winner && winner.place) === 1;
-      });
-      if (!winners.length) return null;
-      function name(winner) {
-        return String(winner.pokerPlusNickname || winner.nick || winner.displayName || "Игрок");
-      }
-      var championNames = winners.map(name).join(" и ");
-      var podium = (tournament.winners || []).filter(function (winner) {
-        return Number(winner.place) >= 1 && Number(winner.place) <= 3;
-      }).sort(function (a, b) { return Number(a.place) - Number(b.place); });
-      if (typeof window.pokerRenderSngArchivedWinner !== "function") return null;
-      var title = String(tournament.title || "СНГ-турнир");
-      var winnerCard = window.pokerRenderSngArchivedWinner({
-        title: title,
-        winnerName: championNames,
-        winnerMembers: winners.length > 1 ? winners : [],
-      });
-      return { date: date, html: '<article class="home-news-sng-archive" data-club-sng-winner="' + esc(date + ":" + title) + '">' +
-        winnerCard + '<ol class="home-news-achievement__list">' + podium.map(function (winner) {
-          return '<li value="' + Number(winner.place) + '"><b>' + esc(name(winner)) + '</b></li>';
-        }).join("") + '</ol>' + (winners.length === 1 && typeof window.pokerGarageNewsShowcaseHtml === 'function' ? window.pokerGarageNewsShowcaseHtml({type:'achievement'}, (clubProfileForNick(name(winners[0])) || {}).id) : '') + '</article>' };
-    }).filter(Boolean);
+  var archiveView = null;
+  var archivePageSize = 10;
+  var archiveLimit = archivePageSize;
+  var archiveObserver;
+  function disconnectArchiveObserver() {
+    if (archiveObserver) archiveObserver.disconnect();
   }
-
-  function loadClubSngWinnerNews() {
-    if (clubSngNewsPromise || Date.now() - clubSngNewsCheckedAt < 60000) return;
-    clubSngNewsPromise = Promise.all([
-      cachedFetchJson(apiBase() + "/api/sng-champions?mode=achievements", "sng-achievements-v2", 60000, { cache: "default" }),
-      typeof window.pokerEnsureLazyDomains === "function"
-        ? window.pokerEnsureLazyDomains(["home-widget-sng"], { styles: true, scripts: true })
-        : Promise.resolve(),
-    ]).then(function (results) { return results[0]; })
-      .then(function (data) {
-        if (!data || data.ok !== true || !Array.isArray(data.rows)) throw new Error("Invalid SNG results");
-        clubSngNewsRows = data.rows;
-      }).catch(function () {
-        // Keep previously loaded winners during a temporary network failure.
-      }).finally(function () {
-        clubSngNewsCheckedAt = Date.now();
-        clubSngNewsPromise = null;
-        if (newsModalMode === "club" && clubNewsTab === "news") renderModalList([]);
-      });
+  function showMoreArchive(button) {
+    if (!button.isConnected || newsModalMode !== "club" || clubNewsTab !== "news" || el("homeFriendNewsModal").hidden) return;
+    archiveLimit += archivePageSize;
+    renderModalList([]);
   }
-
-  function clubAchievementPosts() {
-    var newsArt = { first: "news-category-first-poker21-v2.webp", personal: "news-category-personal-poker21-v2.webp", milestone: "news-category-milestone-poker21-v2.webp", big: "news-category-big-poker21-v2.webp", record: "news-category-record-poker21-v2.webp", series: "news-category-series-poker21-v2.webp", weekly: "news-category-weekly-poker21-v2.webp" };
-    var titles = { record: "Рекорд недели", first: "Первые победы", series: "Серия побед", big: "Крупные заносы дня", personal: "Новые личные рекорды", milestone: "Рубеж по призовым", weekly: "Итоги турнирной недели" };
-    function rub(n) { return Number(n || 0).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽"; }
-    function period(item) { return item.start.split('-').reverse().join('.') + ' — ' + item.end.split('-').reverse().join('.'); }
-    return ((window.POKER_CLUB_NEWS_DATA || {}).achievementNews || []).map(function (post) {
-      var items = post.items || [], first = items[0];
-      if (!first || !titles[post.kind]) return null;
-      var lead, detail;
-      if (post.kind === "weekly" || post.kind === "record") {
-        lead = post.kind === "weekly" ? rub(first.total) + ' призовых · ' + first.first + ' побед' : first.top[0].nick + ' — ' + rub(first.top[0].reward);
-        detail = '<p>' + esc(period(first) + ' · ' + first.paid + ' попаданий в деньги · ' + first.players + ' игроков') + '</p>' +
-          '<p>' + esc('Заносов 50–99 тыс. ₽: ' + first.big50 + ' · 100 тыс. ₽+: ' + first.big100) + '</p><ol class="home-news-achievement__list">' + first.top.map(function (r) {
-            return '<li><b>' + esc(r.nick + ' — ' + rub(r.reward)) + '</b><small>' + esc(r.date + ' · ' + r.tournament + ' · ' + r.place + '-е место') + '</small></li>';
-          }).join('') + '</ol>';
-      } else {
-        lead = post.kind === "series" ? first.nick + ' · ' + first.wins + ' первых мест за неделю' :
-          post.kind === "milestone" ? first.nick + ' · ' + rub(first.threshold) + ' суммарных призовых' : first.nick + ' — ' + rub(first.reward);
-        if (items.length > 1) lead += ' · ещё ' + (items.length - 1);
-        detail = '<ul class="home-news-achievement__list">' + items.map(function (r) {
-          var result = post.kind === 'series' ? r.wins + ' побед · ' + rub(r.reward) : post.kind === 'milestone' ? 'Рубеж ' + rub(r.threshold) + ' · всего ' + rub(r.total) : rub(r.reward);
-          var context = post.kind === 'series' ? period(r) : r.date + ' · ' + r.tournament + ' · ' + r.place + '-е место';
-          if (post.kind === 'personal') context += ' · прежний рекорд ' + rub(r.previous);
-          return '<li><b>' + esc(r.nick + ' — ' + result) + '</b><small>' + esc(context) + '</small></li>';
-        }).join('') + '</ul>';
-      }
-      var leadNick = post.kind === "record" || post.kind === "weekly" ? first.top[0].nick : first.nick;
-      var prominentNick = post.kind !== 'weekly' ? leadNick : '';
-      if (prominentNick && lead.indexOf(prominentNick) === 0) lead = lead.slice(prominentNick.length).replace(/^\s*[—·]\s*/, '');
-      var profile = clubProfileForNick(leadNick);
-      var playerHtml = typeof window.pokerGarageNewsShowcaseHtml === 'function'
-        ? window.pokerGarageNewsShowcaseHtml({type:'achievement'}, profile && profile.id, {inline:true,nick:leadNick}) : '';
-      var label = post.kind === 'weekly' || post.kind === 'record' ? period(first) : 'Турнирные достижения';
-      return { date: post.date, html: '<article class="home-friend-news-modal__editorial home-news-achievement" data-club-achievement="' + esc(post.id) + '"><div class="home-news-achievement__preview"><div class="home-news-achievement__copy"><small>' + esc(label) + '</small>' + (prominentNick ? '<div class="home-news-achievement__nick">' + esc(prominentNick) + '</div>' : '') + '<h3>' + esc(titles[post.kind]) + '</h3><p class="home-news-achievement__lead">' + esc(lead) + '</p></div>' + playerHtml + '</div>' +
-        '<details data-month-ranking="' + esc(post.id) + '"><summary>' + (post.kind === 'record' ? 'Топ-5 недели' : 'Посмотреть результаты') + '<span aria-hidden="true">⌄</span></summary>' + detail +
-        '</details>' + '' + '</article>' };
-    }).filter(Boolean);
+  function observeArchiveEnd(list) {
+    disconnectArchiveObserver();
+    var button = list.querySelector("[data-archive-more]");
+    if (!button || !window.IntersectionObserver) return;
+    archiveObserver = new IntersectionObserver(function (entries, observer) {
+      if (observer === archiveObserver && entries.some(function (entry) { return entry.isIntersecting; })) showMoreArchive(button);
+    }, { rootMargin: "200px" });
+    archiveObserver.observe(button);
   }
-
-  var clubRankingsMonth = "";
-  document.addEventListener("change", function (event) {
-    if (!event.target.matches("[data-club-rankings-month]")) return;
-    clubRankingsMonth = event.target.value;
-    var card = event.target.closest(".home-news-pinned-rankings");
-    if (card) card.outerHTML = clubPinnedRankingsHtml();
-  });
-
-  function clubPinnedRankingsHtml() {
-    var news = window.POKER_CLUB_NEWS_DATA || {};
-    var months = news.monthlySummaries || {};
-    if (clubRankingsMonth && !months[clubRankingsMonth]) clubRankingsMonth = "";
-    var data = clubRankingsMonth ? months[clubRankingsMonth] : news.allTimeSummary;
-    function monthLabel(month) { return new Date(month + "-02T12:00:00").toLocaleDateString("ru-RU", { month: "long", year: "numeric" }); }
-    var filter = '<label class="home-news-rankings-filter">Период <select data-club-rankings-month aria-label="Месяц рейтинга"><option value="">За всё время</option>' + Object.keys(months).sort().reverse().map(function (month) {
-      return '<option value="' + esc(month) + '"' + (month === clubRankingsMonth ? ' selected' : '') + '>' + esc(monthLabel(month)) + '</option>';
-    }).join('') + '</select></label>';
-
-    if (!data || !data.topTotals || !data.topTotals.length) return "";
-    function ranking(title, rows, single) {
-      return '<details data-month-ranking="all-time-' + (single ? 'wins' : 'totals') + '"><summary>' + title + '<span aria-hidden="true">⌄</span></summary><ol class="home-news-achievement__list">' + rows.map(function (row) {
-        return '<li><b>' + esc(row.nick + ' — ' + Number(row.reward).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽') + '</b>' +
-          (single ? '<small>' + esc(row.date + ' · ' + row.tournament + ' · ' + row.place + '-е место') + '</small>' : '') + '</li>';
-      }).join('') + '</ol></details>';
-    }
-    return '<aside class="home-friend-news-modal__editorial home-news-achievement home-news-pinned-rankings" aria-label="Закреплённая статистика клуба"><small>📌 ЗАКРЕПЛЕНО · ' + esc(clubRankingsMonth ? monthLabel(clubRankingsMonth) : data.from + ' — ' + data.to) + '</small><h3>Топ-10 заносов клуба</h3><p class="home-news-achievement__lead">' + esc(clubRankingsMonth ? 'Результаты за ' + monthLabel(clubRankingsMonth) : 'За весь доступный период турнирных отчётов') + '</p>' + filter +
-      ranking('Топ-10 по общей сумме призовых', data.topTotals, false) +
-      ranking('Топ-10 разовых заносов', data.topWins, true) + '</aside>';
+  function prepareArchiveView() {
+    return Promise.all([
+      window.pokerLoadClubNewsArchive(),
+      window.pokerEnsureScriptDomains(["news-archive-view"])
+    ]).then(function () {
+      if (!archiveView) archiveView = window.pokerCreateNewsArchiveView(esc, clubProfileForNick, eventDateLabel);
+    });
   }
-
-  function clubSeptemberResultsHtml(monthKey, monthLabel) {
-    var summary = (window.POKER_CLUB_NEWS_DATA || {}).monthlySummaries;
-    var data = summary && summary[monthKey || "2026-09"];
-    if (!data) return "";
-    function rub(value) { return Number(value || 0).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽"; }
-    function metric(value, label) { return '<div><strong>' + esc(value) + '</strong><span>' + esc(label) + '</span></div>'; }
-    function leadersPreview() {
-      var art = { "Em13!!": "sticker-previews/league1/em13-kubok-moy.webp", "ПокерМанки": "summer-rating-player-pokermanki-v3.webp", "Ваар": "summer-rating-player-waaar.webp", "Luck_is_Suck": "club-news-personal/luck-is-suck-personal-cutout.webp" };
-      return '<div class="home-news-month-results__leaders"><small>ТОП-3 ПО СУММЕ ПРИЗОВЫХ</small><div class="home-news-month-results__podium">' + data.topTotals.slice(0, 3).map(function (player, index) {
-        return '<div class="home-news-month-results__leader"><span class="home-news-month-results__place">' + (index + 1) + '</span>' +
-          (art[player.nick] ? '<img src="./assets/' + art[player.nick] + '" alt="" aria-hidden="true" loading="lazy">' : '') +
-          '<b>' + esc(player.nick) + '</b><strong>' + esc(rub(player.reward)) + '</strong></div>';
-      }).join('') + '</div><div class="home-news-month-results__best"><img src="./assets/achievement-trophy-big100-v1.webp?v=20261001-news" alt="" aria-hidden="true" onerror="this.onerror=null;this.src=\'./assets/home-tournament-trophy-button-v1.webp?v=20261001-news\'"><div><small>КРУПНЕЙШИЙ ЗАНОС</small><b>' + esc(data.topWins[0].nick) + '<strong>' + esc(rub(data.topWins[0].reward)) + '</strong></b></div></div></div>';
-    }
-    return '<article class="home-friend-news-modal__editorial home-news-month-results">' +
-      '<h3>Итоги ' + esc(monthLabel || 'сентября') + '</h3><div class="home-news-month-results__total"><strong>' + esc(rub(data.totalReward)) + '</strong><span>Общий выигрыш в турнирах</span></div>' +
-      '<p class="home-news-month-results__highlights">' + esc(data.firstPlaces) + ' побед · ' + esc(data.paidFinishes) + ' призовых финиша</p>' +
-      leadersPreview() +
-      '<div class="home-news-month-results__metrics">' + metric(data.big50, 'Заносов 50–99 тыс. ₽') + metric(data.big100, 'Заносов 100 тыс. ₽+') +
-        metric(data.firstPlaces, 'Первых мест') + metric(data.podiums, 'Финишей в топ-3') + metric(data.paidFinishes, 'Попаданий в деньги') + metric(data.players, 'Игроков с призовыми') + '</div>' +
-      '</article>';
+  var archiveRenderPending = false;
+  var archiveFailed = false;
+  function awaitClubNewsArchive() {
+    if (archiveRenderPending || archiveFailed) return;
+    archiveRenderPending = true;
+    prepareArchiveView().catch(function () { archiveFailed = true; }).finally(function () {
+      archiveRenderPending = false;
+      if (newsModalMode === "club" && clubNewsTab === "news") renderModalList([]);
+    });
   }
-
   function renderModalList(rows, force) {
     var modal = el("homeFriendNewsModal");
     if (modal && modal.hidden && !force) return;
@@ -3193,7 +3053,7 @@
       ? '<aside class="home-friend-news-modal__achievement-promo" aria-label="Награда за достижение Герой дня">' +
           '<img class="home-friend-news-modal__achievement-promo-art" src="./assets/achievement-trophy-day-hero-v2.webp" alt="" aria-hidden="true" loading="lazy">' +
           '<span class="home-friend-news-modal__achievement-promo-content"><b>ГЕРОЙ ДНЯ В ' + esc(clubHeroMonthPrepositionLabel().toUpperCase()) + '</b>' +
-          '<strong>' + (clubCurrentHeroMonth().month === 11 && clubCurrentHeroMonth().year === 2026 ? '30 000' : clubCurrentHeroMonth().month === 10 && clubCurrentHeroMonth().year === 2026 ? '35 000' : clubCurrentHeroMonth().month === 9 && clubCurrentHeroMonth().year === 2026 ? '25 000' : '15 000') + ' ₽</strong>' +
+          '<strong>' + ([11, 12].includes(clubCurrentHeroMonth().month) && clubCurrentHeroMonth().year === 2026 ? '30 000' : clubCurrentHeroMonth().month === 10 && clubCurrentHeroMonth().year === 2026 ? '35 000' : clubCurrentHeroMonth().month === 9 && clubCurrentHeroMonth().year === 2026 ? '25 000' : '15 000') + ' ₽</strong>' +
           '<small class="home-friend-news-modal__achievement-promo-leader">' + (heroStandings[0] ? 'Лидирует ' + clubHeroStandingHtml(heroStandings[0]) : 'Награда лидеру месяца') + '</small></span>' +
           '<span class="home-friend-news-modal__achievement-promo-side">' +
           (heroStandings[1] ? '<small class="home-friend-news-modal__achievement-promo-runner">2-е место: ' + clubHeroStandingHtml(heroStandings[1]) + '</small>' : '') +
@@ -3203,28 +3063,16 @@
           '<small role="status">' + esc(dayHeroPushError || (dayHeroPushBusy ? 'Загрузка…' : dayHeroPushEnabled ? 'Включены' : 'Отключены')) + '</small></div>'
       : "";
     if (newsModalMode === "club" && clubNewsTab === "news") {
-      loadClubSngWinnerNews();
-      // Tournament winner posts are loaded from completed SNG results.
-      var editorialPosts = [
-        { date: "2026-11-01T13:00:00", html: clubSeptemberResultsHtml("2026-10", "октября") },
-        { date: "2026-10-01T13:00:00", html: clubSeptemberResultsHtml() },
-        { date: "2026-10-01T12:00:00", html: '<aside class="home-friend-news-modal__hero-month-result" aria-label="Итоги Героя дня за сентябрь">' +
-        '<img src="./assets/summer-rating-player-pokermanki-v3.webp" alt="ПокерМанки">' +
-        '<div><small>ИТОГИ СЕНТЯБРЯ · ГЕРОЙ ДНЯ</small><h3>ПокерМанки</h3>' +
-        '<strong>Приз 25 000 ₽</strong><p>Герой дня 3 раза · выигрыши 400 238,45 ₽</p>' +
-        '<span>Октябрь уже запущен · новый приз <b>35 000 ₽</b></span></div></aside>' },
-        { date: "2026-09-28T12:00:00", html:
-          '<article class="home-friend-news-modal__editorial"><small>POKER21 · МТТ · ДВЕ ЛИГИ</small>' +
-          '<h3 class="home-news-mtt-title">Стартовал МТТ-лидерборд на 700 000 ₽</h3>' +
-          '<p>На Poker21 запущен новый МТТ-лидерборд на три месяца. Игроки соревнуются по лигам за общий призовой фонд 700 000 ₽.</p>' +
-          '<img src="./assets/home-mtt-leaderboard-winners.webp" alt="Победители прошлого МТТ-лидерборда Poker21">' +
-          '<p>Победители прошлого лидерборда Poker21: <b>ПокерМанки — 250 000 ₽</b>, <b>Ваар — 150 000 ₽</b>, <b>Кулер — 100 000 ₽</b>. Поздравляем чемпионов и желаем удачи участникам нового сезона!</p></article>' }
-      ];
-      editorialPosts = editorialPosts.concat(clubAchievementPosts(), clubSngWinnerPosts(clubSngNewsRows)).sort(function (a, b) { return b.date.localeCompare(a.date); });
-      patchNewsList(list, clubTabs + clubPinnedRankingsHtml() + editorialPosts.map(function (post) {
-        return '<section class="home-friend-news-modal__day-group"><div class="home-friend-news-modal__date"><span>' +
-          esc(eventDateLabel(post.date, true)) + '</span></div>' + post.html + '</section>';
-      }).join(''));
+      if (!window.pokerClubNewsArchive || !archiveView) {
+        patchNewsList(list, clubTabs + (archiveFailed
+          ? '<div class="home-friend-news-modal__empty"><button type="button" data-news-archive-retry>Не удалось загрузить архив. Повторить</button></div>'
+          : '<div class="home-friend-news-modal__loading" role="status">Загружаем ленту клуба…</div>'));
+        awaitClubNewsArchive();
+        return;
+      }
+      patchNewsList(list, clubTabs + archiveView(window.pokerSavedSngAchievementRows(), archiveLimit));
+      if (window.pokerInitialClubFeedHandled && window.pokerFinishInitialFeedBoot) window.pokerFinishInitialFeedBoot();
+      observeArchiveEnd(list);
       return;
     }
     var hasRealRows = Array.isArray(rows) && rows.some(function (row) { return row && row.id !== "empty"; });
@@ -3323,317 +3171,29 @@
     window.setTimeout(function () { item.classList.remove("home-friend-news-modal__item--linked"); }, 2600);
   }
 
-  function fitClubNewsShareText(clone, copyArea, signature) {
-    if (!copyArea) return;
-    var measure = document.createElement("div");
-    measure.style.cssText = "position:fixed;left:-20000px;top:0;visibility:hidden;pointer-events:none";
-    measure.setAttribute("inert", "");
-    measure.appendChild(clone);
-    document.body.appendChild(measure);
+  function renderClubCardForExport(row) {
+    var previousMode = newsModalMode;
     try {
-      // Computed pixel widths from the live layout must not freeze text boxes
-      // when the export removes controls or changes font sizes.
-      var cardWidth = clone.getBoundingClientRect().width;
-      var copyLeft = parseFloat(copyArea.dataset.shareLeft || signature.style.left) || 0;
-      var copyFont = copyArea.style.font;
-      var copyColor = copyArea.style.color;
-      copyArea.style.cssText = "position:absolute;display:block;font:" + copyFont + ";color:" + copyColor;
-      copyArea.style.position = "absolute";
-      copyArea.style.left = copyLeft + "px";
-      copyArea.style.right = "16px";
-      copyArea.style.width = Math.max(1, cardWidth - copyLeft - 16) + "px";
-      copyArea.style.minWidth = "0";
-      copyArea.style.maxWidth = "none";
-      copyArea.style.boxSizing = "border-box";
-      copyArea.style.height = "auto";
-      copyArea.style.top = "20px";
-      copyArea.style.margin = "0";
-      copyArea.style.padding = "0";
-      copyArea.style.textAlign = "left";
-      copyArea.querySelectorAll("[data-home-news-read-id], .home-friend-news-modal__player-title, .home-friend-news-modal__player-name, .home-friend-news-modal__event-lines, .home-friend-news-modal__event-lines strong").forEach(function (node) {
-        node.style.width = "auto";
-        node.style.minWidth = "0";
-        node.style.maxWidth = "100%";
-        node.style.height = "auto";
-        node.style.whiteSpace = "normal";
-        node.style.overflow = "visible";
-        node.style.textOverflow = "clip";
-        node.style.overflowWrap = "anywhere";
-        node.style.flexShrink = "1";
-      });
-      var lines = copyArea.querySelector(".home-friend-news-modal__event-lines");
-      if (lines) {
-        lines.style.display = "flex";
-        lines.style.flexDirection = "column";
-        lines.style.gap = "8px";
-        lines.style.margin = "12px 0 0";
-        lines.style.padding = "0";
-        Array.from(lines.children).forEach(function (line) {
-          line.style.display = "block";
-          line.style.margin = "0";
-          line.style.padding = "0";
-          line.style.textIndent = "0";
-          line.style.lineHeight = "1.35";
-          line.querySelectorAll("*").forEach(function (part) { part.style.lineHeight = "inherit"; });
-        });
-      }
-      var title = copyArea.querySelector(".home-friend-news-modal__player-title");
-      if (title) title.style.flexWrap = "wrap";
-      var nodes = [copyArea].concat(Array.from(copyArea.querySelectorAll("*")));
-      var sizes = nodes.map(function (node) {
-        return { font: parseFloat(node.style.fontSize), line: /px$/.test(node.style.lineHeight) ? parseFloat(node.style.lineHeight) : 0 };
-      });
-      function apply(scale) {
-        nodes.forEach(function (node, i) {
-          if (sizes[i].font) node.style.fontSize = sizes[i].font * scale + "px";
-          if (sizes[i].line) node.style.lineHeight = sizes[i].line * scale + "px";
-        });
-      }
-      var right = copyArea.getBoundingClientRect().right;
-      var bottom = signature.getBoundingClientRect().top - 12;
-      function fits() {
-        var walker = document.createTreeWalker(copyArea, NodeFilter.SHOW_TEXT);
-        var node;
-        while ((node = walker.nextNode())) {
-          if (!node.textContent.trim()) continue;
-          var range = document.createRange();
-          range.selectNodeContents(node);
-          if (Array.from(range.getClientRects()).some(function (r) { return r.right > right + 1 || r.bottom > bottom; })) return false;
-        }
-        return true;
-      }
-      // Grow short cards, keeping the footer and the original artwork clear.
-      for (var scale = 1.35; scale > 1; scale -= .025) {
-        apply(scale);
-        if (fits()) return;
-      }
-      apply(1);
-      // Long events need a taller image, not clipped text or an unreadable font.
-      var textBottom = copyArea.getBoundingClientRect().bottom;
-      var walker = document.createTreeWalker(copyArea, NodeFilter.SHOW_TEXT);
-      var textNode;
-      while ((textNode = walker.nextNode())) {
-        var textRange = document.createRange();
-        textRange.selectNodeContents(textNode);
-        Array.from(textRange.getClientRects()).forEach(function (r) { textBottom = Math.max(textBottom, r.bottom); });
-      }
-      clone.style.height = Math.ceil(Math.max(clone.getBoundingClientRect().height,
-        textBottom - clone.getBoundingClientRect().top + signature.getBoundingClientRect().height + 40)) + "px";
-    } finally {
-      clone.remove();
-      measure.remove();
-    }
+      newsModalMode = "club";
+      return eventHtml(row, false, false, false, 0);
+    } finally { newsModalMode = previousMode; }
   }
 
   async function shareClubNewsCard(button) {
-    var card = button.closest("[data-home-news-share-token]");
-    if (!card) return;
+    var card = button.closest("[data-home-news-event-id]");
+    if (!card || button.disabled) return;
+    var eventId = card.getAttribute("data-home-news-event-id");
+    var row = activeModalEvents().find(function (entry) { return feedbackEventId(entry) === eventId; });
+    var mode = newsModalMode;
     button.disabled = true;
-    var shareStage = null;
-    var visibleCard = card;
-    var sourceEventId = card.getAttribute("data-home-news-event-id");
-    var sourceRow = activeModalEvents().find(function (row) { return feedbackEventId(row) === sourceEventId; });
     try {
-      await document.fonts.ready;
-      if (newsModalMode === "friends" && sourceRow) {
-        // Render through the club card template and CSS so both exports share
-        // typography, title/prize placement and responsive sizing.
-        shareStage = document.createElement("div");
-        shareStage.className = "home-friend-news-modal home-friend-news-modal--club";
-        shareStage.style.cssText = "position:fixed;left:-20000px;top:0;display:block;visibility:hidden;pointer-events:none;width:" + Math.ceil(card.getBoundingClientRect().width) + "px";
-        shareStage.setAttribute("inert", "");
-        var previousMode = newsModalMode;
-        var clubMarkup;
-        try {
-          newsModalMode = "club";
-          clubMarkup = eventHtml(sourceRow, false, false, false, 0);
-        } finally { newsModalMode = previousMode; }
-        shareStage.innerHTML = '<div class="home-friend-news-modal__day-events">' + clubMarkup + '</div>';
-        document.body.appendChild(shareStage);
-        card = shareStage.querySelector("[data-home-news-event-id]");
+      await window.pokerEnsureScriptDomains(["news-card-export"]);
+      if (button.isConnected && mode === newsModalMode && !el("homeFriendNewsModal").hidden) {
+        await window.pokerExportNewsCard(button, row, mode, renderClubCardForExport, clubNewsCardArt);
       }
-      var rect = card.getBoundingClientRect();
-      var width = Math.ceil(rect.width) || Math.ceil(visibleCard.getBoundingClientRect().width);
-      var height = Math.ceil(rect.height) || Math.ceil(visibleCard.getBoundingClientRect().height);
-      var clone = card.cloneNode(true);
-      async function dataUrl(url) {
-        var response = await fetch(url);
-        if (!response.ok) throw new Error("asset");
-        var blob = await response.blob();
-        return new Promise(function (resolve, reject) {
-          var reader = new FileReader(); reader.onload = function () { resolve(reader.result); }; reader.onerror = reject; reader.readAsDataURL(blob);
-        });
-      }
-      var originals = [card].concat(Array.from(card.querySelectorAll("*")));
-      var copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
-      await Promise.all(originals.map(async function (original, i) {
-        var copy = copies[i], style = getComputedStyle(original);
-        for (var j = 0; j < style.length; j++) copy.style.setProperty(style[j], style.getPropertyValue(style[j]));
-        Array.from(copy.style).forEach(function (property) {
-          if (/^(inset|margin|padding)-(inline|block)/.test(property)) copy.style.removeProperty(property);
-        });
-        copy.style.animation = "none"; copy.style.transition = "none";
-        if (original.tagName === "IMG") {
-          var imageSources = [original.currentSrc, original.src, original.getAttribute("data-news-image-fallback")];
-          var visibleImage = visibleCard.querySelector(".home-friend-news-modal__icon img");
-          if (original.closest(".home-friend-news-modal__icon") && visibleImage) imageSources.push(visibleImage.currentSrc || visibleImage.src);
-          var embeddedImage = "";
-          for (var imageSource of Array.from(new Set(imageSources.filter(Boolean)))) {
-            try { embeddedImage = await dataUrl(new URL(imageSource, document.baseURI).href); break; } catch (_) {}
-          }
-          if (!embeddedImage) throw new Error("news_share_image_unavailable");
-          copy.src = embeddedImage;
-          copy.removeAttribute("srcset"); copy.removeAttribute("loading");
-        }
-        var background = style.backgroundImage;
-        if (background && background.indexOf("url(") >= 0) {
-          var matches = Array.from(background.matchAll(/url\(["']?([^"')]+)["']?\)/g));
-          for (var match of matches) {
-            try { background = background.replace(match[0], 'url("' + await dataUrl(new URL(match[1], location.href)) + '")'); }
-            catch (_) { background = background.replace(match[0], "linear-gradient(transparent,transparent)"); }
-          }
-          copy.style.backgroundImage = background;
-        }
-      }));
-      clone.querySelectorAll("[data-news-admin-telegram]").forEach(function (node) { node.textContent = ""; });
-      clone.style.margin = "0"; clone.style.width = width + "px"; clone.style.height = height + "px";
-      clone.style.transform = "none"; clone.style.position = "relative";
-      clone.style.visibility = "visible";
-      clone.querySelectorAll("*").forEach(function (node) { node.style.visibility = "visible"; });
-      var copyArea = clone.querySelector(".home-friend-news-modal__copy");
-      var originalCopy = card.querySelector(".home-friend-news-modal__copy");
-      var copyLeft = originalCopy ? originalCopy.getBoundingClientRect().left - rect.left : width * .34;
-      var eventId = sourceEventId;
-      var shareRow = sourceRow;
-      if (newsModalMode === "friends" || clone.querySelector(".home-friend-news__avatar--personal-art")) {
-        var avatarIcon = clone.querySelector(".home-friend-news-modal__icon");
-        if (avatarIcon) {
-          avatarIcon.style.cssText = "display:block;position:absolute;left:8px;top:12px;bottom:12px;margin:0;width:31%;height:auto;overflow:hidden;border:0;border-radius:0;background:none;box-shadow:none";
-          var avatarImage = avatarIcon.querySelector("img");
-          if (avatarImage) {
-            var shareArt = shareRow && clubNewsCardArt(shareRow.actorNick, 0);
-            if (shareArt) {
-              try { avatarImage.src = await dataUrl(new URL(shareArt, document.baseURI).href); } catch (_) {}
-            }
-            avatarImage.style.cssText = "display:block;position:absolute;inset:0;margin:0;padding:0;width:100%;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;object-fit:contain;object-position:center center;border:0;border-radius:0;background:none;filter:drop-shadow(0 7px 6px rgba(0,0,0,.45))";
-          }
-          copyLeft = Math.round(width * .34);
-        }
-      }
-      var date = shareRow && shareRow.at ? new Date(shareRow.at) : null;
-      var dateLabel = "";
-      if (date && Number.isFinite(date.getTime())) {
-        var parts = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow" }).formatToParts(date);
-        function part(type) { return (parts.find(function (p) { return p.type === type; }) || {}).value || ""; }
-        dateLabel = part("day") + "-е " + part("month") + " " + part("year");
-      }
-      var hero = clone.querySelector(".home-friend-news-modal__day-hero");
-      clone.querySelectorAll(".home-friend-news-modal__action-row, .home-friend-news-modal__player-meta, .chat-user-modal__news-comments, [data-news-admin-telegram]").forEach(function (node) { node.remove(); });
-      if (copyArea) {
-        copyArea.dataset.shareLeft = String(copyLeft);
-        Array.from(copyArea.children).forEach(function (node) { if (node.tagName === "SMALL") node.remove(); });
-        copyArea.style.height = "auto";
-      }
-      if (hero) {
-        hero.remove();
-        var heroLabel = document.createElement("span");
-        heroLabel.textContent = "ГЕРОЙ ДНЯ";
-        heroLabel.style.cssText = "position:absolute;left:3%;bottom:7%;max-width:27%;box-sizing:border-box;padding:8px 12px;border:1px solid #efc76d;border-radius:12px;background:linear-gradient(135deg,#674615,#211b10);color:#ffe5a3;font:800 " + Math.max(10, width * .016) + "px/1.2 Arial,sans-serif;text-align:center;z-index:5;white-space:nowrap";
-        clone.appendChild(heroLabel);
-      }
-      var signature = document.createElement("span");
-      signature.textContent = "♠ Poker21   •   Клуб Два туза" + (dateLabel ? "   •   " + dateLabel : "");
-      signature.style.cssText = "position:absolute;left:" + Math.max(20, Math.ceil(copyLeft)) + "px;right:20px;bottom:20px;text-align:left;white-space:normal;overflow-wrap:anywhere;color:#cdbb94;font:600 " + Math.max(12, width * .018) + "px/1.4 Arial,sans-serif;letter-spacing:.02em";
-      clone.appendChild(signature);
-      fitClubNewsShareText(clone, copyArea, signature);
-      height = Math.ceil(parseFloat(clone.style.height)) || height;
-      var fontCss = "";
-      async function collectFonts(rules, base) {
-        for (var rule of Array.from(rules || [])) {
-          if (rule.type === 3) { try { await collectFonts(rule.styleSheet.cssRules, rule.href); } catch (_) {} }
-          if (rule.type !== 5) continue;
-          var css = rule.cssText;
-          for (var match of Array.from(css.matchAll(/url\(["']?([^"')]+)["']?\)/g))) {
-            css = css.replace(match[0], 'url("' + await dataUrl(new URL(match[1], base || location.href)) + '")');
-          }
-          fontCss += css;
-        }
-      }
-      for (var sheet of Array.from(document.styleSheets)) { try { await collectFonts(sheet.cssRules, sheet.href); } catch (_) {} }
-      var footerHeight = 0;
-      var wrapper = document.createElement("div");
-      wrapper.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
-      wrapper.style.cssText = "background:#10151d;width:" + width + "px;";
-      var fonts = document.createElement("style"); fonts.textContent = fontCss; wrapper.appendChild(fonts);
-      wrapper.appendChild(clone);
-      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + (height + footerHeight) + '"><foreignObject width="100%" height="100%">' + new XMLSerializer().serializeToString(wrapper) + '</foreignObject></svg>';
-      var rendered = new Image();
-      await new Promise(function (resolve, reject) { rendered.onload = resolve; rendered.onerror = reject; rendered.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
-      var canvas = document.createElement("canvas"); canvas.width = width * 2; canvas.height = (height + footerHeight) * 2;
-      var ctx = canvas.getContext("2d"); ctx.scale(2, 2); ctx.drawImage(rendered, 0, 0);
-      var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/png"); });
-      if (!blob) throw new Error("image");
-      var url = URL.createObjectURL(blob);
-      var dialog = document.createElement("dialog");
-      dialog.className = "news-share-preview";
-      dialog.style.cssText = "max-width:700px;width:90vw;background:#111821;color:#fff0cf;border:1px solid #efb85b;border-radius:18px;padding:16px";
-      dialog.innerHTML = '<button type="button" data-close aria-label="Закрыть" title="Закрыть">×</button><h3>Поделиться карточкой</h3><img style="width:100%" alt="Превью карточки"><button type="button" data-send>Поделиться</button> <button type="button" data-download>Скачать картинку</button><p role="status"></p>';
-      dialog.querySelector("img").src = url;
-      function downloadNewsImage(event) {
-        if (event) { event.preventDefault(); event.stopPropagation(); }
-        var status = dialog.querySelector("p");
-        var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-        if (isIOS) {
-          // iOS cannot silently write to Photos. Keep the actual PNG available
-          // for the native image context menu instead of navigating to a blob URL.
-          var preview = dialog.querySelector("img");
-          preview.style.webkitTouchCallout = "default";
-          preview.style.webkitUserSelect = "auto";
-          status.textContent = "Чтобы сохранить в Фото, зажмите картинку выше и выберите «Сохранить в Фото» или «Сохранить изображение».";
-          return;
-        }
-        var download = document.createElement("a");
-        download.href = url;
-        download.download = "poker21-news.png";
-        download.hidden = true;
-        download.addEventListener("click", function (e) { e.stopPropagation(); });
-        dialog.appendChild(download);
-        download.click();
-        download.remove();
-        status.textContent = "Картинка скачивается в PNG. Если её нет в галерее, откройте папку «Загрузки».";
-      }
-      dialog.querySelector("[data-download]").onclick = downloadNewsImage;
-      dialog.querySelector("[data-close]").onclick = function () { dialog.close(); };
-      var sharingNewsImage = false;
-      dialog.onclose = function () {
-        if (sharingNewsImage) return;
-        URL.revokeObjectURL(url);
-        dialog.remove();
-      };
-      dialog.querySelector("[data-send]").onclick = async function () {
-        try {
-          var file = new File([blob], "poker21-news.png", { type: "image/png" });
-          if (sharingNewsImage) return;
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            // Release the modal top layer before the host opens its share UI.
-            // Otherwise a DOM-based host picker can remain inert, including ×.
-            sharingNewsImage = true;
-            dialog.close();
-            try {
-              await navigator.share({ files: [file] });
-              if(typeof window.pokerTrackEngagement==="function")window.pokerTrackEngagement("news_shared",{entity:eventId,source:newsModalMode});
-            } finally {
-              // close events are queued: reopen only after that event was handled.
-              await new Promise(function (resolve) { setTimeout(resolve, 0); });
-              if (dialog.isConnected) dialog.showModal();
-              sharingNewsImage = false;
-            }
-          } else { downloadNewsImage(); }
-        } catch (error) { if (error.name !== "AbortError") dialog.querySelector("p").textContent = "Не удалось отправить. Можно скачать картинку."; }
-      };
-      document.body.appendChild(dialog); dialog.showModal();
-    } catch (error) { console.error("[news-share]", error); window.alert("Не удалось подготовить картинку. Попробуйте ещё раз."); }
-    finally { if (shareStage) shareStage.remove(); button.disabled = false; }
+    } catch (error) {
+      window.alert("Не удалось открыть отправку карточки. Попробуйте ещё раз.");
+    } finally { button.disabled = false; }
   }
 
   function copyClubNewsEventLink(button) {
@@ -3822,17 +3382,21 @@
     syncClubNewsNav(false);
     observeFriendNewsRead();
     observeNewsEngagement();
-    loadActiveModalFeedback(events);
-    // Refresh on every open so a friend's newly published wall post appears
-    // immediately instead of waiting for the five-minute background update.
-    load();
+    Promise.resolve(window.pokerNewsStartupReady).then(function () {
+      if (modal.hidden || newsModalMode !== "friends") return;
+      loadActiveModalFeedback(events);
+      load();
+    });
   }
 
   function openClubModal(tab) {
+    if (tab === "news") prepareArchiveView().catch(function () {});
+    archiveFailed = false;
     if (waitForNewsModalStyles(function () { openClubModal(tab); })) return;
     var modal = el("homeFriendNewsModal");
     if (!modal) return;
     var sequence = ++newsModalOpenSequence;
+    archiveLimit = archivePageSize;
     newsModalMode = "club";
     clubNewsTab = tab === "news" ? "news" : "wins";
     syncNewsModalHeading();
@@ -3849,7 +3413,14 @@
         clubNewsLoaded = clubEvents.length > 0;
       }
       renderModalList(activeModalEvents(), true);
-      Promise.resolve(loadClubNews()).then(function () {
+      if (clubNewsTab === "wins") requestAnimationFrame(function () {
+        setTimeout(function () {
+          if (sequence === newsModalOpenSequence && !modal.hidden) window.pokerLoadClubNewsArchive().catch(function () {});
+        }, 0);
+      });
+      Promise.resolve(window.pokerNewsStartupReady).then(function () {
+        if (sequence === newsModalOpenSequence && !modal.hidden) return loadClubNews();
+      }).then(function () {
         if (sequence === newsModalOpenSequence && newsModalMode === "club" && !modal.hidden) loadActiveModalFeedback(clubEvents);
       });
     },0); });
@@ -3867,6 +3438,7 @@
   }
 
   function closeModal() {
+    disconnectArchiveObserver();
     newsModalOpenSequence += 1;
     var modal = el("homeFriendNewsModal");
     if (!modal) return;
@@ -3996,10 +3568,20 @@
           copyClubNewsLink("news");
           return;
         }
+        if (event.target.closest("[data-news-archive-retry]")) {
+          archiveFailed = false;
+          renderModalList([]);
+          return;
+        }
+        var archiveMore = event.target.closest("[data-archive-more]");
+        if (archiveMore) { showMoreArchive(archiveMore); return; }
         var clubTab = event.target.closest("[data-club-news-tab]");
         if (clubTab) {
+          disconnectArchiveObserver();
+          archiveLimit = archivePageSize;
           clubNewsTab = clubTab.getAttribute("data-club-news-tab") === "news" ? "news" : "wins";
           if (clubNewsTab === "news") {
+            archiveFailed = false;
             renderModalList([]);
           } else {
             var activeWins = clubWinsEventsForTab(clubEvents);
@@ -4403,8 +3985,7 @@
         Promise.resolve(friendsPayload),
         cachedFetchJson(base + "/api/promo/daily-poker/winners" + suffix + joiner + "limit=50", "daily-winners-50:" + suffix, 60 * 1000, { cache: "default" })
           .catch(function () { return { winners: [] }; }),
-        cachedFetchJson(base + "/api/sng-champions?mode=achievements", "sng-achievements-v2", 5 * 60 * 1000, { cache: "default" })
-          .catch(function () { return { rows: [] }; }),
+        { rows: window.pokerSavedSngAchievementRows() },
         cachedFetchJson(base + "/api/club-choice-vote?mode=achievements", "choice-achievements-v1", 5 * 60 * 1000, { cache: "default" })
           .catch(function () { return { rows: [] }; }),
         publicLevelsPromise.then(function (payload) {
@@ -4801,7 +4382,7 @@
     if (clubNewsSourcePromise) return clubNewsSourcePromise;
     if (!force && Date.now() - clubNewsSourceCheckedAt < 5 * 60000) return loadClubNewsContent(force);
     var previous = JSON.stringify(window.POKER_CLUB_NEWS_DATA || {});
-    clubNewsSourcePromise = fetch(new URL("./club-news-data.js", document.baseURI).href, { cache: "no-cache" })
+    clubNewsSourcePromise = fetch(new URL("./club-news-recent.js", document.baseURI).href, { cache: "no-cache" })
       .then(function (response) {
         if (!response.ok) throw new Error("Club news refresh failed");
         return response.text();
@@ -4811,6 +4392,10 @@
         if (offset < 0) throw new Error("Invalid club news data");
         var data = JSON.parse(text.slice(offset + marker.length).trim().replace(/;$/, ""));
         if (!data || !Array.isArray(data.rows) || !data.latestDate) throw new Error("Invalid club news payload");
+        if (window.pokerClubNewsArchive && data.archiveVersion !== window.pokerClubNewsArchive.version) {
+          window.pokerClubNewsArchive = null;
+          archiveFailed = false;
+        }
         window.POKER_CLUB_NEWS_DATA = data;
         clubNewsSourceCheckedAt = Date.now();
       }).catch(function () {
@@ -4948,8 +4533,10 @@
       if (el("homeClubNewsTrack") || (modal && !modal.hidden && newsModalMode === "club")) loadClubNews();
     }
     mountWhenProfileReady();
-    refreshVisibleClubNews();
-    load();
+    Promise.resolve(window.pokerNewsStartupReady).then(function () {
+      refreshVisibleClubNews();
+      load();
+    });
     window.addEventListener("poker-profile-friends-ready", function (event) {
       var readyFriends = event && event.detail && Array.isArray(event.detail.friends)
         ? event.detail.friends
@@ -5052,8 +4639,7 @@
         .catch(function () { return { winners: [] }; })
       : emptyWinners;
     var sngPromise = base
-      ? cachedFetchJson(base + "/api/sng-champions?mode=achievements", "sng-achievements-v2", 5 * 60 * 1000, { cache: "default" })
-        .catch(function () { return { rows: [] }; })
+      ? { rows: window.pokerSavedSngAchievementRows() }
       : emptyRows;
     var choicePromise = base
       ? cachedFetchJson(base + "/api/club-choice-vote?mode=achievements", "choice-achievements-v1", 5 * 60 * 1000, { cache: "default" })

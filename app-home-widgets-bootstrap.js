@@ -296,16 +296,6 @@
     }
   });
 
-  if (!window.__pokerSngHomeSummaryPromise) {
-    var sngBase = typeof getApiBase === "function" ? String(getApiBase() || "").replace(/\/$/, "") : "";
-    window.__pokerSngHomeSummaryPromise = fetch(sngBase + "/api/sng-champions?summary=1", { cache: "default" })
-      .then(function (response) { return response.json(); }).catch(function () { return null; });
-  }
-  // Load the renderer alongside the request so cached data can paint immediately.
-  // The home renderer needs JS, but closed SNG dialogs do not need their CSS.
-  if (typeof window.pokerEnsureScriptDomains === "function") {
-    Promise.resolve(window.pokerEnsureScriptDomains([WIDGETS.sngChampions.domain])).catch(function () {});
-  }
   refreshClubChoiceRoundBadge();
   document.addEventListener("visibilitychange", refreshClubChoiceRoundBadge);
   window.addEventListener("focus", refreshClubChoiceRoundBadge);

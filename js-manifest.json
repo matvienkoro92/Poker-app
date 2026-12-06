@@ -97,6 +97,7 @@
       "app-player-hall.js"
     ],
     "rating": [
+      "achievement-history.js",
       "app-rating-core.js",
       "app-rating-spring-season.js",
       "app-rating-summer-season.js",

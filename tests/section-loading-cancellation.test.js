@@ -24,7 +24,7 @@ function runtime() {
   for (const [start, end] of [
     ['pokerShowSectionLoadingOverlay', 'pokerHideSectionLoadingOverlay'],
     ['pokerHideSectionLoadingOverlay', 'pokerViewInitialContentReady'],
-    ['pokerClearViewLoadingShell', 'pokerBeginProgressiveViewNavigation']
+    ['pokerClearViewLoadingShell', 'initializeProfileContent']
   ]) vm.runInContext(source.slice(source.indexOf('function '+start+'('), source.indexOf('function '+end+'(')), context);
   return {context, overlay, classes, flushOne() {const [id, fn] = timers.entries().next().value; timers.delete(id); fn();}};
 }

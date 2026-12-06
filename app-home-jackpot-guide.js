@@ -15,5 +15,28 @@
   }
   opener=button;if(!dialog.open)dialog.showModal();
  }
- document.addEventListener('click',function(e){var button=e.target.closest('[data-jackpot-guide-open],[data-jackpot-monkey]');if(button)openGuide(button);});
+ function loadStyles(){return Promise.resolve(window.pokerEnsureStyleDomains(['home-lower']));}
+ function observeGuide(){
+  const section=document.querySelector('.home-jackpot-guide');
+  if(!section)return;
+  const images=document.querySelectorAll('img[data-home-image]');
+  function reveal(target){
+   if(target===section){loadStyles().catch(()=>{});return;}
+   target.src=target.dataset.homeImage;
+   delete target.dataset.homeImage;
+  }
+  if(!window.IntersectionObserver){reveal(section);images.forEach(reveal);return;}
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    observer.unobserve(entry.target);
+    reveal(entry.target);
+   }
+  },{rootMargin:'350px 0px'});
+  observer.observe(section);
+  images.forEach(image=>observer.observe(image));
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeGuide,{once:true});
+ else observeGuide();
+ document.addEventListener('click',function(e){var button=e.target.closest('[data-jackpot-guide-open],[data-jackpot-monkey]');if(button)loadStyles().then(()=>openGuide(button)).catch(()=>openGuide(button));});
 })();

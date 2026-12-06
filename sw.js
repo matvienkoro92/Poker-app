@@ -190,7 +190,7 @@ function pokerSwCacheFirst(cacheName, request) {
 
 function pokerSwIsPublicApiRequest(url) {
   if (!url || !url.pathname) return false;
-  if (url.pathname.indexOf("/api/player-crm") === 0) {
+  if (url.pathname === "/api/public-player-directory" || url.pathname === "/api/player-crm") {
     return url.searchParams.get("publicLevels") === "1" ||
       url.searchParams.get("levels") === "1" ||
       url.searchParams.get("publicBirthdays") === "1" ||
@@ -323,7 +323,7 @@ self.addEventListener("fetch", function (event) {
     }
     // Rating imports regenerate this file daily. Cache-first/stale data can
     // leave the previous day hero selected while current win cards are shown.
-    if (u.pathname === "/club-news-data.js") {
+    if (["/club-news-data.js", "/club-news-recent.js", "/club-news-archive.json"].includes(u.pathname)) {
       event.respondWith(pokerSwNetworkFirst(POKER_STATIC_CACHE, event.request));
       return;
     }

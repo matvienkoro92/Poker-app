@@ -518,7 +518,8 @@
       return '<div class="summary-event" data-summary-progress="' + d.id + '"' + (hidden.indexOf(d.id) >= 0 ? ' hidden' : '') + '><strong>' + d.name + '</strong>' + achievementPlace(d, value, competitors) + '<p>' + num(value) + (next ? ' / ' + num(next) : '') + ' ' + d.unit + '</p><progress max="' + (next || value || 1) + '" value="' + value + '"></progress><p class="summary-muted">' + (next ? 'До следующей ступени: ' + num(next - value) + ' ' + d.unit : 'Все ступени открыты') + '</p>' + achievementRival(d, value, competitors) + '</div>';
     }).join("") + '<div id="summary-extra-achievements"></div>' + link("Все достижения", "profile"));
     var heroes = window.POKER_CLUB_NEWS_DATA && window.POKER_CLUB_NEWS_DATA.dayHeroes;
-    var raceIntro = '<p><strong>Вы в гонке за 25 000 ₽ в сентябре!</strong></p><p>Заберите больше всех ачивок «Герой дня» в сентябре и получите 25 000 ₽.</p><h3 class="summary-rival-heading">Ближайший конкурент</h3>';
+    var racePrize = { "2026-09": "25 000", "2026-10": "35 000", "2026-11": "30 000", "2026-12": "30 000" }[month];
+    var raceIntro = (racePrize ? '<p><strong>Награда за месяц — ' + racePrize + ' ₽</strong></p><p>Побеждает игрок, который соберёт больше всех ачивок «Герой дня» за месяц.</p>' : '') + '<h3 class="summary-rival-heading">Ближайший конкурент</h3>';
     put("rival", raceIntro + '<p class="summary-muted">Данные гонки пока недоступны.</p>');
     if (heroes && typeof window.winterRatingSamePlayer === "function") {
       var leaders = [];
@@ -546,7 +547,7 @@
   }
   async function loadAchievementCatalog(profileData, valid) {
     try {
-      await window.pokerEnsureLazyDomains(["chat"], {styles:true,scripts:true});
+      await window.pokerEnsureLazyDomains(["public-player"], {styles:true,scripts:true});
       await window.pokerEnsureGlobalModalsHtml();
       if (!valid()) return;
       if (!window.pokerEnsureChatUserModalReady()) throw new Error("Profile achievements unavailable");
@@ -623,7 +624,7 @@
       var p = d.profile || {};
       if (d.linked && !nickname) throw new Error("Profile cache unavailable");
       if (!d.linked) { ["results","achievements","rival"].forEach(function (id) {put(id,'<p class="summary-muted">Привяжите Poker21 в профиле, чтобы увидеть результаты и прогресс.</p>' + link("Привязать Poker21", "profile"));}); return; }
-      return Promise.resolve(pokerEnsureScriptDomains(["rating-common", "rating-winter", "rating-spring", "rating-summer"])).then(function () {return window.pokerGetTournamentAchievementStatsReady(nickname);}).then(function (stats) {if(valid()) {renderStats(stats);return loadAchievementCatalog(Object.assign({},p,{accountId:account}),valid);}});
+      return Promise.resolve(pokerEnsureScriptDomains(["rating-common", "rating-winter", "achievement-history", "rating-summer"])).then(function () {return window.pokerGetTournamentAchievementStatsReady(nickname);}).then(function (stats) {if(valid()) {renderStats(stats);return loadAchievementCatalog(Object.assign({},p,{accountId:account}),valid);}});
     }).catch(function () {if(valid()) {error("results");error("achievements");error("rival");}});
     Promise.allSettled([schedule,daily,progress]).then(function () {if(valid()) {pending=false;loadedAt=Date.now();}});
   }

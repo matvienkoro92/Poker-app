@@ -182,7 +182,9 @@ function initProfileAvatar() {
     modal.classList.toggle("profile-avatar-choice-modal--has-active", !!currentId);
   }
 
-  function openProfileAvatarChoiceModal() {
+  async function openProfileAvatarChoiceModal() {
+    try { await window.pokerEnsureStyleDomains(["profile-avatar-dialog"]); }
+    catch (error) { profileSectionLoadError(); return; }
     if (uploadInProgress || avatarPickSessionActive) return;
     renderProfileAvatarChoiceGrid();
     var modal = getProfileAvatarChoiceModal();

@@ -249,12 +249,10 @@
       return Promise.resolve(state);
     }
     if (homeSummaryInFlight) return homeSummaryInFlight;
-    var preloaded = !force && window.__pokerSngHomeSummaryPromise;
-    window.__pokerSngHomeSummaryPromise = null;
-    homeSummaryInFlight = (preloaded || fetch(
+    homeSummaryInFlight = fetch(
       baseUrl() + API_PATH + "?summary=1" + (force ? "&_t=" + now : ""),
       { cache: force ? "reload" : "default" }
-    ).then(function (res) { return res.json(); }))
+    ).then(function (res) { return res.json(); })
       .then(function (data) {
         if (data && data.ok) {
           homeSummaryLoadedAt = Date.now();
@@ -2804,6 +2802,7 @@
         }
       }).observe(document.body, { childList: true, subtree: true });
     }
+    if (!document.querySelector("[data-sng-open]:not([hidden]), #sngChampionsOpen:not([hidden])")?.getClientRects().length) return;
     var homeRefreshRetry = null;
     function refreshHomeBanner(attempt, usePreload) {
       window.clearTimeout(homeRefreshRetry);

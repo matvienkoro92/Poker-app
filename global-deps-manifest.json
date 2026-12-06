@@ -2,6 +2,12 @@
   "entrypoint": "index.html",
   "globals": [
     {
+      "name": "pokerAchievementHistory",
+      "domain": "rating",
+      "exportedBy": ["achievement-history.js"],
+      "consumedBy": ["app-rating-view-adapter.js", "app-rating-week-tops.js", "app-hall-fame.js"]
+    },
+    {
       "name": "pokerEnsureViewHtml",
       "domain": "htmlFragments",
       "exportedBy": [

@@ -55,7 +55,7 @@ function initVideoLessonsHeroShare() {
 }
 
 // Хаб «Научиться играть»: ?startapp=learn_play_hub (тот же t.me, что и остальные разделы)
-(function initLearnPlayHubShare() {
+function initLearnPlayHubShare() {
   function learnPlayHubSectionLink() {
     return typeof buildMiniAppStartLink === "function" ? buildMiniAppStartLink("learn_play_hub") : "";
   }
@@ -108,7 +108,9 @@ function initVideoLessonsHeroShare() {
       });
     });
   }
-})();
+}
+
+initLearnPlayHubShare();
 
 /** Пока открыта модалка «О тренере» или «Отзывы» на видеоуроках — блокируем скролл ленты (.card__content). */
 function syncVideoLessonsModalScrollLock() {

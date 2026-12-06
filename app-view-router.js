@@ -728,11 +728,20 @@ function pokerShowSectionLoadingOverlay(viewName) {
     overlay.setAttribute("aria-busy", "true");
     overlay.innerHTML =
       '<div class="app-boot-overlay__panel">' +
-        '<img src="./assets/app-boot-poker21-plus-chip.webp?v=1" alt="" class="app-boot-overlay__logo" width="132" height="132" decoding="async" aria-hidden="true" />' +
         '<div class="app-boot-overlay__conn-title" data-poker-section-loader-title></div>' +
         '<div class="app-boot-overlay__progress" aria-hidden="true"><span class="app-boot-overlay__progress-bar"></span></div>' +
         '<p class="app-boot-overlay__text">Подготавливаем раздел…</p>' +
       '</div>';
+    var logo = window.pokerSectionLoadingLogo;
+    if (!logo) {
+      logo = new Image(132, 132);
+      logo.className = "app-boot-overlay__logo";
+      logo.src = "./assets/app-boot-poker21-plus-chip.webp?v=1";
+    }
+    window.pokerSectionLoadingLogo = null;
+    logo.alt = "";
+    logo.setAttribute("aria-hidden", "true");
+    overlay.firstElementChild.prepend(logo);
     (document.body || document.documentElement).appendChild(overlay);
   }
   if (pokerSectionLoadingOverlayTimer) {
@@ -892,13 +901,83 @@ function pokerClearViewLoadingShell(viewName, cancelled) {
       window.pokerClearViewLoadingSkeleton(viewName);
     }
   } catch (eClearPendingSkeleton) {}
-  if (cancelled) {
+  if (cancelled || viewName === "profile") {
     pokerSectionLoadingReadyWaitSeq += 1;
     pokerHideSectionLoadingOverlay(viewName, true);
   } else {
     pokerHideSectionLoadingOverlayWhenReady(viewName);
   }
 }
+
+function initializeProfileContent() {
+  try {
+    pokerRememberTransportMemberIdFromEnvironment();
+  } catch (eRememberEnvProfile) {}
+  updateProfileUserName({ skipShowcase: true });
+  updateProfileDtId();
+  try {
+    if (typeof loadProfileDebugInfo === "function") loadProfileDebugInfo();
+  } catch (eProfileDebugInit) {}
+  initProfileKeyboardViewportCleanup();
+  initProfileTabs();
+  if (typeof window.pokerSyncOwnerGameEntries === "function") window.pokerSyncOwnerGameEntries();
+  initProfileP21Id();
+  initProfileEmailAuth();
+  initProfilePersonal();
+  if (typeof initProfilePlayerDetails === "function") initProfilePlayerDetails();
+  initProfileAvatar();
+  syncProfileStatusVisual();
+  initProfileFishCollectionModal();
+  if (typeof initProfilePointsInfoButton === "function") initProfilePointsInfoButton();
+  loadProfileRespect();
+  initProfileRespectVotersButton();
+  initProfileChatPush();
+}
+
+function bindProfileWhenReady(root, scripts) {
+  if (!root) return;
+  var visit = (root.profileVisit || 0) + 1;
+  root.profileVisit = visit;
+  if (!scripts) { initializeProfileContent(); return; }
+  var firstAction = null;
+  function rememberAction(event) {
+    var button = event.target.closest("button, [role=button]");
+    if (!current() || !button || button.id === "profileExitBtn") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    firstAction = button;
+  }
+  root.addEventListener("click", rememberAction, true);
+  function current() {
+    return root.profileVisit === visit && document.body.dataset.view === "profile" && root.isConnected;
+  }
+  scripts.then(function () {
+    root.removeEventListener("click", rememberAction, true);
+    if (!current()) return;
+    initializeProfileContent();
+    if (firstAction?.isConnected) firstAction.click();
+  }).catch(function () {
+    root.removeEventListener("click", rememberAction, true);
+    if (current()) window.alert("Не удалось загрузить профиль. Откройте его ещё раз.");
+  });
+}
+
+function prepareOwnProfilePortrait() {
+  var auth = window.__pokerTelegramAuth;
+  if (!(auth?.status === "verified" || auth?.adminAccess === true)) return;
+  window.pokerLoadOwnShowcase().then(function (result) {
+    if (window.__pokerTelegramAuth === auth && document.body.dataset.view === "profile")
+      window.pokerWarmProfileLayers(result.showcase?.garage?.loadout);
+  }).catch(function () {});
+  Promise.resolve(window.pokerEnsureLazyDomains(["news-portraits", "portrait-renderer"])).then(function () {
+    if (document.body.dataset.view === "profile" && window.__pokerTelegramAuth === auth) {
+      window.pokerMountGarageShowcase(document.getElementById("profilePublicShowcase"), "");
+    }
+  }).catch(function () {});
+}
+window.addEventListener("poker-telegram-auth", function () {
+  if (document.body.dataset.view === "profile") queueMicrotask(prepareOwnProfilePortrait);
+});
 
 function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
   var htmlReady = true;
@@ -913,7 +992,12 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
   }
   try {
     if (!navOpts.scriptsReady && typeof window.pokerEnsureViewScripts === "function") {
-      scriptsReady = window.pokerEnsureViewScripts(viewName);
+      if (viewName === "profile") {
+        prepareOwnProfilePortrait();
+        scriptsReady = window.pokerEnsureViewStyles("profile");
+        navOpts.profileScripts = Promise.resolve(window.pokerEnsureViewScripts("profile"));
+        navOpts.profileScripts.catch(function () {});
+      } else scriptsReady = window.pokerEnsureViewScripts(viewName);
     }
   } catch (eScriptsView) {
     scriptsReady = true;
@@ -968,6 +1052,7 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
 }
 
 function setView(viewName, navOpts) {
+  if (viewName === "chat" && window.pokerPlayerChatEnabled === false) viewName = "home";
   if (viewName === "cooler-flight") viewName = "profile";
   navOpts = navOpts || {};
   if (
@@ -1413,35 +1498,10 @@ function setView(viewName, navOpts) {
     }
   }
   if (viewName === "profile") {
-    try {
-      pokerRememberTransportMemberIdFromEnvironment();
-    } catch (eRememberEnvProfile) {}
-    updateProfileUserName();
     updateProfileExitBtnVisibility();
-    updateProfileDtId();
-    try {
-      if (typeof loadProfileDebugInfo === "function") loadProfileDebugInfo();
-    } catch (eProfileDebugInit) {}
-    try {
-      if (typeof pokerRefreshFriendsCountFromApi === "function") pokerRefreshFriendsCountFromApi();
-    } catch (eFrC) {}
-    initProfileKeyboardViewportCleanup();
-    initProfileTabs();
-    if (typeof window.pokerSyncOwnerGameEntries === "function") window.pokerSyncOwnerGameEntries();
-    initProfileP21Id();
-    initProfilePokerPlus();
-    initProfileEmailAuth();
-    initProfilePersonal();
-    if (typeof initProfilePlayerDetails === "function") initProfilePlayerDetails();
-    initProfileAvatar();
-    syncProfileStatusVisual();
-    initProfileFishCollectionModal();
-    if (typeof initProfilePointsInfoButton === "function") initProfilePointsInfoButton();
-    loadProfileRespect();
-    initProfileRespectVotersButton();
-    initProfileFriends();
     initProfileExitBtn();
-    initProfileChatPush();
+    var profileRoot = document.getElementById("profileView");
+    bindProfileWhenReady(profileRoot, navOpts.profileScripts);
   }
   if (viewName === "download" || viewName === "cashout") {
     try {
@@ -1948,6 +2008,7 @@ function pokerShouldSkipAutoShowChatDialogs(label) {
 }
 
 function pokerOpenChatFromTab() {
+  if (window.pokerPlayerChatEnabled === false) return;
   if (window.__pokerChatTabOpenInFlight) return;
   window.__pokerChatTabOpenInFlight = true;
   setTimeout(function () {

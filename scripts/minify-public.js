@@ -23,7 +23,10 @@ async function main() {
     }
     const result = await transform(source, {
       loader: name.endsWith(".css") ? "css" : "js",
-      minifyWhitespace: true, minifyIdentifiers: false, minifySyntax: false,
+      minifyWhitespace: true,
+      // The feed is an IIFE. Its public entry points are explicit window properties.
+      minifyIdentifiers: name === "app-home-friend-news.js",
+      minifySyntax: false,
       legalComments: "inline", sourcefile: name,
     });
     if (result.warnings.length) throw new Error(name + ": " + result.warnings.map(w => w.text).join("; "));
@@ -60,6 +63,17 @@ async function main() {
   });
   if (startupCss.warnings.length) throw new Error(startupCss.warnings.map(w => w.text).join("; "));
   fs.writeFileSync(path.join(output, "styles.css"), startupCss.outputFiles[0].contents);
+  // Keep optional tabs and modal styles at their original cascade positions.
+  // Merge only adjacent profile sheets with identical loading conditions.
+  const indexPath = path.join(output, "index.html");
+  const profileLink = /(?:[ \t]*<link type="application\/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="\.\/styles-profile-[\w-]+\.css" \/>[ \t]*\r?\n){2,}/g;
+  const bundledProfileHtml = fs.readFileSync(indexPath, "utf8").replace(profileLink, group => {
+    const files = Array.from(group.matchAll(/href="\.\/([^"]+)"/g), match => match[1]);
+    const name = files[0].replace(".css", "-bundle.css");
+    fs.writeFileSync(path.join(output, name), files.map(file => fs.readFileSync(path.join(output, file), "utf8")).join("\n"));
+    return group.slice(0, group.indexOf("\n") + 1).replace(files[0], name);
+  });
+  fs.writeFileSync(indexPath, bundledProfileHtml);
   // Discover remaining eager styles without fetching styles for unopened views.
   const imports = new Set();
   function collectCss(name) {

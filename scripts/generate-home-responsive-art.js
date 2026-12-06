@@ -13,8 +13,11 @@ const images = [
   ["last-longer-chip-reference-v1-light-v1.webp", "last-longer-chip-reference-v1-320.webp", 320],
   ["daily-poker-character-no-stacks-v1.webp", "daily-poker-character-no-stacks-v1-720.webp", 720],
   ["home-lounge-chat-flat-alpha-v2.webp", "home-lounge-chat-flat-alpha-v2-560.webp", 560, 92],
+  ["home-lounge-chat-flat-alpha-v2.webp", "home-lounge-chat-flat-alpha-v2-320.webp", 320, 84],
   ["home-lounge-raffles-hand-gift-v3.webp", "home-lounge-raffles-hand-gift-v3-560.webp", 560, 92],
+  ["home-lounge-raffles-hand-gift-v3.webp", "home-lounge-raffles-hand-gift-v3-320.webp", 320, 84],
   ["home-lounge-players-flat-alpha-v2.webp", "home-lounge-players-flat-alpha-v2-560.webp", 560, 92],
+  ["home-lounge-players-flat-alpha-v2.webp", "home-lounge-players-flat-alpha-v2-320.webp", 320, 84],
 ];
 const displayImages = [
   ["logo-two-aces.png", 256],

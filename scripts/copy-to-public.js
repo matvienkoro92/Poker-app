@@ -135,6 +135,8 @@ const baseFiles = [
   'preview-iphone.html',
   'manifest.json',
   'news-rating-snapshots.json',
+  'club-news-archive.json',
+  'club-news-data.js', // Older app versions refresh this full snapshot.
   'club-cash-highlights.json',
   'sw.js',
   'deposit-quick-input.js',
@@ -257,7 +259,7 @@ function copyReferencedAssets() {
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
       const child = path.posix.join(rel, entry.name);
       if (entry.isDirectory()) addWardrobeAssets(child);
-      else if (entry.name.endsWith('.webp') || (child.startsWith('board-games/nards/') && entry.name.endsWith('.svg'))) refs.add(child);
+      else if (entry.name.endsWith('.webp') || (rel === 'player-hall/wardrobe/summer/portrait' && entry.name.endsWith('.avif')) || (child.startsWith('board-games/nards/') && entry.name.endsWith('.svg'))) refs.add(child);
     }
   }
   // glTF models refer to their buffers and PBR maps with relative URIs.

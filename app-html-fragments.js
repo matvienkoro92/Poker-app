@@ -160,6 +160,7 @@
         }
       }
     }
+    if (viewName === "learn-play-hub") safeCall(window.initLearnPlayHubShare);
     if (viewName === "video-lessons") safeCall(window.pokerInitVideoLessonsModals);
     if (viewName === "download") {
       safeCall(window.pokerUpdateDownloadInfoSubsections);
@@ -287,6 +288,7 @@
   }
 
   window.pokerEnsureViewHtml = function (viewName) {
+    if (viewName === "chat" && window.pokerPlayerChatEnabled === false) return Promise.resolve();
     var host = findFragmentHost(viewName);
     if (!host) return false;
     var src = String(host.getAttribute("data-html-fragment") || "").trim();
@@ -404,7 +406,6 @@
     var primaryStructureQueue = [
       { view: "profile" },
       { view: "summer-rating", html: "winter-rating" },
-      { view: "chat" },
       { view: "download" },
       { view: "raffles" },
       { view: "schedule" },
@@ -428,7 +429,6 @@
     var mainScriptQueue = [
       { view: "profile" },
       { view: "summer-rating", html: "winter-rating" },
-      { view: "chat" },
     ];
     var fastConnectionScriptQueue = [
       { view: "raffles" },
@@ -439,7 +439,6 @@
     ];
     var adminQueue = [
       { view: "admin-bonuses" },
-      { view: "player-crm" },
     ];
     var started = false;
     var adminStarted = false;

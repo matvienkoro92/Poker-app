@@ -34,7 +34,6 @@ test('five sources settling together produce one complete publish instead of fiv
  assert.equal(updates.length,1);assert.equal(updates[0].complete,true);assert.equal(updates[0].rows.length,5);
 });
 
-
 test('club birthdays show one greeting for duplicate player profiles', () => {
   const source = fs.readFileSync(path.join(__dirname, '../app-home-friend-news.js'), 'utf8');
   const ctx = vm.createContext({

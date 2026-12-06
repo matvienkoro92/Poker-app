@@ -10,7 +10,6 @@ const root = path.join(__dirname, "..");
 const staticRoot = path.resolve(root, process.env.SMOKE_ROOT || ".");
 const port = Number(process.env.SMOKE_NAV_PORT || 4177);
 const host = "127.0.0.1";
-const chatNetworkRequests = [];
 
 function resolvePlaywright() {
   try {
@@ -54,7 +53,6 @@ function startServer() {
       const rawUrl = new URL(req.url || "/", `http://${host}:${port}`);
       let rel = decodeURIComponent(rawUrl.pathname || "/");
       if (rel === "/") rel = "/index.html";
-      if (/^\/app-chat-.*\.js$/.test(rel)) chatNetworkRequests.push(rel.slice(1));
       const abs = path.normalize(path.join(staticRoot, rel));
       if (!abs.startsWith(staticRoot + path.sep) && abs !== staticRoot) {
         res.writeHead(403);
@@ -166,6 +164,11 @@ async function main() {
     await context.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, (route) =>
       route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "External requests disabled in smoke tests" }) }));
     const page = await context.newPage();
+    const crmRequests = [];
+    page.on("request", request => {
+      const pathname = new URL(request.url()).pathname;
+      if (/^\/(?:api\/player-crm$|app-player-crm[^/]*\.js$|styles-player-crm[^/]*\.css$|html-fragments\/player-crm\.html$)/.test(pathname)) crmRequests.push(pathname);
+    });
     await page.addInitScript(() => {
       window.confirm = function () { return true; };
     });
@@ -695,11 +698,14 @@ async function main() {
       if (modal) modal.remove();
     });
 
-    const route = ["chat", "download", "cashout", "profile", "home", "player-crm", "home", "bonus-game", "home", "raffles", "spring-rating"];
+    await page.evaluate(() => setView("chat"));
+    if (await page.locator("body").getAttribute("data-view") === "chat") throw new Error("Paused player chat opened");
+    const route = ["download", "cashout", "profile", "home", "player-crm", "home", "bonus-game", "home", "raffles", "spring-rating"];
     const views = [];
     for (const target of route) {
       console.log("Navigation check:", target);
       if (target === "player-crm") {
+        if (crmRequests.length) throw new Error("CRM loaded before opening: " + crmRequests.join(", "));
         await page.evaluate(() => {
           const btn = document.querySelector('[data-crm-open="player-crm"]');
           if (!btn) throw new Error("direct player CRM button is missing");
@@ -849,10 +855,7 @@ async function main() {
     }));
 
     if (state.setView !== "function") throw new Error("setView is not a function");
-    if (state.initChat !== "function") throw new Error("initChat is not a function");
-    if (!state.dialogs) throw new Error("chat dialogs DOM is missing");
-    if (!state.chatGeneral) throw new Error("chat general DOM is missing");
-    if (!state.chatPersonal) throw new Error("chat personal DOM is missing");
+    if (state.dialogs || state.chatGeneral || state.chatPersonal) throw new Error("Paused player chat was hydrated");
     if (!state.profileView) throw new Error("profile fragment was not hydrated");
     if (!state.profileStatus) throw new Error("profile status DOM is missing");
     if (!state.rafflesView) throw new Error("raffles fragment was not hydrated");
@@ -865,19 +868,6 @@ async function main() {
     if (!state.adminReportModal) throw new Error("admin report modal fragment was not hydrated");
     if (!state.visitorsAdminModal) throw new Error("visitors admin modal fragment was not hydrated");
     if (!state.imageLightbox) throw new Error("image lightbox fragment was not hydrated");
-    const expectedChatFiles = await page.evaluate(() => [...document.querySelectorAll('script[type="application/poker-lazy"][data-poker-lazy-domain="chat"]')].map(node => new URL(node.src).pathname.split('/').pop()));
-    for (const file of expectedChatFiles) {
-      if (!state.chatScripts.includes(file)) throw new Error("Chat script was not loaded: " + file);
-    }
-    if (!expectedChatFiles.length) throw new Error("Chat script manifest is empty");
-    if (process.env.SMOKE_ROOT === "public") {
-      if (expectedChatFiles.length > 6 || expectedChatFiles.some(file => !/^app-chat-bundle-/.test(file))) {
-        throw new Error("Built chat should use at most six bundles");
-      }
-      if (chatNetworkRequests.length !== expectedChatFiles.length) {
-        throw new Error("Chat bundles must be downloaded only once: " + chatNetworkRequests.join(", "));
-      }
-    }
     if (process.env.SMOKE_NAV_ADMIN_DEEP === "1") {
     await clickVisibleOrSetView(page, "home");
     await page.waitForFunction(() => document.body.getAttribute("data-view") === "home", null, { timeout: 4000 });

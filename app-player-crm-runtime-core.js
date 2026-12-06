@@ -1718,7 +1718,6 @@
     { key: "club-charter", label: "Устав клуба", view: "home", startapp: "club_charter" },
     { key: "club-choice-vote", label: "Голосование клуба", view: "home", startapp: "club_choice_vote" },
     { key: "vpn-proxy", label: "VPN и прокси", view: "home", startapp: "vpn_proxy" },
-    { key: "chat", label: "Чат", view: "chat", startapp: "club_chat" },
     { key: "gazette", label: "Газета", view: "home", startapp: "gazette" },
     { key: "video-lessons", label: "Видеоуроки", view: "video-lessons", startapp: "video_lessons" },
     { key: "video-lessons-reviews", label: "Отзывы учеников", view: "video-lessons", startapp: "vl_reviews_nikolay" },
@@ -2862,7 +2861,10 @@
     if (details.dataset.playersLoading) return;
     if (!details.crmDetailsLoaded || fresh) {
       details.querySelector("[data-crm-link-players-body]").textContent = "Считаем подробную статистику…";
-      await loadCrmLinkDetailsReport(details, fresh);
+      if (!await loadCrmLinkDetailsReport(details, fresh)) {
+        details.querySelector("[data-crm-link-players-body]").textContent = "Расчёт не обновился. Попробуйте ещё раз.";
+        return;
+      }
     }
     if (!details.crmReportToken) {
       details.querySelector('[data-crm-link-players-body]').innerHTML = '<p role="status">Для списка игроков нажмите «Обновить расчёт».</p>';

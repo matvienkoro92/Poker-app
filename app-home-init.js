@@ -355,7 +355,7 @@
     homeNardsTournaments.disabled = true;
     try {
       if (typeof window.pokerOpenVillaGameRoom !== "function" && typeof window.pokerEnsureLazyDomains === "function") {
-        await window.pokerEnsureLazyDomains(["profile"], { styles: true, scripts: true });
+        await window.pokerEnsureLazyDomains(["villa"], { styles: true, scripts: true });
       }
       if (typeof window.pokerOpenVillaGameRoom !== "function") throw new Error("Не удалось загрузить комнату с нардами. Попробуйте ещё раз.");
       await window.pokerOpenVillaGameRoom("nards", true);
@@ -370,7 +370,7 @@
     nardsShortcut.disabled = true;
     try {
       if (typeof window.pokerOpenBoardGames !== "function" && typeof window.pokerEnsureLazyDomains === "function") {
-        await window.pokerEnsureLazyDomains(["profile"], { styles: true, scripts: true });
+        await window.pokerEnsureLazyDomains(["villa"], { styles: true, scripts: true });
       }
       if (nardsShortcut.hidden) return;
       if (typeof window.pokerOpenBoardGames === "function") window.pokerOpenBoardGames("long");

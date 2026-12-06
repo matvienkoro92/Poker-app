@@ -179,7 +179,7 @@ window.pokerUpdateFriendsUnreadFromData = pokerUpdateFriendsUnreadFromData;
 window.pokerMarkFriendsSeen = pokerMarkFriendsSeen;
 window.pokerRefreshFriendsUnreadIndicators = pokerRefreshFriendsUnreadIndicators;
 
-var pokerProfileFriendsModalReadyPromise = null;
+
 
 function initProfileFriends() {
   var btn = document.getElementById("profileFriendsBtn");
@@ -209,26 +209,6 @@ function initProfileFriends() {
   var friendsPreviewRetryCount = 0;
   var friendsPreviewLastSuccessAt = 0;
   if (!btn) return;
-  if (!modal || !listEl) {
-    if (typeof window.pokerEnsureGlobalModalsHtml === "function") {
-      if (!pokerProfileFriendsModalReadyPromise) {
-        pokerProfileFriendsModalReadyPromise = Promise.resolve(window.pokerEnsureGlobalModalsHtml())
-          .finally(function () {
-            pokerProfileFriendsModalReadyPromise = null;
-          });
-      }
-      pokerProfileFriendsModalReadyPromise
-        .then(function () { initProfileFriends(); })
-        .catch(function () {
-          if (panelEl) {
-            panelEl.classList.remove("profile-friends--loading");
-            panelEl.setAttribute("aria-busy", "false");
-          }
-          if (previewEl) previewEl.innerHTML = '<p class="profile-friends__load-error">Не удалось загрузить друзей. Откройте вкладку ещё раз.</p>';
-        });
-    }
-    return;
-  }
   if (btn.dataset.friendsBound) return;
   btn.dataset.friendsBound = "1";
 
@@ -1969,14 +1949,23 @@ function initProfileFriends() {
       });
   }
 
-  var backdrop = modal.querySelector(".friends-list-modal__backdrop");
-  var closeBtn = modal.querySelector(".friends-list-modal__close");
-  if (backdrop) backdrop.addEventListener("click", closeFriendsModal);
-  if (closeBtn) closeBtn.addEventListener("click", closeFriendsModal);
-  btn.addEventListener("click", function () {
+  btn.addEventListener("click", async function () {
     if (typeof pokerApiHasCredential === "function" && !pokerApiHasCredential()) {
       alertText("Войдите в приложение (Telegram или PWA).");
       return;
+    }
+    try {
+      await Promise.all([window.pokerEnsureStyleDomains(["profile-social-modals"]), window.pokerEnsureGlobalModalsHtml()]);
+      modal = document.getElementById("friendsListModal");
+      listEl = document.getElementById("friendsListModalList");
+      if (!modal || !listEl) throw new Error("Missing friends list");
+    } catch (error) { profileSectionLoadError(); return; }
+    if (!modal.dataset.closeBound) {
+      modal.dataset.closeBound = "1";
+      var backdrop = modal.querySelector(".friends-list-modal__backdrop");
+      var closeBtn = modal.querySelector(".friends-list-modal__close");
+      if (backdrop) backdrop.addEventListener("click", closeFriendsModal);
+      if (closeBtn) closeBtn.addEventListener("click", closeFriendsModal);
     }
     modal.setAttribute("aria-hidden", "false");
     modal.classList.add("friends-list-modal--open");

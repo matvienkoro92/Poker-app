@@ -33,6 +33,7 @@ var chatClubAdminLongPressTimer = null;
 var chatListenersAttached = false;
 
 function initChat() {
+  if (window.pokerPlayerChatEnabled === false) return;
   var dialogsView = document.getElementById("chatDialogsView");
   function updateAdminShiftOnline() {
     if (typeof pokerUpdateChatAdminShiftOnline === "function") pokerUpdateChatAdminShiftOnline(dialogsView);

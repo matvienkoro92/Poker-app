@@ -337,29 +337,10 @@ function initRafflesBroadcastRuntime(opts) {
   }
 
   // Админская рассылка подписчикам розыгрышей
-  window.updateRaffleSubsCount = function () {
-    if (!rafflesNotifySubsBtn) return;
-    if (!base || !pokerApiHasCredential()) return;
-    fetch(base + "/api/raffle-manual-subscribers?stats=1" + pokerRafflesApiQueryLeading().replace("?", "&"))
-      .then(function (r) {
-        if (!r.ok) return Promise.reject(new Error("http " + r.status));
-        return r.json();
-      })
-      .then(function (data) {
-        if (!data || !data.ok || typeof data.total !== "number") return;
-        var total = data.total;
-        var baseText = "Разослать подписчикам розыгрыша";
-        var current = rafflesNotifySubsBtn.textContent || baseText;
-        var idx = current.indexOf(" (");
-        if (idx !== -1) current = current.slice(0, idx);
-        rafflesNotifySubsBtn.textContent = current + " (" + total + ")";
-      })
-      .catch(function () {});
-  };
-
+  var actions = new Map();
   (function initRafflesSubscribersAdminNotify() {
     if (!rafflesNotifySubsBtn) return;
-    rafflesNotifySubsBtn.addEventListener("click", async function () {
+    actions.set(rafflesNotifySubsBtn, async function () {
       if (window.__pokerRaffleSubsBroadcastInFlight) return;
       if (!base || !pokerApiHasCredential()) {
         if (tg && tg.showAlert) tg.showAlert("Войдите в приложение (Telegram или PWA).");
@@ -500,7 +481,7 @@ function initRafflesBroadcastRuntime(opts) {
       );
       return lines.join("\n");
     }
-    rafflesLastBroadcastReportBtn.addEventListener("click", function () {
+    actions.set(rafflesLastBroadcastReportBtn, function () {
       if (!base || typeof pokerApiHasCredential !== "function" || !pokerApiHasCredential()) {
         if (tg && tg.showAlert) tg.showAlert("Войдите в приложение (Telegram или PWA).");
         return;
@@ -620,7 +601,7 @@ function initRafflesBroadcastRuntime(opts) {
           btn.textContent = originalText;
         });
     }
-    rafflesRetryFailedBroadcastBtn.addEventListener("click", function () {
+    actions.set(rafflesRetryFailedBroadcastBtn, function () {
       var msg =
         "Дослать тем же текстом всем из списка подписчиков, кому в прошлый раз не было успешной доставки (в т.ч. если оборвалось по таймауту)? Заблокировавших бота пропускаем.";
       confirmRaffleAdminAction(msg, function () {
@@ -691,7 +672,7 @@ function initRafflesBroadcastRuntime(opts) {
           btn.textContent = originalText;
         });
     }
-    rafflesPurgeBlockedSubsBtn.addEventListener("click", function () {
+    actions.set(rafflesPurgeBlockedSubsBtn, function () {
       var msg =
         "Проверить всех подписчиков розыгрышей через Telegram и удалить из списка тех, кто заблокировал бота или недоступен? Счётчик «Разослать подписчикам (N)» обновится.";
       confirmRaffleAdminAction(msg, function () {
@@ -699,5 +680,6 @@ function initRafflesBroadcastRuntime(opts) {
       });
     });
   })();
+  return actions;
   }
 }

@@ -174,9 +174,10 @@ async function main() {
     await page.goto(`http://${host}:${port}/`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(1200);
 
+    const chatEnabled = await page.evaluate(() => window.pokerPlayerChatEnabled !== false);
     const views = [
       "home",
-      "chat",
+      ...(chatEnabled ? ["chat"] : []),
       "download",
       "cashout",
       "profile",

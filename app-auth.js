@@ -101,8 +101,9 @@ function pokerNormalizeWebAppStartParam(raw) {
     try {
       inner = decodeURIComponent(inner);
     } catch (e2) {}
-    return String(inner).trim();
+    s = String(inner).trim();
   }
+  if (window.pokerPlayerChatEnabled === false && /^club_chat(?:$|_dm)/.test(s)) return "home";
   return s;
 }
 

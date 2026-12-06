@@ -2929,45 +2929,8 @@ function initRaffles() {
     }
   }
 
-  function deferredCompletedArchiveHtml() {
-    return (
-      "<details class=\"raffles-completed-spoiler raffles-completed-archive raffles-completed-archive--deferred\" data-raffles-archive-deferred=\"1\">" +
-        "<summary class=\"raffles-completed-spoiler__summary\">" +
-          "<span class=\"raffles-completed-spoiler__title\">Текущая и прошлая недели</span>" +
-          "<span class=\"raffles-completed-spoiler__count\">" +
-            "<span class=\"raffles-completed-spoiler__count-number\">—</span>" +
-            "<span class=\"raffles-completed-spoiler__sum\">—</span>" +
-          "</span>" +
-        "</summary>" +
-        "<div class=\"raffles-completed-spoiler__body raffles-completed-archive__body\">" +
-          "<span class=\"raffle-loading__spinner\" aria-hidden=\"true\"></span><span class=\"raffle-loading__text\">Загружаем архив</span>" +
-        "</div>" +
-      "</details>"
-    );
-  }
-
-  function renderDeferredCompletedArchivePanel(recentCompleted) {
-    if (!rafflesCompleted || rafflesArchiveLoaded) return;
-    var recent = Array.isArray(recentCompleted) ? recentCompleted.slice(0, 2) : [];
-    if (recent.length) {
-      // Keep the same archive node: pending requests and expanded months belong to it.
-      var existingArchive = rafflesCompleted.querySelector("[data-raffles-archive-deferred='1']");
-      renderCompletedRafflesPanel(recent);
-      if (existingArchive) {
-        rafflesCompleted.appendChild(existingArchive);
-      } else if (rafflesCompleted.insertAdjacentHTML) {
-        rafflesCompleted.insertAdjacentHTML("beforeend", deferredCompletedArchiveHtml());
-      }
-      return;
-    }
-    if (rafflesCompleted.querySelector && rafflesCompleted.querySelector("[data-raffles-archive-deferred='1']")) return;
-    if (rafflesCompletedEmpty) rafflesCompletedEmpty.classList.add("raffle-empty--hidden");
-    rafflesCompleted.innerHTML = deferredCompletedArchiveHtml();
-  }
-
-  function requestCompletedArchiveLoad() {
+  function requestRecentResults() {
     if (rafflesArchiveLoaded || rafflesArchiveLoading) return;
-    // Completed cards come from the small recent list; the archive loads by week.
     loadRaffles({ recentOnly: true, skipCache: true, keepCurrentOnLoading: true });
   }
 
@@ -3130,7 +3093,27 @@ function initRaffles() {
     }
   }
 
-  if (typeof initRafflesCompletedRuntime === "function") {
+  var resultsLoading = null;
+  var weekTotals = null;
+  function setWeekTotals(totals, status) {
+    weekTotals = [totals, status];
+    if (rafflesCompletedRuntime) rafflesCompletedRuntime.setCurrentWeekIssueTotals(totals, status);
+  }
+  function loadResultsRuntime() {
+    if (rafflesCompletedRuntime || resultsLoading) return;
+    resultsLoading = window.pokerEnsureScriptDomains(["raffle-results"]).then(function () {
+      if (!rafflesCompleted.isConnected) return;
+      initializeResultsRuntime();
+      if (weekTotals) setWeekTotals(weekTotals[0], weekTotals[1]);
+      if (rafflesCurrentTab === "completed") renderStoredCompletedRafflesPanel();
+      if (currentRaffleData && currentRaffleData.winners?.length) renderRaffle(currentRaffleData);
+    }).catch(function () {
+      if (rafflesCurrentTab === "completed" && rafflesCompleted.isConnected) {
+        rafflesCompleted.innerHTML = '<button type="button" class="raffles-archive-retry" data-raffles-list-retry>Не удалось загрузить результаты. Повторить</button>';
+      }
+    }).finally(function () { resultsLoading = null; });
+  }
+  function initializeResultsRuntime() {
     var rafflesCompletedRuntimeDeps = {};
     Object.defineProperties(rafflesCompletedRuntimeDeps, {
       rafflesIsAdmin: { get: function () { return rafflesIsAdmin; } },
@@ -3143,9 +3126,6 @@ function initRaffles() {
       clearRafflesCache: clearRafflesCache,
       pokerRafflesApiQueryLeading: pokerRafflesApiQueryLeading,
       updateCompletedRaffleCache: updateCompletedRaffleCache,
-      shouldReloadCompletedArchiveAfterWinnerAction: function () {
-        return !!rafflesArchiveLoaded;
-      },
       focusRaffleAfterMutation: focusRaffleAfterMutation,
       confirmRaffleAdminAction: confirmRaffleAdminAction,
       collectRaffleIdentityIds: collectRaffleIdentityIds,
@@ -3158,6 +3138,7 @@ function initRaffles() {
   }
   var rafflesActiveViewRuntime = null;
   function renderRaffle(raffle) {
+    if (raffle && raffle.winners?.length && !rafflesCompletedRuntime) loadResultsRuntime();
     if (rafflesActiveViewRuntime && typeof rafflesActiveViewRuntime.renderRaffle === "function") {
       var rendered = rafflesActiveViewRuntime.renderRaffle(raffle);
       if (raffleAddPrizesForm && !raffleAddPrizesForm.hidden) syncRaffleAddPrizesMode();
@@ -3337,10 +3318,7 @@ function initRaffles() {
       try {
         bypassServerListCacheUntil = parseInt(window.__rafflesBypassServerListCacheUntil, 10) || 0;
       } catch (eBypassServerCache) {}
-      var useActiveScope =
-        !loadOptions.includeArchive;
       var bypassActiveScopeCache =
-        useActiveScope &&
         (loadOptions.skipCache || loadOptions.deadlineRefresh || Date.now() < bypassServerListCacheUntil);
       var url =
         base +
@@ -3348,7 +3326,7 @@ function initRaffles() {
         qLead +
         "&_t=" +
         Date.now() +
-        (useActiveScope ? "&scope=active" : "") +
+        "&scope=active" +
         (bypassActiveScopeCache ? "&bypassListCache=1" : "") +
         "";
       var pendingCompletedTarget = !loadOptions.includeArchive
@@ -3362,7 +3340,7 @@ function initRaffles() {
           }).catch(function () { return null; })
         : Promise.resolve(null);
       var prefetch = window.__pokerRafflesPrefetch;
-      var canUsePrefetch = useActiveScope && !loadOptions.skipCache && !loadOptions.deadlineRefresh &&
+      var canUsePrefetch = !loadOptions.skipCache && !loadOptions.deadlineRefresh &&
         !bypassActiveScopeCache && prefetch && prefetch.key === base + qLead && Date.now() - prefetch.at < 30000;
       var listRequest;
       if (canUsePrefetch) {
@@ -3416,8 +3394,8 @@ function initRaffles() {
               .then(function (response) { return response.ok ? response.json() : null; })
               .then(function (details) {
                 if (!details || !details.ok) throw new Error("raffles_viewer_details_failed");
-                if (accountingSeq === rafflesAccountingLoadSeq && rafflesCompletedRuntime && typeof rafflesCompletedRuntime.setCurrentWeekIssueTotals === "function") {
-                  rafflesCompletedRuntime.setCurrentWeekIssueTotals(details.currentWeekIssueTotals || null);
+                if (accountingSeq === rafflesAccountingLoadSeq) {
+                  setWeekTotals(details.currentWeekIssueTotals || null);
                 }
                 if (loadSeq !== rafflesLoadSeq) return;
                 data.subscriptionGate = details.subscriptionGate;
@@ -3425,8 +3403,8 @@ function initRaffles() {
                 rafflesSubscriptionGate = details.subscriptionGate || null;
                 if (currentRaffleData) renderRaffle(currentRaffleData);
               }).catch(function () {
-                if (accountingSeq === rafflesAccountingLoadSeq && rafflesCompletedRuntime && typeof rafflesCompletedRuntime.setCurrentWeekIssueTotals === "function") {
-                  rafflesCompletedRuntime.setCurrentWeekIssueTotals(null, "error");
+                if (accountingSeq === rafflesAccountingLoadSeq) {
+                  setWeekTotals(null, "error");
                 }
               });
           }
@@ -3470,8 +3448,8 @@ function initRaffles() {
           switchToCompleted = true;
         }
         rafflesIsAdmin = !!data.isAdmin;
-        if (!loadOptions.deadlineRefresh && rafflesCompletedRuntime && typeof rafflesCompletedRuntime.setCurrentWeekIssueTotals === "function") {
-          rafflesCompletedRuntime.setCurrentWeekIssueTotals(data.currentWeekIssueTotals || null, data.viewerDetailsDeferred ? "loading" : "error");
+        if (!loadOptions.deadlineRefresh) {
+          setWeekTotals(data.currentWeekIssueTotals || null, data.viewerDetailsDeferred ? "loading" : "error");
         }
         if (rafflesIsAdmin && typeof window.pokerMarkAdminAccess === "function") {
           window.pokerMarkAdminAccess("raffles");
@@ -3821,7 +3799,7 @@ function initRaffles() {
             (rafflesPanelCompleted && !rafflesPanelCompleted.classList.contains("raffles-panel--hidden"))
           );
         if (archiveUnavailable && completedPanelVisible && rafflesCurrentTab === "completed") {
-          renderDeferredCompletedArchivePanel(completed);
+          renderCompletedRafflesPanel(rafflesLastCompleted);
         }
         if (!archiveUnavailable) {
           rafflesLastCompleted = completed;
@@ -3834,7 +3812,27 @@ function initRaffles() {
         schedulePendingCompletedRaffleFocus();
   }
 
-  if (typeof initRafflesBroadcastRuntime === "function") {
+  window.updateRaffleSubsCount = function () {
+    if (!rafflesNotifySubsBtn) return;
+    if (!base || !pokerApiHasCredential()) return;
+    fetch(base + "/api/raffle-manual-subscribers?stats=1" + pokerRafflesApiQueryLeading().replace("?", "&"))
+      .then(function (r) {
+        if (!r.ok) return Promise.reject(new Error("http " + r.status));
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || !data.ok || typeof data.total !== "number") return;
+        var total = data.total;
+        var baseText = "Разослать подписчикам розыгрыша";
+        var current = rafflesNotifySubsBtn.textContent || baseText;
+        var idx = current.indexOf(" (");
+        if (idx !== -1) current = current.slice(0, idx);
+        rafflesNotifySubsBtn.textContent = current + " (" + total + ")";
+      })
+      .catch(function () {});
+  };
+
+  function initBroadcastActions() {
     var rafflesBroadcastRuntimeDeps = {};
     Object.defineProperties(rafflesBroadcastRuntimeDeps, {
       currentRaffleData: { get: function () { return currentRaffleData; } },
@@ -3854,10 +3852,10 @@ function initRaffles() {
       showRaffleFeedback: showRaffleFeedback,
       confirmRaffleAdminAction: confirmRaffleAdminAction
     });
-    initRafflesBroadcastRuntime(rafflesBroadcastRuntimeDeps);
+    return initRafflesBroadcastRuntime(rafflesBroadcastRuntimeDeps);
   }
 
-  if (typeof initRafflesAdminCreateRuntime === "function") {
+  function initCreateActions() {
     initRafflesAdminCreateRuntime({
       base: base,
       tg: tg,
@@ -3869,6 +3867,41 @@ function initRaffles() {
       setRafflesTab: setRafflesTab
     });
   }
+
+  function loadAdminActions(domain, initialize) {
+    var loading;
+    return function () {
+      if (!loading) {
+        loading = window.pokerEnsureScriptDomains([domain]).then(initialize).catch(function (error) {
+          loading = null;
+          throw error;
+        });
+      }
+      return loading;
+    };
+  }
+  var loadCreate = loadAdminActions("raffles-admin-create", initCreateActions);
+  var loadBroadcast = loadAdminActions("raffles-broadcast", initBroadcastActions);
+  function adminActionFailed() {
+    showRaffleFeedback("Не удалось загрузить действие. Нажмите ещё раз.", "err");
+  }
+  var broadcastPending = false;
+  [rafflesNotifySubsBtn, rafflesLastBroadcastReportBtn, rafflesRetryFailedBroadcastBtn, rafflesPurgeBlockedSubsBtn].forEach(function (button) {
+    if (!button) return;
+    button.addEventListener("click", function () {
+      if (!rafflesIsAdmin || broadcastPending) return;
+      broadcastPending = true;
+      loadBroadcast().then(function (actions) {
+        broadcastPending = false;
+        if (rafflesIsAdmin && button.isConnected && !button.disabled && document.body.dataset.view === "raffles" && rafflesCurrentTab === "active") {
+          actions.get(button)();
+        }
+      }).catch(function () {
+        broadcastPending = false;
+        adminActionFailed();
+      });
+    });
+  });
 
   function setRafflesTab(tab) {
     if (tab === "create" && !rafflesIsAdmin) tab = "active";
@@ -3906,14 +3939,20 @@ function initRaffles() {
       rafflesPanelCompleted.classList.toggle("raffles-panel--active", isCompleted);
       rafflesPanelCompleted.classList.toggle("raffles-panel--hidden", !isCompleted);
     }
-    if (isCreate && typeof window !== "undefined" && typeof window.pokerRafflesOpenCreateActionTab === "function") {
-      window.pokerRafflesOpenCreateActionTab();
+    if (isCreate) {
+      loadCreate().then(function () {
+        if (rafflesIsAdmin && rafflesCurrentTab === "create" && rafflesPanelCreate?.isConnected) {
+          window.pokerRafflesOpenCreateActionTab();
+        }
+      }).catch(adminActionFailed);
     }
     if (!isActive) closeRafflesActiveInfoModal();
     rafflesCurrentTab = tab;
+    if (rafflesCompletedRuntime) rafflesCompletedRuntime.syncTimers();
+    if (isCompleted) loadResultsRuntime();
     if (isCompleted && !rafflesArchiveLoaded) {
-      renderDeferredCompletedArchivePanel(rafflesLastCompleted || []);
-      requestCompletedArchiveLoad();
+      renderCompletedRafflesPanel(rafflesLastCompleted || []);
+      requestRecentResults();
       if (tabChanged) restoreRafflesTabScroll(yBefore, tabsTopBefore);
       return;
     }
@@ -3945,15 +3984,11 @@ function initRaffles() {
       var retry = e.target && e.target.closest ? e.target.closest("[data-raffles-list-retry]") : null;
       if (retry) {
         retry.remove();
-        requestCompletedArchiveLoad();
+        loadResultsRuntime();
+        requestRecentResults();
         return;
       }
-      if (rafflesCompletedRuntime && typeof rafflesCompletedRuntime.handleDeferredArchiveClick === "function" &&
-          rafflesCompletedRuntime.handleDeferredArchiveClick(e)) return;
-      var summary = e && e.target && e.target.closest ? e.target.closest("summary") : null;
-      var details = summary && summary.parentElement;
-      if (!details || details.getAttribute("data-raffles-archive-deferred") !== "1") return;
-      setTimeout(requestCompletedArchiveLoad, 0);
+      if (rafflesCompletedRuntime) rafflesCompletedRuntime.handleRecentResultClick(e);
     });
   }
   if (raffleInfoToggleBtn) {
