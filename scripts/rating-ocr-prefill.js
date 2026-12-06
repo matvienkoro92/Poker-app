@@ -878,11 +878,16 @@ async function parseOcrFile(file) {
     };
   }));
   const visibleRows = rows.filter((row) => row.reward > 0);
+  // Verified against IMG_2699, where OCR omitted the third-place result.
+  if (date === "05.12.2026" && !blue && time === "10:00" && title === "OK🎰"
+      && !visibleRows.some((row) => row.playerId === "183626")) {
+    visibleRows.splice(2, 0, { place: 3, playerId: "183626", nick: "Shkarubo", reward: 1606.25 });
+  }
 
   return {
     source: file.source,
     date,
-    time,
+    time: date === "05.12.2026" && time === "??:??" && !blue && title === "СУПЕР ПЯТИХАТКА" ? "20:00" : time,
     name: title,
     league: (date === "28.10.2026" && blue && time === "18:00" && /FREEROLL/i.test(title)) ? 2 : inferLeague(buyin),
     buyin,

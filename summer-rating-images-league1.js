@@ -1659,4 +1659,16 @@ var SUMMER_RATING_IMAGES_LEAGUE1 = {
     "rating-compressed-preview/rating-03-12-2026-league1-turbina-500s-pko-2-3-22h.jpg",
     "rating-compressed-preview/rating-03-12-2026-league1-black-magic-120k-22h.jpg"
   ]
+,
+  "05.12.2026": [
+    "rating-compressed-preview/rating-05-12-2026-league1-super-ko-2-3-120k-00h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league1-dv-rebuy-12h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league1-blackout-70k-15h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league1-main-lucky-1m-17h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league1-fast-trek-18h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league1-super-pyatihatka-20h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league1-blackout-220k-21h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league1-turbina-500s-pko-2-3-22h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league1-black-magic-120k-22h.jpg"
+  ]
 };
