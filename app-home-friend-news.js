@@ -2668,7 +2668,8 @@
     if (profilePortrait) {
       var initials = Array.from(String(row.actorNick || "Игрок").trim()).slice(0, 2).join("");
       visual = inlineLook + '<span class="home-news-player-initials">' + esc(initials) + '</span>';
-      if (inlineLook && avatar) visual += '<img class="home-news-profile-fallback" data-profile-avatar="' + esc(avatar) + '" alt="">';
+      var profileAvatar = linkedClubProfile && linkedClubProfile.profileAvatar;
+      if (inlineLook && profileAvatar) visual += '<img class="home-news-profile-fallback" data-profile-avatar="' + esc(profileAvatar) + '" alt="">';
     }
     var playerStyle = row && row.playerAccent && row.playerRgb
       ? ' style="--friend-news-accent:' + esc(row.playerAccent) + ';--friend-news-rgb:' + esc(row.playerRgb) + '"'
@@ -4464,6 +4465,7 @@
         var ratingLeague = league1Place && (!league2Place || league1Place <= league2Place) ? 1 : (league2Place ? 2 : 0);
         var profile = {
           id: friendId(row),
+          profileAvatar: friendAvatar(row),
           avatar: friendAvatar(row) || clubNewsFallbackAvatar(row && row.pokerPlusNickname),
           poker21Linked: !!String(row && (row.p21Id || row.poker21Id || row.pokerPlusUserId) || "").trim(),
           level: Math.max(0, Number(row && (row.statusLevel || row.level)) || 0),

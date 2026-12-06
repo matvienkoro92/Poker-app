@@ -17,6 +17,8 @@ function paintBadges(root){root.querySelectorAll('[data-showcase-badge]').forEac
 function vehicleLook(d,look){return garage().adminTransport(d?.selectedTransport)?{...garage().defaults,...d.garage.importedCar}:look;}
 async function carCanvas(c,look){
  if(!c.isConnected)return;
+ if(!window.pokerPaintSavedGarageVehicle)await window.pokerEnsureScriptDomains?.(['news-vehicles']);
+ if(!c.isConnected)return;
  if(!window.pokerPaintSavedGarageVehicle)throw Error('Просмотр машины недоступен');
  const d=c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
  await window.pokerPaintSavedGarageVehicle(c,vehicleLook(d,look),{transport:d?.selectedTransport,bicycle:d?.garage?.bicycle?.loadout,scooter:d?.garage?.scooter?.loadout,trim:!!c.closest('.garage-showcase--inline,[data-hall-showcase]')});
