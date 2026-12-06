@@ -9413,3 +9413,31 @@ html:is(.app--telegram-miniapp,.poker-telegram-miniapp) body:has(> .player-hall-
 .evening-cups__item--ring img { width: 88%; }
 .evening-cups__item--earned { color: #ffdd91; }
 .evening-cups__item--earned img { filter: drop-shadow(0 0 3px #eac36982); opacity: 1; }
+.evening-cups__item > button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.evening-cups__item > button:focus-visible { outline: 2px solid #ffdd91; outline-offset: 1px; }
+.evening-cups__count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 2px 3px;
+  border: 1px solid #a58143;
+  border-radius: 8px;
+  background: #263024;
+  color: #ffe6a4;
+  font: 700 9px/1 system-ui, sans-serif;
+}

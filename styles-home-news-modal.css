@@ -3493,3 +3493,8 @@ body .home-friend-news-modal.home-friend-news-modal--club .home-friend-news-moda
 .home-friend-news-modal__icon--showcase > .garage-showcase--character-ready:not([hidden]) ~ * {
   display:none;
 }
+
+.honors-award-mini__month + .honors-award-mini__month { border-top: 1px solid #b5975d66; margin-top: 16px; padding-top: 12px; }
+.honors-award-mini__month h3 { margin: 0 0 6px; color: #ffe0a3; }
+.honors-award-mini dd > p { margin: 0; }
+.honors-award-mini dd > details { margin-top: 5px; }

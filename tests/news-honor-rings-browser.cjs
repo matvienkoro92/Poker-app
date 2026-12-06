@@ -27,5 +27,26 @@ const root=path.resolve(__dirname,'..');
   else await mini.getByText('КУБОК ЗАКРЫТ',{exact:true}).waitFor();
   await mini.getByRole('button',{name:'Закрыть'}).click();
  }
+ const tournaments=fs.readFileSync(path.join(root,'app-tournament-day.js'),'utf8');
+ await page.addScriptTag({content: tournaments.slice(tournaments.indexOf('var PLAY_TROPHY_ART'),tournaments.indexOf('function renderPlayPersonalCups'))});
+ await page.evaluate(()=>{
+   window.HOME_TOURNAMENT_WEEK_ORDER=[1,2,3,4,5,6,0];
+   window.HOME_TOURNAMENT_WEEK_DAY_LABELS=['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'];
+   const host=document.createElement('section');
+   host.id='personal-cups-test';
+   host.innerHTML=pokerEveningCupsHtml('ПокерМанки','Ваши кубки',true);
+   document.body.prepend(host);
+ });
+ const shelf=page.locator('#personal-cups-test');
+ for(const button of await shelf.locator('[data-week-cup]').all()){
+   const earned=await button.evaluate(el=>el.parentElement.classList.contains('evening-cups__item--earned'));
+   await button.click();
+   if(earned) assert.ok(await mini.locator('tbody tr').count()>0);
+   else await mini.getByText('Чтобы открыть кубок, займите первое место в этом турнире.').waitFor();
+   await mini.getByRole('button',{name:'Закрыть'}).click();
+ }
+ await shelf.getByRole('button',{name:/Перстень/}).click();
+ await mini.getByText('Памятный чемпионский перстень').waitFor();
+ assert.equal(await mini.locator('.honors-award-mini__month').count(),2);
  assert.deepEqual(errors,[]);console.log('PASS: two wins = one counted ring with seven weekly cups, one win = one, provisional leader = none; compact September merits open without journal');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

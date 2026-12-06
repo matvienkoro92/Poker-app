@@ -103,17 +103,19 @@
   }
   const close='<button type="button" class="honors-award-mini__close" data-award-mini-close aria-label="Закрыть">×</button>';
   const cupDay=button.dataset.weekCup;
+  const personalRow=button.closest('[data-evening-cups-nick]');
+  const personalNick=personalRow ? decodeURIComponent(personalRow.dataset.eveningCupsNick) : '';
   awardMini.setAttribute('aria-label',cupDay===undefined?'О перстне игрока месяца':'Кубок турнира');
   if(cupDay!==undefined){
-   const info=window.HOME_TOURNAMENT_HISTORY_BY_WEEKDAY[cupDay];
+   const info=window.HOME_TOURNAMENT_HISTORY_BY_WEEKDAY?.[cupDay] || {};
    const name=weeklyCups.find(([day])=>String(day)===cupDay)[1];
-   const nick=button.closest('[data-club-honors-nick]').dataset.clubHonorsNick;
-   const wins=info.results.flatMap(([date,podium])=>podium
+   const nick=personalRow ? personalNick : button.closest('[data-club-honors-nick]')?.dataset.clubHonorsNick;
+   const wins=(info.results||[]).flatMap(([date,podium])=>podium
     .filter(([place,player])=>place===1&&nickKey(player)===nickKey(nick))
     .map(([, , prize])=>({date,prize}))).reverse();
-   const rub=value=>value.toLocaleString('ru-RU')+' ₽';
+   const rub=value=>typeof value==='number'?value.toLocaleString('ru-RU')+' ₽':'—';
    const days=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
-   const header='<header><img src="'+esc(button.querySelector('img').src)+'" alt=""><div><small>'+ (wins.length?'КУБОК ВЫИГРАН':'КУБОК ЗАКРЫТ')+'</small><h2>'+esc(name)+'</h2><p>'+esc(nick)+'</p></div></header>';
+   const header='<header><img src="'+esc(button.querySelector('img').src)+'" alt=""><div><small>'+ (wins.length?'КУБОК ВЫИГРАН':nick?'КУБОК ЗАКРЫТ':'КУБОК ТУРНИРА')+'</small><h2>'+esc(name)+'</h2><p>'+esc(nick)+'</p></div></header>';
    const details=wins.length
     ? '<p class="honors-award-mini__summary">Победы <strong>'+wins.length+'</strong> · Призовые <strong>'+rub(wins.reduce((sum,w)=>sum+w.prize,0))+'</strong></p><table><thead><tr><th>Дата победы</th><th>Выигрыш</th></tr></thead><tbody>'+wins.map(w=>'<tr><td>'+esc(w.date)+'</td><td>'+rub(w.prize)+'</td></tr>').join('')+'</tbody></table>'
     : '<dl><div><dt>Игровые дни</dt><dd>'+esc(info.historyDays||days[cupDay])+'</dd></div><div><dt>Начало</dt><dd>18:00 МСК</dd></div><div><dt>Бай-ин</dt><dd>'+rub(info.buyin)+'</dd></div></dl><p class="honors-award-mini__summary">Чтобы открыть кубок, займите первое место в этом турнире.</p>';
@@ -124,32 +126,61 @@
   awardMini.innerHTML=close+'<p role="status">Загружаем награду…</p>';if(!awardMini.open)awardMini.showModal();
   try{
    const d=await loadPublic();if(requestId!==awardRequest||!awardMini.open)return;
+   if(personalRow){
+    const rings=findPersonalRings(d,personalNick);
+    const heading='<header><img src="'+esc(button.querySelector('img').src)+'" alt=""><div><small>КЛУБНАЯ НАГРАДА</small><h2>Игрок месяца</h2><p>Памятный чемпионский перстень</p></div></header>';
+    const intro=!personalNick?'Загружаем профиль.':rings.length?'Перстней получено: '+rings.length:'Перстней пока нет. Его получает победитель по числу первых мест в месячных категориях.';
+    awardMini.innerHTML=close+heading+'<p class="honors-award-mini__summary">'+esc(intro)+'</p>'+
+     rings.map(({issue,winner})=>'<section class="honors-award-mini__month"><h3>'+esc(label(issue.month))+'</h3>'+monthlyAwardDetails(winner)+'</section>').join('');
+    return;
+   }
    const issue=d.issues.find(i=>i.final&&i.month===button.dataset.honorsAwardMonth);
    const winner=issue?.winners.find(w=>nickKey(w.nick)===nickKey(button.dataset.honorsAwardNick));
    if(!winner){awardMini.innerHTML=close+'<p>Награда не найдена.</p>';return;}
-   const rows=(winner.achievements||[]).filter(a=>a.title&&a.valueText).slice(0,8);
-   const total=Number(winner.prizes),awards=Number(winner.awards);
-   awardMini.innerHTML=close+'<header><img src="'+esc(ringArt(winner,issue.month))+'" alt=""><div><small>ИГРОК МЕСЯЦА · '+esc(label(issue.month))+'</small><h2>'+esc(winner.nick)+'</h2><p>Памятный чемпионский перстень</p></div></header>'+
-    '<p class="honors-award-mini__summary">'+(Number.isFinite(awards)?'<strong>'+esc(awards)+'</strong> из 8 категорий':'Победитель месяца')+(total>0?' · призовые <strong>'+esc(total.toLocaleString('ru-RU',{maximumFractionDigits:0}))+' ₽</strong>':'')+'</p>'+
-    (rows.length?'<dl>'+rows.map(a=>'<div><dt>'+esc(a.title)+'</dt><dd>'+esc(a.valueText)+'</dd></div>').join('')+'</dl>':'');
+   awardMini.innerHTML=close+'<header><img src="'+esc(ringArt(winner,issue.month))+'" alt=""><div><small>ИГРОК МЕСЯЦА · '+esc(label(issue.month))+'</small><h2>'+esc(winner.nick)+'</h2><p>Памятный чемпионский перстень</p></div></header>'+monthlyAwardDetails(winner);
   }catch(_){if(requestId===awardRequest&&awardMini.open)awardMini.innerHTML=close+'<p>Не удалось загрузить награду. Попробуйте ещё раз.</p>';}
  }
- document.addEventListener('click',e=>{const button=e.target.closest('[data-honors-award-month],[data-week-cup]');if(button){e.preventDefault();openAwardMini(button);}});
+ document.addEventListener('click',e=>{const button=e.target.closest('[data-honors-award-month],[data-week-cup],[data-evening-ring]');if(button){e.preventDefault();openAwardMini(button);}});
  document.addEventListener('click',e=>{const button=e.target.closest('[data-club-honors-open]');if(button){e.preventDefault();open({month:button.dataset.honorsIssue,tab:button.dataset.honorsSection});}});
  let publicData,publicAt=0,publicPending;
  function loadPublic(){if(publicData&&Date.now()-publicAt<60000)return Promise.resolve(publicData);if(publicPending)return publicPending;publicPending=window.pokerSocialRequest('club-honors',{action:'get'}).then(d=>{if(!d.ok)throw Error(d.error);publicData=d;publicAt=Date.now();return d;}).finally(()=>{publicPending=null;});return publicPending;}
- const nickKey=v=>String(typeof window.normalizeWinterNick==='function'?window.normalizeWinterNick(v):v||'').trim().toLowerCase();
+ const nickKey=v=>String(typeof window.normalizeWinterNick==='function'?window.normalizeWinterNick(v):v||'').trim().normalize('NFKC').toLowerCase();
+ function findPersonalRings(data,nick){
+  const key=nickKey(nick);
+  if(!key)return [];
+  return data.issues.filter(issue=>issue.final).flatMap(issue=>{
+   const winner=issue.winners.find(w=>nickKey(w.nick)===key);
+   return winner?[{issue,winner}]:[];
+  }).reverse();
+ }
+ function monthlyAwardDetails(winner){
+  const total=Number(winner.prizes),awards=Number(winner.awards);
+  const summary=(Number.isFinite(awards)?'<strong>'+esc(awards)+'</strong> из 8 категорий':'Победитель месяца')+
+   (total>0?' · турнирные призовые <strong>'+esc(total.toLocaleString('ru-RU'))+' ₽</strong>':'');
+  const categories=winner.categories?.length?winner.categories:(winner.achievements||[]).map(a=>a.title).filter(Boolean);
+  return '<p class="honors-award-mini__summary">'+summary+'</p>'+
+   (categories.length?'<dl>'+categories.map(title=>'<div><dt>'+esc(title)+'</dt><dd>'+achievementResult(winner,title)+'</dd></div>').join('')+'</dl>':'');
+ }
  window.pokerHydrateEveningCupRings=function(root){
-  const slots=[...root.querySelectorAll('[data-evening-ring-nick]:not([data-evening-ring-nick=""])')];
-  if(!slots.length||typeof window.pokerSocialRequest!=='function')return;
+  const buttons=root.querySelectorAll('[data-evening-ring]');
+  if(!buttons.length||typeof window.pokerSocialRequest!=='function')return;
   loadPublic().then(d=>{
-   const winners=new Set(d.issues.filter(issue=>issue.final).flatMap(issue=>issue.winners.map(winner=>nickKey(winner.nick))));
-   for(const slot of slots){
-    if(!slot.isConnected)continue;
-    const earned=winners.has(nickKey(decodeURIComponent(slot.dataset.eveningRingNick)));
-    slot.classList.toggle('evening-cups__item--earned',earned);
-    slot.title='Перстень «Игрок месяца» — '+(earned?'получен':'пока не получен');
-    slot.querySelector('img').alt=slot.title;
+   for(const button of buttons){
+    if(!button.isConnected)continue;
+    const row=button.closest('[data-evening-cups-nick]');
+    const nick=row && decodeURIComponent(row.dataset.eveningCupsNick);
+    if(!nick)continue;
+    const count=findPersonalRings(d,nick).length;
+    button.closest('li').classList.toggle('evening-cups__item--earned',count>0);
+    button.setAttribute('aria-label','Перстень «Игрок месяца» · получено: '+count);
+    button.querySelector('.evening-cups__count')?.remove();
+    if(count>1){
+     const badge=document.createElement('b');
+     badge.className='evening-cups__count';
+     badge.setAttribute('aria-hidden','true');
+     badge.textContent='×'+count;
+     button.append(badge);
+    }
    }
   }).catch(()=>{});
  };

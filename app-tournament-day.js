@@ -2501,22 +2501,27 @@ function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
     return name.normalize("NFKC").toLowerCase();
   };
   var player = normalize(nick);
-  var known = !!player && typeof HOME_EVENING_CUP_WINNERS !== "undefined";
+  var history = window.HOME_TOURNAMENT_HISTORY_BY_WEEKDAY;
+  var known = !!player && !!history;
   var earnedCount = 0;
   var cups = HOME_TOURNAMENT_WEEK_ORDER.map(function (weekday) {
-    var earned = known && HOME_EVENING_CUP_WINNERS[weekday].some(function (winner) {
-      return normalize(winner) === player;
-    });
-    if (earned) earnedCount++;
+    var count = known ? (history[weekday]?.results || []).reduce(function (total, result) {
+      return total + result[1].filter(function (entry) {
+        return entry[0] === 1 && normalize(entry[1]) === player;
+      }).length;
+    }, 0) : 0;
+    if (count) earnedCount++;
     var day = HOME_TOURNAMENT_WEEK_DAY_LABELS[weekday];
-    var label = day + (earned ? " — кубок получен" : known ? " — кубок пока не получен" : " — прогресс неизвестен");
-    return '<li class="evening-cups__item' + (earned ? ' evening-cups__item--earned' : '') + '" title="' + label + '">' +
-      '<img src="./assets/player-hall/trophy-' + PLAY_TROPHY_ART[weekday] + '-thumb-v2.webp" alt="' + label + '" loading="lazy" decoding="async"><small aria-hidden="true">' + day + '</small></li>';
+    var label = day + (count ? " — побед: " + count : known ? " — кубок пока не получен" : " — прогресс неизвестен");
+    return '<li class="evening-cups__item' + (count ? ' evening-cups__item--earned' : '') + '">' +
+      '<button type="button" data-week-cup="' + weekday + '" aria-label="' + label + '"><img src="./assets/player-hall/trophy-' +
+      PLAY_TROPHY_ART[weekday] + '-thumb-v2.webp" alt="" loading="lazy" decoding="async"><small aria-hidden="true">' + day +
+      '</small>' + (count > 1 ? '<b class="evening-cups__count" aria-hidden="true">×' + count + '</b>' : '') + '</button></li>';
   }).join("");
-  return '<div class="evening-cups"><div class="evening-cups__heading"><strong>' + title + '</strong><span>' +
+  return '<div class="evening-cups" data-evening-cups-nick="' + encodeURIComponent(nick || "") + '"><div class="evening-cups__heading"><strong>' + title + '</strong><span>' +
     (known ? earnedCount + ' / 7' : '— / 7') + '</span></div><ul class="evening-cups__list">' + cups +
-    '<li class="evening-cups__item evening-cups__item--ring" data-evening-ring-nick="' + encodeURIComponent(nick || "") + '" title="Перстень «Игрок месяца»">' +
-    '<img src="./assets/play-card/month-champion-ring.webp" alt="Перстень «Игрок месяца»" loading="lazy" decoding="async"><small aria-hidden="true">МЕС</small></li></ul>' +
+    '<li class="evening-cups__item evening-cups__item--ring">' +
+    '<button type="button" data-evening-ring aria-label="Перстень «Игрок месяца»"><img src="./assets/play-card/month-champion-ring.webp" alt="" loading="lazy" decoding="async"><small aria-hidden="true">МЕС</small></button></li></ul>' +
     (showCollectionPrize ? '<p class="evening-cups__prize">Собери все 7 кубков первым и получи <strong>50 000 ₽</strong></p>' : '') + '</div>';
 }
 
