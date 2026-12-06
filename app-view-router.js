@@ -1036,6 +1036,13 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
   }).catch(function (err) {
     var pending = pokerPendingViewNavigation;
     if (!pending || pending.token !== token || pending.view !== viewName) return;
+    if (!navOpts.sectionLoadRetried) {
+      setTimeout(function () {
+        if (pokerPendingViewNavigation !== pending) return;
+        setView(viewName, Object.assign({}, navOpts, { sectionLoadRetried: true }));
+      }, 750);
+      return;
+    }
     if (document.body) {
       document.body.classList.remove("poker-view-section-loading");
       document.body.classList.add("poker-view-section-load-error");

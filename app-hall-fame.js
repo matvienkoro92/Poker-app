@@ -162,6 +162,23 @@ function showHallOfFamePanel(section, opts) {
   opts = opts || {};
   var view = document.getElementById("hallOfFameView");
   if (!view) return;
+  if (section === "achievements") {
+    var startParam = window.__pendingHallAchievementStartParam || "";
+    window.__pendingHallAchievementStartParam = "";
+    showHallOfFamePanel("top2026");
+    var achievementKey = hallFishAchievementKeyFromStartParam(startParam);
+    if (achievementKey) {hallFishActiveAchievementTab = achievementKey;hallFishAchievementDetailsOpen=true;}
+    var sharedPeriod = String(startParam).match(/^hall_fame_achievements_period-(all|\d{6})$/);
+    if (sharedPeriod) {
+      var period = sharedPeriod[1];
+      if (period === "all" || /^(0[1-9]|1[0-2])\d{4}$/.test(period)) {
+        hallFishActiveDayHeroMonth = period === "all" ? "all" : period.slice(0, 2) + "." + period.slice(2);
+        hallFishAchievementDetailsOpen = false;
+      }
+    }
+    openHallFishAchievementTab();
+    return;
+  }
   var yBefore = getMainDocumentScrollY();
   var activePanel = view.querySelector(".hall-of-fame__panel.hall-of-fame__panel--active[data-hall-panel]");
   var prevSection = activePanel ? activePanel.getAttribute("data-hall-panel") : null;
@@ -368,6 +385,11 @@ function resolveHallFameSectionFromStartParam(startParam) {
  * Открыть зал славы на нужной вкладке (deep link + кнопки «Поделиться»).
  */
 function navigateToHallFameSection(section) {
+  if (section === "achievements") {
+    window.__pendingHallFameSection = section;
+    if (typeof setView === "function") setView("hall-of-fame");
+    return;
+  }
   if (typeof setView === "function") setView("hall-of-fame");
   setTimeout(function () {
     if (section === "achievements") {
@@ -3609,18 +3631,8 @@ function syncInitialHallFameSectionFromStartParam() {
         : qs.get("startapp") || "";
     if (typeof pokerNormalizeWebAppStartParam === "function") startParam = pokerNormalizeWebAppStartParam(startParam);
   } catch (eHallStartParam) {}
+  if (window.__pendingHallAchievementStartParam || resolveHallFameSectionFromStartParam(startParam) === "achievements") return;
   var section = resolveHallFameSectionFromStartParam(startParam) || window.__pendingHallFameSection || "";
-  var achievementKey = hallFishAchievementKeyFromStartParam(startParam) || String(window.__pendingHallFishAchievementTab || "").trim();
-  if (achievementKey) {hallFishActiveAchievementTab = achievementKey;hallFishAchievementDetailsOpen=true;}
-  var sharedPeriod = String(startParam).match(/^hall_fame_achievements_period-(all|\d{6})$/);
-  if (sharedPeriod) {
-    var period = sharedPeriod[1];
-    if (period === "all" || /^(0[1-9]|1[0-2])\d{4}$/.test(period)) {
-      hallFishActiveDayHeroMonth = period === "all" ? "all" : period.slice(0, 2) + "." + period.slice(2);
-      hallFishAchievementDetailsOpen = false;
-    }
-  }
-
   if (!section) return;
   var view = document.getElementById("hallOfFameView");
   if (!view || !view.classList.contains("view--active")) return;

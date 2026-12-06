@@ -416,8 +416,7 @@ function pokerInitHomeDeepLinks(opts) {
     if (hallSecStart) {
       window.__pendingHallFameSection = hallSecStart;
       if (hallSecStart === "achievements") {
-        var hallAchievementMatch = String(startParam || "").trim().match(/^hall_fame_achievements(?:_([A-Za-z0-9_-]+))?$/);
-        window.__pendingHallFishAchievementTab = hallAchievementMatch ? (hallAchievementMatch[1] || "big50") : "big50";
+        window.__pendingHallAchievementStartParam = startParam;
       }
       setTimeout(function () {
         if (typeof navigateToHallFameSection === "function") navigateToHallFameSection(hallSecStart);

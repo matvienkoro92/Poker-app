@@ -58,7 +58,7 @@ test('public player list uses a stable URL and HTTP caching', async () => {
   c.window = {}; c.fetch = c.hallFishFetch;
   vm.runInContext(fs.readFileSync(require.resolve("../app-home-data.js"), "utf8"), c);
   await c.hallFishFetchRows();
-  assert.equal(request.url, 'https://example.test/api/player-crm?publicLevels=1&avatarFormat=url');
+  assert.equal(request.url, 'https://example.test/api/public-player-directory?publicLevels=1&avatarFormat=url');
   assert.equal(request.init.cache, 'default');
 });
 test('background player refresh cannot orphan pending game achievements and leave skeletons forever',async()=>{
