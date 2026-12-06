@@ -1943,7 +1943,7 @@ function hallFishRenderHomePlayerMonth(data) {
   var heroSpec = hallFishAchievementSpecs(data).find(function(spec){return spec.key === 'dayHero';});
   var hero = heroSpec && hallFishAchievementRowsForMonth(heroSpec, month)[0];
   var rewards = [
-    {key:'playerMonth',title:'Игрок месяца',bonus:'25 000',suit:'♠',leader:player,description:'Бонус за звание «Игрок месяца».'},
+    {key:'playerMonth',title:'Игрок месяца',bonus:hallFishPlayerMonthPrize(month),suit:'♠',leader:player,description:'Бонус за звание «Игрок месяца».'},
     {key:'dayHero',title:'Герой дня',bonus:'30 000',suit:'♥',leader:hero,description:'Больше всего званий «Герой дня» за месяц.'},
     {key:'threeRebuys',title:'Выиграть 3 турнира DV-ребай подряд',bonus:'25 000',suit:'♣',condition:'Три победы. Одна серия.',description:'Выиграть 3 турнира DV-ребай подряд. Бонус — 25 000 ₽.'},
     {key:'pokermankiKnockout',title:'Выбить ПокерМанки',bonus:'5 000',suit:'♦',description:'Выбей ПокерМанки после окончания регистрации в турнире вечера в понедельник, среду, пятницу или субботу. Награда — билет за 5 000 ₽.'},
@@ -2049,6 +2049,10 @@ window.addEventListener('online', hallFishRefreshHomePlayerMonth);
 
 
 
+function hallFishPlayerMonthPrize(month) {
+  return month === "12.2026" || month === "all" ? "30 000" : "25 000";
+}
+
 function hallFishPlayerMonthCardHtml(spec,active,data,showPrize) {
   var month=hallFishActiveDayHeroMonth,rows=spec.rows||[],leaders=rows.filter(function(row){return row.value===rows[0].value&&row.tie===rows[0].tie;});
   var period=month==='all'?'Выберите месяц':hallFishDayHeroMonthLabel(month)+' '+month.split('.')[1];
@@ -2059,7 +2063,7 @@ function hallFishPlayerMonthCardHtml(spec,active,data,showPrize) {
     : hallFishEsc(status);
   var crown='<svg viewBox="0 0 64 48" aria-hidden="true"><path d="m7 12 13 10L32 5l12 17 13-10-6 27H13Z" fill="currentColor"/><path d="M15 44h34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="7" cy="9" r="4" fill="currentColor"/><circle cx="32" cy="4" r="4" fill="currentColor"/><circle cx="57" cy="9" r="4" fill="currentColor"/></svg>';
   return '<button type="button" aria-label="Выбрать награду: Игрок месяца" aria-pressed="'+(active==='playerMonth'?'true':'false')+'" data-hall-fish-achievement-tab="playerMonth" class="hall-fish-player-month'+(active==='playerMonth'?' hall-fish-player-month--active':'')+'">'+
-    '<span class="hall-fish-player-month__copy"><span class="hall-fish-player-month__eyebrow">'+crown+hallFishEsc(period)+'</span><span class="hall-fish-player-month__status">'+statusHtml+'</span><span class="hall-fish-player-month__rule">Больше всех итоговых<br>наград за месяц</span>'+(leaders.length?'<span class="hall-fish-player-month__awards">'+leaders[0].value+' из '+hallFishAchievementSpecs(data).length+' наград</span>':'')+(showPrize?'<span class="hall-fish-player-month__winner-prize">Победитель получает <strong>25 000 ₽</strong><span>турнирными деньгами</span></span>':'')+'</span>'+
+    '<span class="hall-fish-player-month__copy"><span class="hall-fish-player-month__eyebrow">'+crown+hallFishEsc(period)+'</span><span class="hall-fish-player-month__status">'+statusHtml+'</span><span class="hall-fish-player-month__rule">Больше всех итоговых<br>наград за месяц</span>'+(leaders.length?'<span class="hall-fish-player-month__awards">'+leaders[0].value+' из '+hallFishAchievementSpecs(data).length+' наград</span>':'')+(showPrize?'<span class="hall-fish-player-month__winner-prize">Победитель получает <strong>'+hallFishPlayerMonthPrize(month)+' ₽</strong><span>турнирными деньгами</span></span>':'')+'</span>'+
     '<span class="hall-fish-player-month__stage">'+(leaders.length>1?'<span class="hall-fish-player-month__joint">'+crown+'<span class="hall-fish-player-month__joint-names">'+leaders.map(function(row){return '<span title="'+hallFishEsc(row.nick)+'">'+hallFishEsc(row.nick)+'</span>';}).join('')+'</span></span>':leaders.length?hallFishAchievementLeaderHtml({rows:leaders,staticCharacter:true}):'<span class="hall-fish-player-month__vacant">'+crown+'</span>')+'</span></button>';
 }
 

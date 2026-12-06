@@ -16,6 +16,17 @@ test('achievement rows render for every tab with populated tournament data', () 
     const html = context.hallFishAchievementSectionHtml(spec.sectionTitle, data.dayHero.slice(0, 2), spec.description, spec.key, spec.awardText);
     assert.match(html, /hall-fish-achievement-row/);
   }
+  context.hallFishActiveDayHeroMonth='12.2026';
+  const rewardRoot = {};
+  context.document.getElementById = id => id === 'homePlayerMonth' ? rewardRoot : null;
+  context.hallFishCurrentAchievementMonth = () => '12.2026';
+  context.HOME_TOURNAMENT_WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  context.playTournamentCupImage = () => 'cup.webp';
+  context.hallFishRenderHomePlayerMonth(data);
+  const playerCard = rewardRoot.innerHTML.match(/data-home-reward-tab="playerMonth"[^]*?<\/button>/)[0];
+  assert.match(playerCard, /Бонус<\/small><strong>30 000 <span>₽<\/span>/);
+  const december = context.hallFishRenderAchievementRows(data);
+  assert.match(december, /Победитель получает <strong>30 000 ₽/);
   context.hallFishActiveDayHeroMonth='09.2026';
   const html = context.hallFishRenderAchievementRows(data);
   assert.match(html, /25 000 ₽/);
