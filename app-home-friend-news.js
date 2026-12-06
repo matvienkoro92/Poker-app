@@ -2658,16 +2658,8 @@
     if (visualFallbackUrl === visualUrl) visualFallbackUrl = avatar && avatar !== visualUrl ? avatar : "";
     var inlineLook = !ticker && !isLastLonger && typeof window.pokerGarageNewsShowcaseHtml === "function"
       ? window.pokerGarageNewsShowcaseHtml(row, eventPlayerId, {featured:isDayHero,inline:true,nick:row.actorNick}) : "";
-    if (!ticker && newsModalMode === "club" && row.tournamentName && !isLastLonger) {
-      var portrait = {
-        "покерманки": isDayHero && "./assets/personal-character-poses/pokermanki-standing-v1.webp",
-        "ярый": "./assets/player-hall/standing-monkey-underwear-v1.webp",
-        "😈777😈": "./assets/player-hall/standing-monkey-underwear-v1.webp",
-        "frankl": "./assets/club-news-personal/award-frankl-stage.webp"
-      }[friendProfileKey];
-      if (portrait) personalArt = visualUrl = portrait;
-    }
-    var visual = inlineLook + (visualUrl
+    var profilePortrait = !ticker && newsModalMode === "club" && !isLastLonger;
+    var visual = inlineLook || (visualUrl && !profilePortrait
       ? '<img class="home-friend-news__avatar' + (personalArt ? ' home-friend-news__avatar--personal-art' : '') + '" src="' + esc(visualUrl) + '"' +
         (visualFallbackUrl ? ' data-news-image-fallback="' + esc(visualFallbackUrl) + '"' : '') +
         ' alt="" loading="lazy" decoding="async">'
@@ -2943,10 +2935,11 @@
     var template = document.createElement("template");
     template.innerHTML = html;
     function key(node) {
-      return node.nodeType === 1 ? node.getAttribute("data-home-news-event-id") || (node.hasAttribute("data-showcase-news") ? "showcase:" + node.getAttribute("data-showcase-news") : "") || node.id || "" : "";
+      return node.nodeType === 1 ? node.getAttribute("data-home-news-event-id") || (node.hasAttribute("data-showcase-news") ? "showcase:" + (node.getAttribute("data-showcase-nick") || node.getAttribute("data-showcase-news")) : "") || node.id || "" : "";
     }
     function compatible(before, after) {
-      return before && before.nodeType === after.nodeType && before.nodeName === after.nodeName && key(before) === key(after);
+      return before && before.nodeType === after.nodeType && before.nodeName === after.nodeName && key(before) === key(after) &&
+        !(after.dataset?.showcaseNews && before.dataset.showcaseNews !== after.dataset.showcaseNews);
     }
     function children(parent, next) {
       var keyed = Object.create(null);
@@ -2969,7 +2962,7 @@
             // Saved-look canvases are hydrated separately; a feed refresh must
             // preserve their pixels, visibility and observer state.
             if (current.hasAttribute("data-showcase-news")) {
-              current.className = desired.className;
+              current.classList.toggle("garage-showcase--day-hero", desired.classList.contains("garage-showcase--day-hero"));
               cursor = current.nextSibling;
               return;
             }
