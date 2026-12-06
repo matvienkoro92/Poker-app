@@ -124,7 +124,7 @@ test('raffle code remains available from cache when offline',async()=>{
 
 test('recovery link uses native navigation on its original origin', () => {
   const r = runtime(() => assert.fail('the worker must yield to the browser'));
-  r.context.self.location.origin = 'https://poker-app-ebon.vercel.app';
+  r.context.self.location.origin = 'https://two-aces.ru';
   r.handlers.fetch({
     request: {method:'GET', mode:'navigate', url:r.context.self.location.origin+'/?startapp=raffles&_club_retry=123'},
     respondWith: () => assert.fail('recovery was intercepted again')
