@@ -2665,6 +2665,11 @@
         (visualFallbackUrl ? ' data-news-image-fallback="' + esc(visualFallbackUrl) + '"' : '') +
         ' alt="" loading="lazy" decoding="async">'
       : eventIconSvg(row.type));
+    if (profilePortrait) {
+      var initials = Array.from(String(row.actorNick || "Игрок").trim()).slice(0, 2).join("");
+      visual = inlineLook + '<span class="home-news-player-initials">' + esc(initials) + '</span>';
+      if (inlineLook && avatar) visual += '<img class="home-news-profile-fallback" data-profile-avatar="' + esc(avatar) + '" alt="">';
+    }
     var playerStyle = row && row.playerAccent && row.playerRgb
       ? ' style="--friend-news-accent:' + esc(row.playerAccent) + ';--friend-news-rgb:' + esc(row.playerRgb) + '"'
       : "";
@@ -2964,6 +2969,10 @@
             // preserve their pixels, visibility and observer state.
             if (current.hasAttribute("data-showcase-news")) {
               current.classList.toggle("garage-showcase--day-hero", desired.classList.contains("garage-showcase--day-hero"));
+              cursor = current.nextSibling;
+              return;
+            }
+            if (current.dataset.profileAvatar && current.dataset.profileAvatar === desired.dataset.profileAvatar) {
               cursor = current.nextSibling;
               return;
             }

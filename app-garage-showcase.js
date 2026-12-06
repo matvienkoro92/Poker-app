@@ -68,14 +68,31 @@ window.pokerHydrateGarageNews=function(root){if(!root||!allowed()||!root.querySe
   }
  },{rootMargin:'160px'});
  for(const node of nodes){if(!node.classList.contains('garage-showcase--inline')&&chosen.get(node.dataset.showcaseNews)!==node){node.dataset.showcaseSuppressed='1';node.hidden=true;observer.unobserve(node);continue;}delete node.dataset.showcaseSuppressed;if(node.dataset.observed)continue;node.dataset.observed='1';node.hidden=false;observer.observe(node);}};
-async function hydrateNews(node){let id=node.dataset.showcaseNews;const stamp=epoch;try{if(!id&&node.dataset.showcaseNick){const base=typeof getApiBase==='function'?getApiBase():'';const auth=typeof pokerApiAuthQuery==='function'?pokerApiAuthQuery('?'):'?';const response=await fetch(base+'/api/users'+(auth||'?')+((auth||'?').length>1?'&':'')+'ratingNick='+encodeURIComponent(node.dataset.showcaseNick));const player=await response.json();id=player.ok?String(player.userId||player.chatUserId||player.dtId||player.id||''):'';if(!id){node.hidden=true;return;}node.dataset.showcaseNews=id;}const [d]=await Promise.all([load(id),ensurePortraitRenderer()]);if(stamp!==epoch||!allowed()||!node.isConnected)return;if(!d.customized&&!node.classList.contains('garage-showcase--inline')){node.hidden=true;return;}node._showcase=d;node.innerHTML='<button type="button" class="garage-showcase__news-open" data-showcase-view="'+esc(d.accountId)+'" aria-label="Рассмотреть образ '+esc(d.nick||d.name||'игрока')+'"><span class="garage-showcase__news-stage"><canvas class="garage-showcase__news-art" role="img" aria-label="'+esc(transportName(d))+' '+esc(d.nick||d.name||'игрока')+'"></canvas><canvas class="garage-showcase__news-character" role="img" aria-label="Персонаж '+esc(d.nick||d.name||'игрока')+'"></canvas></span><span class="garage-showcase__news-copy"><small>'+ (node.classList.contains('garage-showcase--day-hero')?'СОБРАНО ИГРОКОМ':'СОБРАНО ИГРОКОМ') +'</small><strong>'+esc(transportName(d))+' и экипировка</strong><span class="garage-showcase__badges">'+badgeMarkup(d.garage.loadout)+'</span><b>Рассмотреть <span aria-hidden="true">↗</span></b></span></button>';paintBadges(node);const media=await Promise.allSettled([
+function unavailableNewsPortrait(node) {
+ node.hidden=true;
+ const avatar=node.parentElement?.querySelector('[data-profile-avatar]');
+ if(avatar && !avatar.hasAttribute('src')){
+  avatar.onload=()=>avatar.classList.add('is-loaded');
+  avatar.src=avatar.dataset.profileAvatar;
+ }
+}
+function retryNewsPortrait(node,stamp){
+ if(stamp!==epoch || !node.isConnected)return;
+ if(!node.classList.contains('garage-showcase--inline') || node.dataset.portraitRetried){
+  unavailableNewsPortrait(node);
+  return;
+ }
+ node.dataset.portraitRetried='1';
+ setTimeout(()=>{if(node.isConnected && stamp===epoch && allowed())hydrateNews(node);},1200);
+}
+async function hydrateNews(node){let id=node.dataset.showcaseNews;const stamp=epoch;try{if(!id&&node.dataset.showcaseNick){const base=typeof getApiBase==='function'?getApiBase():'';const auth=typeof pokerApiAuthQuery==='function'?pokerApiAuthQuery('?'):'?';const response=await fetch(base+'/api/users'+(auth||'?')+((auth||'?').length>1?'&':'')+'ratingNick='+encodeURIComponent(node.dataset.showcaseNick));if(response.status===404){unavailableNewsPortrait(node);return;}if(!response.ok)throw Error("Ошибка загрузки профиля");const player=await response.json();id=player.ok?String(player.userId||player.chatUserId||player.dtId||player.id||''):'';if(!id){unavailableNewsPortrait(node);return;}node.dataset.showcaseNews=id;}const [d]=await Promise.all([load(id),ensurePortraitRenderer()]);if(stamp!==epoch||!allowed()||!node.isConnected)return;if(!d.customized&&!node.classList.contains('garage-showcase--inline')){node.hidden=true;return;}node._showcase=d;node.innerHTML='<button type="button" class="garage-showcase__news-open" data-showcase-view="'+esc(d.accountId)+'" aria-label="Рассмотреть образ '+esc(d.nick||d.name||'игрока')+'"><span class="garage-showcase__news-stage"><canvas class="garage-showcase__news-art" role="img" aria-label="'+esc(transportName(d))+' '+esc(d.nick||d.name||'игрока')+'"></canvas><canvas class="garage-showcase__news-character" role="img" aria-label="Персонаж '+esc(d.nick||d.name||'игрока')+'"></canvas></span><span class="garage-showcase__news-copy"><small>'+ (node.classList.contains('garage-showcase--day-hero')?'СОБРАНО ИГРОКОМ':'СОБРАНО ИГРОКОМ') +'</small><strong>'+esc(transportName(d))+' и экипировка</strong><span class="garage-showcase__badges">'+badgeMarkup(d.garage.loadout)+'</span><b>Рассмотреть <span aria-hidden="true">↗</span></b></span></button>';paintBadges(node);const media=await Promise.allSettled([
  characterCanvas(node.querySelector('.garage-showcase__news-character'),d.garage.loadout).then(()=>{
   if(stamp===epoch&&node.isConnected)node.classList.add('garage-showcase--character-ready');
  }),
  carCanvas(node.querySelector('.garage-showcase__news-art'),d.garage.loadout)
 ]);if(stamp!==epoch||!node.isConnected)return;
  const hasCharacter=media[0].status==='fulfilled';
- if(!hasCharacter&&(node.parentElement?.classList.contains('home-friend-news-modal__icon--showcase')||media[1].status==='rejected'))node.hidden=true;}catch(_){node.hidden=true;}}
+ if(!hasCharacter&&(node.parentElement?.classList.contains('home-friend-news-modal__icon--showcase')||media[1].status==='rejected'))retryNewsPortrait(node,stamp);}catch(_){retryNewsPortrait(node,stamp);}}
 // Passive player media: the enclosing leaderboard row remains the profile button.
 window.pokerGarageHallMediaHtml=function(id,options={}){if(!allowed()||!id)return '';return '<span class="hall-fish-level-row__media hall-fish-level-row__media--garage" data-hall-showcase="'+esc(id)+'"><span class="hall-garage-stage">'+(options.characterOnly?'':'<canvas class="hall-garage-car" aria-label="Машина игрока" role="img"></canvas>')+'<canvas class="hall-garage-character" aria-label="Персонаж игрока" role="img"></canvas></span></span>';};
 let hallObserver;
