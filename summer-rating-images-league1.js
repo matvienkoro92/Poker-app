@@ -1660,6 +1660,15 @@ var SUMMER_RATING_IMAGES_LEAGUE1 = {
     "rating-compressed-preview/rating-03-12-2026-league1-black-magic-120k-22h.jpg"
   ]
 ,
+  "04.12.2026": [
+    "rating-compressed-preview/rating-04-12-2026-league1-super-ko-2-3-120k-00h.jpg",
+    "rating-compressed-preview/rating-04-12-2026-league1-20k-afterparty-5-01h.jpg",
+    "rating-compressed-preview/rating-04-12-2026-league1-dv-turbo-40k-10h.jpg",
+    "rating-compressed-preview/rating-04-12-2026-league1-dv-rebuy-12h.jpg",
+    "rating-compressed-preview/rating-04-12-2026-league1-pyatnica-progressiv-18h.jpg",
+    "rating-compressed-preview/rating-04-12-2026-league1-lucky-slot-150k-20h.jpg",
+    "rating-compressed-preview/rating-04-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
+  ],
   "05.12.2026": [
     "rating-compressed-preview/rating-05-12-2026-league1-super-ko-2-3-120k-00h.jpg",
     "rating-compressed-preview/rating-05-12-2026-league1-dv-rebuy-12h.jpg",

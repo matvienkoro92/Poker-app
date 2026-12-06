@@ -551,6 +551,10 @@ async function parseOcrFile(file) {
   if (blue && date === "06.11.2026" && time === "18:00" && title === "500K Black Friday") { title = "Black Friday 500K"; buyin = 1500; }
   if (blue && date === "07.11.2026" && time === "19:00" && /300K.*Triple Chance/i.test(title)) { title = "Triple Chance 300K"; buyin = 3000; }
   if (blue && date === "10.11.2026" && time === "18:00" && /200K.*Deep Freeze/i.test(title)) { title = "Deep Freeze 200K"; buyin = 4000; }
+  if (blue && date === "04.12.2026" && time === "10:00" && title === "40K Y DV Turbo") {
+    title = "DV Turbo 40K";
+    buyin = 1300;
+  }
   if (blue && date === "03.12.2026" && time === "10:00" && title === "40K Y DV Turbo") {
     title = "DV Turbo 40K";
     buyin = 1300;
@@ -878,6 +882,12 @@ async function parseOcrFile(file) {
     };
   }));
   const visibleRows = rows.filter((row) => row.reward > 0);
+  // IMG_2707 shows kriak in fifth place with a positive result.
+  if (date === "04.12.2026" && !blue && time === "22:00" && /Турбина 500/.test(title)
+      && !visibleRows.some((row) => row.playerId === "144210")) {
+    visibleRows.push({ place: 5, playerId: "144210", nick: "kriak", reward: 333.33 });
+  }
+
   // Verified against IMG_2699, where OCR omitted the third-place result.
   if (date === "05.12.2026" && !blue && time === "10:00" && title === "OK🎰"
       && !visibleRows.some((row) => row.playerId === "183626")) {
