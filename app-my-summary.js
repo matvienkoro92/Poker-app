@@ -2,7 +2,7 @@
   "use strict";
   var generation = 0, pending = false, loadedAt = 0, spin = null, offset = 0, nickname = "", account = "";
   var root;
-  var chartCheckedAt = 0, reviewCheckedAt = 0, reviewUnreadPending = null;
+  var chartCheckedAt = 0;
   var startingHandsEnabled = false;
   var chartHistory = null, chartSeen = {}, chartSeenSnapshot = "", chartCheckPending = false, chartUnreadCached = null;
   function chartFingerprint(row) {
@@ -154,37 +154,6 @@
     return fetch(apiBase + "/api/" + path, opts).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (d) { if (d.ok === false) throw new Error(d.error || "API"); return d; }).finally(function () { clearTimeout(timeout); });
   }
   function error(id) { put(id, '<p class="summary-muted">Не удалось загрузить. Попробуйте обновить сводку.</p>'); }
-  function renderReviewUnread(count) {
-    count = Math.max(0, Number(count) || 0);
-    document.querySelectorAll("[data-summary-review-unread], #bottomNavReviewUnread").forEach(function (badge) {
-      var villa = badge.id === "bottomNavReviewUnread";
-      badge.hidden = villa || count === 0;
-      badge.textContent = count > 99 ? "99+" : String(count);
-      badge.setAttribute("aria-label", "Непросмотренных тем: " + count);
-      if (badge.id === "bottomNavReviewUnread") badge.classList.toggle("bottom-nav__badge--on", !villa && count > 0);
-    });
-  }
-
-  var reviewUnreadRequest = 0;
-  function loadReviewUnread(valid) {
-    if (document.hidden) return Promise.resolve();
-    if (reviewUnreadPending) return reviewUnreadPending;
-    if (Date.now() - reviewCheckedAt < 5 * 60000) return Promise.resolve();
-    if (typeof pokerApiHasCredential !== "function" || !pokerApiHasCredential()) {
-      renderReviewUnread(0);
-      return Promise.resolve();
-    }
-    var seq = generation, requestId = ++reviewUnreadRequest;
-    reviewCheckedAt = Date.now();
-    var pendingReview = request("club-reviews", {action:"unread"}).then(function (d) {
-      if (seq !== generation || requestId !== reviewUnreadRequest || (valid && !valid())) return;
-      renderReviewUnread(d.count);
-    }).catch(function () { if (seq === generation) reviewCheckedAt = 0; }).finally(function () {
-      if (reviewUnreadPending === pendingReview) reviewUnreadPending = null;
-    });
-    reviewUnreadPending = pendingReview;
-    return pendingReview;
-  }
   function friends() {
     var data = typeof window.pokerGetFriendNewsSummary === "function" ? window.pokerGetFriendNewsSummary() : null;
     put("friends", '<strong class="summary-value">' + (data && data.accountId && data.ready !== false ? (data.unread ? num(data.unread) + ' непрочитанных' : 'Вы всё прочитали') : 'События ваших друзей') + '</strong><p class="summary-muted">Результаты и события друзей.</p><button type="button" class="summary-link" data-summary-friends>Новости друзей →</button>');
@@ -597,7 +566,7 @@
     var seq = ++generation; pending = true; account = "";
     var loading = '<div class="summary-card-loading" role="status" aria-label="Загружаем"><i></i><b></b><span></span></div>';
     root.innerHTML = (startingHandsEnabled ? section("starting-hands", "Мои раздачи", '<span data-chart-unread class="chart-unread-dot" aria-label="Есть непросмотренный график" hidden></span><p class="summary-muted">График</p><button type="button" class="summary-link" data-starting-hands-open>Открыть <span aria-hidden="true">→</span></button>') : "") +
-        section("reviews-entry", "Разборы раздач", '<span class="summary-review-unread" data-summary-review-unread hidden></span><p class="summary-muted">Получайте билеты за активность</p>' + link("Открыть", "club-reviews")) +
+        section("reviews-entry", "Разборы раздач", '<p class="summary-muted">Получайте билеты за активность</p>' + link("Открыть", "club-reviews")) +
       section("bonus","Бонусы",loading) + section("schedule","Расписание",loading) + section("results","Турнирные результаты",loading) + section("rival","Гонка за 25 000 ₽",loading) + section("achievements","Мой прогресс",loading);
     applySummaryTab();
     friends();
@@ -608,7 +577,6 @@
       ["bonus","achievements","results","rival"].forEach(function (id) {put(id, '<p class="summary-muted">Войдите, чтобы увидеть свои данные.</p>' + link("Открыть профиль", "profile"));});
       pending = false; return;
     }
-    loadReviewUnread(valid);
     renderChartUnread(); checkChartUnread();
     var daily = request("promo/daily-poker/status").then(function (d) {if (!valid()) return; if (typeof d.canPlay !== "boolean" || !Number.isFinite(Number(d.bonusBalance))) throw new Error("Invalid status"); spin = d; offset = Date.parse(d.serverTime) - Date.now(); if (!isFinite(offset)) offset = 0; renderSpin();}).catch(function () {if(valid()) {spin=null;error("bonus");}});
     var profile = request("pokerplus-player", {}).then(function (d) {
@@ -731,10 +699,7 @@
     setTimeout(checkChartUnread,0);
     setInterval(checkChartUnread,5 * 60000);
   }
-  setTimeout(function () { loadReviewUnread(); }, 0);
-  setInterval(function () { if (!document.hidden) loadReviewUnread(); }, 5 * 60000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) loadReviewUnread(); });
-  window.addEventListener("poker-reviews-updated", function(){loadedAt=0;reviewCheckedAt=0;loadReviewUnread();});
-  window.addEventListener("poker-telegram-auth", function () {generation++;reviewCheckedAt=0;reviewUnreadPending=null;renderReviewUnread(0);loadReviewUnread();pending=false;loadedAt=0;spin=null;account="";nickname="";var name=document.getElementById("mySummaryName");if(name)name.textContent="";if(root)root.innerHTML="";friends();if(document.querySelector('[data-view="my-summary"].view--active'))init();});
+  window.addEventListener("poker-reviews-updated", function(){loadedAt=0;});
+  window.addEventListener("poker-telegram-auth", function () {generation++;pending=false;loadedAt=0;spin=null;account="";nickname="";var name=document.getElementById("mySummaryName");if(name)name.textContent="";if(root)root.innerHTML="";friends();if(document.querySelector('[data-view="my-summary"].view--active'))init();});
   setInterval(function () {if(document.hidden || !document.querySelector('[data-view="my-summary"].view--active'))return;if(spin && !spin.canPlay && Date.parse(spin.nextFreeAttemptAt)<=Date.now()+offset && Date.now()-loadedAt>30000){loadedAt=0;init();}else renderSpin();}, 30000);
 })();

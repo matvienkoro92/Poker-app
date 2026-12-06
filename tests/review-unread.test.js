@@ -27,17 +27,9 @@ test('summary excludes own topics and counts external discussions',async()=>{
  assert.equal(await unread([{authorId:'other'}],1,'others','other'),false);
 });
 
-test('review count stays on the summary card and does not appear on the villa shortcut',()=>{
- const source=fs.readFileSync(require.resolve('../app-my-summary'),'utf8');
- const code=source.slice(source.indexOf('  function renderReviewUnread(count)'),source.indexOf('  var reviewUnreadRequest'));
- const badge=id=>({id,hidden:true,textContent:'',setAttribute(k,v){this[k]=v},classList:{toggle(k,v){this[k]=v}}});
- const nav=badge('bottomNavReviewUnread'),card=badge('');let badges=[nav];
- const context={window:{},document:{querySelectorAll:()=>badges}};
- vm.runInNewContext(code,context);
- context.renderReviewUnread(6);assert.equal(nav.textContent,'6');assert.equal(nav.hidden,true);
- badges=[nav,card];context.renderReviewUnread(5);assert.equal(nav.textContent,card.textContent);
- context.renderReviewUnread(120);assert.equal(nav.textContent,'99+');assert.equal(card.textContent,'99+');
- context.window.__pokerTelegramAuth={adminAccess:true};
- context.renderReviewUnread(4);assert.equal(nav.hidden,true);assert.equal(nav.classList['bottom-nav__badge--on'],false);assert.equal(card.hidden,false);
- context.renderReviewUnread(0);assert.equal(nav.hidden,true);assert.equal(card.hidden,true);assert.equal(nav.classList['bottom-nav__badge--on'],false);
+test('profile and navigation omit the paused hands card and review badge',()=>{
+ const read=file=>fs.readFileSync(require.resolve('../'+file),'utf8');
+ assert.doesNotMatch(read('html-fragments/profile.html'),/profileMyHands|Раздачи · Разборы · График/);
+ assert.doesNotMatch(read('index.html'),/bottomNavReviewUnread/);
+ assert.doesNotMatch(read('app-my-summary.js'),/data-summary-review-unread/);
 });

@@ -2553,8 +2553,6 @@ document.addEventListener("click", function (event) {
     if (!button) return;
     button.dataset.viewTarget = 'player-hall';
     label.textContent = 'Вилла';
-    var badge = document.getElementById('bottomNavReviewUnread');
-    if (badge) { badge.hidden = true; badge.classList.remove('bottom-nav__badge--on'); }
     var icon = button.querySelector('.bottom-nav__line-icon');
     if (icon) {
       if (!originalIcon) originalIcon = icon.outerHTML;
