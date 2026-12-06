@@ -188,27 +188,6 @@
     return days[d.getDay()] || "";
   }
 
-  function formatPrivateCashCountdown(msLeft) {
-    if (!Number.isFinite(msLeft) || msLeft <= 0) return "Игра уже началась";
-    var totalMinutes = Math.ceil(msLeft / 60000);
-    var days = Math.floor(totalMinutes / 1440);
-    var hours = Math.floor((totalMinutes % 1440) / 60);
-    var minutes = totalMinutes % 60;
-    if (days > 0) return "Осталось " + days + "д " + hours + "ч";
-    if (hours > 0) return "Осталось " + hours + "ч " + minutes + "м";
-    return "Осталось " + minutes + "м";
-  }
-
-  function updatePrivateCashCountdowns() {
-    if (!modal || !modal.classList.contains("private-cash-modal--open")) return;
-    Array.prototype.slice.call(modal.querySelectorAll("[data-private-cash-countdown]")).forEach(function (el) {
-      var endMs = Number(el.getAttribute("data-private-cash-countdown")) || 0;
-      el.textContent = formatPrivateCashCountdown(endMs - Date.now());
-    });
-  }
-
-  window.setInterval(updatePrivateCashCountdowns, 1000);
-
   function eventTablePassword(event) {
     return String(event && (event.tablePassword || event.table_password || event.password) || "7788").trim() || "7788";
   }

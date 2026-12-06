@@ -8,6 +8,7 @@ const pack=value=>gzipSync(JSON.stringify(value)).toString('base64');
 const response=()=>({statusCode:200,status(code){this.statusCode=code;return this;},json(body){this.body=body;return this;}});
 test('opens only a featured hand and returns both ruble and BB views',async()=>{
  const stubs={
+  '../starting-hands-enabled':true,
   '../club-social':{context:async(req)=>({accountId:'ID1',body:req.body}),redis:async commands=>commands.map(([op,key,field])=>op==='GET'&&key==='poker_app:starting-hands:123:active'?'v1':op==='HGET'&&key==='poker_app:starting-hands:123:v1'&&field==='456'?pack(replay):null)},
   '../../club-cash-highlights.json':{months:[{groups:{potBb:[row]}}],days:[]},
   '../../starting-hands/hand-share':require('../starting-hands/hand-share'),

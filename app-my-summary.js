@@ -3,6 +3,7 @@
   var generation = 0, pending = false, loadedAt = 0, spin = null, offset = 0, nickname = "", account = "";
   var root;
   var chartCheckedAt = 0, reviewCheckedAt = 0, reviewUnreadPending = null;
+  var startingHandsEnabled = false;
   var chartHistory = null, chartSeen = {}, chartSeenSnapshot = "", chartCheckPending = false, chartUnreadCached = null;
   function chartFingerprint(row) {
     var text = JSON.stringify(row), hash = 2166136261;
@@ -15,6 +16,7 @@
     }).sort(function(a, b) { return a[0].localeCompare(b[0]); }));
   }
   function renderChartUnread() {
+    if (!startingHandsEnabled) return;
     var unread = chartHistory
       ? !!(chartSeenSnapshot !== chartSnapshot(chartHistory) && (chartHistory.rows || []).some(function(row) {return chartSeen[row.handId] !== chartFingerprint(row);}))
       : chartUnreadCached === true;
@@ -61,6 +63,7 @@
     renderChartUnread();
   }
   async function checkChartUnread() {
+    if (!startingHandsEnabled) return;
     if (chartCheckPending || document.hidden || Date.now() - chartCheckedAt < 5 * 60000) return;
     if (typeof pokerApiHasCredential !== "function" || !pokerApiHasCredential()) return;
     chartCheckPending = true;
@@ -593,7 +596,7 @@
     if (Date.now() - loadedAt < 30000) {renderSpin(); return;}
     var seq = ++generation; pending = true; account = "";
     var loading = '<div class="summary-card-loading" role="status" aria-label="Загружаем"><i></i><b></b><span></span></div>';
-    root.innerHTML = section("starting-hands", "Мои раздачи", '<span data-chart-unread class="chart-unread-dot" aria-label="Есть непросмотренный график" hidden></span><p class="summary-muted">График</p><button type="button" class="summary-link" data-starting-hands-open>Открыть <span aria-hidden="true">→</span></button>') +
+    root.innerHTML = (startingHandsEnabled ? section("starting-hands", "Мои раздачи", '<span data-chart-unread class="chart-unread-dot" aria-label="Есть непросмотренный график" hidden></span><p class="summary-muted">График</p><button type="button" class="summary-link" data-starting-hands-open>Открыть <span aria-hidden="true">→</span></button>') : "") +
         section("reviews-entry", "Разборы раздач", '<span class="summary-review-unread" data-summary-review-unread hidden></span><p class="summary-muted">Получайте билеты за активность</p>' + link("Открыть", "club-reviews")) +
       section("bonus","Бонусы",loading) + section("schedule","Расписание",loading) + section("results","Турнирные результаты",loading) + section("rival","Гонка за 25 000 ₽",loading) + section("achievements","Мой прогресс",loading);
     applySummaryTab();
@@ -635,6 +638,7 @@
     if(destroy===true)modal.remove();
   }
   function openStartingHands() {
+    if (!startingHandsEnabled) return;
     var existing=document.getElementById('startingHandsDialog');
     if(existing){existing.showModal();existing.style.display='grid';acknowledgeChartHistory();var existingFrame=existing.querySelector('iframe');if(existingFrame?.contentWindow)existingFrame.contentWindow.postMessage({type:'starting-hands-resume'},window.location.origin);return;}
     var modal=document.createElement('dialog');modal.id='startingHandsDialog';
@@ -645,6 +649,7 @@
     document.body.append(modal);modal.showModal();modal.style.display="grid";acknowledgeChartHistory();
   }
   window.addEventListener('message',async function(event){
+    if (!startingHandsEnabled) return;
     var frame=document.querySelector('#startingHandsDialog iframe');
     if(!frame||event.source!==frame.contentWindow||event.origin!==window.location.origin)return;
     if(event.data?.type==='starting-hands-chart-viewed'){
@@ -718,12 +723,14 @@
     } catch (_) {}
   });
   window.addEventListener("poker-friend-news-updated", friends);
-  window.addEventListener('poker-telegram-auth', function(){chartCheckPending=false;chartCheckedAt=0;chartHistory=null;chartSeen={};chartSeenSnapshot="";chartUnreadCached=null;renderChartUnread();setTimeout(checkChartUnread,0);});
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)checkChartUnread();});
-  window.addEventListener('storage',function(e){if(chartHistory && (e.key==='poker-chart-seen:'+chartHistory.playerId || e.key==='poker-chart-seen-snapshot:'+chartHistory.playerId))acceptChartHistory(chartHistory);});
-  renderChartUnread();
-  setTimeout(checkChartUnread,0);
-  setInterval(checkChartUnread,5 * 60000);
+  if (startingHandsEnabled) {
+    window.addEventListener('poker-telegram-auth', function(){chartCheckPending=false;chartCheckedAt=0;chartHistory=null;chartSeen={};chartSeenSnapshot="";chartUnreadCached=null;renderChartUnread();setTimeout(checkChartUnread,0);});
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)checkChartUnread();});
+    window.addEventListener('storage',function(e){if(chartHistory && (e.key==='poker-chart-seen:'+chartHistory.playerId || e.key==='poker-chart-seen-snapshot:'+chartHistory.playerId))acceptChartHistory(chartHistory);});
+    renderChartUnread();
+    setTimeout(checkChartUnread,0);
+    setInterval(checkChartUnread,5 * 60000);
+  }
   setTimeout(function () { loadReviewUnread(); }, 0);
   setInterval(function () { if (!document.hidden) loadReviewUnread(); }, 5 * 60000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) loadReviewUnread(); });

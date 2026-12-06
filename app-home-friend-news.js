@@ -1257,7 +1257,7 @@
             return '<details class="home-friend-news-modal__cash-hand" data-cash-player="' + esc(row.playerId) + '" data-cash-hand="' + esc(row.handId) + '"><summary><span class="cash-hand-summary"><strong>' + esc(row.player) + '</strong>' +
               '<small>' + esc(new Date(row.playedAt).toLocaleDateString('ru-RU')) + ' · ' + esc(row.game) + limit + '</small></span><b>' + category[2](row) + '</b></summary>' +
               '<div class="cash-hand-details"><small>Банк ' + format(row.potMinor / 100) + ' ₽ · результат ' + (row.resultMinor > 0 ? '+' : '') + format(row.resultMinor / 100) + ' ₽' +
-              (row.evResultMinor == null ? '' : ' · EV ' + format(row.evResultMinor / 100) + ' ₽') + '</small><div data-club-cash-replay-body></div></div></details>';
+              (row.evResultMinor == null ? '' : ' · EV ' + format(row.evResultMinor / 100) + ' ₽') + '</small><div>Повтор раздачи временно недоступен</div></div></details>';
           }).join('') : '<p>Подходящих раздач пока нет.</p>') + '</details>';
       }).join('');
     }

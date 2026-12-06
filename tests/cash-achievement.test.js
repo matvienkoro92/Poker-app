@@ -14,7 +14,7 @@ test('counts only won cash showdowns of at least 1000 rubles with ace high',asyn
  const replay=board=>({cards:['As','Kd'],events:[{sequence:1,code:'20',actor:'Вы',actorId:'123',amount:10},{sequence:2,code:'94',board}]});
  const storage=new Map([['poker_app:starting-hands:123:active','v1'],['poker_app:starting-hands:123:v1:list',pack({rows})],['poker_app:starting-hands:123:v1:1',pack(replay(['Qc','Jd','9h','6s','3c']))],['poker_app:starting-hands:123:v1:2',pack(replay(['Qc','Qd','9h','6s','3c']))]]);
  const redis=async commands=>commands.map(([op,key,...args])=>{if(op==='GET')return storage.get(key)||null;if(op==='HGET')return storage.get(key+':'+args[0])||null;if(op==='SETEX'){storage.set(key,args[1]);return 'OK';}throw Error(op);});
- const handler=load({'../club-social':{context:async(req)=>({accountId:'ID1',body:req.body}),redis},'../pokerplus':{readBoundPokerPlusUserId:async()=> '123'},'../../starting-hands/insights':require('../starting-hands/insights'),'../../starting-hands/hand-share':require('../starting-hands/hand-share')});
+ const handler=load({'../starting-hands-enabled':true,'../club-social':{context:async(req)=>({accountId:'ID1',body:req.body}),redis},'../pokerplus':{readBoundPokerPlusUserId:async()=> '123'},'../../starting-hands/insights':require('../starting-hands/insights'),'../../starting-hands/hand-share':require('../starting-hands/hand-share')});
  const first=response();await handler({body:{targetId:'ID1'}},first);
  assert.equal(first.statusCode,200);assert.equal(first.body.count,1);assert.equal(first.body.previews[0].handId,'1');assert.match(first.body.previews[0].text,/Мои карты/);
  const second=response();await handler({body:{targetId:'ID1'}},second);assert.equal(second.body.count,1);

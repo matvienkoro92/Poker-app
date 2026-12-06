@@ -2599,7 +2599,9 @@ function getPlayMskWeekday(now) {
   return new Date(Date.UTC(date.y, date.m, date.d)).getUTCDay();
 }
 
+var stopTournamentDayClock = null;
 function updateTournamentDayBlock() {
+  if (stopTournamentDayClock) stopTournamentDayClock();
   try {
     initHomeFreerollModal();
     initHomeTournamentBonusModal();
@@ -2758,6 +2760,7 @@ function updateTournamentDayBlock() {
     var s = Math.floor((diff % 60000) / 1000);
     return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
+  var previousScene = "";
   function formatTimer() {
     var n = new Date();
     var state = getTournamentDayState(n);
@@ -2768,70 +2771,10 @@ function updateTournamentDayBlock() {
     if (!Number.isFinite(selectedWeekday) || !TOURNAMENT_OF_DAY_BY_WEEKDAY[selectedWeekday]) {
       selectedWeekday = state.weekday;
     }
-    preloadHomeTournamentBanners(selectedWeekday);
     var detailState =
       selectedWeekday === state.weekday
         ? state
         : getNextWeekdayFreerollSlot(n, selectedWeekday, pokerGetHomeTournamentItem(selectedWeekday, n));
-    renderPlayTrophyShelf(n, state.weekday, selectedWeekday);
-    renderPlayPersonalCups();
-    var detailNameStr = detailState.t ? detailState.t.name : "";
-    var detailBuyinStr = detailState.t ? detailState.t.buyin : "";
-    var tournamentScene = document.querySelector(".tournament-day-home-dual--tournament-focus");
-    if (tournamentScene) tournamentScene.dataset.tournamentCharacter = detailState.t && detailState.t.character || (selectedWeekday === 1 || selectedWeekday === 6 ? "shtukatur" : selectedWeekday === 2 ? "shkarubo" : selectedWeekday === 3 ? "gucci" : selectedWeekday === 4 ? "redrocket" : selectedWeekday === 5 ? "cooler" : "fishkopcheny");
-    if (tournamentScene) tournamentScene.dataset.tournamentWeekday = String(selectedWeekday);
-    var historyButton = document.getElementById("homeTournamentHistoryOpen");
-    if (historyButton) {
-      historyButton.hidden = false;
-      historyButton.dataset.tournamentHistoryKey = detailState.t && detailState.t.historyKey || "";
-      historyButton.dataset.tournamentWeekday = String(selectedWeekday);
-      historyButton.dataset.tournamentName = detailNameStr || "Турнир";
-      historyButton.dataset.tournamentBuyin = pokerFormatRubSpacing(detailBuyinStr || "—");
-      historyButton.dataset.tournamentGuarantee = pokerFormatRubSpacing(detailState.t && detailState.t.guarantee || "—");
-      historyButton.dataset.tournamentDay = HOME_TOURNAMENT_WEEK_DAY_LABELS[selectedWeekday] || "Турнирный день";
-      historyButton.dataset.tournamentTime = detailState.t && Number.isFinite(Number(detailState.t.hour))
-        ? String(Math.floor(Number(detailState.t.hour))).padStart(2, "0") + ":" + String(Math.floor(Number(detailState.t.minute) || 0)).padStart(2, "0")
-        : "18:00";
-      historyButton.setAttribute("aria-label", "Рейтинг призёров турнира " + historyButton.dataset.tournamentName);
-      var historyLabel = historyButton.querySelector("[data-home-tournament-history-label]");
-      if (historyLabel) historyLabel.textContent = "Победители";
-    }
-    renderHomePokermankiKnockout(selectedWeekday);
-    var detailGuaranteeStr = detailState.t ? detailState.t.guarantee : "";
-    var detailHour = detailState.t && Number.isFinite(Number(detailState.t.hour)) ? Math.floor(Number(detailState.t.hour)) : 18;
-    var detailMinute = detailState.t && Number.isFinite(Number(detailState.t.minute)) ? Math.floor(Number(detailState.t.minute)) : 0;
-    var detailTime = String(detailHour).padStart(2, "0") + ":" + String(detailMinute).padStart(2, "0");
-    var ticketTime = document.querySelector("[data-home-ticket-time]");
-    if (ticketTime) ticketTime.textContent = detailTime + " МСК";
-    renderHomeTournamentWeekList(selectedWeekday);
-    renderHomeLiveTournament(n);
-    var homeTournamentName = document.getElementById("tournamentDayHomeName");
-    if (homeTournamentName) homeTournamentName.textContent = detailNameStr || "Турнир дня";
-    window._tournamentDayShare = {
-      name: detailNameStr,
-      weekday: selectedWeekday,
-      date: new Date(detailState.target.getTime() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10),
-      time: detailTime,
-      guarantee: detailGuaranteeStr
-    };
-    if (typeof window.pokerRefreshTournamentBetSelection === "function") window.pokerRefreshTournamentBetSelection();
-    var scheduleTdName = document.getElementById("scheduleTournamentDayName");
-    if (scheduleTdName) {
-      scheduleTdName.textContent = currentNameStr === "Нокаут Мистери" ? "" : currentNameStr;
-      if (currentNameStr === "Фриролл") {
-        scheduleTdName.classList.add("tournament-day-name--freeroll");
-      } else {
-        scheduleTdName.classList.remove("tournament-day-name--freeroll");
-      }
-    }
-    var homeBuyin = document.getElementById("tournamentDayBuyin");
-    var scheduleBuyin = document.getElementById("scheduleTournamentDayBuyin");
-    if (homeBuyin) homeBuyin.textContent = homeBuyin.closest('.play-card') ? String(detailBuyinStr).replace(/(\d)\s*₽/g, '$1 ₽') : detailBuyinStr;
-    if (scheduleBuyin) scheduleBuyin.textContent = currentBuyinStr;
-    var homeGuarantee = document.getElementById("tournamentDayGuarantee");
-    var scheduleGuarantee = document.getElementById("scheduleTournamentDayGuarantee");
-    if (homeGuarantee) homeGuarantee.textContent = homeGuarantee.closest('.play-card') ? String(detailGuaranteeStr).replace(/(\d)\s*₽/g, '$1 ₽') : detailGuaranteeStr;
-    if (scheduleGuarantee) scheduleGuarantee.textContent = currentGuaranteeStr;
     var detailTimerLabel = detailState.label ? detailState.label : "Старт через: ";
     var detailTimerStr = formatCountdownDiff(detailState.target - n);
     var currentTimerLabel = state.label ? state.label : "Старт через: ";
@@ -2848,12 +2791,6 @@ function updateTournamentDayBlock() {
     if (homeTimer) homeTimer.textContent = detailTimerStr;
     if (homeWeekTimer) homeWeekTimer.textContent = detailTimerStr;
     if (scheduleTimer) scheduleTimer.textContent = currentTimerStr;
-    var tdWeekTime = document.getElementById("tournamentDayHomeWeekTime");
-    if (tdWeekTime && detailState.target) {
-      tdWeekTime.textContent = pokerMskWeekdayShortAt(detailState.target.getTime()) + ", " + detailTime + " МСК";
-    }
-    syncHomeTournamentBonusAvailability(selectedWeekday);
-    syncHomeTournamentBubbleBuyinLabel(selectedWeekday);
     var frBuy = document.getElementById("freerollHomeBuyin");
     var frGuar = document.getElementById("freerollHomeGuarantee");
     var frLab = document.getElementById("freerollHomeTimerLabel");
@@ -2887,6 +2824,75 @@ function updateTournamentDayBlock() {
           pokerMskWeekdayShortAt(frState.target.getTime()) + ", " + formatMskHmForDate(frState.target) + " МСК";
       }
     }
+    renderHomeLiveTournament(n);
+    var sceneKey = [state.target.getTime(), detailState.target.getTime(), selectedWeekday, detailState.t && detailState.t.name].join("|");
+    if (previousScene === sceneKey) return;
+    previousScene = sceneKey;
+    preloadHomeTournamentBanners(selectedWeekday);
+    renderPlayTrophyShelf(n, state.weekday, selectedWeekday);
+    renderPlayPersonalCups();
+    var detailNameStr = detailState.t ? detailState.t.name : "";
+    var detailBuyinStr = detailState.t ? detailState.t.buyin : "";
+    var tournamentScene = document.querySelector(".tournament-day-home-dual--tournament-focus");
+    if (tournamentScene) tournamentScene.dataset.tournamentCharacter = detailState.t && detailState.t.character || (selectedWeekday === 1 || selectedWeekday === 6 ? "shtukatur" : selectedWeekday === 2 ? "shkarubo" : selectedWeekday === 3 ? "gucci" : selectedWeekday === 4 ? "redrocket" : selectedWeekday === 5 ? "cooler" : "fishkopcheny");
+    if (tournamentScene) tournamentScene.dataset.tournamentWeekday = String(selectedWeekday);
+    var historyButton = document.getElementById("homeTournamentHistoryOpen");
+    if (historyButton) {
+      historyButton.hidden = false;
+      historyButton.dataset.tournamentHistoryKey = detailState.t && detailState.t.historyKey || "";
+      historyButton.dataset.tournamentWeekday = String(selectedWeekday);
+      historyButton.dataset.tournamentName = detailNameStr || "Турнир";
+      historyButton.dataset.tournamentBuyin = pokerFormatRubSpacing(detailBuyinStr || "—");
+      historyButton.dataset.tournamentGuarantee = pokerFormatRubSpacing(detailState.t && detailState.t.guarantee || "—");
+      historyButton.dataset.tournamentDay = HOME_TOURNAMENT_WEEK_DAY_LABELS[selectedWeekday] || "Турнирный день";
+      historyButton.dataset.tournamentTime = detailState.t && Number.isFinite(Number(detailState.t.hour))
+        ? String(Math.floor(Number(detailState.t.hour))).padStart(2, "0") + ":" + String(Math.floor(Number(detailState.t.minute) || 0)).padStart(2, "0")
+        : "18:00";
+      historyButton.setAttribute("aria-label", "Рейтинг призёров турнира " + historyButton.dataset.tournamentName);
+      var historyLabel = historyButton.querySelector("[data-home-tournament-history-label]");
+      if (historyLabel) historyLabel.textContent = "Победители";
+    }
+    renderHomePokermankiKnockout(selectedWeekday);
+    var detailGuaranteeStr = detailState.t ? detailState.t.guarantee : "";
+    var detailHour = detailState.t && Number.isFinite(Number(detailState.t.hour)) ? Math.floor(Number(detailState.t.hour)) : 18;
+    var detailMinute = detailState.t && Number.isFinite(Number(detailState.t.minute)) ? Math.floor(Number(detailState.t.minute)) : 0;
+    var detailTime = String(detailHour).padStart(2, "0") + ":" + String(detailMinute).padStart(2, "0");
+    var ticketTime = document.querySelector("[data-home-ticket-time]");
+    if (ticketTime) ticketTime.textContent = detailTime + " МСК";
+    renderHomeTournamentWeekList(selectedWeekday);
+    var homeTournamentName = document.getElementById("tournamentDayHomeName");
+    if (homeTournamentName) homeTournamentName.textContent = detailNameStr || "Турнир дня";
+    window._tournamentDayShare = {
+      name: detailNameStr,
+      weekday: selectedWeekday,
+      date: new Date(detailState.target.getTime() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10),
+      time: detailTime,
+      guarantee: detailGuaranteeStr
+    };
+    if (typeof window.pokerRefreshTournamentBetSelection === "function") window.pokerRefreshTournamentBetSelection();
+    var scheduleTdName = document.getElementById("scheduleTournamentDayName");
+    if (scheduleTdName) {
+      scheduleTdName.textContent = currentNameStr === "Нокаут Мистери" ? "" : currentNameStr;
+      if (currentNameStr === "Фриролл") {
+        scheduleTdName.classList.add("tournament-day-name--freeroll");
+      } else {
+        scheduleTdName.classList.remove("tournament-day-name--freeroll");
+      }
+    }
+    var homeBuyin = document.getElementById("tournamentDayBuyin");
+    var scheduleBuyin = document.getElementById("scheduleTournamentDayBuyin");
+    if (homeBuyin) homeBuyin.textContent = homeBuyin.closest('.play-card') ? String(detailBuyinStr).replace(/(\d)\s*₽/g, '$1 ₽') : detailBuyinStr;
+    if (scheduleBuyin) scheduleBuyin.textContent = currentBuyinStr;
+    var homeGuarantee = document.getElementById("tournamentDayGuarantee");
+    var scheduleGuarantee = document.getElementById("scheduleTournamentDayGuarantee");
+    if (homeGuarantee) homeGuarantee.textContent = homeGuarantee.closest('.play-card') ? String(detailGuaranteeStr).replace(/(\d)\s*₽/g, '$1 ₽') : detailGuaranteeStr;
+    if (scheduleGuarantee) scheduleGuarantee.textContent = currentGuaranteeStr;
+    var tdWeekTime = document.getElementById("tournamentDayHomeWeekTime");
+    if (tdWeekTime && detailState.target) {
+      tdWeekTime.textContent = pokerMskWeekdayShortAt(detailState.target.getTime()) + ", " + detailTime + " МСК";
+    }
+    syncHomeTournamentBonusAvailability(selectedWeekday);
+    syncHomeTournamentBubbleBuyinLabel(selectedWeekday);
     var homeTournamentDetail = document.querySelector(".home-tournament-detail");
     var homeTrophyMedia = document.querySelector(".home-tournament-detail__media");
     var homeTrophyImg = document.getElementById("tournamentDayHomeTrophyImg");
@@ -2945,9 +2951,42 @@ function updateTournamentDayBlock() {
     }
     updateHomeTournamentFocusFlow();
   }
-  formatTimer();
-  if (window._tournamentDayTimer) clearInterval(window._tournamentDayTimer);
-  window._tournamentDayTimer = setInterval(formatTimer, 1000);
+  var surfaces = Array.from(new Set(timerEls.map(function (el) {
+    return el.closest(".play-card, .tournament-day-home-dual, section, .view") || el;
+  }).concat(Array.from(document.querySelectorAll("#homeLiveTournament, [data-play-personal-cups], #freerollHomeTimer")))));
+  var visible = new Set();
+  var disposed = false;
+  function syncClock() {
+    if (disposed) return;
+    clearInterval(window._tournamentDayTimer);
+    window._tournamentDayTimer = null;
+    if (document.hidden || !surfaces.some(function (surface) {
+      var view = surface.closest(".view[data-view]");
+      return (!view || view.dataset.view === document.body.dataset.view) &&
+        surface.getClientRects().length && (!observer || visible.has(surface));
+    })) return;
+    formatTimer();
+    window._tournamentDayTimer = setInterval(formatTimer, 1000);
+  }
+  var observer = window.IntersectionObserver && new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) visible.add(entry.target); else visible.delete(entry.target);
+    });
+    syncClock();
+  });
+  if (observer) surfaces.forEach(function (surface) { observer.observe(surface); });
+  var routeObserver = new MutationObserver(syncClock);
+  routeObserver.observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  document.addEventListener("visibilitychange", syncClock);
+  stopTournamentDayClock = function () {
+    disposed = true;
+    if (observer) observer.disconnect();
+    routeObserver.disconnect();
+    document.removeEventListener("visibilitychange", syncClock);
+    clearInterval(window._tournamentDayTimer);
+    stopTournamentDayClock = null;
+  };
+  syncClock();
 }
 
 function initTournamentDayBlock() {

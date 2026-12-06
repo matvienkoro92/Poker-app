@@ -3,7 +3,7 @@ const zlib=require('node:zlib');
 async function call(body,linked='208238',authorized=true,storedValue){
  const commands=[];const res={setHeader(){},status(n){this.statusCode=n;return this;},json(d){this.data=d;return this;}};
  const module={exports:{}};
- vm.runInNewContext(fs.readFileSync('lib/api-handlers/starting-hands.js','utf8'),{module,Buffer,require(name){
+ vm.runInNewContext(fs.readFileSync('lib/api-handlers/starting-hands-runtime.js','utf8'),{module,Buffer,require(name){
  if(name==='../hand-opponents')return require('../lib/hand-opponents');
  if(name==='node:zlib')return zlib;
  if(name==='../../starting-hands/insights')return require('../starting-hands/insights');
@@ -56,4 +56,15 @@ test('export is private, bounded and pinned to the displayed history version',as
  assert.equal(res.statusCode,200);assert.equal(res.data.playerId,'999');assert.equal(res.data.version,'v1');assert.equal(res.data.hands.length,2);assert.equal(res.data.hands[0].handId,'123');assert.ok(res.data.hands[0].replay.events);
  assert.ok(commands.every(c=>c[1].startsWith('poker_app:starting-hands:999:')));
  assert.equal((await call({action:'export',handIds:['123'],version:'v1'},'999',true,null)).res.statusCode,404);
+});
+
+test('paused endpoint returns before loading the history runtime', () => {
+ const handler = require('../lib/api-handlers/starting-hands');
+ const res = {setHeader(){}, status(code){this.code=code;return this;}, end(){}, json(body){this.body=body;}};
+ handler({method:'OPTIONS'},res);
+ assert.equal(res.code,200);
+ handler({method:'POST'},res);
+ assert.equal(res.code,503);
+ assert.equal(res.body.code,'starting_hands_paused');
+ assert.equal(require.cache[require.resolve('../lib/api-handlers/starting-hands-runtime')],undefined);
 });

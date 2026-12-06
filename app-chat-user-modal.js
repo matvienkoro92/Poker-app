@@ -2170,7 +2170,7 @@ if (chatUserModalEl) {
       getChatUserModalReferralsCountReady(isSelfProfile),
       getChatUserModalGuestbookReviewReady(profileData, userId),
       getChatUserModalSelfBetWinsReady(ratingNick, profileData, userId),
-      typeof window.pokerSocialRequest === 'function' ? window.pokerSocialRequest('cash-achievement',{targetId:userId}).catch(function(){return null;}) : Promise.resolve(null),
+      Promise.resolve(null) /* История раздач временно отключена */,
     ]).then(function (parts) {
       return {
         tournaments: parts && parts[0] || null,

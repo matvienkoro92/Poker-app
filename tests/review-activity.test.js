@@ -51,6 +51,7 @@ function harness() {
     }
   };
   const activity = load('lib/review-activity.js', {
+    './starting-hands-enabled': true,
     './club-social': { redis }, './redis-atomic': { atomicWrite: commit },
     './pokerplus': {BIND_HASH_KEY:'bindings',readBoundPokerPlusUserId:async id=>hget('bindings',id)||''},
     './bonus-ledger': { ...ledger,
