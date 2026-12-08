@@ -122,15 +122,14 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   const ownerCard=await overview();
   assert.equal(ownerCard.bookings[0].canConfirm,true);
   assert.equal(ownerCard.bookings[0].hasReceipt,true);
-  assert.equal(ownerCard.bookings[1].canConfirm,false);
-  assert.equal(ownerCard.bookings[1].hasReceipt,false);
+  assert.equal(ownerCard.bookings.length,1);
   const directBooking=(await call('list',second,'758417',undefined,'42',true)).data.selectedBooking;
   assert.equal(directBooking.hasReceipt,true);
   assert.equal(directBooking.canConfirm,true);
   assert.equal(ownerCard.historyOnly,true);
   assert.equal(ownerCard.availableCents,0);
   assert.deepEqual(ownerCard.bookings.map(r=>[r.clubId,r.amountCents,r.stage]),[
-    ['123',900000,'Плательщик отметил оплату'],['123',900000,'Бронь отменена']
+    ['123',900000,'Плательщик отметил оплату']
   ]);
   assert.equal((await overview('123')).bookings,undefined);
   clock=state.entries[0].reservations[1].poker21ExpiresAt+3600000;
@@ -251,6 +250,6 @@ test('two clubs see the latest remainder and cancellation restores only the firs
   assert.equal(cancelled.data.notice.amountCents,1000000);
   const owner=(await list('758417'))[0];
   assert.equal(owner.availableCents,1000000);
-  assert.deepEqual(owner.bookings.map(r=>[r.clubId,r.stage]),[['456','Забронировано'],['123','Бронь отменена']]);
+  assert.deepEqual(owner.bookings.map(r=>[r.clubId,r.stage]),[['456','Забронировано']]);
   assert.equal((await list('456')).find(x=>x.taker).amount,5000);
 });
