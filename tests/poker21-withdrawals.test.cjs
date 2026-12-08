@@ -27,7 +27,7 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   });
   async function call(action,item,clubId='123',receipt,userId='42',ownerOverview=false,includePublications=false,includeActors=false){
     const res={code:200,setHeader(){},status(n){this.code=n;return this;},json(data){this.data=data;},end(){}};
-    await handle({method:'POST',headers:{authorization:'Bearer test-connection'},body:{action,item,clubId,userId,receipt,ownerOverview,includePublications,includeActors}},res);
+    await handle({method:'POST',headers:{authorization:'Bearer test-connection'},body:{action,item,clubId,userId,receipt,ownerOverview,includePublications,includeActors,...(action==='take'?{takingFeeBps:250}:{})}},res);
     return res;
   }
   state.entries.push({...state.entries[0],id:randomUUID(),paymentType:'usdt',bank:'USDT'});
@@ -160,6 +160,8 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   assert.equal(journal.publications.find(p=>p.id===offerId).amountCents,900000);
   assert.equal(journal.credits.filter(c=>c.id===second).length,1);
   assert.equal(journal.credits[0].actors,undefined);
+  assert.equal(state.poker21Credits[0].takingFeeBps,250);
+  assert.equal(journal.credits[0].takingFeeBps,250);
   const withActors=await call('confirmed-withdrawals',undefined,'123',undefined,'42',false,false,true);
   assert.equal(withActors.data.credits[0].actors.booking.id,'tg_42');
   assert.equal(withActors.data.credits[0].actors.payment.id,'tg_42');
