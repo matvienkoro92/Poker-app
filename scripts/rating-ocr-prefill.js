@@ -66,6 +66,9 @@ function isDateTime(text) {
 }
 
 function normalizeName(raw) {
+  if (/Magic Hunt/i.test(raw) && /500K/i.test(raw)) return "Magic Hunt 500K";
+  if (/Deep Freeze/i.test(raw) && /200K/i.test(raw)) return "Deep Freeze 200K";
+  if (/^Турнир Тракториста/i.test(raw)) return "Турнир Тракториста";
   if (/400K/i.test(raw) && /\[H\]eadshot/i.test(raw)) return "[H]eadshot 400K";
   if (/1\.5M/i.test(raw) && /\[K\]nock/i.test(raw)) return "[K]nock 1.5M";
   if (/Black\s+Friday/i.test(raw) && /340K/i.test(raw)) return "Black Friday 340K";
@@ -544,13 +547,14 @@ async function parseOcrFile(file) {
     if (blue && /^DV.*Bounty.*100k/i.test(title)) buyin = 1000;
     if (blue && /^Bounty\s+200/i.test(title)) title = "Bounty 200🥊 40K GTD";
   }
+  if (blue && title === "40K Y DV Turbo") title = "DV Turbo 40K";
   if (blue && date.split(".").reverse().join("") >= "2026.10.01") buyin = historicalTournamentBuyin(title, date, time) ?? confirmedBlueTournamentBuyin(title) ?? 0;
   if (blue && date === "03.11.2026" && time === "01:00" && /Afterparty 5$/i.test(title)) buyin = 500;
   if (blue && date === "05.11.2026" && time === "23:00" && /Big Turbo$/i.test(title)) buyin = 500;
   if (blue && date === "05.11.2026" && time === "15:00" && /70K.*BLACKOUT/i.test(title)) { title = "BLACKOUT 70K"; buyin = 700; }
   if (blue && date === "06.11.2026" && time === "18:00" && title === "500K Black Friday") { title = "Black Friday 500K"; buyin = 1500; }
   if (blue && date === "07.11.2026" && time === "19:00" && /300K.*Triple Chance/i.test(title)) { title = "Triple Chance 300K"; buyin = 3000; }
-  if (blue && date === "10.11.2026" && time === "18:00" && /200K.*Deep Freeze/i.test(title)) { title = "Deep Freeze 200K"; buyin = 4000; }
+  if (blue && date === "10.11.2026" && time === "18:00" && title === "Deep Freeze 200K") { title = "Deep Freeze 200K"; buyin = 4000; }
   if (blue && date === "04.12.2026" && time === "10:00" && title === "40K Y DV Turbo") {
     title = "DV Turbo 40K";
     buyin = 1300;
@@ -559,6 +563,8 @@ async function parseOcrFile(file) {
     title = "DV Turbo 40K";
     buyin = 1300;
   }
+  if (blue && date === "06.12.2026" && time === "14:00" && title === "Magic Hunt 500K") buyin = 1000;
+  if (blue && date === "08.12.2026" && time === "20:00" && title === "Prime PKO 200K") buyin = 5000;
   if (blue && date === "02.12.2026" && time === "19:00" && title === "BLACKOUT 300K") buyin = 2000;
   if (blue && date === "29.11.2026" && time === "14:00" && title === "500K / [C]hain") {
     title = "[C]hain 500K";
