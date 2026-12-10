@@ -66,6 +66,7 @@ function isDateTime(text) {
 }
 
 function normalizeName(raw) {
+  if (/BLACKOUT/i.test(raw) && /350K/i.test(raw)) return "BLACKOUT 350K";
   if (/Magic Hunt/i.test(raw) && /500K/i.test(raw)) return "Magic Hunt 500K";
   if (/Deep Freeze/i.test(raw) && /200K/i.test(raw)) return "Deep Freeze 200K";
   if (/^Турнир Тракториста/i.test(raw)) return "Турнир Тракториста";
@@ -564,6 +565,7 @@ async function parseOcrFile(file) {
     buyin = 1300;
   }
   if (blue && date === "06.12.2026" && time === "14:00" && title === "Magic Hunt 500K") buyin = 1000;
+  if (blue && date === "09.12.2026" && time === "19:00" && title === "BLACKOUT 350K") buyin = 500;
   if (blue && date === "08.12.2026" && time === "20:00" && title === "Prime PKO 200K") buyin = 5000;
   if (blue && date === "02.12.2026" && time === "19:00" && title === "BLACKOUT 300K") buyin = 2000;
   if (blue && date === "29.11.2026" && time === "14:00" && title === "500K / [C]hain") {
@@ -683,6 +685,8 @@ async function parseOcrFile(file) {
   if (date === "27.10.2026" && !blue && time === "18:00" && buyin === 300) title = "Турнир Вторника";
   if (date === "24.10.2026" && !blue && time === "18:00" && buyin === 1000) title = "Нокаут прогрессив🚀";
   tokens.forEach((token) => {
+    // IMG_2925: OCR attached a stray letter to Shkarubo’s visible ID.
+    if (date === "09.12.2026" && !blue && time === "21:00" && token.text === "yID:183626") token.text = "ID:183626";
     // IMG_2041: the avatar adds K before Shkarubo's visible ID.
     if (date === "13.11.2026" && !blue && time === "18:00" && token.text === "KID:183626") token.text = "ID:183626";
     // IMG_1023: the avatar obscures the ID prefix; the visible ID is 2491095.
