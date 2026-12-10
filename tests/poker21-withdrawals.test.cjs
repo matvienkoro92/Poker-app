@@ -253,3 +253,21 @@ test('two clubs see the latest remainder and cancellation restores only the firs
   assert.deepEqual(owner.bookings.map(r=>[r.clubId,r.stage]),[['456','Забронировано']]);
   assert.equal((await list('456')).find(x=>x.taker).amount,5000);
 });
+
+test('partial booking keeps the original ruble increment across reservations',()=>{
+  const {availablePoker21Offer}=require('../lib/admin-deposits');
+  const now=Date.parse('2026-11-26T12:00:00Z');
+  for(const [total,invalid,first,next] of [[1000000,190000,200000,150000],[690000,190001,190000,110000],[693000,null,193001,110123]]){
+    const entryId=randomUUID();
+    let state=applyOperation(null,{action:'create',requestId:entryId,entry:{room:'P21',playerId:'123456',recipient:'Тест',bank:'Тест',phone:'+79990000000',total}},'admin',now).state;
+    function run(action,fields){
+      const offer=availablePoker21Offer(summary(state.entries[0],now));
+      state=applyOperation(state,{action,entryId,requestId:randomUUID(),offerId:offer.id,...fields},'test',now,'test',{poker21:true}).state;
+    }
+    run('poker21-split',{clubId:'758417',minimum:100000});
+    if(invalid)assert.throws(()=>run('poker21-take',{clubId:'123',takeCents:invalid}),/кратна/);
+    run('poker21-take',{clubId:'123',takeCents:first});
+    run('poker21-take',{clubId:'456',takeCents:next});
+    assert.deepEqual(state.entries[0].reservations.map(r=>r.amount),[first,next]);
+  }
+});
