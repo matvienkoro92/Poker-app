@@ -1795,7 +1795,9 @@ function hallFishReferralsRows(data) {
 }
 
 function hallFishDayHeroPrize() {
-  return hallFishActiveDayHeroMonth === "11.2026" ? "30 000" : hallFishActiveDayHeroMonth === "10.2026" ? "35 000" : (hallFishActiveDayHeroMonth === "09.2026" || hallFishActiveDayHeroMonth === "11.2026" || hallFishActiveDayHeroMonth === "all" ? "25 000" : "15 000");
+  if (["11.2026", "12.2026", "all"].includes(hallFishActiveDayHeroMonth)) return "30 000";
+  if (hallFishActiveDayHeroMonth === "10.2026") return "35 000";
+  return hallFishActiveDayHeroMonth === "09.2026" ? "25 000" : "15 000";
 }
 
 function hallFishAchievementSpecs(data) {
@@ -2084,8 +2086,20 @@ function hallFishPlayerMonthCardHtml(spec,active,data,showPrize) {
     ? '<span>♛ Текущий лидер</span><strong>'+hallFishEsc(status.slice(leaderPrefix.length))+'</strong>'
     : hallFishEsc(status);
   var crown='<svg viewBox="0 0 64 48" aria-hidden="true"><path d="m7 12 13 10L32 5l12 17 13-10-6 27H13Z" fill="currentColor"/><path d="M15 44h34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="7" cy="9" r="4" fill="currentColor"/><circle cx="32" cy="4" r="4" fill="currentColor"/><circle cx="57" cy="9" r="4" fill="currentColor"/></svg>';
+  var dayHeroPrize = showPrize && month !== 'all'
+    ? '<span class="hall-fish-player-month__day-hero-prize">Лидер по числу званий «Герой дня» за месяц получит ' + hallFishDayHeroPrize() + ' ₽</span>'
+    : '';
+  var results = leaders.map(function (row) {
+    var awards = (row.detailRows || []).map(function (award) {
+      return '<span>' + hallFishEsc(award.title) + ' · ' + hallFishEsc(award.note) + '</span>';
+    }).join('');
+    return '<span class="hall-fish-player-month__results">' +
+      (leaders.length > 1 ? '<b>' + hallFishEsc(row.nick) + '</b>' : '') +
+      '<b>' + row.value + ' из ' + hallFishAchievementSpecs(data).length + ' наград</b>' + awards +
+      '<span>Призовые за месяц · ' + hallFishFormatRub(row.tie) + '</span></span>';
+  }).join('');
   return '<button type="button" aria-label="Выбрать награду: Игрок месяца" aria-pressed="'+(active==='playerMonth'?'true':'false')+'" data-hall-fish-achievement-tab="playerMonth" class="hall-fish-player-month'+(active==='playerMonth'?' hall-fish-player-month--active':'')+'">'+
-    '<span class="hall-fish-player-month__copy"><span class="hall-fish-player-month__eyebrow">'+crown+hallFishEsc(period)+'</span><span class="hall-fish-player-month__status">'+statusHtml+'</span><span class="hall-fish-player-month__rule">Больше всех итоговых<br>наград за месяц</span>'+(leaders.length?'<span class="hall-fish-player-month__awards">'+leaders[0].value+' из '+hallFishAchievementSpecs(data).length+' наград</span>':'')+(showPrize?'<span class="hall-fish-player-month__winner-prize">Победитель получает <strong>'+hallFishPlayerMonthPrize(month)+' ₽</strong><span>турнирными деньгами</span></span>':'')+'</span>'+
+    '<span class="hall-fish-player-month__copy"><span class="hall-fish-player-month__eyebrow">'+crown+hallFishEsc(period)+'</span><span class="hall-fish-player-month__status">'+statusHtml+'</span>' + results +(showPrize?'<span class="hall-fish-player-month__winner-prize">Победитель получает <strong>'+hallFishPlayerMonthPrize(month)+' ₽</strong><span>турнирными деньгами</span></span>':'')+dayHeroPrize+'</span>'+
     '<span class="hall-fish-player-month__stage">'+(leaders.length>1?'<span class="hall-fish-player-month__joint">'+crown+'<span class="hall-fish-player-month__joint-names">'+leaders.map(function(row){return '<span title="'+hallFishEsc(row.nick)+'">'+hallFishEsc(row.nick)+'</span>';}).join('')+'</span></span>':leaders.length?hallFishAchievementLeaderHtml({rows:leaders,staticCharacter:true}):'<span class="hall-fish-player-month__vacant">'+crown+'</span>')+'</span></button>';
 }
 
@@ -2096,7 +2110,7 @@ function hallFishAchievementPending(data,key) {
 function hallFishAchievementPreviewHtml(spec,data) {
   var rows=spec.key==='playerMonth'||hallFishActiveDayHeroMonth==='all'?(spec.rows||[]):hallFishAchievementRowsForMonth(spec,hallFishActiveDayHeroMonth);
   var pending=hallFishAchievementPending(data,spec.key);
-  return '<div class="hall-fish-achievement-preview">'+(spec.key==='dayHero'&&hallFishActiveDayHeroMonth==='11.2026'?'<div class="hall-fish-achievement-prize-caption"><strong>+30 000 ₽</strong><span>лидеру ачивки</span></div>':'')+'<span class="hall-fish-achievement-preview__label">Топ-3</span>'+
+  return '<div class="hall-fish-achievement-preview">'+(spec.key==='dayHero'&&['11.2026','12.2026'].includes(hallFishActiveDayHeroMonth)?'<div class="hall-fish-achievement-prize-caption"><strong>+30 000 ₽</strong><span>лидеру ачивки</span></div>':'')+'<span class="hall-fish-achievement-preview__label">Топ-3</span>'+
     (pending?'<p class="hall-fish-achievement-preview__empty">Загружаем результаты…</p>':rows.length?'<ol>'+rows.slice(0,3).map(function(row,index){var amount=spec.key==='playerMonth'?Number(row.tie)||0:spec.key==='topWin'?Number(row.value)||0:(row.detailRows||[]).reduce(function(sum,detail){return sum+(Number(detail._reward)||0);},0);var amountText=amount>0?' ('+hallFishFormatRub(amount)+')':'';return '<li><b>'+(index+1)+'</b><span class="hall-fish-achievement-preview__player" title="'+hallFishEsc((row.nick||'Игрок')+amountText)+'"><span class="hall-fish-achievement-preview__nick">'+hallFishEsc(row.nick||'Игрок')+'</span>'+(amountText?'<small class="hall-fish-achievement-preview__amount">'+hallFishEsc(amountText)+'</small>':'')+'</span><strong>'+hallFishEsc(row.valueText||row.value)+'</strong></li>';}).join('')+'</ol>':'<p class="hall-fish-achievement-preview__empty">'+(spec.key==='playerMonth'&&hallFishActiveDayHeroMonth==='all'?'Выберите месяц':'Пока нет наград')+'</p>')+
     '<button type="button" class="hall-fish-achievement-preview__more" data-hall-fish-achievement-tab="'+hallFishEsc(spec.key)+'" aria-label="Подробнее: '+hallFishEsc(spec.sectionTitle||spec.title)+'">Подробнее <span aria-hidden="true">↗</span></button></div>';
 }

@@ -3377,3 +3377,32 @@ button.home-player-month__medal:focus-visible{outline:2px solid #ffe1a0;outline-
 .home-cup-leaders__cup small { font-size: 10px; font-weight: 700; }
 .home-cup-leaders__cup.is-earned { color: #ffdd91; }
 .home-cup-leaders__cup.is-earned img { opacity: 1; filter: drop-shadow(0 0 3px #eac36982); }
+
+.hall-fish-achievement-card--featured .hall-fish-player-month {
+  grid-template-columns: minmax(0, 17rem) minmax(0, 10rem) !important;
+  justify-content: center;
+  column-gap: clamp(4px, 2vw, 14px);
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__copy {
+  align-items: center;
+  text-align: center;
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__status {
+  align-self: center;
+}
+.hall-fish-player-month__results {
+  display: grid;
+  gap: 3px;
+  color: #e6dece;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__winner-prize {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+  font-weight: 500;
+}
+.hall-fish-player-month__winner-prize > span { display: block; }

@@ -2666,8 +2666,7 @@
         ' alt="" loading="lazy" decoding="async">'
       : eventIconSvg(row.type));
     if (profilePortrait) {
-      var initials = Array.from(String(row.actorNick || "Игрок").trim()).slice(0, 2).join("");
-      visual = inlineLook + '<span class="home-news-player-initials">' + esc(initials) + '</span>';
+      visual = inlineLook + '<img class="home-news-stock-character" src="./assets/player-hall/standing-monkey-underwear-v1.webp" alt="" decoding="async">';
       var profileAvatar = linkedClubProfile && linkedClubProfile.profileAvatar;
       if (inlineLook && profileAvatar) visual += '<img class="home-news-profile-fallback" data-profile-avatar="' + esc(profileAvatar) + '" alt="">';
     }
