@@ -5564,6 +5564,11 @@ html body .bottom-nav .bottom-nav__icon::before {
   background-position: 0% center;
   pointer-events: none;
 }
+@media (max-width: 600px) {
+  html body .bottom-nav .bottom-nav__icon::before {
+    background-image: url('./assets/bottom-nav-icons-transparent-v1-560.webp');
+  }
+}
 html body .bottom-nav [data-view-target="download"] .bottom-nav__icon::before { background-position-x: 25%; }
 html body .bottom-nav [data-view-target="my-summary"] .bottom-nav__icon::before { background-position-x: 50%; }
 html body .bottom-nav [data-club-news-open] .bottom-nav__icon::before { background-position-x: 75%; }

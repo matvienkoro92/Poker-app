@@ -25,7 +25,7 @@
 
   var VIEW_DOMAINS = {
     "home": ["home-updates", "tournament"],
-    "my-summary": ["personal-sections"],
+    "my-summary": ["personal-sections", "summary"],
     "club-reviews": ["personal-sections", "club-reviews"],
     "chat": ["chat"],
     "winter-rating": ["rating-common", "rating-winter"],
@@ -441,6 +441,9 @@
   }
 
   function warmHomeSections() {
+    // Don't compete with a first navigation, a hidden WebView or data saver.
+    if (document.hidden || shouldSkipIntentPrewarm() ||
+        (document.body.dataset.view && document.body.dataset.view !== "home")) return;
     var domains = ["home-news-feed", "profile-core"];
     domains.forEach(function (domain) { preloadLazyScripts(lazyScriptsForDomain(domain)); });
     prepareNewsModal().catch(function () {});
@@ -546,6 +549,24 @@
       }).catch(function () { window.alert("Не удалось открыть список друзей. Попробуйте ещё раз."); })
       .finally(function () { delete button.dataset.friendsOpening; });
   }, true);
+
+  // Both deep links and the first tap can arrive before the dialog exists.
+  var alertOpening;
+  function openAlerts(mode) {
+    if (alertOpening) return alertOpening;
+    alertOpening = ensureDomain("table-alerts").then(function () {
+      if (window.pokerOpenTableAlertSettings === openAlerts) throw Error("Missing alerts dialog");
+      return window.pokerOpenTableAlertSettings(mode);
+    }).catch(function () {
+      window.alert("Не удалось открыть оповещения. Попробуйте ещё раз.");
+    }).finally(function () { alertOpening = null; });
+    return alertOpening;
+  }
+  window.pokerOpenTableAlertSettings = openAlerts;
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("[data-table-alerts-open]");
+    if (button && window.pokerOpenTableAlertSettings === openAlerts) openAlerts(button.dataset.tableAlertsOpen);
+  });
 
   var earlyClubNews = installEarlyOpener("pokerOpenClubNewsModal", "home-news-feed");
   var earlyFriendNews = installEarlyOpener("pokerOpenFriendNews", "home-news-feed");

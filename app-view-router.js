@@ -2571,3 +2571,5 @@ document.addEventListener("click", function (event) {
   window.addEventListener('poker-admin-access', syncHouseNav);
   syncHouseNav();
 })();
+
+document.dispatchEvent(new Event("poker-router-ready"));

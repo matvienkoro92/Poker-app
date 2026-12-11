@@ -214,6 +214,7 @@
       "app-home-media.js",
       "app-home-planner-access.js",
       "app-home-planner-runtime.js",
+      "app-home-planner-editor.js",
       "app-home-planner.js",
       "app-home-tasks.js",
       "app-home-widgets-bootstrap.js",

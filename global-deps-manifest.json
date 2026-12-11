@@ -674,6 +674,24 @@
       ]
     },
     {
+      "name": "pokerBindPlannerEditor",
+      "domain": "home",
+      "exportedBy": ["app-home-planner-editor.js"],
+      "consumedBy": ["app-home-planner-runtime.js"]
+    },
+    {
+      "name": "pokerOpenRomanTaskPlanner",
+      "domain": "home",
+      "exportedBy": ["app-home-planner-editor.js"],
+      "consumedBy": ["app-home-planner-runtime.js"]
+    },
+    {
+      "name": "__pokerSyncRomanTaskPlanner",
+      "domain": "home",
+      "exportedBy": ["app-home-planner-runtime.js", "app-home-planner-editor.js"],
+      "consumedBy": ["app-home-init.js"]
+    },
+    {
       "name": "pokerInitHomePlanner",
       "domain": "home",
       "exportedBy": [
@@ -2767,7 +2785,7 @@
         "app-home-gazette-tasks.js",
         "app-referrals-menu.js",
         "app-pwa-auth-runtime.js",
-        "app-home-planner-runtime.js"
+        "app-home-planner-editor.js"
       ]
     },
     {
@@ -3098,7 +3116,7 @@
         "app-last-buy-in-race-3d.js",
         "app-raffles.js",
         "app-admin-menu-password.js",
-        "app-home-planner-runtime.js",
+        "app-home-planner-editor.js",
         "app-tournament-bet.js",
         "app-hall-fame.js",
         "app-section-views.js",
@@ -3191,7 +3209,7 @@
         "app-home-gazette-tasks.js",
         "app-last-buy-in-race-3d.js",
         "app-chat-message-render-runtime.js",
-        "app-home-planner-runtime.js",
+        "app-home-planner-editor.js",
         "app-tournament-bet.js",
         "app-hall-fame.js",
         "app-billiards.js",
@@ -3711,6 +3729,7 @@
       "name": "pokerOpenTableAlertSettings",
       "domain": "home",
       "exportedBy": [
+        "app-lazy-loader.js",
         "app-table-alert-settings.js"
       ],
       "consumedBy": [

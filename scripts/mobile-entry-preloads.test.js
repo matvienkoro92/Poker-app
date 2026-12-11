@@ -52,3 +52,12 @@ test("mobile startup keeps late deferred scripts behind styles and auth", () => 
   assert.match(html, /fetchpriority="high" href=".\/app-auth.js"/);
   assert.match(html, /fetchpriority="low" href=".\/app-push.js"/);
 });
+
+test("preload through play flow, leaving trailing deferred scripts in the document", () => {
+  const scripts = ["app-view-router", "app-play-flow", "app-visitors-admin", "app-analytics"]
+    .map(name => '<script defer src="./' + name + '.js?v=1"></script>').join("");
+  const html = mobileEntryPreloads('<meta name="viewport"><template id="clubFeedPreloads"></template>' + scripts);
+  assert.ok(html.endsWith(scripts));
+  assert.deepEqual([...html.matchAll(/<link [^>]+href="([^"]+)"/g)].map(m => m[1]),
+    ["./app-view-router.js?v=1", "./app-play-flow.js?v=1"]);
+});

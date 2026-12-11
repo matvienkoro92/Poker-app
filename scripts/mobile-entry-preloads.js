@@ -9,6 +9,10 @@ function mobileEntryPreloads(html) {
   // Scripts after the auth bundle can download while the browser lays out
   // the home page. Let blocking styles and the initial scripts finish first.
   const auth = html.search(/<script defer src="\.\/app-auth-bundle-/);
+  // Keep the remaining classic defer scripts in order, but let the parser
+  // discover tracking/admin scripts instead of preloading them before the UI.
+  const play = sources.findIndex(src => /^\.\/app-play-flow\.js(?:\?|$)/.test(src));
+  if (play >= 0) sources.length = play + 1;
   const links = [...new Set(sources)].map(src => {
     const late = auth >= 0 && html.indexOf('<script defer src="' + src + '"') > auth;
     return '<link media="(max-width: 600px)" rel="preload" as="script" fetchpriority="' +

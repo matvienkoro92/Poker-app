@@ -1554,7 +1554,8 @@
       // Preserve the standalone login gate. A slow mobile launch has already
       // shown the animation while fetching the router and parsing the page.
       if (!isPwaStandaloneMode() && window.matchMedia("(max-width: 600px)").matches &&
-          performance.now() >= 3000 && typeof window.setView === "function") {
+          performance.now() >= 3000) {
+        // The overlay queues this request until the router has attached its handlers.
         hideBootOverlay();
       } else {
         setTimeout(hideBootOverlay, delay);

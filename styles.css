@@ -31,42 +31,7 @@
     linear-gradient(180deg, #030405 0%, #060606 58%, #020303 100%);
 }
 
-.view--active[data-view="spring-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
-html.app-view-spring-rating .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
-body[data-view="spring-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
-.view--active[data-view="summer-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
-html.app-view-summer-rating .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
-body[data-view="summer-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active {
-  background: linear-gradient(180deg, #f8d98d 0%, #d89b2d 100%) !important;
-  border-color: rgba(255, 221, 143, 0.88) !important;
-  color: #11151c !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 250, 219, 0.62),
-    inset 0 -4px 0 rgba(103, 58, 10, 0.26),
-    0 0 20px rgba(216, 155, 45, 0.3) !important;
-  text-shadow: none !important;
-}
-
-.view--active[data-view="spring-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
-html.app-view-spring-rating .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
-body[data-view="spring-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
-.view--active[data-view="summer-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
-html.app-view-summer-rating .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
-body[data-view="summer-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover {
-  background: linear-gradient(180deg, #ffe7a9 0%, #e2aa42 100%) !important;
-}
-
-.admin-report-rakeback-room-tabs > .admin-report-rakeback-room-tab.admin-report-rakeback-room-tab--active,
-.admin-report-rakeback-room-tabs > .admin-report-rakeback-room-tab[aria-selected="true"] {
-  background: #f6d391 !important;
-  color: #11151c !important;
-  border-color: rgba(246, 211, 145, 0.82) !important;
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 245, 214, 0.42),
-    inset 0 -4px 0 rgba(17, 21, 28, 0.22),
-    0 0 18px rgba(246, 211, 145, 0.28) !important;
-  text-shadow: none !important;
-}
+.home-alerts__button{font:inherit;text-align:left;cursor:pointer;width:100%}
 
 .app.app--view-home .home-welcome-outline--removed {
   display: none !important;

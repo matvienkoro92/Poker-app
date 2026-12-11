@@ -53,7 +53,7 @@ test('a raffle expiring outside its section refreshes only on return', () => {
 });
 
 test('planner live polling stops in a hidden tab and resumes only with the planner open', () => {
-  const js = source('app-home-planner-runtime.js');
+  const js = source('app-home-planner-editor.js');
   let running = false, pulls = 0, visible = true, handler;
   const ctx = {
     document: { hidden: false, addEventListener(event, callback) { if (event === 'visibilitychange') handler = callback; } },

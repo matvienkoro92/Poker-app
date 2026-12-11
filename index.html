@@ -746,6 +746,10 @@
         // Auth can finish before the deferred navigation scripts on a cold link.
         var routerPending = true;
         var hideWhenReady = false;
+        // A slow analytics or admin script can delay DOMContentLoaded.
+        document.addEventListener("poker-router-ready", function () {
+          if (hideWhenReady && typeof window.setView === "function") finishReadyShell();
+        }, { once: true });
         document.addEventListener("DOMContentLoaded", function () {
           routerPending = false;
           if (hideWhenReady) finishReadyShell();
@@ -1890,19 +1894,20 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="news-card-export" src="./app-news-card-export.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="news-reaction-dialogs" src="./app-news-reaction-dialogs.js?v=1"></script>
     <script defer src="./app-friend-affinity.js?v=1"></script>
-    <script defer src="./app-my-summary.js?v=20261206-pause-review-counter"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="editor-planner" src="./app-home-planner-editor.js?v=1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="summary" src="./app-my-summary.js?v=20261206-pause-review-counter"></script>
     <script defer src="./app-club-social.js?v=1"></script>
-    <script defer src="./app-table-alert-settings.js?v=20261015-shared-bot-subscriptions-1"></script>
-    <link rel="stylesheet" href="./styles-table-alert-settings.css?v=20261015-player-help-1">
+    <script type="application/poker-lazy" data-poker-lazy-domain="table-alerts" src="./app-table-alert-settings.js?v=20261015-shared-bot-subscriptions-1"></script>
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="table-alerts" data-poker-lazy-position="source" href="./styles-table-alert-settings.css?v=20261015-player-help-1">
     <script type="application/poker-lazy" data-poker-lazy-domain="club-reviews" src="./starting-hands/hand-share.js?v=20260920-straddle-3"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="club-reviews" src="./app-club-reviews.js?v=20260925-pokermanki-clean-art-1"></script>
     <script defer src="./hero-catalog.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="hero-editor" src="./app-hero-builder.js?v=1"></script>
     <script defer src="./app-city-launch.js?v=20261109-city-entry"></script>
-    <script defer src="./app-billiards-cues.js?v=4.020.1.31-slippers"></script>
-    <script defer src="./app-billiards-tables.js?v=4.020.1.31-room-v3"></script>
-    <script defer src="./app-billiards-equipment-sync.js?v=1"></script>
-    <script defer src="./app-player-hall-equipment.js?v=20261103-table-save"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="villa chat" src="./app-billiards-cues.js?v=4.020.1.31-slippers"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="villa chat" src="./app-billiards-tables.js?v=4.020.1.31-room-v3"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="villa chat" src="./app-billiards-equipment-sync.js?v=1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="villa chat" src="./app-player-hall-equipment.js?v=20261103-table-save"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="portrait-renderer" src="./app-news-portrait-catalog.js?v=20261205"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-scooter-catalog.js?v=20261105-sky1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-bicycle-catalog.js?v=20261105-bike1"></script>
@@ -1996,7 +2001,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="profile-friends" src="./app-profile-friends.js?v=20260925-friends-grid-2"></script>
     <script defer src="./app-profile-avatar-cache.js?v=home-opt-1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="profile" fetchpriority="low" src="./app-profile-avatar.js?v=4.002"></script>
-    <script defer src="./rating-player-totals.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="profile-core" src="./rating-player-totals.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="profile-details" src="./app-profile-detail-modals.js"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="profile-core" src="./app-profile.js?v=20261128-personal-ring"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="profile" fetchpriority="low" src="./app-profile-shows.js?v=4.002"></script>
