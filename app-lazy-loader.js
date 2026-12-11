@@ -26,7 +26,7 @@
   var VIEW_DOMAINS = {
     "home": ["home-updates", "tournament"],
     "my-summary": ["personal-sections"],
-    "club-reviews": ["personal-sections"],
+    "club-reviews": ["personal-sections", "club-reviews"],
     "chat": ["chat"],
     "winter-rating": ["rating-common", "rating-winter"],
     "spring-rating": ["rating-common", "rating-spring"],
@@ -435,6 +435,11 @@
     ]);
   }
 
+  function slowMobileStart() {
+    return window.matchMedia("(max-width: 600px)").matches &&
+      (shouldSkipIntentPrewarm() || performance.now() >= 2500);
+  }
+
   function warmHomeSections() {
     var domains = ["home-news-feed", "profile-core"];
     domains.forEach(function (domain) { preloadLazyScripts(lazyScriptsForDomain(domain)); });
@@ -448,7 +453,10 @@
     var hero = document.querySelector(".home-daily-deal-hero__image");
     var ready = hero && hero.decode ? hero.decode().catch(function () {}) : Promise.resolve();
     ready.then(function () {
-      requestAnimationFrame(function () { requestAnimationFrame(warmHomeSections); });
+      // Give the first tap priority over speculative profile and news requests.
+      // Explicit navigation still calls ensureDomain immediately.
+      if (slowMobileStart()) setTimeout(warmHomeSections, 3500);
+      else requestAnimationFrame(function () { requestAnimationFrame(warmHomeSections); });
     });
   }
 
@@ -474,6 +482,37 @@
   // The hero can decode before the router and Telegram auth scripts arrive.
   // Keep speculative news and profile requests behind those startup scripts.
   startupScriptsReady.then(afterHomePaint);
+
+  // Summary links can target a thread before the reviews view has ever opened.
+  window.pokerOpenClubReview = function (id) {
+    window.pokerPendingReviewId = id || "";
+    setView("club-reviews");
+  };
+
+  // A reused profile card may switch players while the editor is downloading.
+  var pendingHeroes = new WeakMap();
+  window.addEventListener("poker-telegram-auth", function () { pendingHeroes = new WeakMap(); });
+  window.pokerRenderProfileHero = function renderOnDemand(root, data) {
+    if (!root) return;
+    if (!data) { pendingHeroes.delete(root); return; }
+    var token = {};
+    pendingHeroes.set(root, token);
+    ensureDomain("hero-editor").then(function () {
+      if (pendingHeroes.get(root) !== token) return;
+      pendingHeroes.delete(root);
+      if (window.pokerRenderProfileHero !== renderOnDemand) window.pokerRenderProfileHero(root, data);
+    }).catch(function (error) { console.warn("Profile hero", error); });
+  };
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("[data-profile-hero-open]");
+    if (!button || window.pokerOpenHero || button.disabled) return;
+    button.disabled = true;
+    ensureDomain("hero-editor").then(function () {
+      if (button.isConnected && button.getClientRects().length) return window.pokerOpenHero();
+    }).catch(function () {
+      if (button.isConnected) button.textContent = "Повторить загрузку героя";
+    }).finally(function () { button.disabled = false; });
+  });
 
   function installEarlyOpener(name, domain) {
     function openWhenReady() {
@@ -522,7 +561,7 @@
     if (window.__pokerLikelyViewAssetsPrewarmed) return;
     window.__pokerLikelyViewAssetsPrewarmed = true;
     // Season archives load only when a view explicitly needs them.
-    prewarmDailyPokerArt("low");
+    if (!slowMobileStart()) prewarmDailyPokerArt("low");
     // Styles are warmed by pointer/focus/touch intent, not speculatively at startup.
   };
   window.pokerHasGlobalModalScriptsForTarget = function (target) {

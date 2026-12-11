@@ -87,6 +87,9 @@ async function main() {
     assert.deepEqual(dealArt.map(resource => resource.name.split("?")[0]), [
       "/assets/daily-poker-character-no-stacks-v2-720.webp",
     ], "The mobile home must download only the selected 2x deal illustration");
+    assert.deepEqual(startup.resources.filter(resource =>
+      /\/(?:app-club-reviews|hand-share|app-hero-builder)\.js(?:\?|$)/.test(resource.name)
+    ), [], "Reviews, hand sharing and the hero editor must stay off the mobile startup path");
     assert.equal(startup.earlySng, false);
     assert.equal(apiCalls.some(url => url.split("?")[0] === "/api/sng-champions"), false, "Hidden SNG widget must not call its API on startup");
     assert.equal(startup.earlyBetCss, false);

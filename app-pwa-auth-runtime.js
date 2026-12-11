@@ -1550,6 +1550,16 @@
         if (typeof window.__pokerHideBootOverlay === "function") window.__pokerHideBootOverlay();
       } catch (eHide) {}
     }
+    function scheduleBootHide(delay) {
+      // Preserve the standalone login gate. A slow mobile launch has already
+      // shown the animation while fetching the router and parsing the page.
+      if (!isPwaStandaloneMode() && window.matchMedia("(max-width: 600px)").matches &&
+          performance.now() >= 3000 && typeof window.setView === "function") {
+        hideBootOverlay();
+      } else {
+        setTimeout(hideBootOverlay, delay);
+      }
+    }
     var wtg = getTelegramWebAppNow();
     var initData = wtg && wtg.initData ? String(wtg.initData) : "";
     var userUnsafe = wtg && wtg.initDataUnsafe && wtg.initDataUnsafe.user;
@@ -1572,7 +1582,7 @@
             window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: authNoTg.user, pwa: true, restored: true } }));
           }
         } catch (eRestoreNoTg) {}
-        setTimeout(hideBootOverlay, 80);
+        scheduleBootHide(80);
         return;
       }
       attemptPwaSideAuthRestoreAsync(hideBootOverlay).then(function (restored) {
@@ -1582,7 +1592,7 @@
         showUnauthorized();
         resetBannerForPwaLogin();
         mountTelegramLoginWidgetForPwa();
-        setTimeout(hideBootOverlay, 120);
+        scheduleBootHide(120);
       });
       return;
     }
@@ -1598,7 +1608,7 @@
             window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: authNoInit.user, pwa: true, restored: true } }));
           }
         } catch (eRestoreNoInit) {}
-        setTimeout(hideBootOverlay, 80);
+        scheduleBootHide(80);
         return;
       }
       attemptPwaSideAuthRestoreAsync(hideBootOverlay).then(function (restored) {
@@ -1621,7 +1631,7 @@
             banner.classList.remove("auth-banner--hidden");
           }
         }
-        setTimeout(hideBootOverlay, 120);
+        scheduleBootHide(120);
       });
       return;
     }
@@ -1640,7 +1650,7 @@
     }
     updateHeaderGreeting();
     // В PWA держим загрузочный оверлей чуть дольше, чтобы не мигал экран входа.
-    setTimeout(hideBootOverlay, isPwaStandaloneMode() ? 1600 : 200);
+    scheduleBootHide(isPwaStandaloneMode() ? 1600 : 200);
 
     var maxAuthAttempts = 5;
     var attempts = 0;

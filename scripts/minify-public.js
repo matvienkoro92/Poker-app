@@ -8,6 +8,10 @@ const { bundleChat } = require("./bundle-chat");
 const { bundleStartup, bundleHome } = require("./bundle-startup");
 const output = path.join(__dirname, "..", "public");
 async function main() {
+  // Classic entry scripts share globals. Without a module format esbuild
+  // shortens local bindings only. Leave optional scripts untouched.
+  const entryHtml = fs.readFileSync(path.join(output, "index.html"), "utf8");
+  const entryScripts = new Set(Array.from(entryHtml.matchAll(/<script defer src="\.\/(app[\w-]*\.js)(?:\?[^"]*)?"/g), m => m[1]));
   let before = 0, after = 0;
   for (const name of fs.readdirSync(output)) {
     if (!/^(?:app.*\.js|styles.*\.css)$/.test(name)) continue;
@@ -24,8 +28,7 @@ async function main() {
     const result = await transform(source, {
       loader: name.endsWith(".css") ? "css" : "js",
       minifyWhitespace: true,
-      // The feed is an IIFE. Its public entry points are explicit window properties.
-      minifyIdentifiers: name === "app-home-friend-news.js",
+      minifyIdentifiers: entryScripts.has(name) || name === "app-home-friend-news.js",
       minifySyntax: false,
       legalComments: "inline", sourcefile: name,
     });
@@ -41,28 +44,30 @@ async function main() {
     if (outputBytes < inputBytes) fs.writeFileSync(file, result.code);
     after += Math.min(inputBytes, outputBytes);
   }
-  // Inline the startup stylesheet's imports in their original cascade order.
-  // Asset URLs stay relative to public/, just as in the source stylesheets.
-  const startupCss = await build({
-    entryPoints: [path.join(output, "styles.css")],
-    outfile: path.join(output, "styles.css"),
-    bundle: true,
-    write: false,
-    allowOverwrite: true,
-    minifyWhitespace: true,
-    minifyIdentifiers: false,
-    minifySyntax: false,
-    legalComments: "inline",
-    plugins: [{
-      name: "keep-css-asset-urls",
-      setup(builder) {
-        builder.onResolve({ filter: /.*/ }, (args) =>
-          args.kind === "url-token" ? { path: args.path, external: true } : undefined);
-      },
-    }],
-  });
-  if (startupCss.warnings.length) throw new Error(startupCss.warnings.map(w => w.text).join("; "));
-  fs.writeFileSync(path.join(output, "styles.css"), startupCss.outputFiles[0].contents);
+  // Preserve import order and relative asset URLs. The play sheet stays lazy,
+  // but no longer needs another round trip to discover its four imports.
+  for (const name of ["styles.css", "styles-download.css"]) {
+    const sheet = await build({
+      entryPoints: [path.join(output, name)],
+      outfile: path.join(output, name),
+      bundle: true,
+      write: false,
+      allowOverwrite: true,
+      minifyWhitespace: true,
+      minifyIdentifiers: false,
+      minifySyntax: false,
+      legalComments: "inline",
+      plugins: [{
+        name: "keep-css-asset-urls",
+        setup(builder) {
+          builder.onResolve({ filter: /.*/ }, (args) =>
+            args.kind === "url-token" ? { path: args.path, external: true } : undefined);
+        },
+      }],
+    });
+    if (sheet.warnings.length) throw new Error(sheet.warnings.map(w => w.text).join("; "));
+    fs.writeFileSync(path.join(output, name), sheet.outputFiles[0].contents);
+  }
   // Keep optional tabs and modal styles at their original cascade positions.
   // Merge only adjacent profile sheets with identical loading conditions.
   const indexPath = path.join(output, "index.html");
@@ -104,6 +109,7 @@ async function main() {
     '<link rel="preload" as="script" fetchpriority="high" href="./' + file + '">'
   ).join("");
   compactHtml = compactHtml.replace('<meta charset="UTF-8" />', '$&' + scriptPreloads);
+  compactHtml = require("./mobile-entry-preloads").mobileEntryPreloads(compactHtml);
   const blocks = [...compactHtml.matchAll(/<(script|style)(\s[^>]*)?>([\s\S]*?)<\/\1>/g)];
   for (const block of blocks.reverse()) {
     if (!block[3].trim() || /\b(?:src|type)=/.test(block[2] || "")) continue;

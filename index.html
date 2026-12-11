@@ -96,9 +96,9 @@
     <script id="home-image-recovery-critical">
       window.pokerPlayerChatEnabled = false;
       document.addEventListener('DOMContentLoaded', function () {
-        var images = document.querySelectorAll('img.home-lounge-art[data-src]');
+        var images = document.querySelectorAll('img.home-lounge-art[data-src], img[data-hall-medal][data-src]');
         function load(img) {
-          img.srcset = img.dataset.srcset;
+          if (img.dataset.srcset) img.srcset = img.dataset.srcset;
           img.src = img.dataset.src;
         }
         if (!window.IntersectionObserver) { images.forEach(load); return; }
@@ -747,7 +747,9 @@
           el.classList.add("app-boot-overlay--finishing");
           var status = document.getElementById("appBootOverlayStatusText");
           if (status) status.textContent = "Стол готов";
-          finishBootOverlay();
+          // On a slow mobile launch, skip the final pause once navigation is ready.
+          finishBootOverlay(!isStandalone && typeof window.setView === "function" &&
+            matchMedia("(max-width: 600px)").matches && performance.now() >= 3000);
         }
         function scheduleHideSoon() {
           requestAnimationFrame(function () {
@@ -1198,7 +1200,7 @@
         </a>
           </div>
           <a href="#" class="home-honors-row__hall" data-view-target="hall-of-fame" aria-label="Открыть Зал славы клуба">
-            <img src="./assets/home-hall-of-fame-medal.png" width="399" height="399" loading="lazy" decoding="async" alt="" aria-hidden="true">
+            <img data-hall-medal data-src="./assets/home-hall-of-fame-medal.png" width="399" height="399" loading="lazy" decoding="async" alt="" aria-hidden="true">
             <span>Зал славы<small>клуба <b aria-hidden="true">→</b></small></span>
           </a>
         </div>
@@ -1879,10 +1881,10 @@
     <script defer src="./app-club-social.js?v=1"></script>
     <script defer src="./app-table-alert-settings.js?v=20261015-shared-bot-subscriptions-1"></script>
     <link rel="stylesheet" href="./styles-table-alert-settings.css?v=20261015-player-help-1">
-    <script defer src="./starting-hands/hand-share.js?v=20260920-straddle-3"></script>
-    <script defer src="./app-club-reviews.js?v=20260925-pokermanki-clean-art-1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="club-reviews" src="./starting-hands/hand-share.js?v=20260920-straddle-3"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="club-reviews" src="./app-club-reviews.js?v=20260925-pokermanki-clean-art-1"></script>
     <script defer src="./hero-catalog.js?v=1"></script>
-    <script defer src="./app-hero-builder.js?v=1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="hero-editor" src="./app-hero-builder.js?v=1"></script>
     <script defer src="./app-city-launch.js?v=20261109-city-entry"></script>
     <script defer src="./app-billiards-cues.js?v=4.020.1.31-slippers"></script>
     <script defer src="./app-billiards-tables.js?v=4.020.1.31-room-v3"></script>

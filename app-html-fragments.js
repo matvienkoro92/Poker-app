@@ -122,10 +122,10 @@
     } catch (eFragmentCacheWrite) {}
   }
 
-  function fetchFragmentText(src, label) {
+  function fetchFragmentText(src, label, priority) {
     var cached = readCachedFragmentText(src);
     if (cached) return Promise.resolve(cached);
-    return fetch(src, { cache: "reload" })
+    return fetch(src, { cache: "reload", priority: priority || "auto" })
       .then(function (res) {
         if (!res.ok) throw new Error("Failed to load " + label + " " + src + ": " + res.status);
         return res.text();
@@ -294,7 +294,7 @@
     var src = String(host.getAttribute("data-html-fragment") || "").trim();
     if (!src) return false;
     if (loading[src]) return loading[src];
-    loading[src] = fetchFragmentText(src, "HTML fragment")
+    loading[src] = fetchFragmentText(src, "HTML fragment", viewName === "download" ? "high" : "auto")
       .then(function (html) {
         var currentHost = findFragmentHost(viewName);
         if (!currentHost) return true;
