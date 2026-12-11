@@ -14,4 +14,29 @@ function mobileEntryPreloads(html) {
   return html.replace(feed, () => links + feed);
 }
 
-module.exports = { mobileEntryPreloads };
+// The primary sheet is named "styles.css" with no suffix. Its template copy
+// for the news deep link is inert and cannot start a normal home download.
+function prioritizeEntryStyles(html, imports) {
+  const sheets = new Set(Array.from(
+    html.matchAll(/<link rel="stylesheet" href="(\.\/styles[^" ?]*\.css(?:\?[^" ]+)?)"/g),
+    match => match[1]
+  ));
+  const main = [...sheets].find(href => /^\.\/styles\.css(?:\?|$)/.test(href));
+  const charset = '<meta charset="UTF-8" />';
+  if (!main || !html.includes(charset)) throw Error("Missing startup stylesheet or charset");
+  const hints = [...new Set([main, ...sheets, ...imports])].map(href =>
+    '<link rel="preload" as="style"' + (href === main ? ' fetchpriority="high"' : '') + ' href="' + href + '">'
+  ).join("");
+  return html.replace(charset, () => charset + hints);
+}
+
+function inlineBootScripts(html, read) {
+  return html.replace(/<script src="(?:\.\/)?(app-game-touch-guard\.js|asset-runtime-config\.js)(?:\?[^"]*)?"><\/script>/g,
+    (_, file) => {
+      const code = read(file);
+      if (/<\/script/i.test(code)) throw Error("Unsafe inline script: " + file);
+      return "<script>" + code + "</script>";
+    });
+}
+
+module.exports = { mobileEntryPreloads, prioritizeEntryStyles, inlineBootScripts };

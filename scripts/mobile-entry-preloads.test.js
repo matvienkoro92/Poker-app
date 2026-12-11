@@ -21,3 +21,26 @@ test("mobile hints reuse deferred URLs without fetching optional scripts or dupl
 test("reject a build without a viewport before the hints", () => {
   assert.throws(() => mobileEntryPreloads('<template id="clubFeedPreloads"></template><script defer src="./a.js"></script>'), /startup markup/);
 });
+
+const { prioritizeEntryStyles, inlineBootScripts } = require("./mobile-entry-preloads");
+
+test("main stylesheet is discovered ahead of JS, with no lazy styles or duplicate hints", () => {
+  const name = "./styles.css?v=42";
+  const html = '<meta charset="UTF-8" /><link rel="preload" as="script" href="./app.js">' +
+    '<link rel="stylesheet" href="./styles-home.css">' +
+    '<link type="application/poker-lazy-style" href="./styles-profile.css">' +
+    '<link rel="stylesheet" href="' + name + '">';
+  const result = prioritizeEntryStyles(html, [name, "./styles-nested.css"]);
+  assert.deepEqual([...result.matchAll(/rel="preload"[^>]*href="([^"]+)"/g)].map(m => m[1]),
+    [name, "./styles-home.css", "./styles-nested.css", "./app.js"]);
+  assert.throws(() => prioritizeEntryStyles(html.replace(name, "./styles-more.css"), []), /startup stylesheet/);
+});
+
+test("only the two parser-blocking helpers are inlined at their original positions", () => {
+  const source = '<script src="app-game-touch-guard.js?v=2"></script><script defer src="./auth.js"></script>' +
+    '<script src="./asset-runtime-config.js?v=1"></script>';
+  const result = inlineBootScripts(source, file => 'run("' + file + '")');
+  assert.equal(result, '<script>run("app-game-touch-guard.js")</script><script defer src="./auth.js"></script>' +
+    '<script>run("asset-runtime-config.js")</script>');
+  assert.throws(() => inlineBootScripts(source, () => '"</ScRiPt>"'), /Unsafe/);
+});

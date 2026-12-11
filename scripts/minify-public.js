@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { transform, build } = require("esbuild");
 const vm = require("node:vm");
+const { mobileEntryPreloads, prioritizeEntryStyles, inlineBootScripts } = require("./mobile-entry-preloads");
 const { bundleChat } = require("./bundle-chat");
 const { bundleStartup, bundleHome } = require("./bundle-startup");
 const output = path.join(__dirname, "..", "public");
@@ -91,13 +92,7 @@ async function main() {
   }
   collectCss("styles.css");
   const htmlPath = path.join(output, "index.html");
-  const html = fs.readFileSync(htmlPath, "utf8");
-  for (const match of html.matchAll(/<link rel="stylesheet" href="(\.\/styles[^" ]+\.css(?:\?[^" ]+)?)"/g)) imports.add(match[1]);
   collectCss("styles-tournament.css");
-  // Discover the main blocking sheet first, before optional/secondary sheets.
-  const preloads = [...imports].sort((a, b) => Number(/\/styles\.css(?:\?|$)/.test(b)) - Number(/\/styles\.css(?:\?|$)/.test(a)))
-    .map(href => '<link rel="preload" as="style"' + (/\/styles\.css(?:\?|$)/.test(href) ? ' fetchpriority="high"' : '') + ' href="' + href + '">').join("");
-  fs.writeFileSync(htmlPath, fs.readFileSync(htmlPath, "utf8").replace('<link rel="stylesheet" href="./styles.css', preloads + '<link rel="stylesheet" href="./styles.css'));
   console.log("Chat bundles:", JSON.stringify(bundleChat(output)));
   const auth = bundleStartup(output);
   console.log("Startup bundle:", JSON.stringify(auth));
@@ -109,7 +104,9 @@ async function main() {
     '<link rel="preload" as="script" fetchpriority="high" href="./' + file + '">'
   ).join("");
   compactHtml = compactHtml.replace('<meta charset="UTF-8" />', '$&' + scriptPreloads);
-  compactHtml = require("./mobile-entry-preloads").mobileEntryPreloads(compactHtml);
+  compactHtml = mobileEntryPreloads(compactHtml);
+  compactHtml = prioritizeEntryStyles(compactHtml, imports);
+  compactHtml = inlineBootScripts(compactHtml, name => fs.readFileSync(path.join(output, name), "utf8"));
   const blocks = [...compactHtml.matchAll(/<(script|style)(\s[^>]*)?>([\s\S]*?)<\/\1>/g)];
   for (const block of blocks.reverse()) {
     if (!block[3].trim() || /\b(?:src|type)=/.test(block[2] || "")) continue;
