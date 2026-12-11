@@ -2,6 +2,7 @@
 <html lang="ru" data-theme="gold" class="app-view-home app-view-home-html-scroll" data-build="v90" data-app-version="4.020.1.34">
   <head>
     <meta charset="UTF-8" />
+    <link rel="preload" as="script" href="./telegram-web-app.js?v=4.002" fetchpriority="high">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
     <style id="chat-user-modal-critical">#chatUserModal:not(.chat-user-modal--open){display:none!important}</style>
     <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./club-news-recent.js?v=4.002"></script>
@@ -13,7 +14,6 @@
       <link rel="preload" as="style" href="./styles-club-honors.css?v=20261111-ring-shelf-v3">
       <link rel="preload" as="style" href="./styles-garage-showcase.css?v=20261013-portrait-no-flash-1">
       <link rel="preload" as="script" href="./app-garage-showcase.js?v=20261128-news-portrait-fallback">
-      <link rel="preload" as="script" href="./telegram-web-app.js?v=4.002">
       <link rel="preload" as="script" href="./app-auth.js?v=4.002">
       <link rel="preload" as="script" href="./app-network.js?v=4.002">
       <link rel="preload" as="script" href="./app-shared-helpers.js?v=4.002">
@@ -40,7 +40,9 @@
         heroPreload.as = "image";
         heroPreload.fetchPriority = "high";
         heroPreload.href = "./assets/daily-poker-character-no-stacks-v2.webp";
-        if (matchMedia("(max-width: 600px)").matches) {
+        if (matchMedia("(max-width: 430px)").matches) {
+          heroPreload.href = "./assets/daily-poker-character-no-stacks-v2-720.webp";
+        } else if (matchMedia("(max-width: 600px)").matches) {
           heroPreload.imageSrcset = "./assets/daily-poker-character-no-stacks-v2-720.webp 2x, ./assets/daily-poker-character-no-stacks-v2.webp 3x";
         }
         document.head.appendChild(heroPreload);
@@ -706,9 +708,6 @@
     <script>
       (function () {
         var stallTimer;
-        var hideTimer;
-        var bootShownAt = Date.now();
-        var minimumVisibleMs = 2200;
         var isStandalone =
           window.__pokerDisplayStandaloneBoot === true ||
           (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
@@ -745,17 +744,10 @@
         function hideBootOverlay() {
           var el = document.getElementById("appBootOverlay");
           if (!el || el.classList.contains("app-boot-overlay--hidden") || el.classList.contains("app-boot-overlay--finishing")) return;
-          var wait = Math.max(0, minimumVisibleMs - (Date.now() - bootShownAt));
-          if (hideTimer) return;
-          hideTimer = setTimeout(function () {
-        hideTimer = null;
-        var current = document.getElementById("appBootOverlay");
-        if (!current) return;
-        current.classList.add("app-boot-overlay--finishing");
-        var status = document.getElementById("appBootOverlayStatusText");
-        if (status) status.textContent = "Стол готов";
-        finishBootOverlay();
-          }, wait);
+          el.classList.add("app-boot-overlay--finishing");
+          var status = document.getElementById("appBootOverlayStatusText");
+          if (status) status.textContent = "Стол готов";
+          finishBootOverlay();
         }
         function scheduleHideSoon() {
           requestAnimationFrame(function () {
@@ -776,7 +768,7 @@
         if (!isStandalone) {
           if (document.readyState === "complete") scheduleHideSoon();
           else {
-        // В браузере ждём готовности ресурсов; ранний сигнал app.js всё равно закроет экран после минимума.
+        // В браузере ждём готовности ресурсов; приложение может сообщить о готовности раньше.
         window.addEventListener("load", scheduleHideSoon, { once: true });
           }
           setTimeout(finishReadyShell, 5000);
@@ -1078,7 +1070,10 @@
             <span class="home-daily-deal-hero__arrow" aria-hidden="true">›</span>
           </span>
           <template id="dailyDealHeroPicture">
-          <picture><source media="(max-width: 600px)" srcset="./assets/daily-poker-character-no-stacks-v2-720.webp 2x, ./assets/daily-poker-character-no-stacks-v2.webp 3x"><img
+          <picture>
+            <source media="(max-width: 430px)" srcset="./assets/daily-poker-character-no-stacks-v2-720.webp">
+            <source media="(max-width: 600px)" srcset="./assets/daily-poker-character-no-stacks-v2-720.webp 2x, ./assets/daily-poker-character-no-stacks-v2.webp 3x">
+            <img
             class="home-daily-deal-hero__image"
                 src="./assets/daily-poker-character-no-stacks-v2.webp"
             alt=""

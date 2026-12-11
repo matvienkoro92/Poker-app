@@ -471,9 +471,9 @@
     ensureDomain("news-archive-view", { styles: false }).catch(function () {});
     window.pokerLoadClubNewsArchive().catch(function () {});
   }
-  if (document.getElementById("dailyDealHeroPicture")) {
-    document.addEventListener("DOMContentLoaded", afterHomePaint, { once: true });
-  } else afterHomePaint();
+  // The hero can decode before the router and Telegram auth scripts arrive.
+  // Keep speculative news and profile requests behind those startup scripts.
+  startupScriptsReady.then(afterHomePaint);
 
   function installEarlyOpener(name, domain) {
     function openWhenReady() {

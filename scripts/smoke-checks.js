@@ -673,6 +673,7 @@ add("PWA auth keeps verified sessions over stale unauthorized UI", () =>
     "var hasStoredSessionForRestore =",
     "attemptPwaSideAuthRestoreAsync().then(function (restored)",
     "var authFlowGeneration = 0",
+    "function bumpAuthFlowGeneration()",
     "var verifyFlowGeneration = bumpAuthFlowGeneration()",
   ])
 );

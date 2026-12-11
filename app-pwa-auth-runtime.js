@@ -17,6 +17,10 @@
   var hintEl = document.getElementById("authBannerHint");
   var identifyingMiniEl = document.getElementById("authIdentifyingMini");
   var authFlowGeneration = 0;
+  function bumpAuthFlowGeneration() {
+    authFlowGeneration += 1;
+    return authFlowGeneration;
+  }
   var pwaAuthLanguageUi = typeof window.pokerInitPwaAuthLanguageUi === "function"
     ? window.pokerInitPwaAuthLanguageUi({ rerender: function () { rerenderCurrentPwaAuthScreen(); } })
     : null;
@@ -428,11 +432,11 @@
     });
   }
 
-  function showAuthorized(user) {
+  function showAuthorized(user, preserveView) {
     bumpAuthFlowGeneration();
     pokerSetHomeAuthResolved(true);
     try {
-      if (typeof setView === "function") setView("home");
+      if (!preserveView && typeof setView === "function") setView("home");
     } catch (eSetHomeAfterAuth) {}
     if (userEl) {
       var textEl = userEl.querySelector("#authUserText");
@@ -1646,7 +1650,7 @@
         var authKeep = window.__pokerTelegramAuth;
         if (!authKeep || !authKeep.user || authKeep.status !== "verified") return false;
         updateHeaderGreeting();
-        showAuthorized(authKeep.user);
+        showAuthorized(authKeep.user, true);
         hideBootOverlay();
         return true;
       } catch (eKeepRestored) {
@@ -1686,7 +1690,7 @@
               pokerSavePwaGuestMode(false);
             }
             updateHeaderGreeting();
-            showAuthorized(u);
+            showAuthorized(u, true);
             hideBootOverlay();
             try {
               window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u } }));
@@ -1711,7 +1715,7 @@
             if (uDev) {
               pokerMaybeRememberMemberIdFromUser(uDev);
               updateHeaderGreeting();
-              showAuthorized(uDev);
+              showAuthorized(uDev, true);
               hideBootOverlay();
               if (typeof console !== "undefined" && console.warn) {
                 console.warn("[poker] auth-telegram: на сервере не задан TELEGRAM_BOT_TOKEN — вход без криптопроверки (только для разработки).");

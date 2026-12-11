@@ -94,10 +94,16 @@ async function main() {
     .map(href => '<link rel="preload" as="style"' + (/\/styles\.css(?:\?|$)/.test(href) ? ' fetchpriority="high"' : '') + ' href="' + href + '">').join("");
   fs.writeFileSync(htmlPath, fs.readFileSync(htmlPath, "utf8").replace('<link rel="stylesheet" href="./styles.css', preloads + '<link rel="stylesheet" href="./styles.css'));
   console.log("Chat bundles:", JSON.stringify(bundleChat(output)));
-  console.log("Startup bundle:", JSON.stringify(bundleStartup(output)));
-  bundleHome(output);
+  const auth = bundleStartup(output);
+  console.log("Startup bundle:", JSON.stringify(auth));
+  const startupBundles = [auth, ...bundleHome(output)];
   // Compress executable inline blocks, preserving HTML text and whitespace.
   let compactHtml = fs.readFileSync(htmlPath, "utf8");
+  // Start downloading the deferred entry scripts before parsing the home artwork.
+  const scriptPreloads = startupBundles.map(({ file }) =>
+    '<link rel="preload" as="script" fetchpriority="high" href="./' + file + '">'
+  ).join("");
+  compactHtml = compactHtml.replace('<meta charset="UTF-8" />', '$&' + scriptPreloads);
   const blocks = [...compactHtml.matchAll(/<(script|style)(\s[^>]*)?>([\s\S]*?)<\/\1>/g)];
   for (const block of blocks.reverse()) {
     if (!block[3].trim() || /\b(?:src|type)=/.test(block[2] || "")) continue;
