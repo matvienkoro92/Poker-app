@@ -5,6 +5,9 @@ const fs = require("node:fs");
 const sharp = require("sharp");
 const assets = path.resolve(__dirname, "../assets");
 const images = [
+  ["logo-two-aces-display-v1.webp", "logo-two-aces-header-128.webp", 128, 86],
+  ["app-boot-poker21-plus-chip.webp", "app-boot-poker21-plus-chip-240.webp", 240, 82],
+  ["daily-poker-character-no-stacks-v2.webp", "daily-poker-character-no-stacks-v2-480.webp", 480, 80],
   ["daily-poker-character-no-stacks-v2.webp", "daily-poker-character-no-stacks-v2-720.webp", 720, 84],
   ["last-longer-chip-transparent-v1.png", "last-longer-chip-transparent-v1-132.webp", 132, 84],
   ["home-lounge-chat-v1-light-v1.webp", "home-lounge-chat-v1-480.webp", 480],
@@ -51,7 +54,8 @@ const visibleBounds = {
 };
 async function main() {
   const only = process.env.HOME_ART_ONLY ? process.env.HOME_ART_ONLY.split(",") : null;
-  for (const [source, target, width, quality = 90] of only ? [] : images) {
+  for (const [source, target, width, quality = 90] of images) {
+    if (only && !only.includes(target)) continue;
     await sharp(path.join(assets, source)).resize({width,withoutEnlargement:true}).webp({quality,alphaQuality:100,effort:6}).toFile(path.join(assets,target));
     console.log(`${target}: ${fs.statSync(path.join(assets,source)).size} → ${fs.statSync(path.join(assets,target)).size} bytes`);
   }

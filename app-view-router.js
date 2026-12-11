@@ -736,7 +736,7 @@ function pokerShowSectionLoadingOverlay(viewName) {
     if (!logo) {
       logo = new Image(132, 132);
       logo.className = "app-boot-overlay__logo";
-      logo.src = "./assets/app-boot-poker21-plus-chip.webp?v=1";
+      logo.src = "./assets/app-boot-poker21-plus-chip-240.webp?v=1";
     }
     window.pokerSectionLoadingLogo = null;
     logo.alt = "";

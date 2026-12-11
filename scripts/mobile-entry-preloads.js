@@ -6,9 +6,14 @@ function mobileEntryPreloads(html) {
   const sources = [...html.matchAll(/<script defer src="(\.\/[^"]+\.js(?:\?[^"]*)?)"><\/script>/g)]
     .map(match => match[1])
     .filter(src => !/^(?:\.\/telegram-web-app\.js|\.\/app-\w+-bundle-)/.test(src));
-  const links = [...new Set(sources)].map(src =>
-    '<link media="(max-width: 600px)" rel="preload" as="script" fetchpriority="high" href="' + src + '">'
-  ).join("");
+  // Scripts after the auth bundle can download while the browser lays out
+  // the home page. Let blocking styles and the initial scripts finish first.
+  const auth = html.search(/<script defer src="\.\/app-auth-bundle-/);
+  const links = [...new Set(sources)].map(src => {
+    const late = auth >= 0 && html.indexOf('<script defer src="' + src + '"') > auth;
+    return '<link media="(max-width: 600px)" rel="preload" as="script" fetchpriority="' +
+      (late ? "low" : "high") + '" href="' + src + '">';
+  }).join("");
   const feed = '<template id="clubFeedPreloads">';
   if (!links || !html.includes(feed) || !html.split(feed)[0].includes('name="viewport"')) throw Error("Review mobile startup markup");
   return html.replace(feed, () => links + feed);

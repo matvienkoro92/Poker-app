@@ -44,3 +44,11 @@ test("only the two parser-blocking helpers are inlined at their original positio
     '<script>run("asset-runtime-config.js")</script>');
   assert.throws(() => inlineBootScripts(source, () => '"</ScRiPt>"'), /Unsafe/);
 });
+
+test("mobile startup keeps late deferred scripts behind styles and auth", () => {
+  const html = mobileEntryPreloads('<meta name="viewport"><template id="clubFeedPreloads"></template>' +
+    '<script defer src="./app-auth.js"></script><script defer src="./app-auth-bundle-123.js"></script>' +
+    '<script defer src="./app-push.js"></script>');
+  assert.match(html, /fetchpriority="high" href=".\/app-auth.js"/);
+  assert.match(html, /fetchpriority="low" href=".\/app-push.js"/);
+});

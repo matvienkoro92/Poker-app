@@ -103,18 +103,16 @@
   }
 
   function getAudio() {
-    if (!audioPool.length) {
-      for (var i = 0; i < 4; i += 1) {
-        try {
-          var audio = new Audio(CLICK_SOUND_SRC);
-          audio.preload = "auto";
-          audio.volume = 1;
-          try {
-            audio.load();
-          } catch (errLoad) {}
-          audioPool.push(audio);
-        } catch (errAudio) {}
-      }
+    // Allocate another voice only for overlapping taps, never on a scroll.
+    for (var i = 0; i < audioPool.length; i += 1) {
+      if (audioPool[i].paused || audioPool[i].ended) return audioPool[i];
+    }
+    if (audioPool.length < 4) {
+      try {
+        var audio = new Audio(CLICK_SOUND_SRC);
+        audioPool.push(audio);
+        return audio;
+      } catch (errAudio) {}
     }
     if (!audioPool.length) return null;
     var next = audioPool[audioIndex % audioPool.length];
@@ -186,18 +184,6 @@
 
   window.playPokerDailyDealSound = playPokerDailyDealSound;
 
-  function preloadPokerClickSound() {
-    getAudio();
-    try {
-      if (!subscribeAudio) {
-        subscribeAudio = new Audio(SUBSCRIBE_SOUND_SRC);
-        subscribeAudio.preload = "auto";
-        subscribeAudio.volume = 1;
-        subscribeAudio.load();
-      }
-    } catch (errSubPreload) {}
-  }
-
   function soundKeyForEvent(event, target) {
     if (!target) return "";
     if (!target.__pokerClickSoundId) {
@@ -244,7 +230,6 @@
   }
 
   function rememberTouchStart(event) {
-    preloadPokerClickSound();
     var point = getTouchPoint(event, false);
     touchStartInfo = point
       ? { x: point.x, y: point.y, target: point.target, at: Date.now() }
@@ -280,7 +265,6 @@
   document.addEventListener("click", function (event) {
     playForEvent(event, "click");
   }, true);
-  document.addEventListener("pointerover", preloadPokerClickSound, { capture: true, passive: true });
   document.addEventListener("touchstart", rememberTouchStart, { capture: true, passive: true });
   document.addEventListener("touchcancel", function () {
     touchStartInfo = null;

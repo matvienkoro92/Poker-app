@@ -51,6 +51,21 @@ async function main() {
     await page.addInitScript(() => {
       sessionStorage.setItem("poker_pwa_guest_session", "1");
       window.__mobileAudit = { lcp: 0, cls: 0, longTasks: 0, shifts: [], lcpElement: "" };
+      const watcher = new MutationObserver(() => {
+        if (!document.querySelector("#appBootOverlay.app-boot-overlay--hidden")) return;
+        watcher.disconnect();
+        window.__mobileAudit.overlayHiddenMs = Math.round(performance.now());
+        requestAnimationFrame(() => {
+          const play = document.querySelector('.bottom-nav [data-view-target="download"]');
+          if (!play) return;
+          const rect = play.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          if (typeof window.setView === "function" && play.contains(hit)) {
+            window.__mobileAudit.navHitTestMs = Math.round(performance.now());
+          }
+        });
+      });
+      watcher.observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
       for (const type of ["largest-contentful-paint", "layout-shift", "longtask"]) {
         try { new PerformanceObserver((list) => { for (const e of list.getEntries()) {
           if (type === "largest-contentful-paint") { window.__mobileAudit.lcp = e.startTime; window.__mobileAudit.lcpElement = e.element?.outerHTML?.slice(0, 350); }
@@ -82,14 +97,16 @@ async function main() {
       };
     });
     const dealArt = startup.resources.filter(resource =>
-      /\/daily-poker-character-no-stacks-v2(?:-720)?\.webp(?:\?|$)/.test(resource.name)
+      /\/daily-poker-character-no-stacks-v2(?:-480|-720)?\.webp(?:\?|$)/.test(resource.name)
     );
     assert.deepEqual(dealArt.map(resource => resource.name.split("?")[0]), [
-      "/assets/daily-poker-character-no-stacks-v2-720.webp",
-    ], "The mobile home must download only the selected 2x deal illustration");
+      "/assets/daily-poker-character-no-stacks-v2-480.webp",
+    ], "The mobile home must download only the selected mobile deal illustration");
     assert.deepEqual(startup.resources.filter(resource =>
       /\/(?:app-club-reviews|hand-share|app-hero-builder)\.js(?:\?|$)/.test(resource.name)
     ), [], "Reviews, hand sharing and the hero editor must stay off the mobile startup path");
+    assert.ok(startup.overlayHiddenMs && startup.navHitTestMs >= startup.overlayHiddenMs,
+      "The startup overlay must release the Play tab to touch input");
     assert.equal(startup.earlySng, false);
     assert.equal(apiCalls.some(url => url.split("?")[0] === "/api/sng-champions"), false, "Hidden SNG widget must not call its API on startup");
     assert.equal(startup.earlyBetCss, false);

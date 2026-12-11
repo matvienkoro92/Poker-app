@@ -245,15 +245,18 @@ function pokerApplyBottomTabbarPad() {
     }
     var h = Math.round(rect.height);
     if (h < 36 || h > 240) return;
-    root.style.setProperty("--app-bottom-tabbar-height", h + "px");
+    var homePad;
     if (document.body.getAttribute("data-view") === "home") {
       var homeScroll = document.querySelector("#app > .card > .card__content");
       if (homeScroll) {
         var overlap = Math.min(h, Math.max(0, homeScroll.getBoundingClientRect().bottom - rect.top));
-        root.style.setProperty("--app-home-bottom-pad", Math.ceil(overlap + 8) + "px");
+        homePad = Math.ceil(overlap + 8) + "px";
       }
     }
 
+    // Finish geometry reads before changing inherited CSS variables.
+    root.style.setProperty("--app-bottom-tabbar-height", h + "px");
+    if (homePad) root.style.setProperty("--app-home-bottom-pad", homePad);
     var pad = Math.min(h + tabbarGapPx, 220);
     var prev = pokerApplyBottomTabbarPad._lastPad;
     if (prev != null && Math.abs(pad - prev) < 1) return;
@@ -705,10 +708,6 @@ if (tg) {
 
 pokerApplyAppTopPadding();
 if (typeof pokerApplyTelegramTopClearance === "function") pokerApplyTelegramTopClearance();
-pokerSyncBottomNavTelegramInset();
-setTimeout(pokerSyncBottomNavTelegramInset, 0);
-setTimeout(pokerSyncBottomNavTelegramInset, 120);
-setTimeout(pokerSyncBottomNavTelegramInset, 400);
 /* Повторы 250/700 ms давали второй проход после TG и рост padding-top; достаточно rAF + viewportChanged */
 (function pokerApplyAppTopPaddingRaf() {
   var raf = window.requestAnimationFrame || function (fn) {
@@ -722,24 +721,11 @@ setTimeout(pokerSyncBottomNavTelegramInset, 400);
   });
 })();
 pokerApplyBottomTabbarPad();
-setTimeout(pokerApplyBottomTabbarPad, 0);
-setTimeout(pokerApplyBottomTabbarPad, 100);
-setTimeout(pokerApplyBottomTabbarPad, 400);
-/* Пара кадров до ResizeObserver; без load/fonts — поздние вызовы снова меняли pad */
-(function pokerBottomTabbarPadEarlyFlush() {
-  var run = function () {
-    if (typeof pokerApplyBottomTabbarPad === "function") pokerApplyBottomTabbarPad();
-  };
-  var raf = window.requestAnimationFrame || function (fn) {
-    setTimeout(fn, 16);
-  };
-  var n = 0;
-  function rafBurst() {
-    run();
-    if (++n < 3) raf(rafBurst);
-  }
-  raf(rafBurst);
-})();
+// The observer delivers an initial size and follows later layout changes.
+if (typeof ResizeObserver === "undefined") {
+  setTimeout(pokerApplyBottomTabbarPad, 100);
+  setTimeout(pokerApplyBottomTabbarPad, 400);
+}
 (function pokerBindBottomTabbarPadResize() {
   var t = null;
   function schedule() {
@@ -758,8 +744,14 @@ setTimeout(pokerApplyBottomTabbarPad, 400);
 (function pokerBindBottomNavResizeObserver() {
   var nav = document.querySelector(".bottom-nav");
   if (!nav || typeof ResizeObserver === "undefined") return;
+  var pending = false;
   var ro = new ResizeObserver(function () {
-    if (typeof pokerApplyBottomTabbarPad === "function") pokerApplyBottomTabbarPad();
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () {
+      pending = false;
+      pokerApplyBottomTabbarPad();
+    });
   });
   ro.observe(nav);
   /* Поздняя загрузка CSS меняет scrollport даже при прежней высоте меню. */

@@ -40,10 +40,10 @@
         heroPreload.as = "image";
         heroPreload.fetchPriority = "high";
         heroPreload.href = "./assets/daily-poker-character-no-stacks-v2.webp";
-        if (matchMedia("(max-width: 430px)").matches) {
-          heroPreload.href = "./assets/daily-poker-character-no-stacks-v2-720.webp";
+        if (matchMedia("(max-width: 480px)").matches) {
+          heroPreload.href = "./assets/daily-poker-character-no-stacks-v2-480.webp";
         } else if (matchMedia("(max-width: 600px)").matches) {
-          heroPreload.imageSrcset = "./assets/daily-poker-character-no-stacks-v2-720.webp 2x, ./assets/daily-poker-character-no-stacks-v2.webp 3x";
+          heroPreload.href = "./assets/daily-poker-character-no-stacks-v2-720.webp";
         }
         document.head.appendChild(heroPreload);
       }
@@ -310,12 +310,14 @@
       .app-boot-overlay__progress-bar {
         position: absolute;
         inset: 0 auto 0 0;
-        width: 8%;
+        width: 100%;
+        transform-origin: left center;
+        transform: scaleX(.08);
         border-radius: inherit;
         background: linear-gradient(90deg, #8f0710, #ef233c 56%, #f8d486 100%);
         box-shadow: 0 0 14px rgba(239, 35, 60, 0.72);
         animation: app-boot-progress 2.7s cubic-bezier(0.2, 0.78, 0.2, 1) forwards;
-        transition: width 0.24s ease;
+        transition: transform 0.24s ease;
       }
       .app-boot-overlay__progress-bar::after {
         content: "";
@@ -326,13 +328,13 @@
         animation: app-boot-progress-shine 1.1s ease-in-out infinite;
       }
       .app-boot-overlay--finishing .app-boot-overlay__progress-bar {
-        width: 100%;
+        transform: scaleX(1);
         animation: none;
       }
       @keyframes app-boot-progress {
-        0% { width: 8%; }
-        48% { width: 62%; }
-        100% { width: 91%; }
+        0% { transform: scaleX(.08); }
+        48% { transform: scaleX(.62); }
+        100% { transform: scaleX(.91); }
       }
       @keyframes app-boot-progress-shine {
         to { transform: translateX(120%); }
@@ -454,8 +456,8 @@
     <meta name="twitter:description" content="Покерный клуб «Два туза»: розыгрыши, раздача дня, рейтинг и новости клуба." />
     <meta name="twitter:image" content="https://poker-app-ebon.vercel.app/assets/home-link-preview.jpg?v=3.510" />
     <link rel="manifest" href="./manifest.json?v=3.176" />
-    <link rel="preload" as="image" href="./assets/logo-two-aces-display-v1.webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="./assets/app-boot-poker21-plus-chip.webp?v=1" fetchpriority="high" />
+    <link rel="preload" as="image" href="./assets/logo-two-aces-header-128.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="./assets/app-boot-poker21-plus-chip-240.webp?v=1" fetchpriority="high" />
     <script>
       (function preloadCurrentTournamentPoster() {
         var posters = [
@@ -667,7 +669,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800;1,900&family=Pacifico&family=Permanent+Marker&display=swap"
-      rel="stylesheet"
+      rel="stylesheet" media="print" onload="this.onload=null;this.media='all'"
     />
     <link rel="stylesheet" href="./styles-home-sng-reference.css?v=9" />
 <script src="app-game-touch-guard.js?v=2"></script>
@@ -677,7 +679,7 @@
     <div id="appBootOverlay" class="app-boot-overlay" role="status" aria-live="polite" aria-busy="true">
       <div class="app-boot-overlay__panel">
         <img
-          src="./assets/app-boot-poker21-plus-chip.webp?v=1"
+          src="./assets/app-boot-poker21-plus-chip-240.webp?v=1"
           alt="Poker 21 Plus"
           class="app-boot-overlay__logo"
           width="132"
@@ -741,7 +743,18 @@
         } catch (e2) {}
           }, 720);
         }
+        // Auth can finish before the deferred navigation scripts on a cold link.
+        var routerPending = true;
+        var hideWhenReady = false;
+        document.addEventListener("DOMContentLoaded", function () {
+          routerPending = false;
+          if (hideWhenReady) finishReadyShell();
+        }, { once: true });
         function hideBootOverlay() {
+          if (routerPending && typeof window.setView !== "function") {
+            hideWhenReady = true;
+            return;
+          }
           var el = document.getElementById("appBootOverlay");
           if (!el || el.classList.contains("app-boot-overlay--hidden") || el.classList.contains("app-boot-overlay--finishing")) return;
           el.classList.add("app-boot-overlay--finishing");
@@ -800,7 +813,7 @@
     </script>
     <div class="pwa-auth-screen pwa-auth-screen--hidden" id="pwaAuthScreen" aria-hidden="true">
       <div class="pwa-auth-screen__identifying" id="pwaAuthIdentifyingPanel" aria-live="polite" aria-busy="true" hidden>
-        <img src="./assets/logo-two-aces-display-v1.webp" alt="TWO ACES" class="pwa-auth-screen__logo" width="62" height="62" decoding="sync" fetchpriority="high" loading="eager" />
+        <img src="./assets/logo-two-aces-header-128.webp" alt="TWO ACES" class="pwa-auth-screen__logo" width="62" height="62" decoding="sync" fetchpriority="high" loading="eager" />
         <h1 class="pwa-auth-screen__title">TWO ACES</h1>
         <span class="pwa-auth-screen__identifying-spinner" aria-hidden="true"></span>
         <p class="pwa-auth-screen__identifying-text" id="pwaAuthIdentifyingText">Подождите, идентифицируем ваш аккаунт</p>
@@ -810,7 +823,7 @@
           <button type="button" class="pwa-auth-screen__lang-btn pwa-auth-screen__lang-btn--active" id="pwaAuthLangRuBtn">RU</button>
           <button type="button" class="pwa-auth-screen__lang-btn" id="pwaAuthLangEnBtn">EN</button>
         </div>
-        <img src="./assets/logo-two-aces-display-v1.webp" alt="TWO ACES" class="pwa-auth-screen__logo" width="62" height="62" decoding="sync" fetchpriority="high" loading="eager" />
+        <img src="./assets/logo-two-aces-header-128.webp" alt="TWO ACES" class="pwa-auth-screen__logo" width="62" height="62" decoding="sync" fetchpriority="high" loading="eager" />
         <h1 class="pwa-auth-screen__title">TWO ACES</h1>
         <div class="pwa-auth-screen__mount" id="pwaAuthLoginMount"></div>
       </div>
@@ -845,7 +858,7 @@
         aria-label="О клубе «Два туза»"
           >
         <img
-          src="./assets/logo-two-aces-display-v1.webp"
+          src="./assets/logo-two-aces-header-128.webp"
           alt="Клуб Два туза"
           class="logo__image"
           width="42"
@@ -885,7 +898,7 @@
         hidden
         disabled
           >
-        <img class="header-crm-shortcut__logo" src="./assets/logo-two-aces-display-v1.webp" alt="Клуб Два туза" width="42" height="42" />
+        <img class="header-crm-shortcut__logo" src="./assets/logo-two-aces-header-128.webp" alt="Клуб Два туза" width="42" height="42" />
           </button>
         <button type="button" class="header-icon-btn header-admin-shortcut" id="headerDepositsShortcutBtn" title="Депозиты и выводы" aria-label="Открыть депозиты и выводы" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h18v14H3zM3 11h18M7 16h3M12 2v5m-3-3 3 3 3-3" /></svg>
@@ -1073,8 +1086,8 @@
           </span>
           <template id="dailyDealHeroPicture">
           <picture>
-            <source media="(max-width: 430px)" srcset="./assets/daily-poker-character-no-stacks-v2-720.webp">
-            <source media="(max-width: 600px)" srcset="./assets/daily-poker-character-no-stacks-v2-720.webp 2x, ./assets/daily-poker-character-no-stacks-v2.webp 3x">
+            <source media="(max-width: 480px)" srcset="./assets/daily-poker-character-no-stacks-v2-480.webp">
+            <source media="(max-width: 600px)" srcset="./assets/daily-poker-character-no-stacks-v2-720.webp">
             <img
             class="home-daily-deal-hero__image"
                 src="./assets/daily-poker-character-no-stacks-v2.webp"
