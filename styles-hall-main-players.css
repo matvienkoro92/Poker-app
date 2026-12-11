@@ -3406,3 +3406,155 @@ button.home-player-month__medal:focus-visible{outline:2px solid #ffe1a0;outline-
   font-weight: 500;
 }
 .hall-fish-player-month__winner-prize > span { display: block; }
+.hall-fish-player-month__results {
+  width: 100%;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.hall-fish-player-month__results > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  text-align: left;
+}
+.hall-fish-player-month__results > span > b {
+  color: #fff0cb;
+  white-space: nowrap;
+}
+.hall-fish-player-month__prizes {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  padding-top: 9px;
+  margin-top: 9px;
+  background: linear-gradient(90deg, transparent, #d6ad5866, transparent) top / 100% 1px no-repeat;
+  text-align: center;
+  color: #ffe8af;
+  font-size: 12px;
+}
+.hall-fish-player-month__prizes > span { flex: 1; padding-inline: 5px; }
+.hall-fish-player-month__prizes > span + span { border-inline-start: 1px solid #d6ad5844; }
+.hall-fish-player-month__prizes strong {
+  display: block;
+  color: #ffda84;
+  font-size: 22px;
+  white-space: nowrap;
+}
+.hall-fish-player-month__prizes small { display: block; color: #d7c8aa; }
+
+.hall-fish-achievement-card--featured .hall-fish-player-month {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) !important;
+  gap: clamp(8px, 2vw, 22px);
+  padding: clamp(12px, 3vw, 28px) !important;
+  background:
+    linear-gradient(135deg, #664019, #f8d790 3%, transparent 3.2%),
+    linear-gradient(315deg, #664019, #f8d790 3%, transparent 3.2%),
+    radial-gradient(ellipse at 75% 42%, #272526, #101114 58%, #08090b);
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__status>strong,
+.hall-fish-player-month__identity>strong,
+.hall-fish-player-month__prizes strong {
+  background: linear-gradient(#fff4c9 20%, #f8df98 52%, #d29a32 90%);
+  background-clip: text;
+  color: transparent;
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__status>strong {
+  font-size: clamp(24px, 6cqw, 65px);
+}
+.hall-fish-player-month__results { gap: 0; font-size: clamp(11px, 2.45cqw, 24px); }
+.hall-fish-player-month__results > span {
+  align-items: center;
+  padding: .3em 0;
+  border-bottom: 1px solid #bc965052;
+}
+.hall-fish-player-month__results > .hall-fish-player-month__identity {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-top: 1px solid #bc965052;
+  padding: .4em 0;
+}
+.hall-fish-player-month__identity>strong { font-size: clamp(16px, 4.7cqw, 50px); overflow-wrap: anywhere; }
+.hall-fish-player-month__progress { display: flex; gap: 2px; margin-top: 4px; }
+.hall-fish-player-month__progress i {
+  flex: 1;
+  height: clamp(4px, .95cqw, 10px);
+  border: 1px solid #bc9650;
+  border-radius: 3px;
+}
+.hall-fish-player-month__progress .is-earned { background: linear-gradient(#fff1bb, #dba438); }
+.hall-fish-achievement-card--featured .hall-fish-player-month__stage .hall-fish-achievement-leader { width: 100%; }
+.hall-fish-achievement-card--featured .hall-fish-player-month__stage .hall-fish-achievement-leader__hologram {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  border: 2px solid #e6bf71;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle, #352c23, #101114 76%);
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__stage .hall-fish-achievement-leader__hologram img { width: 100%; height: 100%; object-fit: cover; }
+.hall-fish-achievement-card--featured .hall-fish-player-month__stage .hall-fish-achievement-leader__name,
+.hall-fish-achievement-card--featured .hall-fish-player-month__stage .hall-fish-achievement-leader__count { display: none; }
+.hall-fish-player-month__prizes { gap: clamp(6px, 1.5cqw, 15px); margin: 0; padding: 0; background: none; font-size: clamp(11px, 2.45cqw, 25px); }
+.hall-fish-player-month__prizes > span,
+.hall-fish-player-month__prizes > span + span {
+  padding: .55em .2em;
+  border: 1px solid #d6ad58;
+  border-radius: clamp(8px, 1.8cqw, 18px);
+  background: linear-gradient(135deg, #302a22, #111215 24%, #111215 77%, #302a22);
+}
+.hall-fish-player-month__prizes strong { font-size: clamp(20px, 5.3cqw, 55px); line-height: 1.16; }
+.hall-fish-achievement-card--featured .hall-fish-player-month__stage .hall-fish-achievement-leader,
+.hall-fish-achievement-card--featured .hall-fish-player-month__stage .hall-fish-achievement-leader__hologram {
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__stage .hall-fish-achievement-leader__hologram > img {
+  width: 100% !important;
+  max-height: none !important;
+  object-fit: cover !important;
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month .hall-fish-player-month__status:has(>strong) {
+  font-size: clamp(11px, 3.2cqw, 42px) !important;
+  line-height: 1;
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__status > strong {
+  font-size: clamp(23px, 6.5cqw, 90px);
+  font-weight: 950;
+}
+.hall-fish-player-month__identity > strong { font-size: clamp(17px, 5.6cqw, 78px); font-weight: 950; }
+.hall-fish-player-month__prizes strong { font-size: clamp(20px, 6.1cqw, 94px); font-weight: 950; }
+.hall-fish-player-month__prizes > span {
+  box-shadow: inset 0 0 0 1px #fff0b535;
+  background:
+    linear-gradient(135deg, transparent 80%, #b28a4744 92%, #ffe1a18c 100%) bottom right / 28% 75% no-repeat,
+    linear-gradient(150deg, #292729, #101114 45%, #151414);
+}
+
+@font-face {
+  font-family: "Hall Noto Sans";
+  src: url("./assets/fonts/NotoSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hall Noto Sans";
+  src: url("./assets/fonts/NotoSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month {
+  font-family: "Hall Noto Sans", system-ui, sans-serif;
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__status,
+.hall-fish-player-month__identity > strong,
+.hall-fish-player-month__prizes strong {
+  font-family: system-ui, sans-serif;
+  font-weight: 900;
+}
+.hall-fish-achievement-card--featured .hall-fish-player-month__status > strong {
+  font-weight: 900;
+  letter-spacing: -.025em;
+}
+.hall-fish-player-month__prizes strong { letter-spacing: -.025em; }

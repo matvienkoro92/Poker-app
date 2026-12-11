@@ -26,7 +26,9 @@ test('achievement rows render for every tab with populated tournament data', () 
   const playerCard = rewardRoot.innerHTML.match(/data-home-reward-tab="playerMonth"[^]*?<\/button>/)[0];
   assert.match(playerCard, /Бонус<\/small><strong>30 000 <span>₽<\/span>/);
   const december = context.hallFishRenderAchievementRows(data);
-  assert.match(december, /Победитель получает <strong>30 000 ₽/);
+  assert.match(december, /Лидеру по итогам декабря<strong>30 000 ₽/);
+  assert.match(december, /hall-fish-trophy-prize" aria-hidden="true">30 000 ₽/);
+  assert.match(december, /<strong>\+30 000 ₽<\/strong><span>лидеру ачивки/);
   context.hallFishActiveDayHeroMonth='09.2026';
   const html = context.hallFishRenderAchievementRows(data);
   assert.match(html, /25 000 ₽/);
