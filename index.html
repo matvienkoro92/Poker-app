@@ -764,6 +764,13 @@
         });
           });
         }
+        function finishReadyShell() {
+          // Telegram can pause animation frames while its WebView is opening.
+          var overlay = document.getElementById("appBootOverlay");
+          if (!overlay || overlay.classList.contains("app-boot-overlay--error")) return;
+          if (typeof window.setView === "function") hideBootOverlay();
+          else scheduleHideSoon();
+        }
         // В PWA-standalone оставляем оверлей подольше, чтобы не "мигало" окно входа,
         // а прячем его из app.js по готовности (window.__pokerHideBootOverlay()).
         if (!isStandalone) {
@@ -771,12 +778,11 @@
           else {
         // В браузере ждём готовности ресурсов; ранний сигнал app.js всё равно закроет экран после минимума.
         window.addEventListener("load", scheduleHideSoon, { once: true });
-        // Фолбэк: при медленной сети не держим стартовый экран бесконечно.
-        setTimeout(scheduleHideSoon, 5000);
           }
+          setTimeout(finishReadyShell, 5000);
         } else {
           // Фолбэк PWA: если сигнал готовности не пришёл, не оставляем экран навсегда.
-          setTimeout(scheduleHideSoon, 10000);
+          setTimeout(finishReadyShell, 10000);
         }
         stallTimer = setTimeout(function () {
           var el = document.getElementById("appBootOverlay");
