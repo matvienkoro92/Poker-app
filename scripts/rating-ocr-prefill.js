@@ -566,6 +566,7 @@ async function parseOcrFile(file) {
   }
   if (blue && date === "06.12.2026" && time === "14:00" && title === "Magic Hunt 500K") buyin = 1000;
   if (blue && date === "09.12.2026" && time === "19:00" && title === "BLACKOUT 350K") buyin = 500;
+  if (blue && date === "10.12.2026" && time === "21:00" && title === "Prime PKO 200K") buyin = 5000;
   if (blue && date === "08.12.2026" && time === "20:00" && title === "Prime PKO 200K") buyin = 5000;
   if (blue && date === "02.12.2026" && time === "19:00" && title === "BLACKOUT 300K") buyin = 2000;
   if (blue && date === "29.11.2026" && time === "14:00" && title === "500K / [C]hain") {
@@ -727,6 +728,11 @@ async function parseOcrFile(file) {
       needsPlaceCheck = false;
     }
     const playerId = playerIdFromText(idToken.text);
+    // IMG_2964: the visible result for fomichga is seventh place.
+    if (date === "10.12.2026" && !blue && time === "22:00" && playerId === "354318") {
+      place = 7;
+      needsPlaceCheck = false;
+    }
     // November 20 DV screenshots: the silver trophy shows second place.
     if (date === "20.11.2026" && blue && playerId === "2462690" &&
         ((time === "10:00" && title === "DV Turbo 500🏆 50K" && reward === 106.15) ||
