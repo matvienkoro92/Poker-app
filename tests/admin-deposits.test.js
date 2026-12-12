@@ -49,7 +49,7 @@ function apiSetup(prizeSnapshot={rows:[],operations:[],returns:[],returned:0},so
   const redis={isConfigured:()=>true,pipeline:async commands=>{
     if(offline)throw Error('offline');
     return commands.map(c=>{if(c[0]==='GET')return{result:stored||null};if(c[0]==='EVAL'){
-      const args=c.slice(3+Number(c[2]));if(stored!==args[0])return{result:0};stored=args[1];if(args[2])notificationEvents.push(JSON.parse(args[3]));if(unknown){unknown=false;throw Error('lost response');}return{result:1};
+      const args=c.slice(3+Number(c[2]));if(require('../lib/deposit-ledger-version').versionOf(stored)!==args[0])return{result:0};stored=args[1];if(args[2])notificationEvents.push(JSON.parse(args[3]));if(unknown){unknown=false;throw Error('lost response');}return{result:1};
     }throw Error('unexpected command');});
   }};
   const mod={exports:{}};
@@ -989,4 +989,107 @@ test('club income is linked to an active club and counted once for the shift',()
   const stats=view(state,now);
   assert.equal(stats.paymentForms.providers.find(p=>p.id==='clubs').total,3500000);
   assert.equal(stats.statistics.deposits,3500000);
+});
+
+test('income receipt and status survive a lost response without another write or a ledger download',async()=>{
+  const a=apiSetup(), op={action:'channel-operation',requestId:requestId(9123),channelId:'exchip',direction:'income',amount:200000,room:'P21',playerId:'123456',receiptOnly:true};
+  const check={action:'channel-operation-status',requestId:op.requestId};
+  assert.equal((await a.call(check)).data.saved,false);
+  a.lose();
+  assert.equal((await a.call(op)).statusCode,503);
+  assert.equal((await a.call(check,'admin-b')).data.saved,false);
+  for(const body of [check,op,{...op,requestId:requestId(9124)}]){
+    const {data}=await a.call(body);
+    assert.equal(data.saved,true);
+    assert.equal(data.requestId,body.requestId);
+    assert.equal(data.entries,undefined);
+    assert.equal(data.channelOperations,undefined);
+  }
+  assert.equal((await a.call({...op,amount:300000})).statusCode,409);
+  assert.equal((await a.call({action:'list'})).data.channelOperations.length,2);
+});
+
+test('income timeout verifies once and never suggests re-entry after a failed list refresh',async()=>{
+  const src=fs.readFileSync(require.resolve('../app-admin-deposits'),'utf8');
+  const calls=[], messages=[];
+  const ctx={generation:0,loaded:true,host:{},busy:false,pending:null,editing:true,uid:()=>requestId(9200),
+    setBusy(v){ctx.busy=v;},closeEditor(){ctx.editing=false;},tell(m){messages.push(m);},
+    async api(body){
+      calls.push(body.action);
+      if(body.action==='operation-status')return {ok:true,saved:true,requestId:body.requestId};
+      throw Object.assign(Error('lost connection'),{name:'AbortError'});
+    }};
+  vm.runInNewContext(src.slice(src.indexOf('async function save(operation)'),src.indexOf('async function open(target)')),ctx);
+  await ctx.save({action:'channel-operation',amount:200000});
+  assert.deepEqual(calls,['channel-operation','operation-status','list']);
+  assert.equal(ctx.pending,null);
+  assert.equal(ctx.busy,false);
+  assert.equal(ctx.editing,false);
+  assert.match(messages.at(-1),/повторять операцию не нужно/);
+  ctx.api=async()=>{throw Error('offline');};
+  ctx.handleError=()=>{};
+  await ctx.save({action:'channel-operation',amount:200000});
+  assert.equal(ctx.pending.requestId,requestId(9200));
+});
+
+test('compact writes execute Redis comparisons against the current ledger including Cyrillic',async()=>{
+  const src=fs.readFileSync(require.resolve('../lib/api-handlers/admin-deposits'),'utf8');
+  const ledgerVersion=require('../lib/deposit-ledger-version');
+  const {CAS,LINK_CAS}=vm.runInNewContext(src.slice(src.indexOf('const LINK_CAS ='),src.indexOf('\n',src.indexOf('const CAS =')))+'\n;({CAS,LINK_CAS})',{ledgerVersion});
+  const redis=require('./helpers/payment-redis.cjs')();
+  for(const script of [CAS,LINK_CAS]){
+    const raw=JSON.stringify({name:'Два туза',revision:4});
+    redis.strings.set(ledgerVersion.ledgerKey,raw);
+    const keys=script===CAS?[ledgerVersion.ledgerKey,'outbox','queue']:[ledgerVersion.ledgerKey];
+    const command=['EVAL',script,keys.length,...keys,ledgerVersion.versionOf(raw),'new','','','0','',''];
+    assert.equal((await redis.pipeline([command]))[0].result,1);
+    assert.equal((await redis.pipeline([command]))[0].result,0);
+    assert.equal(redis.strings.get(ledgerVersion.versionKey),ledgerVersion.versionOf('new'));
+  }
+});
+
+test('a lost creation reply is verified by actor without a second write',async()=>{
+  const a=apiSetup(), op={action:'create',entry,requestId:requestId(9567),receiptOnly:true};
+  a.lose();
+  assert.equal((await a.call(op)).statusCode,503);
+  const check={action:'operation-status',requestId:op.requestId};
+  assert.equal((await a.call(check,'admin-b')).data.saved,false);
+  assert.equal((await a.call(check)).data.saved,true);
+  assert.equal((await a.call(op)).data.saved,true);
+  assert.equal((await a.call({action:'list'})).data.entries.length,1);
+});
+
+test('double submit, failed verification and expired access preserve the same pending return',async()=>{
+  const src=fs.readFileSync(require.resolve('../app-admin-deposits'),'utf8');
+  const calls=[];
+  const ctx={generation:0,busy:false,pending:null,editing:false,uid:()=>requestId(9345),
+    setBusy(v){ctx.busy=v;},tell(){},handleError(){},async api(body){
+      calls.push(body);
+      throw Object.assign(Error('offline'),{status:calls.length>2?403:503});
+    }};
+  vm.runInNewContext(src.slice(src.indexOf('async function save(operation)'),src.indexOf('async function open(target)')),ctx);
+  const op={action:'return',amount:120000};
+  await Promise.all([ctx.save(op),ctx.save({...op})]);
+  assert.deepEqual(calls.map(x=>x.action),['return','operation-status']);
+  await ctx.save(ctx.pending);
+  assert.equal(ctx.pending,op);
+  assert.ok(calls.every(x=>x.requestId===requestId(9345)));
+});
+
+test('spin and raffle returns distinguish a saved result from an unavailable report and reject blank amounts',async()=>{
+  const src=fs.readFileSync(require.resolve('../app-admin-deposits'),'utf8');
+  const messages=[],calls=[];
+  const ctx={spinReturns:{rows:[{key:'spin'}]},rafflePrizes:{rows:[{key:'prize'}]},
+    parser:{money:Number},setBusy(){},tell(message){messages.push(message);},closeEditor(){},
+    AbortController,setTimeout,clearTimeout,async fetch(){calls.push('raffle');return {ok:true,json:async()=>({ok:true})};},
+    async api(body){calls.push(body.action);if(body.action==='list')throw Error('offline');return {ok:true};}};
+  vm.runInNewContext(src.slice(src.indexOf('async function saveSpinReturn('),src.indexOf('function openPaymentForm(')),ctx);
+  const form={dataset:{spinKey:'spin',prizeKey:'prize'}};
+  for(const save of [ctx.saveSpinReturn,ctx.saveRafflePrize]){
+    await save(form,{amount:'  '});
+    assert.match(messages.at(-1),/Укажите/);
+    await save(form,{amount:'50'});
+    assert.match(messages.at(-1),/Возврат записан/);
+  }
+  assert.deepEqual(calls,['spin-return','list','raffle','list']);
 });

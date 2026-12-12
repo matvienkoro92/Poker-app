@@ -25,7 +25,7 @@ test('only known nominal amounts and valid request IDs are accepted; enabled amo
 
 test('API serializes concurrent issuance, retries lost responses, and retains deposit authorization',async()=>{
  const fs=require('node:fs'),vm=require('node:vm');let raw='',authenticated=true,unlocked=true;
- const redis={isConfigured:()=>true,pipeline:async commands=>commands.map(([cmd,...args])=>{if(cmd==='GET')return {result:raw};if(cmd==='EVAL'){if(args[3]!==raw)return {result:0};raw=args[4];return {result:1};}throw Error(cmd);})};
+ const redis={isConfigured:()=>true,pipeline:async commands=>commands.map(([cmd,...args])=>{if(cmd==='GET')return {result:raw};if(cmd==='EVAL'){if(args[3]!==require('../lib/deposit-ledger-version').versionOf(raw))return {result:0};raw=args[4];return {result:1};}throw Error(cmd);})};
  const ctx={module:{exports:{}},process:{env:{}},console,Date,Buffer,require:id=>id==='../api-auth'?{setCors(){},parseBody:r=>r.body,authRequired:()=>({ok:authenticated,memberId:'manager'})}:id==='../admin-menu-access-token'?{verifyAccessToken:()=>unlocked}:id==='../redis'?redis:require(require('node:path').resolve('lib/api-handlers',id))};
  vm.runInNewContext(fs.readFileSync('lib/api-handlers/admin-deposits.js','utf8'),ctx);
  async function call(requestId){const res={setHeader(){},status(n){this.code=n;return this;},json(b){this.body=b;}};await ctx.module.exports({method:'POST',body:{action:'issue-payment-link',amount:100000,requestId}},res);return res;}
