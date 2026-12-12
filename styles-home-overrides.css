@@ -5469,7 +5469,7 @@ html body:not([data-view="chat"]) #app.app.app--view-home > .card > .card__heade
   }
   #homePlayerMonth > .home-player-month__loading {
     box-sizing: border-box;
-    height: calc(308px + 8.33cqw + max(17.28px, 3.53cqw));
+    height: calc(48px + clamp(278.4px, 73.6cqw, 390.4px));
     display: grid;
     place-items: center;
     background: linear-gradient(145deg, #111712, #070d0b 56%, #101913);

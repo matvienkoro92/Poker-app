@@ -26,21 +26,21 @@ function hallFishRenderHomePlayerMonth(data, summary) {
     {key:'playerMonth',title:'Игрок месяца',bonus:hallFishPlayerMonthPrize(month),suit:'♠',leader:player,description:'Бонус за звание «Игрок месяца».'},
     {key:'dayHero',title:'Герой дня',bonus:'30 000',suit:'♥',leader:hero,description:'Больше всего званий «Герой дня» за месяц.'},
     {key:'threeRebuys',title:'Выиграть 3 турнира DV-ребай подряд',bonus:'25 000',suit:'♣',condition:'Три победы. Одна серия.',description:'Выиграть 3 турнира DV-ребай подряд. Бонус — 25 000 ₽.'},
-    {key:'pokermankiKnockout',title:'Выбить ПокерМанки',bonus:'5 000',suit:'♦',description:'Выбей ПокерМанки после окончания регистрации в турнире вечера в понедельник, среду, пятницу или субботу. Награда — билет за 5 000 ₽.'},
+    {key:'pokermankiKnockout',title:'Выбить ПокерМанки',bonus:'3 000',suit:'♦',description:'Выбей ПокерМанки после окончания регистрации в любом турнире вечера. Награда — билет за 3 000 ₽.'},
     {key:'collectSevenCups',title:'Собери все 7 кубков',bonus:'50 000',suit:'♠',condition:'По одному кубку за каждый день недели',description:'Займи первое место в турнире вечера каждого дня недели, с понедельника по воскресенье. Собери все 7 кубков первым и получи 50 000 ₽.'}
   ];
   var monthLabel = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'][Number(month.split('.')[0])-1];
   var heading = 'Награды клуба в ' + monthLabel;
-  root.innerHTML = '<section class="home-reward-table" aria-label="'+heading+'"><header class="home-reward-table__heading"><span>'+heading+'</span><small>Бонусы за достижения</small></header><div class="home-reward-table__cards" tabindex="0" aria-label="Карты наград, прокрутка по горизонтали">'+rewards.map(function(reward,index){
+  root.innerHTML = '<section class="home-reward-table" aria-label="'+heading+'"><header class="home-reward-table__heading"><span>Награды клуба</span><small>'+new Intl.DateTimeFormat('ru-RU', {month:'long'}).format(new Date(2000, Number(month.split('.')[0])-1, 1))+'</small></header><div class="home-reward-table__cards" tabindex="0" aria-label="Карты наград, прокрутка по горизонтали">'+rewards.map(function(reward,index){
     var knockout = reward.key === 'pokermankiKnockout';
     var hasConditions = knockout || Boolean(reward.condition);
     var heroSrc = reward.leader && (window.pokerGetClubNewsPersonalArt?.(reward.leader.nick) || reward.leader.art);
     var fallback = {src:'./assets/player-hall/standing-monkey-underwear-v1-240.webp',kind:'art'};
     var image = heroSrc ? {src:heroSrc,kind:'art'} : reward.leader ?
       (typeof hallFishLevelPlayerImage === 'function' ? hallFishLevelPlayerImage(reward.leader, fallback) : fallback) : null;
-    var art = knockout ? '<span class="reward-ace__knockout-art"><img fetchpriority="low" src="./assets/home-reward-pokermanki-boxing-dark-v2.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+homeRewardEscape(image.src)+'" alt="Голограмма '+homeRewardEscape(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+reward.suit+'</span>';
+    var art = knockout ? '<span class="reward-ace__knockout-art"><img fetchpriority="low" src="./assets/reward-stage-boxing.webp" width="340" height="227" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+homeRewardEscape(image.src)+'" alt="Голограмма '+homeRewardEscape(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+reward.suit+'</span>';
     if (reward.key === 'threeRebuys') {
-      art = '<span class="reward-ace__knockout-art reward-ace__three-wins"><img fetchpriority="low" src="./assets/home-reward-three-wins-dark-v2.webp" width="720" height="480" alt="Три серебряных кубка" decoding="async"></span>';
+      art = '<span class="reward-ace__knockout-art reward-ace__three-wins"><img fetchpriority="low" src="./assets/reward-stage-cups.webp" width="236" height="236" alt="Три кубка" decoding="async"></span>';
     }
     if (reward.key === 'collectSevenCups') {
       art = '<span class="reward-ace__cups" aria-hidden="true">' + HOME_TOURNAMENT_WEEK_ORDER.map(function(weekday) {
@@ -49,9 +49,9 @@ function hallFishRenderHomePlayerMonth(data, summary) {
     }
     return '<button type="button" class="reward-ace'+(/[♥♦]/.test(reward.suit)?' reward-ace--red':'')+'" '+(hasConditions?'data-home-month-achievement="'+reward.key+'"':'data-home-reward-tab="'+reward.key+'"')+' title="'+homeRewardEscape(reward.title)+'" data-description="'+homeRewardEscape(reward.description)+'" aria-haspopup="dialog">'+
       '<span class="reward-ace__corner" aria-hidden="true">A<b>'+reward.suit+'</b></span><h3>'+(reward.key === 'threeRebuys' ? 'Три победы' : reward.title)+'</h3><span class="reward-divider" aria-hidden="true">◇</span>'+
-      '<span class="reward-ace__bonus"><small>'+(knockout?'Билет':'Бонус')+'</small><strong>'+reward.bonus+' <span>₽</span></strong></span>'+art+
-      (knockout?'<span class="reward-ace__condition reward-ace__condition--knockout">После конца регистрации<br>Пн, ср, пт, сб · турнир вечера</span>':reward.condition?'':'<span class="reward-ace__leader"><small>Лидер '+homeRewardEscape(monthName)+'</small><strong>'+(reward.leader?homeRewardEscape(reward.leader.nick):'Пока не определён')+'</strong></span>')+
-      '<span class="reward-ace__action">'+(hasConditions?'Условия':'Смотреть')+' <span aria-hidden="true">↗</span></span><span class="reward-ace__corner reward-ace__corner--bottom" aria-hidden="true">A<b>'+reward.suit+'</b></span></button>';
+      '<span class="reward-ace__bonus"><small>'+(knockout?'Билет за':'Бонус')+'</small><strong>'+reward.bonus+' <span>₽</span></strong></span>'+art+
+      (knockout?'<span class="reward-ace__condition reward-ace__condition--knockout">В любом турнире вечера<br>после конца регистрации</span>':reward.condition?'<span class="reward-ace__condition">'+homeRewardEscape(reward.condition)+'</span>':'<span class="reward-ace__leader"><small>Лидер '+homeRewardEscape(monthName)+'</small><strong>'+(reward.leader?homeRewardEscape(reward.leader.nick):'Пока не определён')+'</strong></span>')+
+      '<span class="reward-ace__action">'+(hasConditions?'Условия':'Рейтинг')+' <span aria-hidden="true">›</span></span></button>';
   }).join('')+'</div></section>'+
     '<dialog class="home-month-award-dialog" aria-labelledby="homeMonthAwardTitle"><form method="dialog"><button aria-label="Закрыть" autofocus>×</button></form><div class="home-month-award-dialog__art"></div><h2 id="homeMonthAwardTitle"></h2><p></p><section class="home-cup-leaders" hidden></section></dialog>';
 
@@ -81,13 +81,9 @@ function homeCupLeaders(history) {
 document.addEventListener('click', function(event) {
   var button = event.target.closest?.('#homePlayerMonth :is(.home-player-month__watch,[data-home-month-achievement],[data-home-reward-tab])');
   if (!button) return;
-  if (button.dataset.homeRewardTab === 'dayHero') {
-    window.pokerOpenClubNewsModal('wins');
-    return;
-  }
   if (button.dataset.homeMonthAchievement) {
     var dialog = document.querySelector('#homePlayerMonth .home-month-award-dialog');
-    var art = button.querySelector('.reward-ace__knockout-art, .hall-fish-trophy-art');
+    var art = button.querySelector('.reward-ace__three-wins, .reward-ace__knockout-art, .hall-fish-trophy-art');
     dialog.querySelector('.home-month-award-dialog__art').replaceChildren(...(art ? [art.cloneNode(true)] : []));
     dialog.querySelector('h2').textContent = button.title;
     dialog.querySelector('p').textContent = button.dataset.description;
@@ -119,9 +115,7 @@ document.addEventListener('click', function(event) {
   homeRewardLoadHall().then(function () {
     if (document.body.dataset.view !== 'home') return;
     hallFishActiveDayHeroMonth = hallFishCurrentAchievementMonth();
-    hallFishActiveAchievementTab = button.dataset.homeRewardTab || 'playerMonth';
-    hallFishAchievementDetailsOpen = false;
-    openHallFishAchievementTab();
+    window.openHallFishAchievementsModal(button.dataset.homeRewardTab || 'playerMonth');
   }).catch(function () {
     button.querySelector('.reward-ace__action').textContent = 'Повторить';
   }).finally(function () { button.disabled = false; });
