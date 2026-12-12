@@ -833,6 +833,10 @@ function pokerHideSectionLoadingOverlayWhenReady(viewName) {
     if (finished || waitSeq !== pokerSectionLoadingReadyWaitSeq) return;
     finished = true;
     cleanup();
+    if (viewName === "download" && document.querySelector('.view--active[data-view="download"] .play-card-layout')) {
+      pokerHideSectionLoadingOverlay(viewName, true);
+      return;
+    }
     var raf = window.requestAnimationFrame || function (fn) { setTimeout(fn, 16); };
     raf(function () {
       raf(function () {

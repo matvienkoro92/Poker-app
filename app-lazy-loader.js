@@ -441,12 +441,14 @@
   }
 
   // The card layout no longer uses the old full-screen tournament scene.
-  // Fetch only the Play sheets after the router is usable. Don't apply them
+  // Overlap Play downloads with the remaining deferred scripts. Don't apply them
   // or hydrate the hidden view until the player navigates.
-  document.addEventListener("poker-router-ready", function () {
+  (function warmMobilePlay() {
+    if (!document.body || !window.matchMedia) return;
     if (document.hidden || document.body.dataset.view !== "home" || shouldSkipIntentPrewarm() ||
         !window.matchMedia("(max-width: 600px)").matches || window.__pokerPendingPushOpenUrl) return;
     if (typeof pokerReadTelegramLaunchStartParam === "function" && pokerReadTelegramLaunchStartParam()) return;
+    preloadLazyScripts(lazyScriptsForDomain("cashout"));
     lazyStylesForDomain("cashout").forEach(function (source) {
       if (stylePromises[source.getAttribute("href")]) return;
       var hint = document.createElement("link");
@@ -456,7 +458,7 @@
       hint.fetchPriority = "low";
       document.head.appendChild(hint);
     });
-  }, { once: true });
+  })();
 
   function warmHomeSections() {
     // Don't compete with a first navigation, a hidden WebView or data saver.

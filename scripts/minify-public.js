@@ -119,6 +119,10 @@ async function main() {
   // Keep the newline between inline elements. Preserve whitespace in raw text.
   compactHtml = compactHtml.replace(/<(script|style|textarea|pre|code)\b[^>]*>[\s\S]*?<\/\1>|\n[ \t]+(?=<)/gi,
     token => token.startsWith("<") ? token : "\n");
+  // Keep the first Play fragment inert until navigation, without a second round trip.
+  const play = fs.readFileSync(path.join(output, "html-fragments/download.html"), "utf8");
+  if (/<\/template/i.test(play) || !compactHtml.includes("</body>")) throw Error("Review Play template");
+  compactHtml = compactHtml.replace("</body>", () => '<template id="playEntryFragment">' + play + '</template></body>');
   fs.writeFileSync(htmlPath, require("./version-entry-assets").versionEntryAssets(compactHtml, output));
   console.log(JSON.stringify({ minifiedMiB: +(before / 1048576).toFixed(2), resultMiB: +(after / 1048576).toFixed(2), savedMiB: +((before - after) / 1048576).toFixed(2) }));
 }
