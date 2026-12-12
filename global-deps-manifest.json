@@ -1226,16 +1226,6 @@
       ]
     },
     {
-      "name": "initProfileFriends",
-      "domain": "profile",
-      "exportedBy": [
-        "app-profile-friends.js"
-      ],
-      "consumedBy": [
-        "app-view-router.js"
-      ]
-    },
-    {
       "name": "POKER_PROFILE_AVATAR_PLACEHOLDER",
       "domain": "profile",
       "exportedBy": [
@@ -1481,13 +1471,8 @@
     {
       "name": "initProfilePokerPlus",
       "domain": "profile",
-      "exportedBy": [
-        "app-profile-pokerplus.js"
-      ],
-      "consumedBy": [
-        "app-profile.js",
-        "app-view-router.js"
-      ]
+      "exportedBy": ["app-profile-pokerplus.js"],
+      "consumedBy": ["app-profile.js"]
     },
     {
       "name": "pokerApplyPokerPlusStatsVisible",
@@ -2173,19 +2158,6 @@
       ]
     },
     {
-      "name": "__pendingHallFishAchievementTab",
-      "domain": "hallDeepLinks",
-      "exportedBy": [
-        "app-home-deeplinks.js",
-        "app-lazy-loader.js"
-      ],
-      "consumedBy": [
-        "app-hall-fame.js",
-        "app-home-deeplinks.js",
-        "app-lazy-loader.js"
-      ]
-    },
-    {
       "name": "__pokerTransfersVisualViewportRestoreBound",
       "domain": "transfers",
       "exportedBy": [
@@ -2469,17 +2441,8 @@
     {
       "name": "POKER_CLUB_NEWS_DATA",
       "domain": "clubNewsData",
-      "exportedBy": [
-        "app-home-friend-news.js",
-        "club-news-data.js"
-      ],
-      "consumedBy": [
-        "app-hall-fame.js",
-        "app-home-friend-news.js",
-        "app-my-summary.js",
-        "app-rating-view-adapter.js",
-        "club-news-data.js"
-      ]
+      "exportedBy": ["app-home-friend-news.js", "club-news-data.js", "club-news-recent.js"],
+      "consumedBy": ["app-hall-fame.js", "app-home-friend-news.js", "app-my-summary.js", "app-rating-view-adapter.js", "club-news-data.js"]
     },
     {
       "name": "pokerGetEveningTournamentOptions",
@@ -2578,25 +2541,14 @@
     {
       "name": "pokerPendingReviewId",
       "domain": "home",
-      "exportedBy": [
-        "app-club-reviews.js",
-        "app-home-deeplinks.js"
-      ],
-      "consumedBy": [
-        "app-home-deeplinks.js",
-        "app-club-reviews.js"
-      ]
+      "exportedBy": ["app-club-reviews.js", "app-home-deeplinks.js", "app-lazy-loader.js"],
+      "consumedBy": ["app-home-deeplinks.js", "app-club-reviews.js"]
     },
     {
       "name": "pokerOpenClubReview",
       "domain": "home",
-      "exportedBy": [
-        "app-club-reviews.js"
-      ],
-      "consumedBy": [
-        "app-my-summary.js",
-        "app-club-reviews.js"
-      ]
+      "exportedBy": ["app-club-reviews.js", "app-lazy-loader.js"],
+      "consumedBy": ["app-my-summary.js", "app-club-reviews.js"]
     },
     {
       "name": "pokerSocialEscape",
@@ -2637,13 +2589,8 @@
     {
       "name": "pokerRenderProfileHero",
       "domain": "home",
-      "exportedBy": [
-        "app-hero-builder.js"
-      ],
-      "consumedBy": [
-        "app-profile-appearance.js",
-        "app-hero-builder.js"
-      ]
+      "exportedBy": ["app-hero-builder.js", "app-lazy-loader.js"],
+      "consumedBy": ["app-profile-appearance.js", "app-hero-builder.js"]
     },
     {
       "name": "pokerMountHeroEditor",
@@ -2687,18 +2634,6 @@
         "app-home-deeplinks.js",
         "app-home-friend-news.js",
         "app-my-summary.js"
-      ]
-    },
-    {
-      "name": "__pokerSngHomeSummaryPromise",
-      "domain": "home",
-      "exportedBy": [
-        "app-home-widgets-bootstrap.js",
-        "app-sng-champions.js"
-      ],
-      "consumedBy": [
-        "app-home-widgets-bootstrap.js",
-        "app-sng-champions.js"
       ]
     },
     {
@@ -3067,95 +3002,8 @@
     {
       "name": "getApiBase",
       "domain": "network",
-      "exportedBy": [
-        "app-network.js",
-        "app-nards-tournaments.js"
-      ],
-      "consumedBy": [
-        "app-profile-email-auth.js",
-        "app-raffles-subscribe.js",
-        "app-monkey-race.js",
-        "app-streams.js",
-        "app-chat-group-create.js",
-        "app-home-club-info-modals.js",
-        "app-chat-dialogs.js",
-        "app-chat-club-access.js",
-        "app-lazy-loader.js",
-        "app-chat-group-add-members.js",
-        "app-club-social.js",
-        "app-api-tracking.js",
-        "app-chat-group-pickers.js",
-        "app-home-vpn-proxy-modal.js",
-        "app-player-crm-runtime-core.js",
-        "app-tournament-day.js",
-        "app-rating-week-tops.js",
-        "app-profile-friends.js",
-        "app-admin-reports-form-logic.js",
-        "app-home-widgets-bootstrap.js",
-        "app-cooler-flight.js",
-        "app-admin-deposits.js",
-        "app-home-gazette-comments.js",
-        "app-admin-reports-sent.js",
-        "app-admin-reports.js",
-        "app-analytics.js",
-        "app-garage-showcase.js",
-        "app-chat-lifecycle.js",
-        "app-chat-group-info.js",
-        "app-chat-user-modal.js",
-        "app-visitors-admin.js",
-        "app-profile-avatar-cache.js",
-        "app-share-stats.js",
-        "app-club-choice-vote.js",
-        "app-game-participation.js",
-        "app-auth.js",
-        "app-home-daily-total.js",
-        "app-referrals-menu.js",
-        "app-rating-view-adapter.js",
-        "app-video-lessons-modals.js",
-        "app-profile.js",
-        "app-push.js",
-        "app-profile-pokerplus.js",
-        "app-chat-prefetch.js",
-        "app-profile-avatar.js",
-        "app-tournament-share.js",
-        "app-home-friend-news.js",
-        "app-games.js",
-        "app-admin-bonuses.js",
-        "app-tracking-links.js",
-        "app-daily-poker.js",
-        "app-admin-reports-legacy.js",
-        "app-transfers.js",
-        "app-home-gazette-tasks.js",
-        "app-last-buy-in-race-3d.js",
-        "app-raffles.js",
-        "app-admin-menu-password.js",
-        "app-home-planner-editor.js",
-        "app-tournament-bet.js",
-        "app-hall-fame.js",
-        "app-section-views.js",
-        "app-home-init.js",
-        "app-billiards.js",
-        "app-my-summary.js",
-        "app-villa-darts.js",
-        "app-profile-user-info.js",
-        "app-admin-reports-calculations-logic.js",
-        "app-player-hall.js",
-        "app-city-launch.js",
-        "app-admin-reports-rakeback.js",
-        "app-sng-champions.js",
-        "app-billiards-access.js",
-        "app-board-games.js",
-        "app-home-data.js",
-        "app-city-game.js",
-        "app-private-cash.js",
-        "cooler-flight-play.html",
-        "monkey-race-play.html",
-        "scripts/nards-tournaments/main.mjs",
-        "scripts/billiards/main.mjs",
-        "scripts/billiards/cues.mjs",
-        "scripts/board-games/main.mjs",
-        "scripts/city-game/garage.mjs"
-      ]
+      "exportedBy": ["app-network.js", "app-nards-tournaments.js"],
+      "consumedBy": ["app-profile-email-auth.js", "app-raffles-subscribe.js", "app-monkey-race.js", "app-streams.js", "app-chat-group-create.js", "app-home-club-info-modals.js", "app-chat-dialogs.js", "app-chat-club-access.js", "app-lazy-loader.js", "app-chat-group-add-members.js", "app-club-social.js", "app-api-tracking.js", "app-chat-group-pickers.js", "app-home-vpn-proxy-modal.js", "app-player-crm-runtime-core.js", "app-tournament-day.js", "app-rating-week-tops.js", "app-profile-friends.js", "app-admin-reports-form-logic.js", "app-home-widgets-bootstrap.js", "app-cooler-flight.js", "app-admin-deposits.js", "app-home-gazette-comments.js", "app-admin-reports-sent.js", "app-admin-reports.js", "app-analytics.js", "app-garage-showcase.js", "app-chat-lifecycle.js", "app-chat-group-info.js", "app-chat-user-modal.js", "app-visitors-admin.js", "app-profile-avatar-cache.js", "app-share-stats.js", "app-club-choice-vote.js", "app-game-participation.js", "app-auth.js", "app-home-daily-total.js", "app-referrals-menu.js", "app-rating-view-adapter.js", "app-video-lessons-modals.js", "app-profile.js", "app-push.js", "app-profile-pokerplus.js", "app-chat-prefetch.js", "app-profile-avatar.js", "app-tournament-share.js", "app-home-friend-news.js", "app-games.js", "app-admin-bonuses.js", "app-tracking-links.js", "app-daily-poker.js", "app-admin-reports-legacy.js", "app-transfers.js", "app-home-gazette-tasks.js", "app-last-buy-in-race-3d.js", "app-raffles.js", "app-admin-menu-password.js", "app-home-planner-editor.js", "app-tournament-bet.js", "app-hall-fame.js", "app-section-views.js", "app-home-init.js", "app-billiards.js", "app-my-summary.js", "app-villa-darts.js", "app-profile-user-info.js", "app-admin-reports-calculations-logic.js", "app-player-hall.js", "app-city-launch.js", "app-admin-reports-rakeback.js", "app-sng-champions.js", "app-billiards-access.js", "app-board-games.js", "app-home-data.js", "app-city-game.js", "app-private-cash.js", "monkey-race-play.html", "scripts/nards-tournaments/main.mjs", "scripts/billiards/main.mjs", "scripts/billiards/cues.mjs", "scripts/board-games/main.mjs", "scripts/city-game/garage.mjs"]
     },
     {
       "name": "initMonkeyRace",
@@ -3181,71 +3029,8 @@
     {
       "name": "pokerApiAuthJsonBody",
       "domain": "boardGames",
-      "exportedBy": [
-        "app-nards-tournaments.js"
-      ],
-      "consumedBy": [
-        "app-raffles-subscribe.js",
-        "app-monkey-race.js",
-        "app-streams.js",
-        "app-chat-group-create.js",
-        "app-home-club-info-modals.js",
-        "app-chat-general-sender.js",
-        "app-chat-club-access.js",
-        "app-chat-group-add-members.js",
-        "app-chat-club-gate.js",
-        "app-club-social.js",
-        "app-home-vpn-proxy-modal.js",
-        "app-chat-personal-sender.js",
-        "app-profile-friends.js",
-        "app-cooler-flight.js",
-        "app-home-gazette-comments.js",
-        "app-chat-context-menu.js",
-        "app-admin-reports.js",
-        "app-chat-presence-typing.js",
-        "app-chat-lifecycle.js",
-        "app-chat-group-info.js",
-        "app-chat-user-modal.js",
-        "app-visitors-dialogs.js",
-        "app-pwa-auth-telegram-code.js",
-        "app-club-choice-vote.js",
-        "app-game-participation.js",
-        "app-auth.js",
-        "app-video-lessons-modals.js",
-        "app-profile.js",
-        "app-push.js",
-        "app-profile-pokerplus.js",
-        "app-profile-avatar.js",
-        "app-home-friend-news.js",
-        "app-chat-reactions.js",
-        "app-home-gazette-tasks.js",
-        "app-last-buy-in-race-3d.js",
-        "app-chat-message-render-runtime.js",
-        "app-home-planner-editor.js",
-        "app-tournament-bet.js",
-        "app-hall-fame.js",
-        "app-billiards.js",
-        "app-my-summary.js",
-        "app-villa-darts.js",
-        "app-home-cups.js",
-        "app-player-hall.js",
-        "app-city-launch.js",
-        "app-chat-view-glue.js",
-        "app-chat-contact-swipe-actions.js",
-        "app-sng-champions.js",
-        "app-billiards-access.js",
-        "app-board-games.js",
-        "app-chat-friend-actions.js",
-        "app-city-game.js",
-        "app-private-cash.js",
-        "cooler-flight-play.html",
-        "monkey-race-play.html",
-        "scripts/nards-tournaments/main.mjs",
-        "scripts/billiards/main.mjs",
-        "scripts/billiards/cues.mjs",
-        "scripts/board-games/main.mjs",
-        "scripts/city-game/garage.mjs"
-      ]
+      "exportedBy": ["app-nards-tournaments.js"],
+      "consumedBy": ["app-raffles-subscribe.js", "app-monkey-race.js", "app-streams.js", "app-chat-group-create.js", "app-home-club-info-modals.js", "app-chat-general-sender.js", "app-chat-club-access.js", "app-chat-group-add-members.js", "app-chat-club-gate.js", "app-club-social.js", "app-home-vpn-proxy-modal.js", "app-chat-personal-sender.js", "app-profile-friends.js", "app-cooler-flight.js", "app-home-gazette-comments.js", "app-chat-context-menu.js", "app-admin-reports.js", "app-chat-presence-typing.js", "app-chat-lifecycle.js", "app-chat-group-info.js", "app-chat-user-modal.js", "app-visitors-dialogs.js", "app-pwa-auth-telegram-code.js", "app-club-choice-vote.js", "app-game-participation.js", "app-auth.js", "app-video-lessons-modals.js", "app-profile.js", "app-push.js", "app-profile-pokerplus.js", "app-profile-avatar.js", "app-home-friend-news.js", "app-chat-reactions.js", "app-home-gazette-tasks.js", "app-last-buy-in-race-3d.js", "app-chat-message-render-runtime.js", "app-home-planner-editor.js", "app-tournament-bet.js", "app-hall-fame.js", "app-billiards.js", "app-my-summary.js", "app-villa-darts.js", "app-home-cups.js", "app-player-hall.js", "app-city-launch.js", "app-chat-view-glue.js", "app-chat-contact-swipe-actions.js", "app-sng-champions.js", "app-billiards-access.js", "app-board-games.js", "app-chat-friend-actions.js", "app-city-game.js", "app-private-cash.js", "monkey-race-play.html", "scripts/nards-tournaments/main.mjs", "scripts/billiards/main.mjs", "scripts/billiards/cues.mjs", "scripts/board-games/main.mjs", "scripts/city-game/garage.mjs"]
     },
     {
       "name": "pokerCaptureCityGarage",
@@ -3623,17 +3408,6 @@
       ]
     },
     {
-      "name": "pokerMountTournamentCups",
-      "domain": "home",
-      "exportedBy": [
-        "app-home-cups.js"
-      ],
-      "consumedBy": [
-        "app-chat-user-modal.js",
-        "app-profile.js"
-      ]
-    },
-    {
       "name": "pokerOpenBilliardsEquipment",
       "domain": "profile",
       "exportedBy": [
@@ -3793,16 +3567,6 @@
       ]
     },
     {
-      "name": "pokerPaintSavedGarageSuit",
-      "domain": "garage",
-      "exportedBy": [
-        "app-garage-workshop.js"
-      ],
-      "consumedBy": [
-        "app-garage-showcase.js"
-      ]
-    },
-    {
       "name": "pokerPaintSavedGarageVehicle",
       "domain": "garage",
       "exportedBy": [
@@ -3913,16 +3677,6 @@
       ],
       "consumedBy": [
         "app-tournament-day.js"
-      ]
-    },
-    {
-      "name": "pokerRenderSngArchivedWinner",
-      "domain": "home",
-      "exportedBy": [
-        "app-sng-champions.js"
-      ],
-      "consumedBy": [
-        "app-home-friend-news.js"
       ]
     },
     {
@@ -4091,6 +3845,158 @@
       ],
       "consumedBy": [],
       "standaloneApi": "Standalone mount for the archived daily poker component."
+    },
+    {
+      "name": "PokerVillaMapPoint",
+      "domain": "city-map-routes",
+      "exportedBy": ["app-city-map-routes.js"],
+      "consumedBy": ["app-last-buy-in-story.js"]
+    },
+    {
+      "name": "PokerCityMapRoutes",
+      "domain": "city-map-routes",
+      "exportedBy": ["app-city-map-routes.js"],
+      "consumedBy": ["app-last-buy-in-story.js"]
+    },
+    {
+      "name": "pokerHydrateEveningCupRings",
+      "domain": "club-honors",
+      "exportedBy": ["app-club-honors.js"],
+      "consumedBy": ["app-chat-user-modal.js", "app-profile.js", "app-tournament-day.js"]
+    },
+    {
+      "name": "pokerProfileLayerImage",
+      "domain": "club-social",
+      "exportedBy": ["app-club-social.js"],
+      "consumedBy": ["app-garage-catalog.js", "app-news-portrait-catalog.js"]
+    },
+    {
+      "name": "pokerWarmProfileLayers",
+      "domain": "club-social",
+      "exportedBy": ["app-club-social.js"],
+      "consumedBy": ["app-view-router.js"]
+    },
+    {
+      "name": "pokerLoadOwnShowcase",
+      "domain": "club-social",
+      "exportedBy": ["app-club-social.js"],
+      "consumedBy": ["app-garage-showcase.js", "app-view-router.js"]
+    },
+    {
+      "name": "__pendingHallAchievementStartParam",
+      "domain": "hall-fame",
+      "exportedBy": ["app-hall-fame.js", "app-home-deeplinks.js"],
+      "consumedBy": ["app-hall-fame.js"]
+    },
+    {
+      "name": "__pendingHallFameSection",
+      "domain": "hall-fame",
+      "exportedBy": ["app-hall-fame.js"],
+      "consumedBy": ["app-home-deeplinks.js", "app-lazy-loader.js", "app-view-router.js"]
+    },
+    {
+      "name": "pokerSavedSngAchievementRows",
+      "domain": "home-data",
+      "exportedBy": ["app-home-data.js"],
+      "consumedBy": ["app-chat-user-modal.js", "app-hall-fame.js", "app-home-friend-news.js"]
+    },
+    {
+      "name": "POKER_SNG_CHAMPIONS_ACHIEVEMENTS",
+      "domain": "home-data",
+      "exportedBy": ["app-home-data.js"],
+      "consumedBy": ["app-home-data.js"]
+    },
+    {
+      "name": "pokerLoadClubNewsArchive",
+      "domain": "home-data",
+      "exportedBy": ["app-home-data.js"],
+      "consumedBy": ["app-home-deeplinks.js", "app-home-friend-news.js", "app-lazy-loader.js"]
+    },
+    {
+      "name": "pokerInitialNewsArchive",
+      "domain": "home-data",
+      "exportedBy": ["app-home-data.js"],
+      "consumedBy": ["index.html"]
+    },
+    {
+      "name": "pokerClubNewsArchive",
+      "domain": "home-data",
+      "exportedBy": ["app-home-data.js", "app-home-friend-news.js"],
+      "consumedBy": ["app-news-archive-view.js"]
+    },
+    {
+      "name": "pokerInitialClubFeedHandled",
+      "domain": "home-deeplinks",
+      "exportedBy": ["app-home-deeplinks.js", "app-lazy-loader.js"],
+      "consumedBy": ["app-home-friend-news.js"]
+    },
+    {
+      "name": "pokerNewsStartupReady",
+      "domain": "lazy-loader",
+      "exportedBy": ["app-lazy-loader.js"],
+      "consumedBy": ["app-home-friend-news.js"]
+    },
+    {
+      "name": "pokerCreateNewsArchiveView",
+      "domain": "news-archive-view",
+      "exportedBy": ["app-news-archive-view.js"],
+      "consumedBy": ["app-home-friend-news.js"]
+    },
+    {
+      "name": "pokerExportNewsCard",
+      "domain": "news-card-export",
+      "exportedBy": ["app-news-card-export.js"],
+      "consumedBy": ["app-home-friend-news.js"]
+    },
+    {
+      "name": "pokerNewsReactionDialogs",
+      "domain": "news-reaction-dialogs",
+      "exportedBy": ["app-news-reaction-dialogs.js"],
+      "consumedBy": ["app-home-friend-news.js"]
+    },
+    {
+      "name": "updateRaffleSubsCount",
+      "domain": "raffles",
+      "exportedBy": ["app-raffles.js"],
+      "consumedBy": ["app-raffles-broadcast.js"]
+    },
+    {
+      "name": "raffleServerClockOffset",
+      "domain": "raffles",
+      "exportedBy": ["app-raffles.js"],
+      "consumedBy": ["app-raffles.js"]
+    },
+    {
+      "name": "pokerSectionLoadingLogo",
+      "domain": "view-router",
+      "exportedBy": ["app-view-router.js"],
+      "consumedBy": ["index.html"]
+    },
+    {
+      "name": "initProfileFriends",
+      "domain": "profile-friends",
+      "exportedBy": ["app-profile-friends.js"],
+      "consumedBy": ["app-lazy-loader.js", "app-profile.js"]
+    },
+    {
+      "name": "pokerMountTournamentCups",
+      "domain": "home-cups",
+      "exportedBy": ["app-home-cups.js"],
+      "consumedBy": [],
+      "standaloneApi": "Optional renderer for tournament cup details."
+    },
+    {
+      "name": "pokerPaintSavedGarageSuit",
+      "domain": "garage-workshop",
+      "exportedBy": ["app-garage-workshop.js"],
+      "consumedBy": [],
+      "standaloneApi": "Optional canvas renderer for saved garage suits."
+    },
+    {
+      "name": "pokerRenderSngArchivedWinner",
+      "domain": "sng-champions",
+      "exportedBy": ["app-sng-champions.js"],
+      "consumedBy": ["app-news-archive-view.js"]
     }
   ]
 }

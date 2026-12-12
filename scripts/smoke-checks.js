@@ -1000,9 +1000,9 @@ add("Chat message payload can use compact usersById metadata", () =>
   ])
 );
 
-add("Chat API delegates GET and POST route handlers", () =>
+add("Player chat is paused and the retained runtime delegates GET and POST", () =>
   hasAll("chatHandler", [
-    'module.exports = require("./chat-runtime")',
+    'function pausedPlayerChat(req, res)', 'res.status(503)', 'code: "player_chat_paused"',
   ]) &&
   hasAll("chatHandlerRuntime", [
     'require("../chat-display-label")',
@@ -1225,9 +1225,10 @@ add("Player card exposes Poker21, status and actions without player stats", () =
     'id="chatUserModal"',
     'id="chatUserModalP21"',
     'id="chatUserModalStatusScale"',
-    'id="chatUserModalWriteBtn"',
+    'id="chatUserModalSuperpowerBtn"',
     'id="chatUserModalStatusNick"',
   ]) &&
+  !has("globalModalsChatRatingFragment", 'id="chatUserModalWriteBtn"') &&
   !has("globalModalsChatRatingFragment", 'id="chatUserModalPlayerStats"') &&
   !has("globalModalsChatRatingFragment", "Статистика игрока:")
 );
@@ -1720,7 +1721,7 @@ add("Large domain entrypoints stay thin after runtime split", () =>
   !has("appPlayerCrmRuntime", "function registrationRowsByMethod") &&
   !has("appPlayerCrmRuntime", "function syncCrmViewportShell") &&
   hasAll("chatHandler", [
-    'module.exports = require("./chat-runtime")',
+    'function pausedPlayerChat(req, res)', 'res.status(503)', 'code: "player_chat_paused"',
   ]) &&
   hasAll("chatReadReceipts", [
     "function createChatReadReceiptHelpers",
@@ -2379,7 +2380,7 @@ add("Heavy feature views use JavaScript lazy gates", () =>
   hasAll("html", [
     'src="./app-lazy-loader.js',
     'type="application/poker-lazy" data-poker-lazy-domain="chat" src="./app-chat-lifecycle.js',
-    'type="application/poker-lazy" data-poker-lazy-domain="profile" src="./app-profile-pokerplus.js',
+    'type="application/poker-lazy" data-poker-lazy-domain="profile-pokerplus" src="./app-profile-pokerplus.js',
     'type="application/poker-lazy" data-poker-lazy-domain="rating-common" src="./app-rating-view-adapter.js',
     'type="application/poker-lazy" data-poker-lazy-domain="hall" src="./app-hall-fame.js',
     'type="application/poker-lazy" data-poker-lazy-domain="raffles" src="./app-raffles.js',
@@ -2734,7 +2735,8 @@ add("Public build stays under the mobile asset budget", () => {
   const publicBytes = dirSizeBytes(path.join(root, "public")) - dirSizeBytes(path.join(root, "public", "downloads"));
   const budgets = JSON.parse(read("asset-budgets.json")).budgetsMiB;
   const budgetBytes = Number(budgets.publicBuild) * 1024 * 1024;
-  return publicBytes > 0 && publicBytes <= budgetBytes;
+  if (publicBytes > budgetBytes) throw Error((publicBytes / 1048576).toFixed(2) + "/" + budgets.publicBuild + " MiB excluding downloads");
+  return publicBytes > 0;
 });
 
 add("Individual shipped assets stay under the mobile file budget", () => {
@@ -2742,17 +2744,27 @@ add("Individual shipped assets stay under the mobile file budget", () => {
   const budgets = JSON.parse(read("asset-budgets.json")).budgetsMiB;
   const maxBytes = Number(budgets.individualFile) * 1024 * 1024;
   let largest = 0;
+  const oversized = [];
   function walk(dir) {
     if (!fs.existsSync(dir)) return;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       if (dir === publicDir && entry.name === "downloads") continue;
       const p = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(p);
-      else largest = Math.max(largest, fs.statSync(p).size);
+      else {
+        const bytes = fs.statSync(p).size;
+        largest = Math.max(largest, bytes);
+        if (bytes > maxBytes) oversized.push({ file: path.relative(publicDir, p), bytes });
+      }
     }
   }
   walk(publicDir);
-  return largest > 0 && largest <= maxBytes;
+  if (oversized.length) {
+    const top = oversized.sort((a,b) => b.bytes - a.bytes).slice(0, 5);
+    throw Error(oversized.length + " files exceed " + budgets.individualFile + " MiB. Largest files: " +
+      top.map(row => row.file + " " + (row.bytes / 1048576).toFixed(2) + " MiB").join(", "));
+  }
+  return largest > 0;
 });
 
 add("Startup eager images stay under their own bandwidth budget", () => {
@@ -2797,9 +2809,10 @@ add("Core and seasonal assets stay inside separate budgets", () => {
     }
   }
   walkAssets(path.join(root, "public", "assets"));
-  return totals.core <= Number(budgets.coreAndLazyAssets) * 1024 * 1024 &&
-    totals.current <= Number(budgets.currentSeason) * 1024 * 1024 &&
-    totals.archive <= Number(budgets.archiveSeasons) * 1024 * 1024;
+  const limits = { core: budgets.coreAndLazyAssets, current: budgets.currentSeason, archive: budgets.archiveSeasons };
+  const failed = Object.keys(limits).filter(key => !(totals[key] <= Number(limits[key]) * 1048576));
+  if (failed.length) throw Error(failed.map(key => key + " " + (totals[key] / 1048576).toFixed(2) + "/" + limits[key] + " MiB").join(", "));
+  return true;
 });
 
 add("Archived rating seasons are excluded from startup execution", () =>
@@ -2881,7 +2894,7 @@ add("Heavy feature CSS is lazy-loaded outside the startup entrypoint", () =>
     'type="application/poker-lazy-style" data-poker-lazy-domain="raffles" href="./styles-raffles.css?v=',
     'type="application/poker-lazy-style" data-poker-lazy-domain="rating-common" href="./styles-rating.css?v=',
     'type="application/poker-lazy-style" data-poker-lazy-domain="hall" href="./styles-hall.css?v=',
-    'type="application/poker-lazy-style" data-poker-lazy-domain="profile" href="./styles-profile.css?v=',
+    'type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-core-avatar.css?v=',
     'type="application/poker-lazy-style" data-poker-lazy-domain="cashout" data-poker-lazy-position="source" href="./styles-download.css?v=',
     'type="application/poker-lazy-style" data-poker-lazy-domain="rating-current" data-poker-lazy-position="source" href="./styles-rating-summer-beach.css?v=',
   ]) &&
@@ -2897,7 +2910,7 @@ add("Heavy feature CSS is lazy-loaded outside the startup entrypoint", () =>
   !has("styles", "styles-raffles.css?v=") &&
   !has("styles", "styles-rating.css?v=") &&
   !has("styles", "styles-hall.css?v=") &&
-  !has("styles", "styles-profile.css?v=") &&
+  !has("styles", "styles-profile-core-avatar.css?v=") &&
   !has("stylesRating", "styles-rating-learning-games.css") &&
   !has("stylesRating", "styles-rating-raffles.css") &&
   !has("stylesRating", "styles-rating-home-download.css") &&

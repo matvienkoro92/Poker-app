@@ -1070,6 +1070,7 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
 }
 
 function setView(viewName, navOpts) {
+  if (viewName !== "download" && typeof pokerMeasurePlayOpen === "function") pokerMeasurePlayOpen.active = null;
   if (viewName === "chat" && window.pokerPlayerChatEnabled === false) viewName = "home";
   if (viewName === "cooler-flight") viewName = "profile";
   navOpts = navOpts || {};
@@ -1909,8 +1910,67 @@ function setView(viewName, navOpts) {
 }
 
 
+
+// One sample per visible Telegram navigation. No installation or session IDs.
+(function measureTelegramLaunch() {
+  if (typeof window === "undefined" || typeof document === "undefined" || document.hidden || !window.Telegram?.WebApp?.initData) return;
+  var overlay = document.getElementById("appBootOverlay");
+  if (!overlay || typeof MutationObserver !== "function") return;
+  var pending = {}, ready = 0, ended = false, played = false;
+  function flush() {
+    if (!Object.keys(pending).length) return;
+    var tg = window.Telegram.WebApp;
+    var base = typeof getApiBase === "function" ? getApiBase() : "";
+    if (!base || !tg.initData) return;
+    var body = {type:"tg_launch", initData:tg.initData, platform:tg.platform, timings:pending};
+    pending = {};
+    fetch(base + "/api/analytics", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      keepalive:true, body:JSON.stringify(body)
+    }).catch(function () {});
+  }
+  function finish() {
+    if (ended) return;
+    ended = true;
+    observer.disconnect();
+    document.removeEventListener("poker:first-play-frame", play);
+    document.removeEventListener("visibilitychange", visibility);
+    window.removeEventListener("pagehide", finish);
+    if (!ready) pending.interrupted = 1;
+    flush();
+  }
+  function visibility() { if (document.hidden) finish(); }
+  function play(event) {
+    if (ended || played || document.hidden) return;
+    played = true;
+    pending.play = event.detail;
+    setTimeout(flush, 500);
+  }
+  function check() {
+    if (!overlay.classList.contains("app-boot-overlay--hidden")) return;
+    observer.disconnect();
+    requestAnimationFrame(function () {
+      if (ended || document.hidden) return;
+      ready = Math.round(performance.now());
+      pending.ready = ready;
+      var nav = performance.getEntriesByType?.("navigation")[0];
+      if (nav && nav.responseStart > 0) pending.ttfb = Math.round(nav.responseStart);
+      setTimeout(flush, 2000);
+    });
+  }
+  var observer = new MutationObserver(check);
+  observer.observe(overlay, {attributes:true, attributeFilter:["class"]});
+  document.addEventListener("poker:first-play-frame", play);
+  document.addEventListener("visibilitychange", visibility);
+  window.addEventListener("pagehide", finish);
+  setTimeout(finish, 120000);
+  check();
+})();
+
 // Measure inside the WebView, independent of Telegram accessibility polling.
 function pokerMeasurePlayOpen(item, event) {
+  var attempt = pokerMeasurePlayOpen.active = {};
+  function cancelled() { return document.hidden || pokerMeasurePlayOpen.active !== attempt; }
   var now = performance.now();
   var start = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
   var previous = now, gap = 0;
@@ -1918,13 +1978,17 @@ function pokerMeasurePlayOpen(item, event) {
     var frame = performance.now();
     gap = Math.max(gap, frame - previous);
     previous = frame;
-    if (frame - start > 15000) return;
+    if (cancelled() || frame - start > 15000) return;
     if (document.body.dataset.view === "download" && !document.body.hasAttribute("data-poker-loading-view") &&
         !document.querySelector("#pokerSectionLoadingOverlay:not(.app-boot-overlay--hidden)") &&
         document.querySelector('.view--active[data-view="download"] .play-card-layout')) {
       requestAnimationFrame(function () {
+        if (cancelled() || document.body.dataset.view !== "download") return;
         var elapsed = Math.round(performance.now() - start);
         window.pokerLastPlayOpenMs = elapsed;
+        if (typeof CustomEvent === "function" && typeof document.dispatchEvent === "function") {
+          document.dispatchEvent(new CustomEvent("poker:first-play-frame", { detail: elapsed }));
+        }
         if (window.__pokerTelegramAuth?.adminAccess === true) {
           item.setAttribute("aria-label", "Играть · " + elapsed + " мс · кадр " + Math.round(gap) + " мс");
         }
