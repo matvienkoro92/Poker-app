@@ -314,13 +314,8 @@ function scrollHomeToTop(force) {
   }
   scrollMainDocumentToTop({ force: !!force });
 }
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", function () {
-    scrollHomeToTop();
-  });
-} else {
-  scrollHomeToTop();
-}
+// A fresh document already starts at zero. Reading scrollTop here forces
+// layout between deferred scripts. Keep the explicit bfcache reset below.
 window.addEventListener("pageshow", function (e) {
   if (e && e.persisted) scrollHomeToTop(true);
 });

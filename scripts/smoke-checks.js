@@ -2570,7 +2570,7 @@ add("Primary view route chain has DOM targets and click wiring", () => {
       'var downloadPage = target === "download" ? item.getAttribute("data-download-page") || item.getAttribute("data-download-page-target") || "main" : "";',
       "if (downloadPage) setView(target, { downloadPage: downloadPage });",
       'if (viewName === "download" && navOpts.downloadPage && typeof setDownloadPage === "function")',
-      "setDownloadPage(navOpts.downloadPage);",
+      "setDownloadPage(navOpts.downloadPage, prevView !== viewName);",
       "function pokerOpenChatFromTab()",
       'setView("chat")',
       'typeof window.chatShowDialogs === "function"',

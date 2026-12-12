@@ -451,20 +451,15 @@ var POKER_FULL_TOURNAMENT_SCHEDULE = [
   }
 ];
 
+// All current tournament dates use Moscow time (UTC+3, no clock changes).
+// Use UTC getters so an international phone never parses locale-specific dates.
+function pokerTournamentMskClock(now) {
+  return new Date((now == null ? Date.now() : Number(now)) + 3 * 60 * 60 * 1000);
+}
+
 function pokerGetMskDowAndMinutes(now) {
-  now = now || new Date();
-  var dowMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  var dow = dowMap[now.toLocaleString("en-US", { timeZone: "Europe/Moscow", weekday: "short" })];
-  var hm = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Moscow",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false
-  }).format(now).split(":");
-  return {
-    dow: dow !== undefined ? dow : now.getDay(),
-    minutes: Number(hm[0]) * 60 + Number(hm[1])
-  };
+  var clock = pokerTournamentMskClock(now);
+  return { dow: clock.getUTCDay(), minutes: clock.getUTCHours() * 60 + clock.getUTCMinutes() };
 }
 
 function pokerGetFreerollItemDeltaMinutes(item, msk) {
@@ -653,26 +648,8 @@ function pokerFormatRubSpacing(value) {
 }
 
 function pokerGetMskDatePartsAt(now) {
-  now = now || new Date();
-  try {
-    var parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Moscow",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit"
-    }).formatToParts(now);
-    var map = {};
-    parts.forEach(function (part) {
-      if (part.type !== "literal") map[part.type] = part.value;
-    });
-    return {
-      y: parseInt(map.year, 10),
-      m: parseInt(map.month, 10) - 1,
-      d: parseInt(map.day, 10)
-    };
-  } catch (eMskParts) {
-    return { y: now.getFullYear(), m: now.getMonth(), d: now.getDate() };
-  }
+  var clock = pokerTournamentMskClock(now);
+  return { y: clock.getUTCFullYear(), m: clock.getUTCMonth(), d: clock.getUTCDate() };
 }
 
 function pokerAddDaysToYmd(y, m0, d, add) {
@@ -2529,11 +2506,35 @@ function renderPlayPersonalCups() {
   if (!host || host.dataset.cupsReady === "true") return;
   if (typeof loadCurrentProfileUserInfo !== "function") return;
   host.dataset.cupsReady = "true";
+  // A slow awards request must not block first paint of the Play cards.
+  function ensureAwards() {
+    if (window.pokerHydrateEveningCupRings) return Promise.resolve();
+    return Promise.resolve(window.pokerEnsureScriptDomains(["honor-details"]));
+  }
+  if (!host.dataset.cupOpenerBound) {
+    host.dataset.cupOpenerBound = "1";
+    host.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-week-cup],[data-evening-ring]");
+      if (!button || window.pokerHydrateEveningCupRings) return;
+      event.stopPropagation();
+      var key = button.getAttribute("data-week-cup");
+      ensureAwards().then(function () {
+        var current = key === null ? host.querySelector("[data-evening-ring]") :
+          Array.from(host.querySelectorAll("[data-week-cup]")).find(function (entry) {
+            return entry.getAttribute("data-week-cup") === key;
+          });
+        if (window.pokerHydrateEveningCupRings && current && current.isConnected &&
+            document.body.dataset.view === "download") current.click();
+      }).catch(function (error) { console.warn("Awards unavailable", error); });
+    });
+  }
   host.innerHTML = pokerEveningCupsHtml("", "Ваши кубки", true);
   loadCurrentProfileUserInfo().then(function (profile) {
     if (host.isConnected && profile && profile.ok) {
       host.innerHTML = pokerEveningCupsHtml(profile.pokerPlusNickname || profile.poker21Nickname || profile.ratingNick, "Ваши кубки", true);
-      window.pokerHydrateEveningCupRings?.(host);
+      return ensureAwards().then(function () {
+        if (host.isConnected) window.pokerHydrateEveningCupRings?.(host);
+      });
     }
   }).catch(function () {});
 }
@@ -2640,14 +2641,10 @@ function updateTournamentDayBlock() {
     return tournamentDayStartUtcHour(item) + 3;
   }
   function getMskDateParts() {
-    var s = new Date().toLocaleString("en-CA", { timeZone: "Europe/Moscow" });
-    var parts = s.slice(0, 10).split("-");
-    return { y: parseInt(parts[0], 10), m: parseInt(parts[1], 10) - 1, d: parseInt(parts[2], 10) };
+    return pokerGetMskDatePartsAt();
   }
   function getMskDayOfWeek() {
-    var s = new Date().toLocaleString("en-US", { timeZone: "Europe/Moscow", weekday: "short" });
-    var map = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-    return map[s] !== undefined ? map[s] : new Date().getDay();
+    return pokerTournamentMskClock().getUTCDay();
   }
   /** Календарная дата МСК, к которой относится показываемый «турнир дня» (после конца рег — уже завтра). */
   function getDisplayedTournamentMskParts(now) {
@@ -2742,16 +2739,9 @@ function updateTournamentDayBlock() {
     return best || getNextWeekdayFreerollSlot(now, 6, TOURNAMENT_OF_DAY_BY_WEEKDAY[6]);
   }
   function formatMskHmForDate(utcDate) {
-    try {
-      return new Intl.DateTimeFormat("ru-RU", {
-        timeZone: "Europe/Moscow",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false
-      }).format(utcDate);
-    } catch (eFmt) {
-      return "18:00";
-    }
+    var clock = pokerTournamentMskClock(utcDate);
+    if (!Number.isFinite(clock.getTime())) return "18:00";
+    return String(clock.getUTCHours()).padStart(2, "0") + ":" + String(clock.getUTCMinutes()).padStart(2, "0");
   }
   function formatCountdownDiff(diff) {
     if (diff <= 0) return "Скоро";

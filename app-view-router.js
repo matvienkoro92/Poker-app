@@ -12,7 +12,7 @@ function pokerSyncHomeHeaderVisibility(viewName) {
 const navItems = document.querySelectorAll("[data-view-target]:not(.bonus-game-back)");
 const footer = document.querySelector(".card__footer");
 
-function setDownloadPage(pageName) {
+function setDownloadPage(pageName, enteringView) {
   if (pageName === "poker21") pageName = "main";
   var downloadPages = document.querySelectorAll(".download-page[data-download-page]");
   downloadPages.forEach(function (page) {
@@ -23,7 +23,8 @@ function setDownloadPage(pageName) {
     }
   });
   var dlCc = typeof pokerGetDownloadCardContentScrollEl === "function" ? pokerGetDownloadCardContentScrollEl() : null;
-  if (dlCc) dlCc.scrollTop = 0;
+  // The main router resets or restores scroll after all DOM writes.
+  if (!enteringView && dlCc) dlCc.scrollTop = 0;
   try {
     if (typeof window.pokerUpdateDownloadInfoSubsections === "function") window.pokerUpdateDownloadInfoSubsections();
   } catch (eDownloadInfo) {}
@@ -1520,12 +1521,10 @@ function setView(viewName, navOpts) {
     var profileRoot = document.getElementById("profileView");
     bindProfileWhenReady(profileRoot, navOpts.profileScripts);
   }
-  if (viewName === "download" || viewName === "cashout") {
+  if (viewName === "cashout") {
     try {
       if (typeof updateCashoutManager === "function") updateCashoutManager();
     } catch (eCashoutManagerView) {}
-  }
-  if (viewName === "cashout") {
     initCashoutDepositForm();
   }
   if (viewName === "streams") {
@@ -1825,7 +1824,7 @@ function setView(viewName, navOpts) {
     } catch (eCrmViewInit) {}
   }
   if (viewName === "download" && navOpts.downloadPage && typeof setDownloadPage === "function") {
-    setDownloadPage(navOpts.downloadPage);
+    setDownloadPage(navOpts.downloadPage, prevView !== viewName);
   }
   try {
     if (typeof trackLinkSessionEvent === "function") trackLinkSessionEvent("view:" + (viewName || "unknown"), "");
@@ -1873,7 +1872,7 @@ function setView(viewName, navOpts) {
     } else {
       scrollMainDocumentToTop({ force: true });
       /* Чат: только синхронный сброс — повторный rAF доводил окно и давал «вверх—вниз» в первые сотни мс вместе с лентой. */
-      if (viewName !== "chat" && viewName !== "home" && viewName !== "profile") {
+      if (viewName !== "chat" && viewName !== "home" && viewName !== "profile" && viewName !== "download") {
         rafScroll(function () {
           if (typeof window.pokerScheduleScrollMainDocumentToTop === "function") {
             window.pokerScheduleScrollMainDocumentToTop(0);
@@ -1893,7 +1892,7 @@ function setView(viewName, navOpts) {
   }
   try {
     pokerApplyBottomTabbarPad();
-    if (viewName === "home") {
+    if (viewName === "home" && typeof ResizeObserver === "undefined") {
       var rafBtp = window.requestAnimationFrame || function (fn) {
         setTimeout(fn, 16);
       };

@@ -1904,13 +1904,13 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="news-reaction-dialogs" src="./app-news-reaction-dialogs.js?v=1"></script>
     <script defer src="./app-friend-affinity.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="editor-planner" src="./app-home-planner-editor.js?v=1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="hero-editor summary" src="./hero-catalog.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="summary" src="./app-my-summary.js?v=20261206-pause-review-counter"></script>
     <script defer src="./app-club-social.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="table-alerts" src="./app-table-alert-settings.js?v=20261015-shared-bot-subscriptions-1"></script>
     <link type="application/poker-lazy-style" data-poker-lazy-domain="table-alerts" data-poker-lazy-position="source" href="./styles-table-alert-settings.css?v=20261015-player-help-1">
     <script type="application/poker-lazy" data-poker-lazy-domain="club-reviews" src="./starting-hands/hand-share.js?v=20260920-straddle-3"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="club-reviews" src="./app-club-reviews.js?v=20260925-pokermanki-clean-art-1"></script>
-    <script defer src="./hero-catalog.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="hero-editor" src="./app-hero-builder.js?v=1"></script>
     <script defer src="./app-city-launch.js?v=20261109-city-entry"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="villa chat" src="./app-billiards-cues.js?v=4.020.1.31-slippers"></script>
@@ -1924,7 +1924,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="garage news-portraits" src="./app-garage-showcase.js?v=20261128-news-portrait-fallback"></script>
     <link rel="stylesheet" href="./styles-home-cups.css?v=20261111-transparent-cups">
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-month club-honors hall profile chat home-news-modal villa" data-poker-lazy-position="source" href="./styles-club-honors.css?v=20261111-ring-shelf-v3">
-    <script defer src="./app-club-honors.js?v=20261128-personal-award-details"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="honor-details hall profile-core public-player home-news-modal" src="./app-club-honors.js?v=20261128-personal-award-details"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage news-vehicles" src="./app-garage-workshop.js?v=20261118-chimp-sculpt"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage" src="./app-bicycle-workshop.js?v=20261105-vehicle-clear4"></script>
     <script defer src="./app-profile-appearance.js?v=4.020.1.31"></script>
@@ -2099,7 +2099,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="auth-debug" src="./app-auth-debug.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="share-stats" src="./app-share-stats.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="tracking" src="./app-tracking-links.js?v=4.002"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="cashout" src="./app-cashout.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="deposit-manager" src="./app-cashout.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="transfers" src="./app-transfers.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="home-updates" src="./app-updates.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-spring" src="./spring-rating-images-league1.js?v=4.002"></script>
@@ -2145,6 +2145,18 @@
   <script>
 (function () {
   function initHomeMonthlyLeader() {
+    // A card behind the boot overlay is not visible to the player yet.
+    var overlay = document.getElementById('appBootOverlay');
+    if (overlay && !overlay.classList.contains('app-boot-overlay--hidden') &&
+        typeof MutationObserver !== 'undefined') {
+      var gate = new MutationObserver(function () {
+        if (!overlay.classList.contains('app-boot-overlay--hidden')) return;
+        gate.disconnect();
+        initHomeMonthlyLeader();
+      });
+      gate.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+      return;
+    }
     var root = document.getElementById('homePlayerMonth');
     if (!root) return;
     function load() {

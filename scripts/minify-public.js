@@ -47,7 +47,7 @@ async function main() {
   }
   // Preserve import order and relative asset URLs. The play sheet stays lazy,
   // but no longer needs another round trip to discover its four imports.
-  for (const name of ["styles.css", "styles-download.css"]) {
+  for (const name of ["styles.css", "styles-download.css", "styles-tournament.css"]) {
     const sheet = await build({
       entryPoints: [path.join(output, name)],
       outfile: path.join(output, name),
