@@ -30,3 +30,129 @@
 @media (prefers-reduced-motion: reduce) {
   .raffles-card-skeleton > span, .raffles--initial-loading .raffles-hero dd, .raffles--initial-loading .raffles-tab__meta { animation: none; }
 }
+
+/* Daily draws */
+.view[data-view="raffles"] {
+  container-type:inline-size;
+  --draw-gold:linear-gradient(115deg,#fff1a4,#ffc32d 40%,#ffda64 65%,#c97b00);
+  --draw-edge:inset 0 1px 3px #fff9db,0 0 12px #fcaa1544;
+}
+.draw-hero,.draw-tabs,.draw-push,.draw-grid {color:#fff7e2;box-sizing:border-box}
+.draw-hero *, .draw-grid *, .draw-tabs *, .draw-push * {box-sizing:border-box}
+.draw-hero {position:relative;isolation:isolate;padding:max(11cqw,40px) 0 3cqw;background:radial-gradient(ellipse at 68% 32%,#482b13,transparent 51%),#050705;border-radius:4cqw 4cqw 0 0;box-shadow:inset 0 2cqw 4cqw -3cqw #fff9}
+.draw-host {position:absolute;width:55%;right:0;top:1%;z-index:-1;mask-image:linear-gradient(#000 73%,transparent 100%);pointer-events:none}
+.draw-hero h1 {margin:0 0 0 4%;font-size:6.3cqw;font-weight:950;letter-spacing:-.03em;line-height:.98;text-transform:uppercase;color:#ffe797;text-shadow:0 2px 6px #000}
+.draw-hero .draw-tool {display:grid;place-items:center;cursor:pointer;min-height:32px;height:7.8cqw;min-width:32px;width:8.2cqw;font-size:5cqw;font-weight:800;line-height:1;padding:0;list-style:none;background:linear-gradient(#312a15,#090907 40%);border:1px solid #ffc45a;border-radius:2.4cqw;color:#ffe68f;box-shadow:0 0 10px #f6aa1945}
+.draw-hero > .draw-tool {position:absolute;top:1.6cqw;left:4%}
+.draw-hero > #rafflesHelpBtn {left:auto;right:3%}
+.draw-total {position:relative;display:grid;place-items:center;margin:2.8cqw 0 0 3.5%;width:45%;padding:1cqw 0 1.4cqw;border:1px solid #ecb447;border-radius:6cqw;background:linear-gradient(120deg,#1d1409,#050403,#281c0e);box-shadow:inset 0 0 6px #ffbe3155,0 0 11px #ffa50966;color:#fff4d9;text-transform:uppercase;font-size:2.4cqw;font-weight:700;letter-spacing:.28em}
+.draw-total strong {font-size:5.7cqw;letter-spacing:-.04em;line-height:1.2;color:#ffe576;font-weight:950;text-shadow:0 0 8px #f3ad2044}
+.draw-total::before,.draw-total::after {content:"";position:absolute;left:2%;width:11%;height:66%;background:url(./assets/play-card/laurel.svg) center/contain no-repeat;transform:rotate(24deg) scaleY(1.45)}
+.draw-total::after {left:auto;right:2%;transform:scaleX(-1) rotate(24deg) scaleY(1.45)}
+.draw-stats {display:flex;margin:2.4cqw 3% 3cqw;text-align:center;text-shadow:0 1px 4px #000}
+.draw-stats div {display:flex;flex-direction:column-reverse;flex:1;background:linear-gradient(transparent,#f4c655,transparent) right center/1px 75% no-repeat}
+.draw-stats div:last-child {background:none}
+.draw-stats dd {margin:0;font-size:4.9cqw;color:#ffe897;line-height:1.15;font-weight:900}
+.draw-stats dt {font-size:2.5cqw;line-height:1.3;text-transform:uppercase;color:#e3dfd8;font-weight:700}
+.draw-actions {display:flex;gap:3cqw;margin:0 8%}
+.draw-hero #rafflesInviteFriendBtn,.draw-grid .draw-gold,.draw-tabs button[aria-selected=true] {
+  background:var(--draw-gold)!important;box-shadow:var(--draw-edge)!important;color:#140e03!important;
+  border:1px solid #ffdc72!important;border-radius:2.8cqw;cursor:pointer;font-weight:850;animation:none!important;
+}
+.draw-hero #rafflesInviteFriendBtn {flex:1;display:flex;justify-content:center;align-items:center;gap:4cqw;min-height:34px;font-size:3.85cqw;padding:0}
+.draw-hero #rafflesInviteFriendBtn::after {display:none!important}
+.draw-actions svg {width:4.6cqw}
+.draw-settings {position:relative}
+.draw-settings summary.draw-tool {width:11cqw;min-height:34px}
+.draw-settings summary::-webkit-details-marker {display:none}
+.draw-settings > div {position:absolute;z-index:2;right:0;top:110%;width:max-content;padding:6px;border-radius:12px;border:1px solid #d3a855;background:#14120f;box-shadow:0 6px 22px #000}
+.draw-settings button {display:block;width:100%;padding:12px 16px;font:inherit;color:#ffe4a0;border:0;background:transparent;cursor:pointer}
+.draw-hero:has(details[open]) {z-index:4}
+#rafflesTabs.draw-tabs,.draw-push {margin:0 2% 2cqw;border:1px solid #775d32;border-radius:3cqw;display:flex;align-items:center;background:linear-gradient(110deg,#161510,#251e12,#0b0c0a);padding:.6cqw;gap:1.4cqw}
+#rafflesTabs.draw-tabs button {flex:1;white-space:nowrap;min-height:32px;height:7.6cqw;border:1px solid #a68a50;border-radius:2.6cqw;padding:0 .6cqw;font-size:3cqw;font-weight:750;color:#fff8e9;background:#080807aa;cursor:pointer}
+#rafflesTabs .raffles-tab--hidden {display:none!important}
+.draw-push {padding:1.6cqw 2.8cqw;margin-bottom:2.7cqw;font-size:clamp(10px,2.85cqw,17px);font-weight:600;gap:2.8cqw}
+.draw-push svg {width:4cqw;flex:none;color:#fff1b1}
+.draw-push #rafflesTournamentPushBtn {margin-left:auto;flex:none;width:10cqw;height:5.3cqw;min-height:20px;min-width:36px;border:1px solid #b89c65;border-radius:30px;font-size:0;background:#403a30;cursor:pointer;padding:1px}
+.draw-push button::before {content:"";display:block;height:100%;aspect-ratio:1;border-radius:50%;background:#fffae5;box-shadow:0 1px 4px #0006}
+.draw-push #rafflesTournamentPushBtn[aria-pressed=true] {background:var(--draw-gold);box-shadow:var(--draw-edge)}
+.draw-push button[aria-pressed=true]::before {margin-left:auto}
+html body #app .view[data-view="raffles"] #rafflesActiveChooser.draw-grid:not([hidden]) {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2.2cqw!important;margin:0 1.6% 3cqw!important;width:auto!important;padding:0!important}
+.draw-grid[hidden] {display:none!important}
+.draw-grid .raffles-ticket-registration-warning {grid-column:1/-1;order:2}
+.draw-card {
+  --light:0 255 173;--shade:#001e14;
+  display:flex;flex-direction:column;align-items:center;min-width:0;position:relative;
+  border:1px solid rgb(var(--light));border-radius:5cqw;padding:1.6cqw 2.3cqw 1cqw;
+  background:radial-gradient(ellipse 75% 26% at 50% 17%,rgb(var(--light) / .48),transparent),linear-gradient(var(--shade),#030908 48%,var(--shade));
+  box-shadow:inset 0 0 8px rgb(var(--light) / .33),0 0 10px rgb(var(--light) / .24);text-align:center;
+}
+.draw-card--violet {--light:240 111 255;--shade:#28072e}
+.draw-card:only-of-type {grid-column:1/-1;justify-self:center;width:60%}
+.draw-chest {position:relative;width:100%;height:27cqw;filter:drop-shadow(0 0 2cqw rgb(var(--light) / .45))}
+.draw-card h3 {text-wrap:balance;width:100%;margin:.5cqw 0;font-size:4.85cqw;line-height:1.05;font-weight:850;letter-spacing:-.025em;overflow-wrap:anywhere;color:#ffe299}
+.draw-caption {display:flex;align-items:center;justify-content:center;gap:2cqw;width:100%;font-size:2.8cqw}
+.draw-caption::before,.draw-caption::after {content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#dfb95d)}
+.draw-caption::after {transform:rotate(180deg)}
+.draw-sum {font-weight:950;font-size:8.55cqw;letter-spacing:-.04em;line-height:1.18;color:#ffdd65;background:linear-gradient(#fff9da 10%,#ffca28 58%,#fff5b4);background-clip:text;-webkit-text-fill-color:transparent}
+.draw-detail {font-size:3.15cqw;line-height:1.25;color:#fff4ce}
+.draw-level {margin:1.7cqw auto 2cqw;border:1px solid rgb(var(--light));padding:.7cqw 3.6cqw;border-radius:1.6cqw;background:rgb(var(--light) / .11);font-size:3cqw;font-weight:700}
+.draw-card .draw-people,.draw-time {display:flex;align-items:center;gap:2.7cqw;width:92%;background:none;color:#f6f1e7;border:0;padding:0;text-align:left;font-size:3.1cqw;font-weight:650;line-height:1.13}
+.draw-card .draw-people {cursor:pointer;margin-top:auto;min-height:5cqw;box-shadow:none!important;background:transparent!important}
+.draw-card svg {width:4.7cqw;fill:none;stroke:#ffcd52;stroke-width:2;stroke-linejoin:round}
+.draw-time {margin:1.4cqw 0 2.4cqw;font-size:2.6cqw}
+.draw-time strong {display:block;font-variant-numeric:tabular-nums;font-size:4.25cqw}
+.draw-grid .draw-join {width:100%;min-height:max(36px,8cqw);font-size:3.65cqw;padding:.8cqw 0}
+.draw-grid .draw-join:disabled {opacity:.72}
+.draw-grid .draw-join[data-raffle-active-action=leave] {background:#151412!important;color:#ffe49b!important;font-size:3.15cqw}
+.draw-links {display:flex;justify-content:space-between;width:100%}
+.draw-links button,.draw-card [data-raffle-training-lessons] {color:#ffe7b1;background:transparent;border:none;font-size:max(10px,2.6cqw);padding:2cqw .5cqw;cursor:pointer}
+
+.draw-card[aria-current="true"] {box-shadow:inset 0 0 10px rgb(var(--light) / .4),0 0 12px rgb(var(--light) / .3)}
+.draw-card:has(.draw-sum--long) .draw-sum {font-size:6.5cqw}
+.draw-card .draw-sum {max-width:100%;overflow-wrap:anywhere}
+.draw-total:has(.draw-total-long) strong {font-size:4.7cqw}
+.draw-hero .draw-settings button:active {background:#fff1}
+.draw-hero .draw-settings button {font-size:14px}
+.draw-grid .draw-card .draw-links button {box-shadow:none;background:none}
+.draw-grid .draw-card .draw-people {background:transparent!important}
+
+.draw-host img,.draw-chest img {display:block;width:100%;height:100%}
+.draw-host img {height:auto}
+.draw-ticket-mark,.draw-ticket-seal,.draw-plate span {
+  font:italic 1000 3cqw/1 Arial,sans-serif;
+  letter-spacing:-.08em;
+}
+.draw-ticket-mark,.draw-ticket-seal {
+  position:absolute;
+  display:grid;
+  place-content:center;
+  grid-auto-flow:column;
+  background:linear-gradient(120deg,#ffdf72,#e39813 48%,#ffea8b);
+  border:1px solid #774500;
+  color:#160c03;
+}
+.draw-ticket-mark {
+  left:63.6%;top:32.3%;width:21%;height:12%;
+  border-radius:1cqw;
+  transform:rotate(-69deg);
+}
+.draw-ticket-mark b,.draw-plate b {color:#b31c09;font-weight:inherit}
+.draw-ticket-seal {
+  left:81%;top:44%;width:8%;aspect-ratio:1;border-radius:50%;
+  font-size:2.35cqw;transform:rotate(38deg);
+}
+.draw-plate {
+  position:absolute;left:21%;top:58%;width:45%;height:26%;
+  display:grid;place-content:center;gap:.45cqw;
+  border-radius:1cqw;
+  border:1px solid #db9b3b;
+  background:linear-gradient(135deg,#402c12,#0e0a06 45%,#22190f);
+  box-shadow:inset 0 0 3px #fbc14b77,0 1px 2px #000;
+  color:#fff1b7;
+}
+.draw-card--violet .draw-plate {left:18%;top:56%;width:43%;transform:rotate(1deg)}
+.draw-plate span {font-size:3.3cqw;color:#ffdc79}
+.draw-plate b {color:#ff5730}
+.draw-plate strong {font-size:2.65cqw;line-height:1;font-weight:850;white-space:nowrap}
+.draw-plate:has(strong) span {font-size:2.85cqw}

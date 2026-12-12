@@ -1,41 +1,33 @@
 <div class="view" data-view="raffles" data-html-fragment-view="raffles">
-            <header class="raffles-hero">
-              <button type="button" class="bonus-game-back raffles-hero__back" data-view-target="home" aria-label="На главную">←</button>
-              <div class="raffles-hero__copy">
-                <div class="raffles-hero__title-row">
-                  <h1 class="raffles-hero__title">Ежедневные розыгрыши</h1>
-                  <button type="button" class="raffles-hero__help-btn" id="rafflesHelpBtn" aria-label="Что такое ежедневные розыгрыши?" aria-haspopup="dialog" aria-controls="rafflesHelpModal">?</button>
-                </div>
-                <p class="raffles-hero__subtitle">от 12 000р до 25 000р каждый день</p>
+            <header class="draw-hero">
+              <div class="draw-host" aria-hidden="true">
+                <img src="./assets/draw-host.webp" alt="">
+                <span class="draw-ticket-mark">Poker<b>21</b></span>
+                <span class="draw-ticket-seal">21</span>
               </div>
-              <div class="raffles-hero__share-row" aria-label="Поделиться розыгрышами">
-                <button type="button" class="raffles-hero__share-btn raffles-hero__share-btn--primary" id="rafflesInviteFriendBtn" aria-label="Позвать друга">Позвать друга</button>
-                <button type="button" class="raffles-hero__share-btn raffles-hero__share-btn--copy-icon" id="rafflesCopyLinkBtn" aria-label="Скопировать ссылку на розыгрыши"><span class="raffles-hero__copy-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span></button>
-                <span class="raffles-copy-feedback" id="rafflesCopyFeedback" role="status" aria-live="polite" hidden></span>
-                <button type="button" class="raffles-hero__share-btn raffles-hero__share-btn--primary raffles-subscribe-btn" id="rafflesSubscribeBtn">Подписаться</button>
-              </div>
-              <dl class="raffles-hero__stats" aria-label="Статистика розыгрышей">
-                <div class="raffles-hero__stat">
-                  <dt>Проведено розыгрышей</dt>
-                  <dd id="rafflesHeroDoneCount">0</dd>
-                </div>
-                <div class="raffles-hero__stat">
-                  <dt>Разыграно</dt>
-                  <dd id="rafflesHeroPrizeSum">0 ₽</dd>
-                </div>
-                <div class="raffles-hero__stat">
-                  <dt>Уникальных участников</dt>
-                  <dd id="rafflesHeroUniqueParticipants">0</dd>
-                </div>
-                <div class="raffles-hero__stat">
-                  <dt>Победителей</dt>
-                  <dd id="rafflesHeroWinnersCount">0</dd>
-                </div>
+              <button type="button" class="draw-tool" data-view-target="home" aria-label="На главную">←</button>
+              <button type="button" class="draw-tool" id="rafflesHelpBtn" aria-label="Как проходят розыгрыши" aria-haspopup="dialog" aria-controls="rafflesHelpModal">?</button>
+              <h1>Ежедневные<br>розыгрыши</h1>
+              <div class="draw-total"><strong id="rafflesHeroPrizeSum">—</strong>Разыграно</div>
+              <dl class="draw-stats">
+                <div><dt>Розыгрышей</dt><dd id="rafflesHeroDoneCount">—</dd></div>
+                <div><dt>Участников</dt><dd id="rafflesHeroUniqueParticipants">—</dd></div>
+                <div><dt>Победителей</dt><dd id="rafflesHeroWinnersCount">—</dd></div>
               </dl>
-              <div class="raffle-invite-wide-row">
-                <button type="button" class="raffles-hero__share-btn raffles-hero__share-btn--inline raffles-hero__share-btn--primary raffle-invite-wide-btn" id="raffleInviteFriendInlineBtn">Позвать друга</button>
-                <button type="button" class="raffles-hero__share-btn raffles-hero__share-btn--copy-icon raffle-copy-inline-btn" id="raffleCopyLinkInlineBtn" aria-label="Скопировать ссылку на розыгрыш"><span class="raffles-hero__copy-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span></button>
-                <button type="button" class="raffles-hero__share-btn raffles-hero__share-btn--inline raffles-hero__share-btn--primary raffles-subscribe-btn raffle-subscribe-inline-btn" id="raffleSubscribeInlineBtn">Подписаться</button>
+              <div class="draw-actions">
+                <button type="button" id="rafflesInviteFriendBtn" class="draw-gold">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path stroke="currentColor" stroke-width="2.6" d="M18 5 5 12l13 7" fill="none"/><circle cx="18" cy="5" r="4"/><circle cx="5" cy="12" r="4"/><circle cx="18" cy="19" r="4"/></svg>Позвать друга
+                </button>
+                <details class="draw-settings">
+                  <summary class="draw-tool" aria-label="Ссылка и подписка">
+                    <svg viewBox="0 0 24 24" fill="#100f09" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></svg>
+                  </summary>
+                  <div>
+                    <button type="button" id="rafflesCopyLinkBtn">Скопировать ссылку</button>
+                    <button type="button" id="rafflesSubscribeBtn">Подписаться</button>
+                    <span id="rafflesCopyFeedback" role="status" hidden></span>
+                  </div>
+                </details>
               </div>
             </header>
 
@@ -213,14 +205,15 @@
               </div>
             </div>
 
-            <div class="raffles-tabs" id="rafflesTabs">
-              <button type="button" class="raffles-tab raffles-tab--create raffles-tab--hidden" id="rafflesTabCreate" data-raffle-tab="create" aria-selected="false">Создать</button>
-              <button type="button" class="raffles-tab raffles-tab--active" id="rafflesTabActive" data-raffle-tab="active" aria-selected="true"><span class="raffles-tab__label">Активные</span><span class="raffles-tab__meta"><span id="rafflesTabActiveCount">0</span> · <span id="rafflesTabActiveSum">0</span></span></button>
-              <button type="button" class="raffles-tab" id="rafflesTabCompleted" data-raffle-tab="completed" aria-selected="false"><span class="raffles-tab__label">Завершённые</span><span class="raffles-tab__meta"><span id="rafflesTabCompletedCount">0</span> · <span id="rafflesTabCompletedSum">0</span></span></button>
+            <div class="draw-tabs" id="rafflesTabs">
+              <button type="button" id="rafflesTabActive" data-raffle-tab="active" aria-selected="true">Активные · <span id="rafflesTabActiveCount">0</span><span id="rafflesTabActiveSum" hidden></span></button>
+              <button type="button" id="rafflesTabCompleted" data-raffle-tab="completed" aria-selected="false">Завершённые<span id="rafflesTabCompletedCount" hidden></span><span id="rafflesTabCompletedSum" hidden></span></button>
+              <button type="button" class="raffles-tab--hidden" id="rafflesTabCreate" data-raffle-tab="create" aria-selected="false">+ Создать</button>
             </div>
-            <div class="raffles-push-strip">
-              <span id="rafflesTournamentPushLabel">Включите пуш о старте турнирных розыгрышей</span>
-              <button type="button" id="rafflesTournamentPushBtn" aria-pressed="false" aria-describedby="rafflesTournamentPushLabel">Включить</button>
+            <div class="draw-push">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v2M5 11a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 21q2 2 4 0"/></svg>
+              <span id="rafflesTournamentPushLabel">Уведомлять о турнирных розыгрышах</span>
+              <button type="button" id="rafflesTournamentPushBtn" aria-label="Уведомления о турнирах" aria-pressed="false" aria-describedby="rafflesTournamentPushLabel"></button>
             </div>
             <p class="raffles-push-feedback" id="rafflesTournamentPushFeedback" role="status" aria-live="polite" hidden></p>
             <div class="raffles-panel raffles-panel--hidden raffles-panel--create" id="rafflesPanelCreate" data-raffle-panel="create"></div>
@@ -229,7 +222,7 @@
               <div class="raffle-active-actions raffle-active-actions--hidden" id="raffleActiveActions" aria-hidden="true" hidden>
                 <p class="raffle-action-feedback raffle-action-feedback--hidden" id="raffleActionFeedback" role="status" aria-live="polite"></p>
               </div>
-              <div class="raffles-active-chooser raffles-active-chooser--hidden" id="rafflesActiveChooser" aria-label="Активные розыгрыши" hidden></div>
+              <div class="draw-grid raffles-active-chooser--hidden" id="rafflesActiveChooser" aria-label="Активные розыгрыши" hidden></div>
               <p class="raffle-ready-window-note">У вас будет 15 минут, чтобы забрать выигрыш (нажать «Готов»), если вы не успели, то выбирается другой победитель. Следите за временем завершения, также вам придет оповещение о победе в телеграмм-бот, если вы подписались.</p>
               <p class="raffle-empty raffle-empty--hidden" id="raffleEmpty">Нет активных розыгрышей.</p>
               <div class="raffle-current raffle-current--hidden" id="raffleCurrent">
