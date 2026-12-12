@@ -927,6 +927,11 @@ html body #app.app.app--view-home > .card > .card__header:not(.card__header--adm
   html body #app.app.app--view-home > .card > .card__header:not(.card__header--admin-shortcuts):has(> #headerNardsShortcut:not([hidden])) .logo__title-line{display:block!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   html body #app.app.app--view-home > .card > .card__header:not(.card__header--admin-shortcuts):has(> #headerNardsShortcut:not([hidden])) .header-greeting-wrap{display:block!important;width:100%;min-width:0;overflow:hidden}
   html body #app.app.app--view-home > .card > .card__header:not(.card__header--admin-shortcuts):has(> #headerNardsShortcut:not([hidden])) .header-greeting{font-size:10px!important;min-width:0!important;width:100%;text-align:right}
-  html body #app.app.app--view-home > .card > .card__header:not(.card__header--admin-shortcuts):has(> #headerNardsShortcut:not([hidden])) #headerBonusBalance{display:flex!important;flex-wrap:wrap;justify-content:flex-end;gap:0 3px;font-size:9px!important;white-space:normal}
+  html body #app.app.app--view-home > .card > .card__header:not(.card__header--admin-shortcuts):has(> #headerNardsShortcut:not([hidden])) #headerBonusBalance:not([hidden]){display:flex!important;flex-wrap:wrap;justify-content:flex-end;gap:0 3px;font-size:9px!important;white-space:normal}
   html body #app.app.app--view-home > .card > .card__header:not(.card__header--admin-shortcuts):has(> #headerNardsShortcut:not([hidden])) #headerBonusBalance strong{font-size:9px!important;white-space:nowrap}
+}
+@media (min-width: 361px) {
+  html body #app.app.app--view-home > .card > .card__header:not(.card__header--admin-shortcuts):has(> #headerNardsShortcut:not([hidden])) {
+    grid-template-columns: minmax(max-content, 1fr) 36px minmax(0, 1fr) !important;
+  }
 }

@@ -280,7 +280,7 @@
 
 /* Larger action plaques; keep their full height in the shortcut row. */
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link {
-  aspect-ratio: 1 / 1.30 !important;
+  aspect-ratio: 1 / 1.38 !important;
 }
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-mini-icon__label {
   height: 20.4cqw !important;
@@ -294,17 +294,19 @@
 
 /* Warm glass plaques with a fine champagne rim and quieter typography. */
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-mini-icon__label {
-  left: 2% !important;
-  width: 96% !important;
-  height: 27cqw !important;
-  padding: 0 1cqw !important;
+  top: 108cqw !important;
+  left: 1% !important;
+  width: 98% !important;
+  height: 29cqw !important;
+  padding: 0 0 1cqw 6.5cqw !important;
+  align-items: flex-start;
+  text-align: left;
   border: 1px solid transparent !important;
   border-radius: 5.5cqw !important;
-  background: linear-gradient(155deg, #354338f5, #19271ff5 55%, #101c18fa) padding-box,
-    linear-gradient(135deg, #f6dfaa, #b99554 45%, #6b714f 75%, #d5b777) border-box !important;
-  box-shadow: inset 0 1px 0 #fff6d51f, inset 0 -1px 0 #050b0866,
-    0 3px 8px #0008, 0 1px 0 #e4c58b26 !important;
-  color: #f6e8c9 !important;
+  background: linear-gradient(180deg, #203e25, #101a12 30%, #0c0d0e 84%, #101113) padding-box,
+    linear-gradient(160deg, #ffedc1, #907451 49%, #f6d5a5) border-box !important;
+  box-shadow: inset 0 1px 1px #fff3ce66, 0 2px 6px #0008 !important;
+  color: #f4cd8a !important;
   font: 700 7.2cqw/1.1 Arial, sans-serif !important;
   text-transform: none !important;
   letter-spacing: .005em;
@@ -325,8 +327,27 @@
 }
 
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link :is(#homeMiniRafflesLabel, #homeMiniChatLabel, #homeMiniLevelsLabel) {
-  white-space: pre !important;
-  font-size: 9.2cqw !important;
+  flex-direction: column;
+  white-space: nowrap !important;
+  font-size: 9.8cqw !important;
   letter-spacing: -.025em;
   line-height: 1.08 !important;
+}
+.home-lounge-link .home-mini-icon__label > strong { font-weight: 700; }
+.home-lounge-link .home-mini-icon__label > span {
+  color: #d3c6b3;
+  font-size: 8.6cqw;
+  font-weight: 400;
+  letter-spacing: -.015em;
+}
+#homeClubPlayerCount b { color: #f4cd8a; font-weight: 700; }
+#app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-mini-icon__label::after {
+  content: "";
+  display: block !important;
+  right: 7%;
+  width: 4cqw;
+  height: 4cqw;
+  border: solid #f4cd8a;
+  border-width: 1px 1px 0 0;
+  transform: translateY(-50%) rotate(45deg);
 }

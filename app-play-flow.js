@@ -47,14 +47,17 @@
     vpnCatDialog.showModal();
   });
 
-  function show(panel) {
+  function show(panel, instant) {
     var current = document.querySelector(".download-page--active[data-download-page='main'] [data-play-flow]") || flow;
     panel = panel === "poker21" ? "poker21" : "tournament";
-    if (!current) { pendingPanel = panel; return; }
+    if (!current || !current.isConnected) { pendingPanel = panel; return; }
     flushDrag();
+    var track = current.querySelector(".play-flow__track");
+    // Direct links open on the requested panel, even when the fragment arrives later.
+    track.style.transition = instant ? "none" : "";
     current.dataset.playPanel = panel;
     current.classList.remove("play-flow--dragging");
-    current.querySelector(".play-flow__track").style.transform = "";
+    track.style.transform = "";
     current.querySelectorAll(".play-flow__panel").forEach(function (slide) {
       var active = slide.classList.contains("play-flow__panel--" + panel);
       slide.toggleAttribute("inert", !active);
@@ -139,7 +142,7 @@
       if(!deferred&&typeof image.decode==='function')image.decode().catch(function(){});
     });
     scheduleSize();
-    show(pendingPanel || flow.dataset.playPanel);
+    show(pendingPanel || flow.dataset.playPanel, Boolean(pendingPanel));
     pendingPanel = null;
   }
 
@@ -151,7 +154,7 @@
   }, true);
   document.addEventListener("click", function (event) {
     var downloadLink = event.target.closest('[data-view-target="download"]');
-    if (downloadLink) { connect(); show(downloadLink.dataset.downloadPanel === "poker21" ? "poker21" : "tournament"); }
+    if (downloadLink) { connect(); show(downloadLink.dataset.downloadPanel === "poker21" ? "poker21" : "tournament", true); }
     var control = event.target.closest("[data-play-next], [data-play-prev], [data-play-panel-target]");
     if (!control || !control.closest("[data-play-flow]")) return;
     event.preventDefault();

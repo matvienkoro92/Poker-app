@@ -8,31 +8,6 @@ function homeRewardLoadHall() {
   return Promise.resolve(window.pokerEnsureLazyDomains(["hall"]));
 }
 
-var homeRewardImages;
-function homeRewardRevealImage(img) {
-  if (img.dataset.rewardSrc) {
-    img.src = img.dataset.rewardSrc;
-    delete img.dataset.rewardSrc;
-  }
-}
-function homeRewardWatchImages(root) {
-  if (!root.querySelectorAll) return;
-  if (homeRewardImages) homeRewardImages.disconnect();
-  var images = root.querySelectorAll("img[data-reward-src]");
-  if (typeof IntersectionObserver === "undefined") {
-    images.forEach(homeRewardRevealImage);
-    return;
-  }
-  homeRewardImages = new IntersectionObserver(function (entries, observer) {
-    entries.forEach(function (entry) {
-      if (!entry.isIntersecting) return;
-      observer.unobserve(entry.target);
-      homeRewardRevealImage(entry.target);
-    });
-  });
-  images.forEach(function (img) { homeRewardImages.observe(img); });
-}
-
 function hallFishRenderHomePlayerMonth(data, summary) {
   var root = document.getElementById('homePlayerMonth');
   if (!root || !data) return;
@@ -63,13 +38,13 @@ function hallFishRenderHomePlayerMonth(data, summary) {
     var fallback = {src:'./assets/player-hall/standing-monkey-underwear-v1-240.webp',kind:'art'};
     var image = heroSrc ? {src:heroSrc,kind:'art'} : reward.leader ?
       (typeof hallFishLevelPlayerImage === 'function' ? hallFishLevelPlayerImage(reward.leader, fallback) : fallback) : null;
-    var art = knockout ? '<span class="reward-ace__knockout-art"><img fetchpriority="low" data-reward-src="./assets/home-reward-pokermanki-boxing-dark-v2.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+homeRewardEscape(image.src)+'" alt="Голограмма '+homeRewardEscape(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+reward.suit+'</span>';
+    var art = knockout ? '<span class="reward-ace__knockout-art"><img fetchpriority="low" src="./assets/home-reward-pokermanki-boxing-dark-v2.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+homeRewardEscape(image.src)+'" alt="Голограмма '+homeRewardEscape(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+reward.suit+'</span>';
     if (reward.key === 'threeRebuys') {
-      art = '<span class="reward-ace__knockout-art reward-ace__three-wins"><img fetchpriority="low" data-reward-src="./assets/home-reward-three-wins-dark-v2.webp" width="720" height="480" alt="Три серебряных кубка" decoding="async"></span>';
+      art = '<span class="reward-ace__knockout-art reward-ace__three-wins"><img fetchpriority="low" src="./assets/home-reward-three-wins-dark-v2.webp" width="720" height="480" alt="Три серебряных кубка" decoding="async"></span>';
     }
     if (reward.key === 'collectSevenCups') {
       art = '<span class="reward-ace__cups" aria-hidden="true">' + HOME_TOURNAMENT_WEEK_ORDER.map(function(weekday) {
-        return '<span class="reward-ace__cup"><img data-reward-src="' + playTournamentCupImage(weekday) + '" alt="" width="48" height="55" decoding="async"></span>';
+        return '<span class="reward-ace__cup"><img fetchpriority="low" src="' + playTournamentCupImage(weekday) + '" alt="" width="48" height="55" decoding="async"></span>';
       }).join('') + '</span>';
     }
     return '<button type="button" class="reward-ace'+(/[♥♦]/.test(reward.suit)?' reward-ace--red':'')+'" '+(hasConditions?'data-home-month-achievement="'+reward.key+'"':'data-home-reward-tab="'+reward.key+'"')+' title="'+homeRewardEscape(reward.title)+'" data-description="'+homeRewardEscape(reward.description)+'" aria-haspopup="dialog">'+
@@ -79,7 +54,7 @@ function hallFishRenderHomePlayerMonth(data, summary) {
       '<span class="reward-ace__action">'+(hasConditions?'Условия':'Смотреть')+' <span aria-hidden="true">↗</span></span><span class="reward-ace__corner reward-ace__corner--bottom" aria-hidden="true">A<b>'+reward.suit+'</b></span></button>';
   }).join('')+'</div></section>'+
     '<dialog class="home-month-award-dialog" aria-labelledby="homeMonthAwardTitle"><form method="dialog"><button aria-label="Закрыть" autofocus>×</button></form><div class="home-month-award-dialog__art"></div><h2 id="homeMonthAwardTitle"></h2><p></p><section class="home-cup-leaders" hidden></section></dialog>';
-  homeRewardWatchImages(root);
+
 }
 
 function homeCupLeaders(history) {
@@ -136,7 +111,6 @@ document.addEventListener('click', function(event) {
           row.days.size + ' / 7</strong></div><div class="home-cup-leaders__shelf">' + cups + '</div></li>';
       }).join('') + '</ol>' : '<p>Пока нет данных о победителях</p>');
     }
-    dialog.querySelectorAll("img[data-reward-src]").forEach(homeRewardRevealImage);
     dialog.showModal();
     return;
   }

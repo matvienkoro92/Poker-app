@@ -44,8 +44,12 @@
     if (!label) return;
     // Match the level list opened by this card.
     var count = data.levelRows.filter(function (row) { return Number(row && row.level) > 0; }).length;
-    label.textContent = "Игроки клуба\n" + count.toLocaleString("ru-RU");
-    label.parentElement.setAttribute("aria-label", "Игроки клуба · " + count + ". Открыть список и достижения");
+    var forms = { one: "участник", few: "участника", many: "участников" };
+    var number = document.createElement("b");
+    number.textContent = count.toLocaleString("ru-RU");
+    var caption = document.getElementById("homeClubPlayerCount");
+    caption.replaceChildren(number, " " + forms[new Intl.PluralRules("ru").select(count)]);
+    label.parentElement.setAttribute("aria-label", "Наши игроки · " + caption.textContent + ". Открыть список и достижения");
   }
   window.addEventListener("load", function () {
     var base = typeof getApiBase === "function" && getApiBase();
