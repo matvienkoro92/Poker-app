@@ -9,15 +9,16 @@
 .home-jackpot-guide h2 {
   display:flex;
   align-items:center;
-  gap:5%;
-  margin:0 2% 3%;
+  gap:3%;
+  margin:0 0 3%;
   padding-top:1.6%;
   color:inherit;
-  font-size:4.1cqw;
+  font-size:clamp(21px,6.6cqw,38px);
   font-weight:800;
-  line-height:1.2;
+  line-height:1.16;
+  text-shadow:0 1px 6px #ffbd4630;
 }
-.home-jackpot-guide h2::after {content:"";flex:1;height:1px;background:#dfb84c}
+.home-jackpot-guide h2::after {content:"";flex:1;height:1px;background:#edcb6d}
 .home-jackpot-guide .jackpot-art {
   display:block;
   width:100%;
@@ -32,7 +33,7 @@
   cursor:pointer;
 }
 .jackpot-art img {display:block;width:100%;height:auto}
-.jackpot-cases {display:block;position:relative;width:92%;margin:auto}
+.jackpot-cases {display:block;position:relative;width:102%;margin-inline:-1%}
 .jackpot-footer {display:flex;align-items:center;margin:3% 1% 0;padding-bottom:2%;gap:2.5%}
 .jackpot-footer svg {width:5.5%;color:#eec067}
 .jackpot-footer p {border-left:1px solid #d5ab52;padding-left:2%;margin:0;font-size:2.85cqw;line-height:1.12}

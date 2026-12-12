@@ -142,11 +142,15 @@
 .reward-ace__hologram, .reward-ace > .reward-ace__knockout-art, .reward-ace__cups {
   bottom:35%; height:39%; width:88%;
 }
+.reward-ace:has(.reward-ace__hologram) h3 {top:1%}
+.reward-ace:has(.reward-ace__hologram) .reward-divider {top:9%}
+.reward-ace:has(.reward-ace__hologram) .reward-ace__bonus {top:12%}
+.reward-ace__hologram {height:42.9%}
 .reward-ace__hologram img, .reward-ace .reward-ace__knockout-art img {
   display:block; width:100%; height:100%; object-fit:contain; object-position:bottom;
   filter:drop-shadow(0 1cqw 1cqw #0009);
 }
-.reward-ace__hologram--avatar { width:48%; height:30%; bottom:37%; }
+.reward-ace__hologram--avatar { width:52.8%; height:33%; bottom:37%; }
 .reward-ace__hologram--avatar img { border-radius:50%; object-fit:cover; }
 .reward-ace__symbol { display:none; }
 .reward-ace[data-home-month-achievement="pokermankiKnockout"] .reward-ace__knockout-art {

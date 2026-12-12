@@ -529,7 +529,7 @@
         }, { once: true });
       }
     </script>
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-month" data-poker-lazy-position="source" href="./styles-home-month.css?v=2" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-month" data-poker-lazy-position="source" href="./styles-home-month.css?v=3" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat" data-poker-lazy-position="source" href="./styles-hall-main-players.css?v=20261206-reward-portrait-fit">
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat" data-poker-lazy-position="source" href="./styles-chat-access.css?v=1" />
     <link rel="stylesheet" href="./styles.css?v=20261212-player-header" />
@@ -542,7 +542,7 @@
     <link type="application/poker-lazy-style" data-poker-lazy-domain="rating-current" data-poker-lazy-position="source" href="./styles-rating-summer-beach.css?v=5" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="tournament-bet" href="./styles-tournament-bet.css?v=4.003" />
     <link rel="stylesheet" href="./styles-home-club-choice-badge.css?v=4.002" />
-    <link rel="stylesheet" href="./styles-home-achievements.css?v=20261015-tight-home-blocks-1" />
+    <link rel="stylesheet" href="./styles-home-achievements.css?v=20261212-victory" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat" href="./styles-chat.css?v=4.002" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat" href="./styles-chat-overlays.css?v=4.002" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat profile" href="./styles-rating-chat-modals.css?v=4.020" />
@@ -560,7 +560,7 @@
     <link rel="stylesheet" href="./styles-header-admin.css?v=20261118-transparent-header" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="admin-deposits" data-poker-lazy-position="source" href="./styles-admin-deposits.css?v=20261104-usdt-rate" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-news-modal" data-poker-lazy-position="source" href="./styles-home-news-modal.css?v=20261128-personal-award-details" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-lower" data-poker-lazy-position="source" href="./styles-home-jackpot-guide.css?v=8" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-lower" data-poker-lazy-position="source" href="./styles-home-jackpot-guide.css?v=10" />
     <link rel="stylesheet" href="./styles-home-lounge-labels.css?v=20261212-home-motion" />
     <link rel="preload" as="image" href="./assets/home-tournament-pokermanki-magic-head-mask.svg" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="tournament-scene" data-poker-lazy-position="source" href="./styles-home-tournament-scene.css?v=20261118-history-nav" />
@@ -1188,14 +1188,20 @@
         </dialog>
         <section id="homePlayerMonth" class="home-player-month" aria-label="Награды клуба"><div class="home-player-month__loading" role="status"><span class="hall-fish-player-month__status">Загружаем награды клуба…</span></div></section>
         <section class="home-alerts" aria-labelledby="homeAlertsTitle">
-          <h2 class="home-club-achievements-title" id="homeAlertsTitle">Оповещения</h2>
+          <h2 id="homeAlertsTitle">Оповещения</h2>
           <div class="home-alerts__buttons">
-            <button type="button" class="home-alerts__button home-alerts__button--game" data-table-alerts-open="game" aria-label="Настроить оповещения об игре"><span class="home-alerts__icon"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="alertCardsGold" x2=".8" y2="1"><stop stop-color="#fff0b8"/><stop offset=".5" stop-color="#dfb358"/><stop offset="1" stop-color="#96702c"/></linearGradient></defs><rect x="12" y="12" width="29" height="40" rx="5" transform="rotate(-14 26 32)" fill="#152f2a" stroke="#c4a362" stroke-width="1.5"/><rect x="25" y="10" width="29" height="41" rx="5" transform="rotate(10 39 30)" fill="url(#alertCardsGold)" stroke="#ffe8a2" stroke-width="1"/><path d="M40 21c-2 5-10 8-8 13 2 4 6 2 7 0l-2 6h7l-2-6c2 3 6 3 8-1 2-5-7-8-10-12Z" fill="#202820"/><path d="M13 52c0-3 9-5 18-5s18 2 18 5v4c0 3-9 5-18 5s-18-2-18-5Z" fill="#17241f" stroke="#e9c474"/><ellipse cx="31" cy="52" rx="18" ry="5" fill="#2e3930" stroke="#e9c474"/><path d="M18 52h3m8-2h4m8 2h3" stroke="#ffe7a6" stroke-width="2"/></svg></span><span class="home-alerts__copy"><span class="home-alerts__kicker">СТОЛЫ КЛУБА</span><strong>Об игре</strong><small class="home-alerts__description">Подпишитесь на старт нужной игры</small></span><span class="home-alerts__action">Настроить<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5"/></svg></span></button>
-            <button type="button" class="home-alerts__button home-alerts__button--player" data-table-alerts-open="player" aria-label="Настроить оповещения об игроке"><span class="home-alerts__icon"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="alertPlayerGold" x2="1" y2="1"><stop stop-color="#fff1c2"/><stop offset=".55" stop-color="#dbb56b"/><stop offset="1" stop-color="#8f632c"/></linearGradient></defs><circle cx="29" cy="29" r="23" fill="#201e19" stroke="url(#alertPlayerGold)" stroke-width="1.5"/><circle cx="29" cy="23" r="8" fill="url(#alertPlayerGold)"/><path d="M14 44c1-10 7-14 15-14s14 4 15 14" fill="url(#alertPlayerGold)"/><circle cx="49" cy="47" r="13" fill="#152c25" stroke="#dfba6c" stroke-width="1.5"/><path d="M43 50h12l-2-3v-4a4 4 0 0 0-8 0v4Zm4 3h4" fill="none" stroke="#ffe5a0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="home-alerts__copy"><span class="home-alerts__kicker">ВАШИ ИГРОКИ</span><strong>Об игроке</strong><small class="home-alerts__description">Узнайте, когда игрок сел за стол</small></span><span class="home-alerts__action">Настроить<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5"/></svg></span></button>
+            <button type="button" class="home-alerts__button" data-table-alerts-open="game" aria-haspopup="dialog">
+              <img src="./assets/alert-game.webp" width="152" height="152" alt="" loading="lazy">
+              <span><strong>Старт игры</strong><small>Сообщим, когда начнётся нужная игра</small></span>
+            </button>
+            <button type="button" class="home-alerts__button" data-table-alerts-open="player" aria-haspopup="dialog">
+              <img src="./assets/alert-player.webp" width="152" height="152" alt="" loading="lazy">
+              <span><strong>Игрок за столом</strong><small>Сообщим, когда выбранный игрок сядет за стол</small></span>
+            </button>
           </div>
         </section>
         <section class="home-jackpot-guide" aria-labelledby="jackpotHeading">
-          <h2 id="jackpotHeading">ВЫДАНО ЗА КОМБИНАЦИИ</h2>
+          <h2 id="jackpotHeading">Выдано за комбинации</h2>
           <button type="button" class="jackpot-art" data-jackpot-monkey aria-haspopup="dialog" aria-label="Выдано за каре, стрит-флеш и роял-флеш 2 327 000 ₽ в кеше и турнирах. Открыть суммы выплат">
             <span class="jackpot-board" aria-hidden="true">
               <img data-home-image="./assets/jackpot-digit-2-v1.webp" width="116" height="189" alt="" decoding="async">
@@ -1230,8 +1236,8 @@
           </div>
         </div>
         <div class="home-honors-row">
+          <h2 class="home-club-achievements-title">Победа года</h2>
           <div class="home-honors-row__victory">
-        <h2 class="home-club-achievements-title">Победа года</h2>
         <a href="#" class="home-club-hero-banner" data-view-target="hall-of-fame" aria-label="Герой клуба: Эмиль Ахмедов, победа года">
           <img
             class="home-club-hero-banner__image"
