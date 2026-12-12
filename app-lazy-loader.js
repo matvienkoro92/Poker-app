@@ -8,6 +8,7 @@
   var dailyPokerArtPrewarm = null;
 
   var DOMAIN_DEPS = {
+    "tournament-bet": ["tournament"],
     "profile": ["profile-core"],
     "villa": ["garage"],
     "public-player": ["garage", "profile-core"],
@@ -54,6 +55,8 @@
   };
 
   var GLOBAL_MODAL_DOMAIN_SELECTORS = [
+    { selector: "#adminVisitorsBtn,#visitorsAdminBroadcastBtn,#adminPushToAdminsBtn,#adminPushToAllChatSubsBtn", domains: ["visitor-dialogs"] },
+    { selector: "#partnershipOpenBtn", domains: ["club-tasks"] },
     { selector: "#headerDepositsShortcutBtn", domains: ["admin-deposits"] },
     { selector: "#adminReportBtn,#adminBroadcastReportsBtn", domains: ["admin-reports"] },
     { selector: "#adminAuthDebugBtn", domains: ["auth-debug"] },
@@ -587,6 +590,37 @@
   document.addEventListener("click", function (event) {
     var button = event.target.closest && event.target.closest("[data-table-alerts-open]");
     if (button && window.pokerOpenTableAlertSettings === openAlerts) openAlerts(button.dataset.tableAlertsOpen);
+  });
+
+  // Keep the live event strip current without blocking first navigation.
+  function loadEventStrip() {
+    if (document.hidden || document.body.dataset.view !== "home") return;
+    ensureDomain("tournament-bet", { styles: false }).catch(function (error) {
+      console.warn("Event strip unavailable", error);
+    });
+  }
+  startupScriptsReady.then(function () {
+    if (!document.querySelector || !document.querySelector("[data-last-longer-strip]")) return;
+    var active = false;
+    function schedule() {
+      if (active || loadedScriptDomains["tournament-bet"] || document.hidden || document.body.dataset.view !== "home") return;
+      active = true;
+      setTimeout(function () { active = false; loadEventStrip(); }, 1800);
+    }
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    if (typeof MutationObserver === "function") {
+      new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+    }
+  });
+
+  // Share preparation is expensive and is only needed after an explicit request.
+  var shareTournament = installEarlyOpener("pokerShareTournamentScene", "tournament-share");
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("#homeTournamentShareBtn");
+    if (!button || window.pokerShareTournamentScene !== shareTournament) return;
+    event.preventDefault();
+    shareTournament(button.closest(".tournament-day-home-dual--tournament-focus")).catch(console.warn);
   });
 
   var earlyClubNews = installEarlyOpener("pokerOpenClubNewsModal", "home-news-feed");

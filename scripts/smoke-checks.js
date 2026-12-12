@@ -1475,12 +1475,12 @@ add("JS manifest preserves critical load order", () => {
     appearsBefore(order, "app-home-planner-access.js", "app-home-planner-runtime.js") &&
     appearsBefore(order, "app-home-planner-runtime.js", "app-home-planner.js") &&
     appearsBefore(order, "app-home-planner.js", "app-home-tasks.js") &&
-    appearsBefore(order, "app-home-tasks.js", "app-home-deeplinks.js") &&
+    appearsBefore(order, "poker-tasks-data.js", "app-home-tasks.js") &&
     appearsBefore(order, "app-home-deeplinks.js", "app-home-club-info-modals.js") &&
     appearsBefore(order, "app-home-club-info-modals.js", "app-home-vpn-proxy-modal.js") &&
     appearsBefore(order, "app-home-vpn-proxy-modal.js", "app-home-gazette-comments.js") &&
-    appearsBefore(order, "app-home-gazette-comments.js", "app-home-gazette-tasks.js") &&
-    appearsBefore(order, "app-home-vpn-proxy-modal.js", "app-home-gazette-tasks.js") &&
+    appearsBefore(order, "app-home-gazette-tasks.js", "app-home-gazette-comments.js") &&
+    appearsBefore(order, "app-home-gazette-tasks.js", "app-home-vpn-proxy-modal.js") &&
     appearsBefore(order, "app-network.js", "app-pwa-auth-runtime.js") &&
     appearsBefore(order, "app-network.js", "app-pwa-auth.js") &&
     appearsBefore(order, "app-navigation-scroll.js", "app-webview-keyboard.js") &&
@@ -1938,13 +1938,13 @@ add("Home gazette delegates task widgets", () =>
     "function pokerInitHomeTasks",
     "function initPartnershipModal",
     "function calculateMttScore",
-    "function setRatingSubscribeButtonState",
     "pokerTasksStartBound",
     "pokerTasksChallengeBound",
-    "ratingSubscribeBound",
   ]) &&
   has("appViewRouter", 'if (typeof window.pokerInitHomeTasks === "function") window.pokerInitHomeTasks();') &&
   hasAll("appHomeGazetteTasks", [
+    "function setRatingSubscribeButtonState",
+    "ratingSubscribeBound",
     "pokerInitHomeTasks",
     "initHomeClubInfoModals",
   ]) &&

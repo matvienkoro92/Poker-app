@@ -137,6 +137,7 @@
       "styles-evening-reference.css"
     ],
     "chat": [
+      "styles-chat-access.css",
       "styles-chat.css",
       "styles-chat-prelude.css",
       "styles-chat-messages.css",
@@ -237,6 +238,7 @@
       "styles-home-info-modals.css"
     ],
     "home-news-modal": [
+      "styles-home-feed-details.css",
       "styles-home-news-modal.css"
     ],
     "editor-planner": [

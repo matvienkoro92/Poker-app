@@ -169,6 +169,7 @@
     }
     if (viewName === "profile") safeCall(window.syncGlobalAppLanguageUi);
     if (viewName === "schedule") safeCall(window.updateTournamentDayBlock);
+    if (viewName === "winter-rating") safeCall(window.pokerBindRatingSubscriptions);
     if (viewName === "winter-rating") safeCall(window.pokerInitWinterRatingWeekTops);
     if (viewName === "raffles") safeCall(window.pokerInitRafflesHeroShare);
     if (viewName === "transfers") safeCall(window.pokerInitTransfers);
@@ -310,17 +311,24 @@
     return loading[src];
   };
 
+  function homeDialogDependencies() {
+    return typeof window.pokerEnsureScriptDomains === "function"
+      ? window.pokerEnsureScriptDomains(["home-dialogs"]) : true;
+  }
   window.pokerEnsureGlobalModalsHtml = function () {
     var host = document.getElementById("globalModalsFragmentHost");
     if (!host) {
-      runFragmentHooks("global-modals");
-      return Promise.resolve(true);
+      return Promise.resolve(homeDialogDependencies()).then(function () {
+        runFragmentHooks("global-modals");
+        return true;
+      });
     }
     var src = String(host.getAttribute("data-html-fragment") || "").trim();
     if (!src) return Promise.resolve(false);
     if (loading[src]) return loading[src];
-    loading[src] = fetchFragmentText(src, "HTML fragment")
-      .then(function (html) {
+    loading[src] = Promise.all([fetchFragmentText(src, "HTML fragment"), homeDialogDependencies()])
+      .then(function (results) {
+        var html = results[0];
         var currentHost = document.getElementById("globalModalsFragmentHost");
         if (!currentHost) return true;
         var wrap = document.createElement("div");
@@ -346,8 +354,10 @@
 
   window.pokerEnsureAdminReportModalHtml = function () {
     if (document.getElementById("adminReportModal")) {
-      runFragmentHooks("global-modals");
-      return Promise.resolve(true);
+      return Promise.resolve(homeDialogDependencies()).then(function () {
+        runFragmentHooks("global-modals");
+        return true;
+      });
     }
     var host = document.getElementById("globalModalsFragmentHost");
     if (!host) return window.pokerEnsureGlobalModalsHtml();
@@ -630,7 +640,7 @@
 
   function findGlobalModalClickTarget(from) {
     return from && from.closest
-      ? from.closest("#headerDepositsShortcutBtn,[data-gazette-open],#gazetteOpenBtn,#clubCharterOpenBtn,#headerClubWelcomeBtn,#homeWelcomeTitleBtn,#dailyPredictionBtn,#siteHomeInstructionBtn,#vpnProxyOpenBtn,#adminVisitorsBtn,#visitorsAdminBroadcastBtn,#adminPushToAdminsBtn,#adminPushToAllChatSubsBtn,#adminAuthDebugBtn,#adminShareStatsBtn,#adminTrackingLinksBtn,#adminReportBtn,#adminBroadcastReportsBtn,#romanTaskPlannerOpenBtn,#partnershipOpenBtn,.hall-photo-album__btn,.hall-shame-board__thumb-btn,.video-lessons__mtt-grid,.video-lessons__coach-student-gallery,.video-lessons__coach-reviews-grid,a.chat-msg__document-link--view,button[data-chat-pdf-download],button[data-chat-pdf-share],[data-open-image-lightbox],[data-open-pdf-viewer]")
+      ? from.closest("#headerDepositsShortcutBtn,[data-gazette-open],#gazetteOpenBtn,#clubCharterOpenBtn,#clubGuestbookOpenBtn,#headerClubWelcomeBtn,#homeWelcomeTitleBtn,#dailyPredictionBtn,#siteHomeInstructionBtn,#vpnProxyOpenBtn,#adminVisitorsBtn,#visitorsAdminBroadcastBtn,#adminPushToAdminsBtn,#adminPushToAllChatSubsBtn,#adminAuthDebugBtn,#adminShareStatsBtn,#adminTrackingLinksBtn,#adminReportBtn,#adminBroadcastReportsBtn,#romanTaskPlannerOpenBtn,#partnershipOpenBtn,.hall-photo-album__btn,.hall-shame-board__thumb-btn,.video-lessons__mtt-grid,.video-lessons__coach-student-gallery,.video-lessons__coach-reviews-grid,a.chat-msg__document-link--view,button[data-chat-pdf-download],button[data-chat-pdf-share],[data-open-image-lightbox],[data-open-pdf-viewer]")
       : null;
   }
 

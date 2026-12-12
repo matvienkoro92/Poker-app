@@ -521,6 +521,7 @@
       }
     </script>
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-month hall chat villa" data-poker-lazy-position="source" href="./styles-hall-main-players.css?v=20261206-reward-portrait-fit">
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="chat" data-poker-lazy-position="source" href="./styles-chat-access.css?v=1" />
     <link rel="stylesheet" href="./styles.css?v=20261128-personal-award-details" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-widget-sng daily-poker raffles" data-poker-lazy-position="source" href="./styles-base-deferred-sng.css?v=1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="personal-sections" data-poker-lazy-position="source" href="./styles-base-deferred-sections.css?v=1" />
@@ -542,6 +543,7 @@
     <link type="application/poker-lazy-style" data-poker-lazy-domain="rating-common" href="./styles-rating.css?v=4.024" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="hall" href="./styles-hall.css?v=4.002" />
     <link rel="stylesheet" href="./styles-tournament.css?v=4.002" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-news-modal home-news-feed" data-poker-lazy-position="source" href="./styles-home-feed-details.css?v=1" />
     <link rel="stylesheet" href="./styles-home-overrides.css?v=20261111-daily-character-fit" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="tournament-bet" data-poker-lazy-position="source" href="./styles-home-deferred-bet.css?v=1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-widget-sng daily-poker raffles" data-poker-lazy-position="source" href="./styles-home-deferred-sng.css?v=1" />
@@ -1878,7 +1880,6 @@
     <script defer src="./app-home-data.js?v=1"></script>
     <script defer src="./app-lazy-loader.js?v=20261002-coolershan-v2"></script>
     <script defer src="./updates-data.js?v=4.002"></script>
-    <script defer src="./poker-tasks-data.js?v=4.002"></script>
     <script defer src="./app-click-sound.js?v=4.030"></script>
     <script defer src="./app-home-init.js?v=20261105-nards-shortcut-preview"></script>
     <script defer src="./app-home-daily-total.js?v=4.003"></script>
@@ -1893,16 +1894,11 @@
     <script defer src="./app-home-planner-access.js?v=4.002"></script>
     <script defer src="./app-home-planner-runtime.js?v=4.002"></script>
     <script defer src="./app-home-planner.js?v=4.002"></script>
-    <script defer src="./app-home-tasks.js?v=20260930-profile-games-1"></script>
     <script defer src="./app-tournament-day.js?v=20261206-schedule-cups"></script>
     <script defer src="./app-tournament-history-data.js?v=20261128-saturday-knockout-history"></script>
     <script defer src="./app-tournament-history.js?v=20261118-history-nav"></script>
-    <script defer src="./app-tournament-share.js?v=1"></script>
     <script defer src="./app-home-widgets-bootstrap.js?v=20261128-ring-achievements"></script>
     <script defer src="./app-home-deeplinks.js?v=20261118-cooler-paused"></script>
-    <script defer src="./app-home-club-info-modals.js?v=4.002"></script>
-    <script defer src="./app-home-vpn-proxy-modal.js?v=20260930-profile-games-1"></script>
-    <script defer src="./app-home-gazette-comments.js?v=4.002"></script>
     <script defer src="./app-home-gazette-tasks.js?v=20261108-visible-comments"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="news-card-export" src="./app-news-card-export.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="news-reaction-dialogs" src="./app-news-reaction-dialogs.js?v=1"></script>
@@ -2054,7 +2050,14 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="home-widget-club-choice" src="./app-club-choice-vote.js?v=4.003"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="home-widget-private-cash" src="./app-private-cash.js?v=4.005"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="home-widget-sng" src="./app-sng-champions.js?v=startup-opt-2"></script>
-    <script defer src="./app-tournament-bet.js?v=20261104-strip-stake"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="club-tasks" src="./poker-tasks-data.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="club-tasks" src="./app-home-tasks.js?v=20260930-profile-games-1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="tournament-share" src="./app-tournament-share.js?v=1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="home-dialogs" src="./app-home-club-info-modals.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="home-dialogs" src="./app-home-vpn-proxy-modal.js?v=20260930-profile-games-1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="home-dialogs" src="./app-home-gazette-comments.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="tournament-bet" src="./app-tournament-bet.js?v=20261104-strip-stake"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="visitor-dialogs" src="./app-visitors-dialogs.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="club-tasks" src="./app-club-tasks.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-common" src="./app-rating-spring-runtime.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-common" src="./app-rating-summer-runtime.js?v=4.002"></script>

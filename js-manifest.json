@@ -181,7 +181,8 @@
     ],
     "adminModules": {
       "visitors": [
-        "app-visitors-admin.js"
+        "app-visitors-admin.js",
+        "app-visitors-dialogs.js"
       ],
       "broadcasts": [
         "app-share-stats.js"

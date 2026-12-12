@@ -43,11 +43,11 @@ function bundleStartup(output) {
 }
 
 function bundleHome(output) {
-  const home = /<script defer src="\.\/(app-(?:home-(?:planner-access|planner-runtime|planner|tasks|widgets-bootstrap|deeplinks|club-info-modals|vpn-proxy-modal|gazette-comments|gazette-tasks)|tournament-(?:day|history-data|history|share))\.js)(?:\?[^" ]*)?"><\/script>/g;
+  const home = /<script defer src="\.\/(app-(?:home-(?:planner-access|planner-runtime|planner|widgets-bootstrap|deeplinks|gazette-tasks)|tournament-(?:day|history-data|history))\.js)(?:\?[^" ]*)?"><\/script>/g;
   const shell = /<script defer src="\.\/(app-(?:shell-layout|navigation-scroll|html-fragments|webview-keyboard)\.js)(?:\?[^" ]*)?"><\/script>/g;
   const widgets = /<script defer src="\.\/(app-(?:click-sound|home-init|home-daily-total)\.js)(?:\?[^" ]*)?"><\/script>/g;
   const media = /<script defer src="\.\/(app-(?:home-jackpot-guide|home-media|admin-menu-password)\.js)(?:\?[^" ]*)?"><\/script>/g;
-  return [bundleGroup(output, home, 14, "home"), bundleGroup(output, shell, 4, "layout"),
+  return [bundleGroup(output, home, 9, "home"), bundleGroup(output, shell, 4, "layout"),
     bundleGroup(output, widgets, 3, "widgets"), bundleGroup(output, media, 3, "media")];
 }
 module.exports = { bundleStartup, bundleHome };

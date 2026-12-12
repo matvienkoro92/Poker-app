@@ -2,6 +2,12 @@
   "entrypoint": "index.html",
   "globals": [
     {
+      "name": "pokerBindVisitorDialogs",
+      "domain": "visitors",
+      "exportedBy": ["app-visitors-dialogs.js"],
+      "consumedBy": ["app-visitors-admin.js"]
+    },
+    {
       "name": "pokerLastPlayOpenMs",
       "domain": "navigation",
       "exportedBy": ["app-view-router.js"],
@@ -2139,7 +2145,6 @@
       "consumedBy": [
         "app-click-sound.js",
         "app-home-gazette-tasks.js",
-        "app-home-tasks.js",
         "app-private-cash.js",
         "app-raffles-subscribe.js",
         "app-tournament-day.js"
@@ -3201,10 +3206,9 @@
         "app-chat-lifecycle.js",
         "app-chat-group-info.js",
         "app-chat-user-modal.js",
-        "app-visitors-admin.js",
+        "app-visitors-dialogs.js",
         "app-pwa-auth-telegram-code.js",
         "app-club-choice-vote.js",
-        "app-home-tasks.js",
         "app-game-participation.js",
         "app-auth.js",
         "app-video-lessons-modals.js",

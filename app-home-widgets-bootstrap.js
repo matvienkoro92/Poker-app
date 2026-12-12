@@ -14,7 +14,7 @@
     },
     tournamentBet: {
       selector: "[data-tournament-bet-open]",
-      domain: "tournament",
+      domain: "tournament-bet",
       opener: "openTournamentBetModal",
     },
     clubChoiceVote: {

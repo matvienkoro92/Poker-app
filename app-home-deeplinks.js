@@ -189,7 +189,7 @@ function pokerInitHomeDeepLinks(opts) {
         if (typeof window.pokerOpenTournamentBetDeepLink !== "function") return false;
         window.pokerOpenTournamentBetDeepLink(tournamentBetMatch ? tournamentBetMatch[1] : "");
         return true;
-      });
+      }, ["tournament-bet"]);
       return;
     }
     if (startParam === "news" || startParam.indexOf("news_") === 0) {
@@ -221,16 +221,12 @@ function pokerInitHomeDeepLinks(opts) {
       return;
     }
     if (startParam === "club_guestbook_reviews" || startParam === "club_guestbook_complaints" || startParam === "club_guestbook_suggestions") {
-      ensureHomeViewForDeepLink();
-      retryDeepLinkAction(function () {
-        var openGuestbook = document.getElementById("clubGuestbookOpenBtn");
-        if (!openGuestbook) return false;
-        openGuestbook.click();
+      openHomeModalDeepLink(function () {
+        if (typeof window.pokerOpenClubGuestbook !== "function") return false;
         var tabName = startParam === "club_guestbook_complaints" ? "complaint" : (startParam === "club_guestbook_suggestions" ? "suggestion" : "review");
-        var tab = document.querySelector('[data-guestbook-tab="' + tabName + '"]');
-        if (tab) tab.click();
+        window.pokerOpenClubGuestbook(tabName);
         return true;
-      }, 40);
+      });
       return;
     }
     var reviewMatch = /^review_([a-f0-9]{24})$/.exec(startParam);
