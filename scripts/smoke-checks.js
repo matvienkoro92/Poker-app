@@ -1450,9 +1450,9 @@ add("JS manifest preserves critical load order", () => {
   return appearsBefore(order, "app-auth.js", "app-pwa-auth.js") &&
     appearsBefore(order, "app-pwa-auth-session.js", "app-pwa-auth-i18n.js") &&
     appearsBefore(order, "app-pwa-auth-i18n.js", "app-pwa-auth-language-ui.js") &&
-    appearsBefore(order, "app-pwa-auth-language-ui.js", "app-pwa-auth-telegram-code.js") &&
+    appearsBefore(order, "app-pwa-auth-language-ui.js", "app-pwa-auth-restore.js") &&
     appearsBefore(order, "app-pwa-auth-telegram-code.js", "app-pwa-auth-email-login.js") &&
-    appearsBefore(order, "app-pwa-auth-email-login.js", "app-pwa-auth-restore.js") &&
+    appearsBefore(order, "app-pwa-auth-email-login.js", "app-pwa-auth-session.js") &&
     appearsBefore(order, "app-pwa-auth-restore.js", "app-pwa-auth-entry-screen.js") &&
     appearsBefore(order, "app-pwa-auth-entry-screen.js", "app-pwa-auth-mode.js") &&
     appearsBefore(order, "app-pwa-auth-mode.js", "app-pwa-auth-overlay.js") &&

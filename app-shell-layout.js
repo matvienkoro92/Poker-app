@@ -720,9 +720,9 @@ if (typeof pokerApplyTelegramTopClearance === "function") pokerApplyTelegramTopC
     });
   });
 })();
-pokerApplyBottomTabbarPad();
 // The observer delivers an initial size and follows later layout changes.
 if (typeof ResizeObserver === "undefined") {
+  pokerApplyBottomTabbarPad();
   setTimeout(pokerApplyBottomTabbarPad, 100);
   setTimeout(pokerApplyBottomTabbarPad, 400);
 }

@@ -482,9 +482,9 @@
           "home-tournament-friday-knockout-progressive-130k.webp",
           "home-tournament-wednesday-knockout-300k-light-v1.webp"
         ];
-        var dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-        var day = new Date().toLocaleString("en-US", { timeZone: "Europe/Moscow", weekday: "short" });
-        var file = posters[dayMap[day]] || posters[1];
+        // Moscow uses UTC+3 throughout the tournament season.
+        var weekday = new Date(Date.now() + 10800000).getUTCDay();
+        var file = posters[weekday];
         var preload = document.createElement("link");
         preload.rel = "preload";
         preload.as = "image";
@@ -493,8 +493,8 @@
         preload.href = posterUrl;
         preload.fetchPriority = "low";
         preload.media = "(min-width: 1200px)";
-        document.head.appendChild(preload);
-        if (dayMap[day] === 4) {
+        if (matchMedia(preload.media).matches) document.head.appendChild(preload);
+        if (weekday === 4) {
           var scenePreload = document.createElement("link");
           scenePreload.rel = "preload";
           scenePreload.as = "image";
@@ -558,17 +558,17 @@
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-hall-achievements.css?v=20261011-1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-player-lounge.css?v=20261111-wall-stereo" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-garage-technical-menu.css?v=20261018-unlock-badge-1" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-avatar-dialog" data-poker-lazy-position="source" href="./styles-profile-avatar-dialog.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-details" data-poker-lazy-position="source" href="./styles-profile-detail-modals.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-core-avatar.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-account-controls.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-pokerplus" data-poker-lazy-position="source" href="./styles-profile-poker21.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-status-social.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="streams schedule-tools equilator cooler-flight" data-poker-lazy-position="source" href="./styles-profile-adjacent-tools.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-social-modals" data-poker-lazy-position="source" href="./styles-profile-modals-tail.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-personal.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-identity.css" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-layout.css" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-avatar-dialog" data-poker-lazy-position="source" href="./styles-profile-avatar-dialog.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-details" data-poker-lazy-position="source" href="./styles-profile-detail-modals.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-core-avatar.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-account-controls.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-pokerplus" data-poker-lazy-position="source" href="./styles-profile-poker21.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-status-social.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="streams schedule-tools equilator cooler-flight" data-poker-lazy-position="source" href="./styles-profile-adjacent-tools.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-social-modals" data-poker-lazy-position="source" href="./styles-profile-modals-tail.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-personal.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-identity.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-layout.css?v=1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-widget-modals" href="./styles-home-widget-modals.css?v=4.002" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="equilator" href="./styles-equilator.css?v=4.002" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="transfers" href="./styles-transfers.css?v=4.002" />
@@ -1891,9 +1891,9 @@
     <script defer src="./deposit-quick-input.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="admin-deposits" src="./app-admin-deposits.js?v=20261203-ledger-version"></script>
     <script defer src="./app-hall-trophies.js?v=20261206-schedule-cups"></script>
-    <script defer src="./app-home-planner-access.js?v=4.002"></script>
-    <script defer src="./app-home-planner-runtime.js?v=4.002"></script>
-    <script defer src="./app-home-planner.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="planner-access" src="./app-home-planner-access.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="planner-access" src="./app-home-planner-runtime.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="planner-access" src="./app-home-planner.js?v=4.002"></script>
     <script defer src="./app-tournament-day.js?v=20261206-schedule-cups"></script>
     <script defer src="./app-tournament-history-data.js?v=20261128-saturday-knockout-history"></script>
     <script defer src="./app-tournament-history.js?v=20261118-history-nav"></script>
@@ -2011,14 +2011,14 @@
     <script defer src="./app-profile-avatar-cache.js?v=home-opt-1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="profile" fetchpriority="low" src="./app-profile-avatar.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="profile-core" src="./rating-player-totals.js?v=4.002"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="profile-details" src="./app-profile-detail-modals.js"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="profile-details" src="./app-profile-detail-modals.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="profile-core" src="./app-profile.js?v=20261128-personal-ring"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="profile" fetchpriority="low" src="./app-profile-shows.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="login-code" src="./app-pwa-auth-telegram-code.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="login-email" src="./app-pwa-auth-email-login.js?v=4.003"></script>
     <script defer src="./app-pwa-auth-session.js?v=4.002"></script>
     <script defer src="./app-pwa-auth-i18n.js?v=20260929-play-1"></script>
     <script defer src="./app-pwa-auth-language-ui.js?v=20261018-guest-villa-1"></script>
-    <script defer src="./app-pwa-auth-telegram-code.js?v=4.002"></script>
-    <script defer src="./app-pwa-auth-email-login.js?v=4.003"></script>
     <script defer src="./app-pwa-auth-restore.js?v=4.002"></script>
     <script defer src="./app-pwa-auth-entry-screen.js?v=4.002"></script>
     <script defer src="./app-pwa-auth-mode.js?v=4.002"></script>
@@ -2029,7 +2029,7 @@
     <script defer src="./app-push.js?v=20261011-dialog-update-1"></script>
     <script defer src="./app-pwa-open-handlers.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="streams" src="./app-streams.js?v=4.002-streams-20260908"></script>
-    <script defer src="./app-referrals-menu.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="referral-menu" src="./app-referrals-menu.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="video-lessons" src="./app-video-lessons.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="monkey-race" src="./app-monkey-race-engine.js?v=5"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="monkey-race" src="./app-monkey-race.js?v=20261026-villa-idle-1"></script>

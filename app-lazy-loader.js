@@ -464,29 +464,6 @@
     });
   })();
 
-  function warmHomeSections() {
-    // Don't compete with a first navigation, a hidden WebView or data saver.
-    if (document.hidden || shouldSkipIntentPrewarm() ||
-        (document.body.dataset.view && document.body.dataset.view !== "home")) return;
-    var domains = ["home-news-feed", "profile-core"];
-    domains.forEach(function (domain) { preloadLazyScripts(lazyScriptsForDomain(domain)); });
-    prepareNewsModal().catch(function () {});
-    startupScriptsReady.then(function () {
-      return ensureDomains(domains, { styles: false });
-    }).catch(function () {});
-  }
-
-  function afterHomePaint() {
-    var hero = document.querySelector(".home-daily-deal-hero__image");
-    var ready = hero && hero.decode ? hero.decode().catch(function () {}) : Promise.resolve();
-    ready.then(function () {
-      // Give the first tap priority over speculative profile and news requests.
-      // Explicit navigation still calls ensureDomain immediately.
-      if (slowMobileStart()) setTimeout(warmHomeSections, 3500);
-      else requestAnimationFrame(function () { requestAnimationFrame(warmHomeSections); });
-    });
-  }
-
   // This loader itself is deferred. During its execution readyState can already
   // be interactive while later startup scripts still define shared helpers.
   var startupScriptsReady = document.readyState === "complete" ? Promise.resolve() :
@@ -508,7 +485,7 @@
   }
   // The hero can decode before the router and Telegram auth scripts arrive.
   // Keep speculative news and profile requests behind those startup scripts.
-  startupScriptsReady.then(afterHomePaint);
+
 
   // Summary links can target a thread before the reviews view has ever opened.
   window.pokerOpenClubReview = function (id) {
@@ -623,6 +600,24 @@
     shareTournament(button.closest(".tournament-day-home-dual--tournament-focus")).catch(console.warn);
   });
 
+  // Keep the unread badge for signed-in players without warming profile or modal styles.
+  function refreshHomeBadge() {
+    if (document.hidden || document.body.dataset.view !== "home") return;
+    if (!document.getElementById("homeClubNewsTrack") &&
+        !(typeof pokerApiHasCredential === "function" && pokerApiHasCredential())) return;
+    ensureDomain("home-news-feed", { styles: false }).catch(function () {});
+  }
+  startupScriptsReady.then(function () { setTimeout(refreshHomeBadge, 5000); });
+  window.addEventListener("poker-telegram-auth", function () { setTimeout(refreshHomeBadge, 5000); });
+  document.addEventListener("visibilitychange", refreshHomeBadge);
+
+  var openReferrals = installEarlyOpener("pokerOpenClubReferralsModal", "referral-menu");
+  document.addEventListener("click", function (event) {
+    if (window.pokerOpenClubReferralsModal !== openReferrals ||
+        !event.target.closest || !event.target.closest("#clubReferralsOpenBtn")) return;
+    event.preventDefault();
+    openReferrals().catch(function (error) { console.warn("Referrals unavailable", error); });
+  });
   var earlyClubNews = installEarlyOpener("pokerOpenClubNewsModal", "home-news-feed");
   var earlyFriendNews = installEarlyOpener("pokerOpenFriendNews", "home-news-feed");
   installEarlyOpener("setProfileTab", "profile-core");

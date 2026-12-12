@@ -874,7 +874,10 @@ function initProfileChatPush() {
   });
   window.addEventListener("online", pokerChatPushSyncIfNeeded);
   navigator.serviceWorker.register(swUrl, { updateViaCache: "none" }).then(function (reg) {
-    pokerChatPushSyncIfNeeded();
+    // Keep service worker messages and updates immediate, defer subscription maintenance.
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(function () { pokerChatPushSyncIfNeeded(); }, { timeout: 3500 });
+    } else setTimeout(pokerChatPushSyncIfNeeded, 1500);
     try {
       if (reg && reg.waiting) {
         pokerShowUpdateAvailable();

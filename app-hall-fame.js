@@ -1987,9 +1987,9 @@ function hallFishRenderHomePlayerMonth(data, summary) {
     var hasConditions = knockout || Boolean(reward.condition);
     var heroSrc = reward.leader && (window.pokerGetClubNewsPersonalArt?.(reward.leader.nick) || reward.leader.art);
     var image = heroSrc ? {src:heroSrc,kind:'art'} : reward.leader ? hallFishLevelPlayerImage(reward.leader, {src:'./assets/player-hall/standing-monkey-underwear-v1-240.webp',kind:'art'}) : null;
-    var art = knockout ? '<span class="reward-ace__knockout-art"><img src="./assets/home-reward-pokermanki-boxing-dark-v2.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+hallFishEsc(image.src)+'" alt="Голограмма '+hallFishEsc(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+reward.suit+'</span>';
+    var art = knockout ? '<span class="reward-ace__knockout-art"><img loading="lazy" fetchpriority="low" src="./assets/home-reward-pokermanki-boxing-dark-v2.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+hallFishEsc(image.src)+'" alt="Голограмма '+hallFishEsc(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+reward.suit+'</span>';
     if (reward.key === 'threeRebuys') {
-      art = '<span class="reward-ace__knockout-art reward-ace__three-wins"><img src="./assets/home-reward-three-wins-dark-v2.webp" width="720" height="480" alt="Три серебряных кубка" decoding="async"></span>';
+      art = '<span class="reward-ace__knockout-art reward-ace__three-wins"><img loading="lazy" fetchpriority="low" src="./assets/home-reward-three-wins-dark-v2.webp" width="720" height="480" alt="Три серебряных кубка" decoding="async"></span>';
     }
     if (reward.key === 'collectSevenCups') {
       art = '<span class="reward-ace__cups" aria-hidden="true">' + HOME_TOURNAMENT_WEEK_ORDER.map(function(weekday) {

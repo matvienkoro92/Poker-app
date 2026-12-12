@@ -1,12 +1,12 @@
 /* Standalone profile stylesheet for previews. The app requests these files directly. */
-@import url("./styles-profile-avatar-dialog.css");
-@import url("./styles-profile-detail-modals.css");
-@import url("./styles-profile-core-avatar.css");
-@import url("./styles-profile-account-controls.css");
-@import url("./styles-profile-poker21.css");
-@import url("./styles-profile-status-social.css");
-@import url("./styles-profile-adjacent-tools.css");
-@import url("./styles-profile-modals-tail.css");
-@import url("./styles-profile-personal.css");
-@import url("./styles-profile-identity.css");
-@import url("./styles-profile-layout.css");
+@import url("./styles-profile-avatar-dialog.css?v=1");
+@import url("./styles-profile-detail-modals.css?v=1");
+@import url("./styles-profile-core-avatar.css?v=1");
+@import url("./styles-profile-account-controls.css?v=1");
+@import url("./styles-profile-poker21.css?v=1");
+@import url("./styles-profile-status-social.css?v=1");
+@import url("./styles-profile-adjacent-tools.css?v=1");
+@import url("./styles-profile-modals-tail.css?v=1");
+@import url("./styles-profile-personal.css?v=1");
+@import url("./styles-profile-identity.css?v=1");
+@import url("./styles-profile-layout.css?v=1");

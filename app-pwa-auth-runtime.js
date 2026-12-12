@@ -345,7 +345,11 @@
   }
 
   function mountPwaUsernameCodeLogin(mount, initialMode) {
-    if (typeof window.pokerMountPwaUsernameCodeLogin !== "function") return;
+    pwaAuthModeRuntime.cancelLoginForm(mount);
+    if (typeof window.pokerMountPwaUsernameCodeLogin !== "function") return pwaAuthModeRuntime.loadLoginForm(mount, "login-code", function () {
+        if (typeof window.pokerMountPwaUsernameCodeLogin !== "function") throw new Error("Missing login form");
+        return mountPwaUsernameCodeLogin(mount, initialMode);
+    });
     return window.pokerMountPwaUsernameCodeLogin(mount, initialMode, {
       telegramAppUrl: telegramAppUrl,
       shouldUseOverlayAuthScreen: shouldUseOverlayAuthScreen,
@@ -423,7 +427,11 @@
   }
 
   function mountPwaEmailLogin(mount, initialMode) {
-    if (typeof window.pokerMountPwaEmailLogin !== "function") return;
+    pwaAuthModeRuntime.cancelLoginForm(mount);
+    if (typeof window.pokerMountPwaEmailLogin !== "function") return pwaAuthModeRuntime.loadLoginForm(mount, "login-email", function () {
+        if (typeof window.pokerMountPwaEmailLogin !== "function") throw new Error("Missing login form");
+        return mountPwaEmailLogin(mount, initialMode);
+    });
     return window.pokerMountPwaEmailLogin(mount, initialMode, {
       remountCurrentAuthEnterScreen: remountCurrentAuthEnterScreen,
       updateHeaderGreeting: updateHeaderGreeting,

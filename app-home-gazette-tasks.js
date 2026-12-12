@@ -754,8 +754,10 @@ function runGazetteAndTasksInit() {
   })();
   }
 
-  if (typeof window.pokerInitHomePlanner === "function") {
-    window.pokerInitHomePlanner();
+  if (document.getElementById("romanTaskPlannerOpenBtn")) {
+    window.pokerEnsureScriptDomains(["planner-access"]).then(function () {
+      window.pokerInitHomePlanner();
+    }).catch(function (error) { console.warn("Planner unavailable", error); });
   }
 
   if (typeof window.pokerInitHomeTasks === "function") {

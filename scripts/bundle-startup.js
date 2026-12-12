@@ -37,17 +37,17 @@ function bundleGroup(output, pattern, expected, label) {
 }
 
 function bundleStartup(output) {
-  const auth = bundleGroup(output, /<script defer src="\.\/(app-pwa-auth(?:-[\w-]+)?\.js)(?:\?[^" ]*)?"><\/script>/g, 12, "auth");
+  const auth = bundleGroup(output, /<script defer src="\.\/(app-pwa-auth(?:-[\w-]+)?\.js)(?:\?[^" ]*)?"><\/script>/g, 10, "auth");
   fs.writeFileSync(path.join(output, "startup-bundles.json"), JSON.stringify(auth, null, 2) + "\n");
   return auth;
 }
 
 function bundleHome(output) {
-  const home = /<script defer src="\.\/(app-(?:home-(?:planner-access|planner-runtime|planner|widgets-bootstrap|deeplinks|gazette-tasks)|tournament-(?:day|history-data|history))\.js)(?:\?[^" ]*)?"><\/script>/g;
+  const home = /<script defer src="\.\/(app-(?:home-(?:widgets-bootstrap|deeplinks|gazette-tasks)|tournament-(?:day|history-data|history))\.js)(?:\?[^" ]*)?"><\/script>/g;
   const shell = /<script defer src="\.\/(app-(?:shell-layout|navigation-scroll|html-fragments|webview-keyboard)\.js)(?:\?[^" ]*)?"><\/script>/g;
   const widgets = /<script defer src="\.\/(app-(?:click-sound|home-init|home-daily-total)\.js)(?:\?[^" ]*)?"><\/script>/g;
   const media = /<script defer src="\.\/(app-(?:home-jackpot-guide|home-media|admin-menu-password)\.js)(?:\?[^" ]*)?"><\/script>/g;
-  return [bundleGroup(output, home, 9, "home"), bundleGroup(output, shell, 4, "layout"),
+  return [bundleGroup(output, home, 6, "home"), bundleGroup(output, shell, 4, "layout"),
     bundleGroup(output, widgets, 3, "widgets"), bundleGroup(output, media, 3, "media")];
 }
 module.exports = { bundleStartup, bundleHome };

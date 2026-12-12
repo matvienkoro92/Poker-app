@@ -230,7 +230,7 @@ var pokerRestoringHomeScrollJump = false;
       var panel = card ? card.querySelector(".card__content") : null;
       if (!panel || panel.dataset.pokerScrollIntentBound === "1") return;
       panel.dataset.pokerScrollIntentBound = "1";
-      pokerLastMainScrollTopObserved = getMainDocumentScrollY();
+      // First scroll records the position without forcing layout during script evaluation.
       panel.addEventListener("scroll", guardHomeScrollJump, { passive: true });
       panel.addEventListener("touchstart", markTouchStart, { passive: true });
       panel.addEventListener("touchmove", markTouchMove, { passive: true });
