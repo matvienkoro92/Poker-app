@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
-function context(){const c={console,URLSearchParams,URL,window:{addEventListener(){}},document:{getElementById(){return null;},querySelector(){return null;},querySelectorAll(){return [];},addEventListener(){}},setTimeout(){},clearTimeout(){},localStorage:{getItem(){return null;}},location:{search:''}};vm.createContext(c);vm.runInContext(fs.readFileSync('app-hall-fame.js','utf8'),c);return c;}
+function context(){const c={console,URLSearchParams,URL,window:{addEventListener(){}},document:{getElementById(){return null;},querySelector(){return null;},querySelectorAll(){return [];},addEventListener(){}},setTimeout(){},clearTimeout(){},localStorage:{getItem(){return null;}},location:{search:''}};vm.createContext(c);vm.runInContext(fs.readFileSync('app-home-month.js','utf8'),c);vm.runInContext(fs.readFileSync('app-hall-fame.js','utf8'),c);return c;}
 test('month filter sits above trophies and applies to every award including late-loaded services',()=>{
  const c=context(),rows=[];for(let i=0;i<12;i++)for(let n=0;n<2;n++)rows.push({nick:'Old'+i,date:'01.09.2026',reward:60000,place:1});rows.push({nick:'October',date:'02.10.2026',reward:200000,place:1});
  c.pokerRatingAchievementAllTournamentRows=()=>rows;const data=c.hallFishAggregateTournamentAchievements([]);

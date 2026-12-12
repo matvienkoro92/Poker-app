@@ -7,7 +7,7 @@ test('achievement rows render for every tab with populated tournament data', () 
     getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {}
   }, setTimeout() {}, clearTimeout() {}, localStorage: { getItem() { return null; } }, location: { search: '' } };
   vm.createContext(context);
-  for (const file of ['app-rating-view-adapter.js', 'app-hall-fame.js', 'club-news-data.js']) {
+  for (const file of ['app-rating-view-adapter.js', 'app-home-month.js', 'app-hall-fame.js', 'club-news-data.js']) {
     vm.runInContext(fs.readFileSync(require.resolve('../' + file), 'utf8'), context, { filename: file });
   }
   const data = context.hallFishAggregateTournamentAchievements([]);

@@ -763,12 +763,14 @@ if (typeof ResizeObserver === "undefined") {
   var ua = navigator.userAgent || "";
   var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
   if (!ios || typeof pokerIsPwaDisplayStandalone !== "function" || !pokerIsPwaDisplayStandalone()) return;
-  var n = 0;
-  function tick() {
-    if (typeof pokerApplyBottomTabbarPad === "function") pokerApplyBottomTabbarPad();
-    if (++n < 30) setTimeout(tick, 90);
+  // ResizeObserver handles nav and content changes, visualViewport handles the keyboard.
+  // Older standalone WebKit may settle safe-area insets without a resize event.
+  function settle() {
+    if (!document.hidden) pokerApplyBottomTabbarPad();
   }
-  setTimeout(tick, 0);
+  window.addEventListener("pageshow", settle);
+  setTimeout(settle, 450);
+  if (typeof ResizeObserver === "undefined") setTimeout(settle, 1600);
 })();
 (function setRandomListenersCount() {
   var el = document.getElementById("headerRadioListenersCount");

@@ -111,6 +111,14 @@
       document.addEventListener('DOMContentLoaded', function () {
         var images = document.querySelectorAll('img.home-lounge-art[data-src], img[data-hall-medal][data-src]');
         function load(img) {
+          var connection = navigator.connection;
+          var compact = img.classList.contains("home-lounge-art") && innerWidth <= 480 &&
+            (performance.now() >= 2300 || (connection && (connection.saveData ||
+              /^(slow-2g|2g|3g)$/.test(connection.effectiveType) || connection.downlink <= 2)));
+          if (compact && img.dataset.srcset) {
+            var small = img.dataset.srcset.split(",")[0].trim().split(/\s+/)[0];
+            if (small) { img.src = small; return; }
+          }
           if (img.dataset.srcset) img.srcset = img.dataset.srcset;
           img.src = img.dataset.src;
         }
@@ -520,7 +528,8 @@
         }, { once: true });
       }
     </script>
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-month hall chat villa" data-poker-lazy-position="source" href="./styles-hall-main-players.css?v=20261206-reward-portrait-fit">
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-month" data-poker-lazy-position="source" href="./styles-home-month.css?v=1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="hall chat villa" data-poker-lazy-position="source" href="./styles-hall-main-players.css?v=20261206-reward-portrait-fit">
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat" data-poker-lazy-position="source" href="./styles-chat-access.css?v=1" />
     <link rel="stylesheet" href="./styles.css?v=20261128-personal-award-details" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-widget-sng daily-poker raffles" data-poker-lazy-position="source" href="./styles-base-deferred-sng.css?v=1" />
@@ -688,7 +697,7 @@
     />
     <link rel="stylesheet" href="./styles-home-sng-reference.css?v=9" />
 <script src="app-game-touch-guard.js?v=2"></script>
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="garage news-portraits home-month" data-poker-lazy-position="source" href="./styles-garage-showcase.css?v=20261013-portrait-no-flash-1">
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="garage news-portraits" data-poker-lazy-position="source" href="./styles-garage-showcase.css?v=20261013-portrait-no-flash-1">
 <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-chess-memes.css?v=20261029-1" /></head>
   <body data-view="home">
     <div id="appBootOverlay" class="app-boot-overlay" role="status" aria-live="polite" aria-busy="true">
@@ -1923,7 +1932,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-garage-catalog.js?v=20261110-club-honors-v1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage news-portraits" src="./app-garage-showcase.js?v=20261128-news-portrait-fallback"></script>
     <link rel="stylesheet" href="./styles-home-cups.css?v=20261111-transparent-cups">
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-month club-honors hall profile chat home-news-modal villa" data-poker-lazy-position="source" href="./styles-club-honors.css?v=20261111-ring-shelf-v3">
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="club-honors hall profile chat home-news-modal villa" data-poker-lazy-position="source" href="./styles-club-honors.css?v=20261111-ring-shelf-v3">
     <script type="application/poker-lazy" data-poker-lazy-domain="honor-details hall profile-core public-player home-news-modal" src="./app-club-honors.js?v=20261128-personal-award-details"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage news-vehicles" src="./app-garage-workshop.js?v=20261118-chimp-sculpt"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage" src="./app-bicycle-workshop.js?v=20261105-vehicle-clear4"></script>
@@ -1935,7 +1944,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-hall-table.js?v=20261111-honors-v11"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-garage-radio.js?v=20261111-wall-stereo"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-player-hall.js?v=20261121-nards-play-label"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="rating-common hall" src="./app-rating-core.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="rating-common hall home-month" src="./app-rating-core.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="achievement-history" src="./achievement-history.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-spring" src="./app-rating-spring-season.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-current" src="./app-rating-summer-season.js?v=4.002"></script>
@@ -2064,6 +2073,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-common" src="./app-rating-data-registry.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-common" src="./app-rating.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-common" src="./app-rating-week-tops.js?v=4.002"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="home-month hall" src="./app-home-month.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="hall" src="./app-hall-fame.js?v=20261206-month-prize"></script>
     <script defer src="./app-shell-layout.js?v=20261028-telegram-insets-1"></script>
     <script defer src="./app-navigation-scroll.js?v=20261004-game-return-2"></script>
@@ -2161,7 +2171,19 @@
     if (!root) return;
     function load() {
       if (typeof window.pokerEnsureScriptDomains !== 'function') return;
-      Promise.all([window.pokerEnsureStyleDomains(['home-month']), window.pokerEnsureScriptDomains(['hall'])]).catch(function () {});
+      Promise.resolve(window.pokerEnsureLazyDomains(['home-month'])).then(function () {
+        return homeRewardStart();
+      }).catch(function () {
+        var status = root.querySelector('[role="status"] .hall-fish-player-month__status');
+        if (status) {
+          status.textContent = 'Повторить загрузку';
+          var retry = document.createElement('button');
+          retry.type = 'button';
+          retry.textContent = status.textContent;
+          retry.onclick = load;
+          status.replaceChildren(retry);
+        }
+      });
     }
     // This card is below the fold. Its live ranking needs the season archives;
     // do not download them while the user is reading unrelated home content.

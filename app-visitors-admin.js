@@ -554,10 +554,16 @@
   window.pokerRenderHomeAdminIdentityStatus = renderHomeAdminIdentityStatus;
   window.addEventListener("poker-telegram-auth", checkAdminAndShowVisitorsButton);
   window.addEventListener("poker-admin-access", checkAdminAndShowVisitorsButton);
-  window.addEventListener("pageshow", checkAdminAndShowVisitorsButton);
-  setTimeout(checkAdminAndShowVisitorsButton, 500);
-  setTimeout(checkAdminAndShowVisitorsButton, 1500);
-  setTimeout(checkAdminAndShowVisitorsButton, 3500);
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) checkAdminAndShowVisitorsButton();
+  });
+  // Auth changes have dedicated events. Retry once for late WebView credentials.
+  setTimeout(function () {
+    if (!visitorsAdminCheckPromise && !visitorsAdminCheckKey &&
+        typeof pokerApiHasCredential === "function" && pokerApiHasCredential()) {
+      checkAdminAndShowVisitorsButton();
+    }
+  }, 1500);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", pokerInitVisitorsAdminUi);
   } else {

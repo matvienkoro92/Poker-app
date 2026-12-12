@@ -133,6 +133,7 @@
       "app-tournament-day.js",
       "app-tournament-share.js",
       "app-tournament-bet.js",
+      "app-home-month.js",
       "app-hall-fame.js",
       "app-club-honors.js",
       "app-tournament-history-data.js",

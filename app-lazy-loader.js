@@ -571,7 +571,13 @@
   // Keep the live event strip current without blocking first navigation.
   function loadEventStrip() {
     if (document.hidden || document.body.dataset.view !== "home") return;
-    ensureDomain("tournament-bet", { styles: false }).catch(function (error) {
+    if (loadedScriptDomains["tournament-bet"]) return;
+    if (typeof window.pokerLoadTournamentBetHome !== "function") return;
+    window.pokerLoadTournamentBetHome().then(function (summary) {
+      if (document.hidden || document.body.dataset.view !== "home") return;
+      if (!window.pokerTournamentBetMatchesHome(summary)) return;
+      return ensureDomain("tournament-bet", { styles: false });
+    }).catch(function (error) {
       console.warn("Event strip unavailable", error);
     });
   }
@@ -584,6 +590,12 @@
       setTimeout(function () { active = false; loadEventStrip(); }, 1800);
     }
     schedule();
+    // While no event is active the full module has not installed its own refresh.
+    var timer = window.setInterval(function () {
+      if (loadedScriptDomains["tournament-bet"]) window.clearInterval(timer);
+      else loadEventStrip();
+    }, 180000);
+    window.addEventListener("online", schedule);
     document.addEventListener("visibilitychange", schedule);
     if (typeof MutationObserver === "function") {
       new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });

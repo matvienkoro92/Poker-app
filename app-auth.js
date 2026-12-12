@@ -648,18 +648,35 @@ var POKER_PWA_IDB_NAME = "poker_pwa_auth";
 var POKER_PWA_IDB_STORE = "sessions";
 var POKER_PWA_AUTH_COOKIE_MAX_AGE_SEC = 15552000;
 
+// Missing credentials are common during guest boot. Keep a negative lookup
+// only for the current turn, never a token or a user record.
+var pokerMissingAuthCookies = null;
+function pokerInvalidateSessionProbe() {
+  pokerMissingAuthCookies = null;
+}
+function pokerRememberMissingCookie(key) {
+  if (!pokerMissingAuthCookies) {
+    pokerMissingAuthCookies = Object.create(null);
+    Promise.resolve().then(pokerInvalidateSessionProbe);
+  }
+  pokerMissingAuthCookies[key] = true;
+}
+
 function pokerReadAuthCookie(name) {
+  if (pokerMissingAuthCookies && pokerMissingAuthCookies[name]) return "";
   try {
     var key = encodeURIComponent(name) + "=";
     var parts = String(document.cookie || "").split("; ");
     for (var i = 0; i < parts.length; i++) {
       if (parts[i].indexOf(key) === 0) return decodeURIComponent(parts[i].slice(key.length));
     }
+    pokerRememberMissingCookie(name);
   } catch (e) {}
   return "";
 }
 
 function pokerWriteAuthCookie(name, value) {
+  pokerInvalidateSessionProbe();
   try {
     var secure = window.location && window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie =
@@ -672,10 +689,15 @@ function pokerWriteAuthCookie(name, value) {
 }
 
 function pokerClearAuthCookie(name) {
+  pokerInvalidateSessionProbe();
   try {
     var secure = window.location && window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = encodeURIComponent(name) + "=; Max-Age=0; Path=/; SameSite=Lax" + secure;
   } catch (e) {}
+}
+
+function pokerParseStoredRecord(raw, requireUser) {
+  return raw ? pokerParsePwaSessionRaw(raw, requireUser) : null;
 }
 
 function pokerParsePwaSessionRaw(raw, requireUser) {
@@ -874,15 +896,15 @@ function pokerHasStoredPwaSessionTokenRaw() {
     var key = keys[i];
     var o = null;
     try {
-      o = pokerParsePwaSessionRaw(localStorage.getItem(key), false);
+      o = pokerParseStoredRecord(localStorage.getItem(key), false);
       if (o && o.token) return true;
     } catch (eLocalSessionRaw) {}
     try {
-      o = pokerParsePwaSessionRaw(sessionStorage.getItem(key), false);
+      o = pokerParseStoredRecord(sessionStorage.getItem(key), false);
       if (o && o.token) return true;
     } catch (eSessionSessionRaw) {}
     try {
-      o = pokerParsePwaSessionRaw(pokerReadAuthCookie(key), false);
+      o = pokerParseStoredRecord(pokerReadAuthCookie(key), false);
       if (o && o.token) return true;
     } catch (eCookieSessionRaw) {}
   }
@@ -899,14 +921,14 @@ function pokerReadPwaTgSessionToken() {
   } catch (eMemoryTgToken) {}
   var o = null;
   try {
-    o = pokerParsePwaSessionRaw(localStorage.getItem(POKER_PWA_TG_SESSION_KEY), false);
+    o = pokerParseStoredRecord(localStorage.getItem(POKER_PWA_TG_SESSION_KEY), false);
     if (o && o.token) return String(o.token);
   } catch (e) {}
   try {
-    o = pokerParsePwaSessionRaw(sessionStorage.getItem(POKER_PWA_TG_SESSION_KEY), false);
+    o = pokerParseStoredRecord(sessionStorage.getItem(POKER_PWA_TG_SESSION_KEY), false);
     if (o && o.token) return String(o.token);
   } catch (e2) {}
-  o = pokerParsePwaSessionRaw(pokerReadAuthCookie(POKER_PWA_TG_SESSION_KEY), false);
+  o = pokerParseStoredRecord(pokerReadAuthCookie(POKER_PWA_TG_SESSION_KEY), false);
   return o && o.token ? String(o.token) : "";
 }
 
@@ -920,14 +942,14 @@ function pokerReadPwaVkSessionToken() {
   } catch (eMemoryVkToken) {}
   var o = null;
   try {
-    o = pokerParsePwaSessionRaw(localStorage.getItem(POKER_PWA_VK_SESSION_KEY), false);
+    o = pokerParseStoredRecord(localStorage.getItem(POKER_PWA_VK_SESSION_KEY), false);
     if (o && o.token) return String(o.token);
   } catch (e) {}
   try {
-    o = pokerParsePwaSessionRaw(sessionStorage.getItem(POKER_PWA_VK_SESSION_KEY), false);
+    o = pokerParseStoredRecord(sessionStorage.getItem(POKER_PWA_VK_SESSION_KEY), false);
     if (o && o.token) return String(o.token);
   } catch (e2) {}
-  o = pokerParsePwaSessionRaw(pokerReadAuthCookie(POKER_PWA_VK_SESSION_KEY), false);
+  o = pokerParseStoredRecord(pokerReadAuthCookie(POKER_PWA_VK_SESSION_KEY), false);
   return o && o.token ? String(o.token) : "";
 }
 
@@ -954,6 +976,7 @@ try {
 } catch (eExportAdmin) {}
 
 function pokerSavePwaTgSession(token, userObj, sessionExtra) {
+  pokerInvalidateSessionProbe();
   var rec = { token: token, user: userObj };
   try {
     window.__pokerPwaTgSessionToken = String(token || "");
@@ -990,6 +1013,7 @@ function pokerSavePwaTgSession(token, userObj, sessionExtra) {
 }
 
 function pokerSavePwaVkSession(token, userObj) {
+  pokerInvalidateSessionProbe();
   var payload = JSON.stringify({ token: token, user: userObj, authMethod: "vk" });
   var ok = false;
   try {
@@ -1021,6 +1045,7 @@ function pokerSavePwaVkSession(token, userObj) {
 }
 
 function pokerClearPwaAuthSessions() {
+  pokerInvalidateSessionProbe();
   try {
     window.__pokerPwaTgSessionToken = "";
     window.__pokerPwaVkSessionToken = "";
@@ -1049,14 +1074,14 @@ function pokerClearPwaAuthSessions() {
 /** Полная запись сессии TG для восстановления при старте (localStorage и, при откате save, sessionStorage). */
 function pokerReadPwaTgSessionRecord() {
   try {
-    var oL = pokerParsePwaSessionRaw(localStorage.getItem(POKER_PWA_TG_SESSION_KEY), true);
+    var oL = pokerParseStoredRecord(localStorage.getItem(POKER_PWA_TG_SESSION_KEY), true);
     if (oL) return oL;
   } catch (e1) {}
   try {
-    var oS = pokerParsePwaSessionRaw(sessionStorage.getItem(POKER_PWA_TG_SESSION_KEY), true);
+    var oS = pokerParseStoredRecord(sessionStorage.getItem(POKER_PWA_TG_SESSION_KEY), true);
     if (oS) return oS;
   } catch (e2) {}
-  return pokerParsePwaSessionRaw(pokerReadAuthCookie(POKER_PWA_TG_SESSION_KEY), true);
+  return pokerParseStoredRecord(pokerReadAuthCookie(POKER_PWA_TG_SESSION_KEY), true);
 }
 function pokerReadEmailPwaSessionToken() {
   var method = "";
@@ -1079,14 +1104,14 @@ function pokerReadEmailPwaSessionToken() {
 }
 function pokerReadPwaVkSessionRecord() {
   try {
-    var oL = pokerParsePwaSessionRaw(localStorage.getItem(POKER_PWA_VK_SESSION_KEY), true);
+    var oL = pokerParseStoredRecord(localStorage.getItem(POKER_PWA_VK_SESSION_KEY), true);
     if (oL) return oL;
   } catch (e1) {}
   try {
-    var oS = pokerParsePwaSessionRaw(sessionStorage.getItem(POKER_PWA_VK_SESSION_KEY), true);
+    var oS = pokerParseStoredRecord(sessionStorage.getItem(POKER_PWA_VK_SESSION_KEY), true);
     if (oS) return oS;
   } catch (e2) {}
-  return pokerParsePwaSessionRaw(pokerReadAuthCookie(POKER_PWA_VK_SESSION_KEY), true);
+  return pokerParseStoredRecord(pokerReadAuthCookie(POKER_PWA_VK_SESSION_KEY), true);
 }
 
 function pwaSessionPersistenceWarning() {
@@ -1128,12 +1153,12 @@ function pwaSessionPersistenceWarning() {
 /** Режим гостя только на время сессии вкладки (без записи в localStorage). */
 function pokerHasVerifiedAuthContextForGuestMode() {
   try {
-    if (pokerHasStoredPwaSessionTokenRaw()) return true;
-  } catch (eStoredAuthContext) {}
-  try {
     var tg0 = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg0 && tg0.initData && String(tg0.initData).trim()) return true;
   } catch (eInitDataAuthContext) {}
+  try {
+    if (pokerHasStoredPwaSessionTokenRaw()) return true;
+  } catch (eStoredAuthContext) {}
   try {
     var auth = window.__pokerTelegramAuth;
     if (
@@ -1193,6 +1218,7 @@ function pokerReadPwaGuestMode() {
 
 /** false — сбросить гостя; true — запомнить гостя до закрытия вкладки/PWA-сессии. */
 function pokerSavePwaGuestMode(v) {
+  pokerInvalidateSessionProbe();
   if (v) {
     try {
       pokerClearPwaAuthSessions();
