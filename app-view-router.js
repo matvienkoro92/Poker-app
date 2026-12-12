@@ -784,7 +784,7 @@ function pokerHideSectionLoadingOverlay(viewName, immediate) {
     overlay.setAttribute("aria-hidden", "true");
     overlay.setAttribute("aria-busy", "false");
   }
-  if (immediate) {
+  if (immediate || viewName === "download") {
     hide();
     return;
   }
@@ -1900,6 +1900,33 @@ function setView(viewName, navOpts) {
 }
 
 
+// Measure inside the WebView, independent of Telegram accessibility polling.
+function pokerMeasurePlayOpen(item, event) {
+  var now = performance.now();
+  var start = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
+  var previous = now, gap = 0;
+  function check() {
+    var frame = performance.now();
+    gap = Math.max(gap, frame - previous);
+    previous = frame;
+    if (frame - start > 15000) return;
+    if (document.body.dataset.view === "download" && !document.body.hasAttribute("data-poker-loading-view") &&
+        !document.querySelector("#pokerSectionLoadingOverlay:not(.app-boot-overlay--hidden)") &&
+        document.querySelector('.view--active[data-view="download"] .play-card-layout')) {
+      requestAnimationFrame(function () {
+        var elapsed = Math.round(performance.now() - start);
+        window.pokerLastPlayOpenMs = elapsed;
+        if (window.__pokerTelegramAuth?.adminAccess === true) {
+          item.setAttribute("aria-label", "Играть · " + elapsed + " мс · кадр " + Math.round(gap) + " мс");
+        }
+      });
+      return;
+    }
+    requestAnimationFrame(check);
+  }
+  requestAnimationFrame(check);
+}
+
 navItems.forEach(function (item) {
   item.addEventListener("click", function (e) {
     var target = item.dataset.viewTarget;
@@ -1943,10 +1970,9 @@ navItems.forEach(function (item) {
       // Close the villa only on explicit navigation, never during lazy view refreshes.
       if (target === "download" && window.pokerVillaDialog && window.pokerVillaDialog.open) window.pokerVillaDialog.close();
       var downloadPage = target === "download" ? item.getAttribute("data-download-page") || item.getAttribute("data-download-page-target") || "main" : "";
+      if (downloadPage) pokerMeasurePlayOpen(item, e);
       if (downloadPage) setView(target, { downloadPage: downloadPage });
       else setView(target);
-      if (target === "download" && typeof setDownloadPage === "function") setDownloadPage("main");
-      if (downloadPage && downloadPage !== "main" && typeof setDownloadPage === "function") setDownloadPage(downloadPage);
     }
   });
 });

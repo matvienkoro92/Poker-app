@@ -1088,7 +1088,7 @@ function hallFishMyRankText(rows, currentIds) {
   return "Ваш рейтинг " + (rank ? String(rank) : "—") + "/" + String(total);
 }
 
-function hallFishLevelPlayerImage(row) {
+function hallFishLevelPlayerImage(row, fallbackImage) {
   var nick = String((row && (row.pokerPlusNickname || row.name || row.nick)) || "").trim();
   if (nick && typeof window.pokerGetSummerRatingPlayerArt === "function") {
     try {
@@ -1098,6 +1098,7 @@ function hallFishLevelPlayerImage(row) {
   }
   var avatar = hallFishResolveAvatarSrc(row && (row.avatarUrl || row.avatar || row.photoUrl || row.photo_url));
   if (avatar) return { src: avatar, kind: "avatar" };
+  if (fallbackImage) return fallbackImage;
   return {
     src: hallFishStableAvatarSrc(row && (row.accountId || row.p21Id || row.pokerPlusUserId || nick)),
     kind: "avatar",
@@ -1958,14 +1959,20 @@ function hallFishPlayerMonthSpec(data,monthKey) {
   return {key:'playerMonth',title:'Игрок месяца',sectionTitle:'Игрок месяца',description:'Одна итоговая награда за первое место в каждой категории ниже. Число побед внутри категории не увеличивает этот счёт. При равенстве количества наград выше игрок с большей суммой призовых за месяц. При равенстве обеих величин — совместное лидерство.',rows:rows};
 }
 
-function hallFishRenderHomePlayerMonth(data) {
+function hallFishRenderHomePlayerMonth(data, summary) {
   var root = document.getElementById('homePlayerMonth');
   if (!root || !data) return;
-  var month = hallFishCurrentAchievementMonth();
+  var month = summary ? summary.month : hallFishCurrentAchievementMonth();
   var monthName = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(month.split('.')[0])-1];
-  var player = hallFishPlayerMonthSpec(data, month).rows[0];
-  var heroSpec = hallFishAchievementSpecs(data).find(function(spec){return spec.key === 'dayHero';});
-  var hero = heroSpec && hallFishAchievementRowsForMonth(heroSpec, month)[0];
+  var player, hero;
+  if (summary) {
+    player = summary.player && {nick: summary.player, art: summary.playerArt};
+    hero = summary.hero && {nick: summary.hero, art: summary.heroArt};
+  } else {
+    player = hallFishPlayerMonthSpec(data, month).rows[0];
+    var heroSpec = hallFishAchievementSpecs(data).find(function(spec){return spec.key === 'dayHero';});
+    hero = heroSpec && hallFishAchievementRowsForMonth(heroSpec, month)[0];
+  }
   var rewards = [
     {key:'playerMonth',title:'Игрок месяца',bonus:hallFishPlayerMonthPrize(month),suit:'♠',leader:player,description:'Бонус за звание «Игрок месяца».'},
     {key:'dayHero',title:'Герой дня',bonus:'30 000',suit:'♥',leader:hero,description:'Больше всего званий «Герой дня» за месяц.'},
@@ -1978,8 +1985,8 @@ function hallFishRenderHomePlayerMonth(data) {
   root.innerHTML = '<section class="home-reward-table" aria-label="'+heading+'"><header class="home-reward-table__heading"><span>'+heading+'</span><small>Бонусы за достижения</small></header><div class="home-reward-table__cards" tabindex="0" aria-label="Карты наград, прокрутка по горизонтали">'+rewards.map(function(reward,index){
     var knockout = reward.key === 'pokermankiKnockout';
     var hasConditions = knockout || Boolean(reward.condition);
-    var heroSrc = reward.leader && window.pokerGetClubNewsPersonalArt?.(reward.leader.nick);
-    var image = heroSrc ? {src:heroSrc,kind:'art'} : reward.leader ? hallFishLevelPlayerImage(reward.leader) : null;
+    var heroSrc = reward.leader && (window.pokerGetClubNewsPersonalArt?.(reward.leader.nick) || reward.leader.art);
+    var image = heroSrc ? {src:heroSrc,kind:'art'} : reward.leader ? hallFishLevelPlayerImage(reward.leader, {src:'./assets/player-hall/standing-monkey-underwear-v1-240.webp',kind:'art'}) : null;
     var art = knockout ? '<span class="reward-ace__knockout-art"><img src="./assets/home-reward-pokermanki-boxing-dark-v2.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+hallFishEsc(image.src)+'" alt="Голограмма '+hallFishEsc(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+reward.suit+'</span>';
     if (reward.key === 'threeRebuys') {
       art = '<span class="reward-ace__knockout-art reward-ace__three-wins"><img src="./assets/home-reward-three-wins-dark-v2.webp" width="720" height="480" alt="Три серебряных кубка" decoding="async"></span>';
@@ -2063,7 +2070,23 @@ document.addEventListener('click', function(event) {
 function hallFishRefreshHomePlayerMonth() {
   var root = document.getElementById('homePlayerMonth');
   if (!root) return;
-  hallFishLoadAchievementRows().then(hallFishRenderHomePlayerMonth).catch(function() {
+  if (hallFishAchievementRowsCache && !hallFishAchievementRowsCache.pendingExtras) {
+    hallFishRenderHomePlayerMonth(hallFishAchievementRowsCache);
+    return;
+  }
+  hallFishFetch(hallFishGetApiBase() + '/api/club-honors?scope=home-month', { credentials: 'omit' }, 4500)
+    .then(function(response) {
+      if (!response.ok) throw Error('Monthly summary unavailable');
+      return response.json();
+    }).then(function(summary) {
+      if (!summary?.ok || !/^\d{2}\.\d{4}$/.test(summary.month) ||
+          typeof summary.player !== 'string' || typeof summary.hero !== 'string') throw Error('Invalid monthly summary');
+      if (!hallFishAchievementRowsCache || hallFishAchievementRowsCache.pendingExtras) {
+        hallFishRenderHomePlayerMonth({}, summary);
+      }
+    }).catch(function() {
+      return hallFishLoadAchievementRows().then(hallFishRenderHomePlayerMonth);
+    }).catch(function() {
     var status = root.querySelector('[role="status"] .hall-fish-player-month__status');
     if (status) status.textContent = 'Лидер временно недоступен. Нажмите «Смотреть»';
   });
