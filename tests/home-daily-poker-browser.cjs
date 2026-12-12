@@ -8,6 +8,8 @@ const card=(rank,suit)=>({rank,suit});
 async function check(browser,width){
   const page=await browser.newPage({viewport:{width,height:800}});
   page.setDefaultTimeout(5000);
+  const reduced=width===440;
+  await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
   let plays=0;
   const openDetails=width===390;
   const extra=width===430;
@@ -19,7 +21,7 @@ async function check(browser,width){
     if(url.pathname.includes('/daily-poker/')){
       requests.push(url.pathname.split('/').pop());
       if(url.pathname.endsWith('/play'))plays++;
-      return r.fulfill({json:{ok:true,success:true,canPlay:extra || !plays || url.pathname.endsWith('/status'),serverTime:new Date().toISOString(),nextFreeAttemptAt:url.pathname.endsWith('/play')?new Date(Date.now()+60000).toISOString():"",attemptsLeft:extra?118-plays:plays && url.pathname.endsWith("/play")?0:1,bonusBalance:420,
+      return r.fulfill({json:{ok:true,success:true,canPlay:extra || !plays || url.pathname.endsWith('/status'),serverTime:new Date().toISOString(),nextFreeAttemptAt:extra || url.pathname.endsWith('/play')?new Date(Date.now()+60000).toISOString():"",attemptsLeft:extra?118-plays:plays && url.pathname.endsWith("/play")?0:1,bonusBalance:420,
         reward:extra?{bonusAmount:300,message:'Вы выиграли 300 бонусов'}:null,
         holeCards:[card('K','clubs'),card('10','diamonds')],handName:'Пара',
         boardCards:['K','2','J','7','5'].map(rank=>card(rank,'hearts'))}});
@@ -43,8 +45,32 @@ async function check(browser,width){
   const badge=hero.locator("#homeDealStatus");
   assert.equal(await badge.innerText(),"Доступно");
   for(const count of [0,3,4,5]){
-    await hero.locator('#dailyPokerPlayBtn').click();
+    if(count===0){
+      const start=await hero.locator('#dailyPokerPlayBtn').evaluate(button=>{
+        button.click();
+        button.click();
+        const hand=document.querySelector('#dailyPokerHoleCards');
+        return [hand.classList.contains('is-dealing'),button.disabled,
+          getComputedStyle(hand.firstElementChild).animationName];
+      });
+      assert.deepEqual(start,[true,true,reduced?'none':'deal-warmup']);
+    }else{
+      await hero.locator('#dailyPokerPlayBtn').click();
+    }
     await hero.locator('#dailyPokerHoleCards .daily-poker-card__rank').first().waitFor();
+    if(count===0){
+      assert.equal(await hero.locator('#dailyPokerResult').innerText(),'Масть Эмиля в моих руках!');
+      const cards=hero.locator('#dailyPokerHoleCards .daily-poker-card');
+      const styles=await cards.evaluateAll(nodes=>nodes.map(node=>({
+        carrier:getComputedStyle(node).animationName,
+        face:getComputedStyle(node.querySelector('.daily-poker-card__rank')).animationName,
+        dragon:getComputedStyle(node,'::before').animationName,
+        angle:Math.round(Math.atan2(new DOMMatrix(getComputedStyle(node).transform).b,new DOMMatrix(getComputedStyle(node).transform).a)*180/Math.PI)
+      })));
+      assert.deepEqual(styles.map(s=>s.carrier),['none','none']);
+      assert.deepEqual(styles.map(s=>s.angle),[-16,9]);
+      assert.ok(styles.every(s=>s.face===(reduced?'deal-ink-in':'ace-appear') && s.dragon===(reduced?'deal-ink-out':'ace-vanish')));
+    }
     assert.equal(await badge.isVisible(),false);
     assert.deepEqual(await hero.locator('#dailyPokerHoleCards .daily-poker-card__rank').allTextContents(),['K','10']);
     assert.equal(await hero.locator('.deal-scene').getAttribute('data-reaction'),count===5?(extra?'joy':'anger'):null);
@@ -62,7 +88,9 @@ async function check(browser,width){
   assert.equal(plays,1);
   await page.clock.fastForward(6000);
   assert.equal(await board.isVisible(),false);
-  assert.match(await badge.innerText(),/00:00:5/);
+  assert.equal(await badge.locator('.deal-ready').isVisible(),extra);
+  assert.equal(await badge.locator('.deal-clock').isVisible(),!extra);
+  if(!extra)assert.match(await badge.innerText(),/00:00:5/);
   await page.clock.fastForward(15000);
   const expected=openDetails?['status','play','winners']:['status','play'];
   assert.deepEqual(requests,expected);
@@ -78,7 +106,7 @@ async function check(browser,width){
 (async()=>{
   for(const engine of [chromium,webkit]){
     const browser=await engine.launch();
-    try{for(const width of [320,390,430])await check(browser,width);}
+    try{for(const width of [320,390,430,440])await check(browser,width);}
     finally{await browser.close();}
     console.log(engine.name(),'PASS');
   }

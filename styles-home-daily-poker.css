@@ -80,7 +80,7 @@
   --ace-label:"A\A♥";--ace-ink:#b5080b;--dragon:0%;--lag:0ms;
 }
 .home-daily-poker #dailyPokerHoleCards .daily-poker-card:nth-child(2) {
-  --ace-label:"A\A♠";--ace-ink:#141516;--dragon:100%;--lag:130ms;
+  --ace-label:"A\A♠";--ace-ink:#141516;--dragon:100%;--lag:75ms;
 }
 #app .home-daily-poker #dailyPokerHoleCards .daily-poker-card--back::before,
 #app .home-daily-poker #dailyPokerHoleCards.from-aces .daily-poker-card--dealt::before {
@@ -161,23 +161,45 @@
 }
 @keyframes deal-speak {from{opacity:0;transform:translateY(-1cqw) scale(.9)}to{opacity:1;transform:none}}
 
+/* The table flip ends at rotateY(0) and would erase the printed card angles.
+   Only the ink changes on the home illustration. */
+#app .home-daily-poker #dailyPokerHoleCards .daily-poker-card--dealt {animation:none}
 @media(prefers-reduced-motion:no-preference){
-  #app .home-daily-poker #dailyPokerHoleCards .daily-poker-card--dealt {animation:none}
-  .home-daily-poker #dailyPokerHoleCards.is-dealing .daily-poker-card {filter:drop-shadow(0 0 1cqw #ffd574)}
+  #app .home-daily-poker #dailyPokerHoleCards.is-dealing .daily-poker-card {
+    animation:deal-warmup 240ms ease-out both;
+  }
+  #app .home-daily-poker #dailyPokerHoleCards.is-dealing .daily-poker-card::after {
+    content:"";position:absolute;inset:0;border-radius:1cqw;
+    background:linear-gradient(115deg,transparent 30%,#fff5b9c9 50%,transparent 70%) 100% 0/250% 100%;
+    animation:deal-sheen 720ms ease-in-out infinite;
+  }
   #app .home-daily-poker #dailyPokerHoleCards.from-aces .daily-poker-card--dealt::before {
-    animation:ace-vanish 760ms var(--lag) both;
+    animation:ace-vanish 800ms calc(var(--lag) - min(490ms, var(--deal-wait, 0ms))) both;
   }
   #app .home-daily-poker #dailyPokerHoleCards .daily-poker-card--dealt::after {
     content:"";position:absolute;inset:0;border-radius:1cqw;
     background:radial-gradient(ellipse,#fffef0 5%,#ffed91 25%,#ffb20080 50%,transparent 72%);
-    animation:ace-flash 760ms var(--lag) both;
+    animation:ace-flash 800ms calc(var(--lag) - min(490ms, var(--deal-wait, 0ms))) both;
   }
   #app .home-daily-poker #dailyPokerHoleCards .daily-poker-card--dealt span {
-    animation:ace-appear 760ms var(--lag) both;
+    animation:ace-appear 800ms calc(var(--lag) - min(490ms, var(--deal-wait, 0ms))) both;
   }
 }
 @media(prefers-reduced-motion:reduce){
-  #app .home-daily-poker #dailyPokerHoleCards.from-aces .daily-poker-card--dealt::before {content:none}
+  #app .home-daily-poker #dailyPokerHoleCards.from-aces .daily-poker-card--dealt::before {
+    animation:deal-ink-out 300ms ease-out calc(var(--lag) - min(130ms, var(--deal-wait, 0ms))) both;
+  }
+  #app .home-daily-poker #dailyPokerHoleCards .daily-poker-card--dealt span {
+    animation:deal-ink-in 300ms ease-in calc(var(--lag) - min(130ms, var(--deal-wait, 0ms))) both;
+  }
+  #app .home-daily-poker #dailyPokerBoardCards .daily-poker-card--dealt {animation:none}
+}
+@keyframes deal-warmup {to{filter:brightness(1.3) drop-shadow(0 0 1cqw #ffd574)}}
+@keyframes deal-sheen {to{background-position:0 0}}
+@keyframes deal-ink-out {from{opacity:1} 70%,to{opacity:0}}
+@keyframes deal-ink-in {
+  from,30%{opacity:0}
+  to{opacity:1}
 }
 @keyframes ace-vanish {
   0%,12% {opacity:1}
@@ -209,8 +231,6 @@
 }
 #homeDealStatus .deal-clock {font-size:2.9cqw;line-height:1.1;white-space:nowrap}
 #homeDealStatus strong {display:block;font-size:5.6cqw;font-variant-numeric:tabular-nums;color:#fff4d5}
-#homeDealStatus:has(.deal-clock:not([hidden])) .deal-ready {width:45%;font-size:3cqw;gap:1cqw}
-#homeDealStatus:has(.deal-ready:not([hidden])) strong {font-size:4.25cqw}
 
 /* The portrait is a 336px square at (864,0) on the 1280px illustration. */
 .home-daily-poker .deal-scene::before {
@@ -252,4 +272,23 @@
 #app .home-daily-poker #dailyPokerResult .daily-poker__win-share {
   width:auto!important;min-height:0!important;margin:0!important;padding:1cqw 3cqw!important;
   font:700 3cqw/1.2 Arial,sans-serif!important;border-radius:4cqw;
+}
+
+.deal-fire {
+  position:absolute;pointer-events:none;z-index:1;
+  top:0;left:42.1875%;width:46.875%;height:auto;
+}
+@media (prefers-reduced-motion:no-preference) {
+  /* Feather the original brow texture into the portrait just above the glasses. */
+  .home-daily-poker:has(.deal-fire) .deal-scene::before {
+    background:url("./assets/home-deal-aces.webp") left top/100% 100% no-repeat;
+    inset:0;width:100%;height:100%;aspect-ratio:auto;opacity:1;
+    mask-image:radial-gradient(ellipse 4% 3.9% at 77.3% 15.6%,black 42%,transparent),
+      radial-gradient(ellipse 4% 4% at 81.8% 14.5%,black 42%,transparent);
+    animation:deal-brows 1.12s ease-in-out both;
+  }
+}
+@keyframes deal-brows {
+  0%,100% {transform:translateY(0)}
+  30%,55% {transform:translateY(-1.35%)}
 }

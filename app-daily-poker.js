@@ -633,7 +633,7 @@
     var ready = badge.querySelector(".deal-ready");
     var clock = badge.querySelector(".deal-clock");
     ready.hidden = !status.canPlay;
-    clock.hidden = !(remaining > 0);
+    clock.hidden = !!status.canPlay || !(remaining > 0);
     if (!clock.hidden) {
       var output = clock.querySelector("strong");
       var label = formatDuration(remaining);
@@ -990,6 +990,7 @@
   }
 
   function finishManualDeal() {
+    if (stopDealFire) stopDealFire();
     var hole = $("dailyPokerHoleCards");
     var board = $("dailyPokerBoardCards");
     var result = dailyPokerState.stagedDealResult || {};
@@ -1444,6 +1445,88 @@
     return promise;
   }
 
+  // Draw only the light over the hand, in the coordinates of the 1280 × 610 scene.
+  var stopDealFire = null;
+  function startDealFire(hand) {
+    if (stopDealFire) stopDealFire();
+    var hero = hand && hand.closest(".home-daily-poker");
+    if (!hero || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var canvas = document.createElement("canvas");
+    canvas.className = "deal-fire";
+    canvas.width = 600;
+    canvas.height = 508;
+    canvas.setAttribute("aria-hidden", "true");
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    hero.appendChild(canvas);
+    var start = performance.now(), frame;
+    var aces = !!hand.querySelector(".daily-poker-card--back");
+    function stop() {
+      cancelAnimationFrame(frame);
+      canvas.remove();
+      stopDealFire = null;
+    }
+    stopDealFire = stop;
+    function glow(x,y,r,color,alpha) {
+      var light = ctx.createRadialGradient(x,y,0,x,y,r);
+      light.addColorStop(0,"#fffde5");
+      light.addColorStop(.22,color);
+      light.addColorStop(1,"transparent");
+      ctx.globalAlpha = Math.min(1,alpha);
+      ctx.fillStyle = light;
+      ctx.fillRect(x-r,y-r,2*r,2*r);
+    }
+    function draw(now) {
+      var age = Math.max(0,now-start);
+      if (age >= 1220 || !hero.contains(hand) || document.hidden) return stop();
+      ctx.setTransform(1,0,0,1,-540,0);
+      ctx.clearRect(540,0,600,508);
+      ctx.globalCompositeOperation = "lighter";
+      var heat = Math.min(1,age/160,(1220-age)/470);
+      var flash = Math.exp(-Math.pow((age-425)/130,2));
+      if (aces && age < 370) {
+        var eyes = Math.sin(Math.PI*age/370);
+        glow(700,248,35,"#ff9b08",eyes);
+        glow(817,231,35,"#ff2600",eyes);
+      }
+      // Opposite curls, with a bright core and sparks drifting off each tail.
+      for (var side=0;side<2;side++) {
+        var color = side ? "#ff3206" : "#ffac0a";
+        var phase = age*.0078 + side*Math.PI;
+        for (var i=0;i<64;i++) {
+          var tail = i/64, angle = phase-tail*2.7;
+          var radius = Math.min(1,age/270) * (1-.32*flash);
+          var x = 773 + Math.cos(angle)*163*radius;
+          var y = 282 + Math.sin(angle)*82*radius - (x-773)*.27 + Math.sin(angle*3)*12;
+          var power = heat*(1-tail);
+          glow(x,y,22+10*Math.sin(i*.45+age*.02),color,.18*power);
+          glow(x,y,6+4*Math.cos(i*.32),color,.74*power);
+          var drift = tail*((i*43)%109);
+          ctx.globalAlpha = power;
+          ctx.fillStyle = i%3 ? color : "#fffbd4";
+          ctx.fillRect(x+drift*Math.cos(angle),y-drift,2+i%3,3+i%5);
+        }
+      }
+      // Reflections stay inside the lenses, away from the character's eyes.
+      for (var lens=0;lens<2;lens++) {
+        var cx=lens?1056:970, cy=lens?125:136;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(cx,cy,34,25,-.16,0,Math.PI*2);
+        ctx.clip();
+        glow(cx,cy,46,lens?"#ff5317":"#ffba18",heat*.32+flash*.38);
+        ctx.globalAlpha = heat*.78;
+        ctx.fillStyle = "#fff8d3";
+        ctx.translate(cx+(age-435-lens*65)*.32,cy);
+        ctx.rotate(.38);
+        ctx.fillRect(-3,-38,6,76);
+        ctx.restore();
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    frame = requestAnimationFrame(draw);
+  }
+
   function play(evt) {
     var base = apiBase();
     if (dailyPokerState.revealing) return;
@@ -1462,7 +1545,12 @@
     dailyPokerState.boardUntil = 0;
     updateHomeDealStatus();
     var hand = $("dailyPokerHoleCards");
-    if (hand) hand.classList.add("is-dealing");
+    var startedAt = Date.now();
+    if (hand) {
+      hand.classList.remove("from-aces");
+      hand.classList.add("is-dealing");
+      startDealFire(hand);
+    }
     spendAttemptImmediately();
     setBusy(true);
     showMessage("Начинаем раздачу", false);
@@ -1484,7 +1572,11 @@
       })
       .then(function (data) {
         if(epoch!==dailyPokerState.sessionEpoch)return;
-        if (hand) hand.classList.remove("is-dealing");
+        if (hand) {
+          // Reuse time already spent on the opening effect while waiting for the server.
+          hand.style.setProperty("--deal-wait", Math.max(0, Date.now() - startedAt) + "ms");
+          hand.classList.remove("is-dealing");
+        }
         clearOptimisticSpend();
         syncDealClock(data);
         dailyPokerState.lastStatusAt = Date.now();
@@ -1492,6 +1584,7 @@
       })
       .catch(function (err) {
         if(epoch!==dailyPokerState.sessionEpoch)return;
+        if (stopDealFire) stopDealFire();
         if (hand) hand.classList.remove("is-dealing");
         resetManualDeal();
         dailyPokerState.revealing = false;
@@ -1577,6 +1670,7 @@
     var identity=dailyPokerIdentity();
     if(identity===dailyPokerState.identity)return;
     setDealReaction(null);
+    if (stopDealFire) stopDealFire();
     dailyPokerState.identity=identity;
     dailyPokerState.sessionEpoch++;dailyPokerState.statusRequest++;
     dailyPokerState.boardUntil=0;dailyPokerState.checkedDeadline=0;
