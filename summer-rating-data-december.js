@@ -1,0 +1,2381 @@
+var SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE = {
+  "01.12.2026": [
+    {
+      "time": "06:00",
+      "name": "First Blood 15K",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Бардюр",
+          "place": 2,
+          "reward": 3777.0000000000005,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Анубис",
+          "place": 1,
+          "reward": 6384.19,
+          "points": 135
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 2,
+          "reward": 1310,
+          "points": 110
+        },
+        {
+          "nick": "🦈Shark-Eyed🦈",
+          "place": 3,
+          "reward": 116.66,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Odna.pluha",
+          "place": 1,
+          "reward": 6190.41,
+          "points": 135
+        },
+        {
+          "nick": "Monfokon",
+          "place": 2,
+          "reward": 2119.69,
+          "points": 110
+        },
+        {
+          "nick": "AlenaSt",
+          "place": 3,
+          "reward": 1248.82,
+          "points": 90
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 4,
+          "reward": 381.25,
+          "points": 70
+        },
+        {
+          "nick": "Палач",
+          "place": 10,
+          "reward": 140,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "time2bass",
+          "place": 2,
+          "reward": 14415,
+          "points": 110
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 1,
+          "reward": 10950,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Турнир Тракториста",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Виктор",
+          "place": 2,
+          "reward": 23500,
+          "points": 110
+        },
+        {
+          "nick": "time2bass",
+          "place": 5,
+          "reward": 7300,
+          "points": 60
+        },
+        {
+          "nick": "YuraK700",
+          "place": 8,
+          "reward": 3200,
+          "points": 30
+        },
+        {
+          "nick": "DemonDen",
+          "place": 9,
+          "reward": 2300,
+          "points": 0
+        },
+        {
+          "nick": "Shkarubo",
+          "place": 11,
+          "reward": 800,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Black Magic 500K",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Suprimalor",
+          "place": 13,
+          "reward": 24647,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaar",
+          "place": 2,
+          "reward": 11530,
+          "points": 110
+        },
+        {
+          "nick": "myhomor4ik",
+          "place": 5,
+          "reward": 3700,
+          "points": 60
+        },
+        {
+          "nick": "😈777😈",
+          "place": 4,
+          "reward": 100,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaar",
+          "place": 2,
+          "reward": 7576.85,
+          "points": 110
+        },
+        {
+          "nick": "WiNifly",
+          "place": 4,
+          "reward": 3750.4,
+          "points": 70
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 10,
+          "reward": 1404.13,
+          "points": 0
+        },
+        {
+          "nick": "Coo1er91",
+          "place": 6,
+          "reward": 1.66,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "23:00",
+      "name": "Black Magic 80K",
+      "buyin": 1200,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Hazzzzz",
+          "place": 4,
+          "reward": 3200,
+          "points": 70
+        }
+      ]
+    }
+  ]
+,
+  "02.12.2026": [
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "cadillac",
+          "place": 2,
+          "reward": 1075.94,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaar",
+          "place": 3,
+          "reward": 3160,
+          "points": 90
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 4,
+          "reward": 2600,
+          "points": 70
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 5,
+          "reward": 1400,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "14:00",
+      "name": "Black Magic 60K",
+      "buyin": 1500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 3,
+          "reward": 19055,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Odna.pluha",
+          "place": 1,
+          "reward": 13330,
+          "points": 135
+        },
+        {
+          "nick": "AlenaSt",
+          "place": 2,
+          "reward": 9602.5,
+          "points": 110
+        },
+        {
+          "nick": "🦈Shark-Eyed🦈",
+          "place": 5,
+          "reward": 600,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Lucky Slot 333K",
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Suprimalor",
+          "place": 7,
+          "reward": 11020,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "19:00",
+      "name": "BLACKOUT 300K",
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Suprimalor",
+          "place": 2,
+          "reward": 54447,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Tournament PLO6",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "LuckyBoom",
+          "place": 1,
+          "reward": 3765,
+          "points": 135
+        },
+        {
+          "nick": "Raskatovich",
+          "place": 2,
+          "reward": 360,
+          "points": 110
+        },
+        {
+          "nick": "Аспирин",
+          "place": 5,
+          "reward": 190,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Аспирин",
+          "place": 1,
+          "reward": 23242.5,
+          "points": 135
+        },
+        {
+          "nick": "Rifa",
+          "place": 2,
+          "reward": 15300,
+          "points": 110
+        },
+        {
+          "nick": "Waaar",
+          "place": 3,
+          "reward": 7420,
+          "points": 90
+        },
+        {
+          "nick": "Анубис",
+          "place": 5,
+          "reward": 2122.5,
+          "points": 60
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 7,
+          "reward": 1460,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Odna.pluha",
+          "place": 3,
+          "reward": 3580.22,
+          "points": 90
+        },
+        {
+          "nick": "Виктор",
+          "place": 6,
+          "reward": 1729.67,
+          "points": 50
+        },
+        {
+          "nick": "time2bass",
+          "place": 16,
+          "reward": 434.33,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "23:00",
+      "name": "Black Magic 80K",
+      "buyin": 1200,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 2,
+          "reward": 34343,
+          "points": 110
+        },
+        {
+          "nick": "PapaRabotaet",
+          "place": 3,
+          "reward": 1406,
+          "points": 90
+        }
+      ]
+    }
+  ]
+,
+  "03.12.2026": [
+    {
+      "time": "02:00",
+      "name": "✨Deep Night 15k ✨",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "funtik",
+          "place": 3,
+          "reward": 1948.9999999999998,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "svini_pups",
+          "place": 1,
+          "reward": 5881.87,
+          "points": 135
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 2,
+          "reward": 1089.98,
+          "points": 110
+        },
+        {
+          "nick": "time2bass",
+          "place": 4,
+          "reward": 416.66,
+          "points": 70
+        },
+        {
+          "nick": "zagrebnagreb",
+          "place": 6,
+          "reward": 10.83,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "time2bass",
+          "place": 1,
+          "reward": 7462.51,
+          "points": 135
+        },
+        {
+          "nick": "Luck_is_Suck",
+          "place": 3,
+          "reward": 1767.5,
+          "points": 90
+        },
+        {
+          "nick": "Палач",
+          "place": 5,
+          "reward": 1374.37,
+          "points": 60
+        },
+        {
+          "nick": "svini_pups",
+          "place": 18,
+          "reward": 90.62,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "DV Turbo 40K",
+      "buyin": 1300,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Бардюр",
+          "place": 8,
+          "reward": 2509,
+          "points": 30
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaar",
+          "place": 1,
+          "reward": 11800,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Baldendi",
+          "place": 1,
+          "reward": 15082.5,
+          "points": 135
+        },
+        {
+          "nick": "Salamander",
+          "place": 2,
+          "reward": 11210,
+          "points": 110
+        },
+        {
+          "nick": "Анубис",
+          "place": 3,
+          "reward": 3230,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Магия Тракториста🚜",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Luck_is_Suck",
+          "place": 2,
+          "reward": 20730,
+          "points": 110
+        },
+        {
+          "nick": "PapaRabotaet",
+          "place": 6,
+          "reward": 5730,
+          "points": 50
+        },
+        {
+          "nick": "Виктор",
+          "place": 4,
+          "reward": 2950,
+          "points": 70
+        },
+        {
+          "nick": "Бабник",
+          "place": 8,
+          "reward": 2410,
+          "points": 30
+        },
+        {
+          "nick": "isildur",
+          "place": 15,
+          "reward": 500,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Tournament PLO6",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "ДжекПотный",
+          "place": 3,
+          "reward": 1250,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Виктор",
+          "place": 3,
+          "reward": 2880,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Виктор",
+          "place": 4,
+          "reward": 1965.21,
+          "points": 70
+        },
+        {
+          "nick": "Malek3084",
+          "place": 13,
+          "reward": 1390.6,
+          "points": 0
+        },
+        {
+          "nick": "myhomor4ik",
+          "place": 5,
+          "reward": 961.65,
+          "points": 60
+        },
+        {
+          "nick": "petroochoo",
+          "place": 12,
+          "reward": 151.03,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Black Magic 120K",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Suprimalor",
+          "place": 6,
+          "reward": 5226,
+          "points": 50
+        }
+      ]
+    }
+  ]
+,
+  "04.12.2026": [
+    {
+      "time": "00:00",
+      "name": "Super KO 2/3 120K",
+      "buyin": 1500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Hazzzzz",
+          "place": 2,
+          "reward": 11061,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "01:00",
+      "name": "20K* Afterparty 5",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Hazzzzz",
+          "place": 3,
+          "reward": 2600,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "cadillac",
+          "place": 1,
+          "reward": 6965.44,
+          "points": 135
+        },
+        {
+          "nick": "Malek3084",
+          "place": 2,
+          "reward": 714.99,
+          "points": 110
+        },
+        {
+          "nick": "DemonDen",
+          "place": 4,
+          "reward": 226.65,
+          "points": 70
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 5,
+          "reward": 187.49,
+          "points": 60
+        },
+        {
+          "nick": "Pirate300",
+          "place": 18,
+          "reward": 83.32,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "cadillac",
+          "place": 1,
+          "reward": 5544.72,
+          "points": 135
+        },
+        {
+          "nick": "GhooSt",
+          "place": 4,
+          "reward": 590.62,
+          "points": 70
+        },
+        {
+          "nick": "AlenaSt",
+          "place": 10,
+          "reward": 118.75,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "DV Turbo 40K",
+      "buyin": 1300,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Luck_is_Suck",
+          "place": 1,
+          "reward": 17193,
+          "points": 135
+        },
+        {
+          "nick": "Em13!!",
+          "place": 5,
+          "reward": 3454,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "FrankL",
+          "place": 1,
+          "reward": 16300,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Пятница Прогрессив",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "51region",
+          "place": 1,
+          "reward": 43035.04,
+          "points": 135
+        },
+        {
+          "nick": "Luck_is_Suck",
+          "place": 5,
+          "reward": 7770.47,
+          "points": 60
+        },
+        {
+          "nick": "Ron9",
+          "place": 10,
+          "reward": 3591.24,
+          "points": 0
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 16,
+          "reward": 2265,
+          "points": 0
+        },
+        {
+          "nick": "Deni0214",
+          "place": 9,
+          "reward": 1370,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Lucky Slot 150K",
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 2,
+          "reward": 24250,
+          "points": 110
+        },
+        {
+          "nick": "Em13!!",
+          "place": 9,
+          "reward": 2350,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "EnergetikTournament",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "GazMays",
+          "place": 1,
+          "reward": 6020,
+          "points": 135
+        },
+        {
+          "nick": "WiNifly",
+          "place": 2,
+          "reward": 3770,
+          "points": 110
+        },
+        {
+          "nick": "Shkarubo",
+          "place": 3,
+          "reward": 2350,
+          "points": 90
+        },
+        {
+          "nick": "Tanechka",
+          "place": 4,
+          "reward": 1535,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Luck_is_Suck",
+          "place": 1,
+          "reward": 24528.61,
+          "points": 135
+        },
+        {
+          "nick": "kriak",
+          "place": 5,
+          "reward": 333.33,
+          "points": 60
+        }
+      ]
+    }
+  ],
+  "05.12.2026": [
+    {
+      "time": "00:00",
+      "name": "Super KO 2/3 120K",
+      "buyin": 1500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Em13!!",
+          "place": 2,
+          "reward": 11565,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "02:00",
+      "name": "✨Deep Night 15k ✨",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "butovskiy",
+          "place": 2,
+          "reward": 4546,
+          "points": 110
+        },
+        {
+          "nick": "funtik",
+          "place": 7,
+          "reward": 1441,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Ksuha🐉",
+          "place": 1,
+          "reward": 4660.85,
+          "points": 135
+        },
+        {
+          "nick": "zagrebnagreb",
+          "place": 3,
+          "reward": 945.83,
+          "points": 90
+        },
+        {
+          "nick": "Юрий_77",
+          "place": 10,
+          "reward": 237.47,
+          "points": 0
+        },
+        {
+          "nick": "time2bass",
+          "place": 6,
+          "reward": 159.58,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "мистерFox",
+          "place": 1,
+          "reward": 6335.64,
+          "points": 135
+        },
+        {
+          "nick": "FishHouse",
+          "place": 2,
+          "reward": 3364.37,
+          "points": 110
+        },
+        {
+          "nick": "Shkarubo",
+          "place": 3,
+          "reward": 1606.25,
+          "points": 90
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 5,
+          "reward": 884.99,
+          "points": 60
+        },
+        {
+          "nick": "BAKS8788",
+          "place": 4,
+          "reward": 647.5,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Luck_is_Suck",
+          "place": 2,
+          "reward": 8500,
+          "points": 110
+        },
+        {
+          "nick": "Виктор",
+          "place": 3,
+          "reward": 4740,
+          "points": 90
+        },
+        {
+          "nick": "AlenaSt",
+          "place": 4,
+          "reward": 3900,
+          "points": 70
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 5,
+          "reward": 2600,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "14:00",
+      "name": "Tournament Rebuy",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "zagrebnagreb",
+          "place": 1,
+          "reward": 4100,
+          "points": 135
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 3,
+          "reward": 1030,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "15:00",
+      "name": "BLACKOUT 70K",
+      "buyin": 700,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Olegan393",
+          "place": 4,
+          "reward": 3162,
+          "points": 70
+        },
+        {
+          "nick": "😈777😈",
+          "place": 8,
+          "reward": 196,
+          "points": 30
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "😈777😈",
+          "place": 5,
+          "reward": 3085,
+          "points": 60
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 2,
+          "reward": 2830,
+          "points": 110
+        },
+        {
+          "nick": "Local",
+          "place": 6,
+          "reward": 710,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "MAIN LUCKY 1M",
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Rimlan",
+          "place": 6,
+          "reward": 42970,
+          "points": 50
+        },
+        {
+          "nick": "Suprimalor",
+          "place": 12,
+          "reward": 7992,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Фаст-Трек",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Coo1er91",
+          "place": 1,
+          "reward": 54994.77,
+          "points": 135
+        },
+        {
+          "nick": "pinachet",
+          "place": 3,
+          "reward": 10512.49,
+          "points": 90
+        },
+        {
+          "nick": "Аспирин",
+          "place": 7,
+          "reward": 4612.5,
+          "points": 40
+        },
+        {
+          "nick": "kream89",
+          "place": 6,
+          "reward": 4561.33,
+          "points": 50
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 9,
+          "reward": 2431.25,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "ПокерМанки",
+          "place": 3,
+          "reward": 9500,
+          "points": 90
+        },
+        {
+          "nick": "Coo1er91",
+          "place": 5,
+          "reward": 1100,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "BLACKOUT 220K",
+      "buyin": 1100,
+      "league": 1,
+      "players": [
+        {
+          "nick": "baldand",
+          "place": 3,
+          "reward": 13413.999999999998,
+          "points": 90
+        },
+        {
+          "nick": "Рыбнадзор",
+          "place": 33,
+          "reward": 1700,
+          "points": 0
+        },
+        {
+          "nick": "Asta la Vista",
+          "place": 0,
+          "reward": 1400,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "😈777😈",
+          "place": 2,
+          "reward": 12107.01,
+          "points": 110
+        },
+        {
+          "nick": "Xuйsosnя",
+          "place": 5,
+          "reward": 498.33,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Black Magic 120K",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Asta la Vista",
+          "place": 5,
+          "reward": 4078,
+          "points": 60
+        },
+        {
+          "nick": "Em13!!",
+          "place": 15,
+          "reward": 735,
+          "points": 0
+        }
+      ]
+    }
+  ]
+,
+  "06.12.2026": [
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "cadillac",
+          "place": 1,
+          "reward": 4096.7,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "DV Turbo 40K",
+      "buyin": 1300,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 1,
+          "reward": 14051,
+          "points": 135
+        },
+        {
+          "nick": "Em13!!",
+          "place": 5,
+          "reward": 3009,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "AlenaSt",
+          "place": 3,
+          "reward": 4400,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "14:00",
+      "name": "Tournament Rebuy",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "DemonDen",
+          "place": 1,
+          "reward": 3380,
+          "points": 135
+        },
+        {
+          "nick": "LuckyBoom",
+          "place": 2,
+          "reward": 1490,
+          "points": 110
+        },
+        {
+          "nick": "zagrebnagreb",
+          "place": 3,
+          "reward": 795,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "14:00",
+      "name": "Magic Hunt 500K",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Suprimalor",
+          "place": 11,
+          "reward": 30932,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "16:00",
+      "name": "PLO4 🃏🃏🃏 20K 🏆",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Виктор",
+          "place": 3,
+          "reward": 2180,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Odna.pluha",
+          "place": 1,
+          "reward": 18442.5,
+          "points": 135
+        },
+        {
+          "nick": "Nikolay54rus",
+          "place": 3,
+          "reward": 4657.5,
+          "points": 90
+        },
+        {
+          "nick": "Tanechka",
+          "place": 8,
+          "reward": 730,
+          "points": 30
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "🏆Волшебный Пятак🏆",
+      "buyin": 5000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Luck_is_Suck",
+          "place": 1,
+          "reward": 162922.67,
+          "points": 135
+        },
+        {
+          "nick": "Coo1er91",
+          "place": 3,
+          "reward": 69528.91,
+          "points": 90
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 5,
+          "reward": 13420.31,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "🥊GRAND KNOCKOUT🥊",
+      "buyin": 2500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Hazzzzz",
+          "place": 8,
+          "reward": 20175,
+          "points": 30
+        },
+        {
+          "nick": "ABevege",
+          "place": 11,
+          "reward": 12132,
+          "points": 0
+        },
+        {
+          "nick": "Luck_is_Suck",
+          "place": 34,
+          "reward": 3715,
+          "points": 0
+        },
+        {
+          "nick": "Виктор",
+          "place": 42,
+          "reward": 543,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Lucky Slot 150K",
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Hazzzzz",
+          "place": 7,
+          "reward": 1927,
+          "points": 40
+        },
+        {
+          "nick": "Рыбнадзор",
+          "place": 14,
+          "reward": 658,
+          "points": 0
+        },
+        {
+          "nick": "AndrushaMorf",
+          "place": 17,
+          "reward": 335,
+          "points": 0
+        }
+      ]
+    }
+  ],
+  "07.12.2026": [
+    {
+      "time": "10:00",
+      "name": "DV Turbo 40K",
+      "buyin": 1300,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Рыбнадзор",
+          "place": 3,
+          "reward": 4700,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Lucky Slot 333K",
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Rimlan",
+          "place": 2,
+          "reward": 51280.99999999999,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Black Magic 120K",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Simba33",
+          "place": 3,
+          "reward": 16801,
+          "points": 90
+        },
+        {
+          "nick": "Em13!!",
+          "place": 6,
+          "reward": 5119,
+          "points": 50
+        }
+      ]
+    }
+  ]
+,
+  "08.12.2026": [
+    {
+      "time": "01:00",
+      "name": "20K* Afterparty 5",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 1,
+          "reward": 8765,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "мистерFox",
+          "place": 1,
+          "reward": 5908.23,
+          "points": 135
+        },
+        {
+          "nick": "time2bass",
+          "place": 3,
+          "reward": 798.94,
+          "points": 90
+        },
+        {
+          "nick": "cadillac",
+          "place": 4,
+          "reward": 703.32,
+          "points": 70
+        },
+        {
+          "nick": "Player7A6275",
+          "place": 5,
+          "reward": 111.25,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "FreshMeat",
+          "place": 1,
+          "reward": 8050.88,
+          "points": 135
+        },
+        {
+          "nick": "мистерFox",
+          "place": 3,
+          "reward": 1500.31,
+          "points": 90
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 5,
+          "reward": 397.5,
+          "points": 60
+        },
+        {
+          "nick": "Baldendi",
+          "place": 4,
+          "reward": 210.31,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Coo1er91",
+          "place": 5,
+          "reward": 3800,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "14:00",
+      "name": "EnergetikTournament",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Monfokon",
+          "place": 1,
+          "reward": 4650,
+          "points": 135
+        },
+        {
+          "nick": "aRbyZ",
+          "place": 2,
+          "reward": 3050,
+          "points": 110
+        },
+        {
+          "nick": "мистерFox",
+          "place": 5,
+          "reward": 950,
+          "points": 60
+        },
+        {
+          "nick": "LuckyBoom",
+          "place": 4,
+          "reward": 300,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "FishHouse",
+          "place": 1,
+          "reward": 17505,
+          "points": 135
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 2,
+          "reward": 3650,
+          "points": 110
+        },
+        {
+          "nick": "LuckyBoom",
+          "place": 3,
+          "reward": 2200,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Турнир Тракториста",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Pentagrammall",
+          "place": 1,
+          "reward": 44200,
+          "points": 135
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 3,
+          "reward": 11000,
+          "points": 90
+        },
+        {
+          "nick": "YuraK700",
+          "place": 5,
+          "reward": 8500,
+          "points": 60
+        },
+        {
+          "nick": "Raskatovich",
+          "place": 6,
+          "reward": 8100,
+          "points": 50
+        },
+        {
+          "nick": "Бабник",
+          "place": 7,
+          "reward": 5100,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Black Magic 500K",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 5,
+          "reward": 36203,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Deep Freeze 200K",
+      "buyin": 4000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 3,
+          "reward": 17129,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Prime PKO 200K",
+      "buyin": 5000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Бардюр",
+          "place": 2,
+          "reward": 43765,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Odna.pluha",
+          "place": 1,
+          "reward": 13450.03,
+          "points": 135
+        },
+        {
+          "nick": "Coo1er91",
+          "place": 2,
+          "reward": 4860.87,
+          "points": 110
+        },
+        {
+          "nick": "Player7A6275",
+          "place": 5,
+          "reward": 2774.23,
+          "points": 60
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 3,
+          "reward": 1848.77,
+          "points": 90
+        },
+        {
+          "nick": "51region",
+          "place": 4,
+          "reward": 1119.15,
+          "points": 70
+        }
+      ]
+    }
+  ]
+,
+  "09.12.2026": [
+    {
+      "time": "00:00",
+      "name": "Super KO 2/3 120K",
+      "buyin": 1500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Бабник",
+          "place": 3,
+          "reward": 7573.999999999999,
+          "points": 90
+        },
+        {
+          "nick": "Em13!!",
+          "place": 4,
+          "reward": 3858,
+          "points": 70
+        },
+        {
+          "nick": "Ярый",
+          "place": 20,
+          "reward": 75,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "cadillac",
+          "place": 2,
+          "reward": 1580.41,
+          "points": 110
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 3,
+          "reward": 789.16,
+          "points": 90
+        },
+        {
+          "nick": "FreshMeat",
+          "place": 7,
+          "reward": 81.65,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Odna.pluha",
+          "place": 2,
+          "reward": 2856.8,
+          "points": 110
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 3,
+          "reward": 2337.19,
+          "points": 90
+        },
+        {
+          "nick": "Виталька",
+          "place": 4,
+          "reward": 649.37,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "13:00",
+      "name": "DV 🏃 Bounty 🥊 100k",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Бардюр",
+          "place": 17,
+          "reward": 2881,
+          "points": 0
+        },
+        {
+          "nick": "Em13!!",
+          "place": 9,
+          "reward": 411.00000000000006,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "14:00",
+      "name": "Tournament Rebuy",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "time2bass",
+          "place": 2,
+          "reward": 1280,
+          "points": 110
+        },
+        {
+          "nick": "LuckyBoom",
+          "place": 4,
+          "reward": 305,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "15:00",
+      "name": "BLACKOUT 70K",
+      "buyin": 700,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Em13!!",
+          "place": 5,
+          "reward": 4894,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Odna.pluha",
+          "place": 2,
+          "reward": 8517.5,
+          "points": 110
+        },
+        {
+          "nick": "AlenaSt",
+          "place": 5,
+          "reward": 3860,
+          "points": 60
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 8,
+          "reward": 740,
+          "points": 30
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Боевой Косарь",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "OMGRaise27",
+          "place": 4,
+          "reward": 14050,
+          "points": 70
+        },
+        {
+          "nick": "myhomor4ik",
+          "place": 5,
+          "reward": 13040.62,
+          "points": 60
+        },
+        {
+          "nick": "Бабник",
+          "place": 7,
+          "reward": 10418.75,
+          "points": 40
+        },
+        {
+          "nick": "Waaar",
+          "place": 8,
+          "reward": 7092.18,
+          "points": 30
+        },
+        {
+          "nick": "razboi",
+          "place": 9,
+          "reward": 2720.31,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "19:00",
+      "name": "BLACKOUT 350K",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Em13!!",
+          "place": 6,
+          "reward": 26833.999999999996,
+          "points": 50
+        },
+        {
+          "nick": "Рыбнадзор",
+          "place": 28,
+          "reward": 4300,
+          "points": 0
+        },
+        {
+          "nick": "Suprimalor",
+          "place": 19,
+          "reward": 4242,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Prime PKO 200K",
+      "buyin": 5000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Бардюр",
+          "place": 6,
+          "reward": 5683,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "EnergetikTournament",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "fomichga",
+          "place": 1,
+          "reward": 5050,
+          "points": 135
+        },
+        {
+          "nick": "DRONCOH",
+          "place": 2,
+          "reward": 2450,
+          "points": 110
+        },
+        {
+          "nick": "Shkarubo",
+          "place": 4,
+          "reward": 1100,
+          "points": 70
+        },
+        {
+          "nick": "cadillac",
+          "place": 5,
+          "reward": 750,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Ksuha🐉",
+          "place": 2,
+          "reward": 7396.67,
+          "points": 110
+        },
+        {
+          "nick": "trjapka",
+          "place": 4,
+          "reward": 5148.29,
+          "points": 70
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 3,
+          "reward": 2050.81,
+          "points": 90
+        },
+        {
+          "nick": "WiNifly",
+          "place": 9,
+          "reward": 562.49,
+          "points": 0
+        },
+        {
+          "nick": "Coo1er91",
+          "place": 6,
+          "reward": 538.3,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "23:00",
+      "name": "Black Magic 80K",
+      "buyin": 1200,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Simba33",
+          "place": 1,
+          "reward": 29352,
+          "points": 135
+        }
+      ]
+    }
+  ]
+,
+  "10.12.2026": [
+    {
+      "time": "02:00",
+      "name": "✨Deep Night 15k ✨",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "funtik",
+          "place": 3,
+          "reward": 2111,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "CD_u_Dymau",
+          "place": 1,
+          "reward": 8949.2,
+          "points": 135
+        },
+        {
+          "nick": "RS888",
+          "place": 2,
+          "reward": 2198.33,
+          "points": 110
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 5,
+          "reward": 684.98,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "DV Turbo 40K",
+      "buyin": 1300,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Em13!!",
+          "place": 2,
+          "reward": 9537,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaar",
+          "place": 2,
+          "reward": 5800,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "13:00",
+      "name": "DV 🏃 Bounty 🥊 100k",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Em13!!",
+          "place": 4,
+          "reward": 8695,
+          "points": 70
+        },
+        {
+          "nick": "odna.pluha",
+          "place": 6,
+          "reward": 5452,
+          "points": 50
+        },
+        {
+          "nick": "Suprimalor",
+          "place": 10,
+          "reward": 2293,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "FishHouse",
+          "place": 2,
+          "reward": 4325,
+          "points": 110
+        },
+        {
+          "nick": "Prushnik",
+          "place": 3,
+          "reward": 4050,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Магия Тракториста🚜",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "карась",
+          "place": 3,
+          "reward": 10260,
+          "points": 90
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 8,
+          "reward": 3370,
+          "points": 30
+        },
+        {
+          "nick": "myhomor4ik",
+          "place": 5,
+          "reward": 2010,
+          "points": 60
+        },
+        {
+          "nick": "Salamander",
+          "place": 6,
+          "reward": 1960,
+          "points": 50
+        },
+        {
+          "nick": "Ron9",
+          "place": 16,
+          "reward": 740,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Prime Magic 500K",
+      "buyin": 7500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Rimlan",
+          "place": 1,
+          "reward": 192028,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "BLACKOUT 220K",
+      "buyin": 1100,
+      "league": 1,
+      "players": [
+        {
+          "nick": "ABevege",
+          "place": 7,
+          "reward": 3565.9999999999995,
+          "points": 40
+        },
+        {
+          "nick": "odna.pluha",
+          "place": 12,
+          "reward": 3138,
+          "points": 0
+        },
+        {
+          "nick": "Suprimalor",
+          "place": 17,
+          "reward": 1127,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "Prime PKO 200K",
+      "buyin": 5000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Бардюр",
+          "place": 1,
+          "reward": 86498,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Player7A6275",
+          "place": 3,
+          "reward": 4325.41,
+          "points": 90
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 5,
+          "reward": 1674.16,
+          "points": 60
+        },
+        {
+          "nick": "fomichga",
+          "place": 7,
+          "reward": 1266.65,
+          "points": 40
+        },
+        {
+          "nick": "poker75",
+          "place": 6,
+          "reward": 877.5,
+          "points": 50
+        }
+      ]
+    }
+  ]
+};

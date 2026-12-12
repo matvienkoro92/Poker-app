@@ -55,7 +55,7 @@ function apiSetup(prizeSnapshot={rows:[],operations:[],returns:[],returned:0},so
   const mod={exports:{}};
   vm.runInNewContext(fs.readFileSync(require.resolve('../lib/api-handlers/admin-deposits'),'utf8'),{
     module:mod,exports:mod.exports,process:{env:{BOT_TOKEN:'test-secret'}},console,setTimeout:(...args)=>{timerDelays.push(args[1]);return setTimeout(...args);},clearTimeout,
-    require:id=>id==='../deposit-ledger-version'?require('../lib/deposit-ledger-version'):id==='../redis'?redis:id==='../api-auth'?{setCors(){},parseBody:r=>r.body,authRequired:(r,b)=>b.user==='admin-a'||b.user==='admin-b'||b.user==='388008256'||b.user==='5053253480'?{ok:true,memberId:b.user}:{ok:false,status:403}}:id==='../admin-menu-access-token'?tokens:id==='../admin-deposits'?require('../lib/admin-deposits'):id==='../deposit-player-recents'?require('../lib/deposit-player-recents'):id==='../deposit-raffle-prizes'?{...require('../lib/deposit-raffle-prizes'),loadSnapshot:sources.raffles||async function(){return prizeSnapshot;}}:id==='../poker21-offer-event'?require('../lib/poker21-offer-event'):id==='../deposit-player-notifications'?{...require('../lib/deposit-player-notifications'),deliver:async()=>true}:id==='../deposit-spin-returns'?{...require('../lib/deposit-spin-returns'),loadSnapshot:sources.spins||async function(){return {rows:[],returns:[],returned:0};}}:null
+    require:id=>id==='../deposit-ledger-version'?require('../lib/deposit-ledger-version'):id==='../redis'?redis:id==='../api-auth'?{setCors(){},parseBody:r=>r.body,authRequired:(r,b)=>b.user==='admin-a'||b.user==='admin-b'||b.user==='388008256'||b.user==='5053253480'?{ok:true,memberId:b.user}:{ok:false,status:403}}:id==='../admin-menu-access-token'?tokens:id==='../admin-deposits'?require('../lib/admin-deposits'):id==='../deposit-player-recents'?require('../lib/deposit-player-recents'):id==='../deposit-raffle-prizes'?{...require('../lib/deposit-raffle-prizes'),loadSnapshot:sources.raffles||async function(){return prizeSnapshot;}}:id==='../deposit-player-notifications'?require('../lib/deposit-player-notifications'):id==='../deposit-spin-returns'?{...require('../lib/deposit-spin-returns'),loadSnapshot:sources.spins||async function(){return {rows:[],returns:[],returned:0};}}:null
   });
   async function call(body,user='admin-a',scope='deposits'){
     const res={statusCode:200,setHeader(){},status(n){this.statusCode=n;return this;},json(value){this.data=value;return this;},end(){return this;}};
@@ -975,6 +975,20 @@ test('phone correction rejects invalid phones, active reservations and duplicate
  assert.throws(()=>applyOperation(reserved,op,'admin-a'),/брони/);
  const duplicate=applyOperation(state,{action:'create',requestId:requestId(942),entry:{...entry,phone:op.phone}},'admin-a').state;
  assert.throws(()=>applyOperation(duplicate,op,'admin-a'),/активный реквизит/);
+});
+
+test('club income is linked to an active club and counted once for the shift',()=>{
+  const now=Date.now(),body={action:'channel-operation',requestId:requestId(80),channelId:'clubs',clubId:'591373',amount:3500000,direction:'income',room:'P21',playerId:'123456'};
+  const access={availableClubs:[{id:'591373',name:'ALL FRIENDS PLUS'}]};
+  assert.throws(()=>applyOperation(null,body,'admin',now),/подключённый клуб/);
+  assert.throws(()=>applyOperation(null,{...body,direction:'outgoing'},'admin',now,'Аня',access),/подключённый клуб/);
+  const {state}=applyOperation(null,body,'admin',now,'Аня',access);
+  assert.equal(state.channelOperations[0].clubName,'ALL FRIENDS PLUS');
+  assert.equal(state.channelOperations[0].clubId,'591373');
+  assert.equal(applyOperation(state,body,'admin',now).duplicate,true);
+  const stats=view(state,now);
+  assert.equal(stats.paymentForms.providers.find(p=>p.id==='clubs').total,3500000);
+  assert.equal(stats.statistics.deposits,3500000);
 });
 
 test('income receipt and status survive a lost response without another write or a ledger download',async()=>{

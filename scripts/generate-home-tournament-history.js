@@ -15,6 +15,7 @@ const sources = [
   ["summer-rating-data-september.js", "SUMMER_RATING_TOURNAMENTS_SEPTEMBER_BY_DATE"],
   ["summer-rating-data-october.js", "SUMMER_RATING_TOURNAMENTS_OCTOBER_BY_DATE"],
   ["summer-rating-data-november.js", "SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE"],
+  ["summer-rating-data-december.js", "SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE"],
 ];
 const tournaments = {
   saturdayKnockout1000: { buyin: 1000, name: /^(?:Фаст[- ]Трек|Нокаут(?:\s+прогрессив)?)(?:\s*🚀)?$/iu, weekdays: [6] },

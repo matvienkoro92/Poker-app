@@ -17,7 +17,8 @@ const RATING_DATA_FILES = [
   "summer-rating-data-august.js",
   "summer-rating-data-september.js",
   "summer-rating-data-october.js",
-  "summer-rating-data-november.js"
+  "summer-rating-data-november.js",
+  "summer-rating-data-december.js"
 ].map((file) => path.join(ROOT, file));
 
 function usage(exitCode) {
@@ -65,6 +66,10 @@ function isDateTime(text) {
 }
 
 function normalizeName(raw) {
+  if (/BLACKOUT/i.test(raw) && /350K/i.test(raw)) return "BLACKOUT 350K";
+  if (/Magic Hunt/i.test(raw) && /500K/i.test(raw)) return "Magic Hunt 500K";
+  if (/Deep Freeze/i.test(raw) && /200K/i.test(raw)) return "Deep Freeze 200K";
+  if (/^Турнир Тракториста/i.test(raw)) return "Турнир Тракториста";
   if (/400K/i.test(raw) && /\[H\]eadshot/i.test(raw)) return "[H]eadshot 400K";
   if (/1\.5M/i.test(raw) && /\[K\]nock/i.test(raw)) return "[K]nock 1.5M";
   if (/Black\s+Friday/i.test(raw) && /340K/i.test(raw)) return "Black Friday 340K";
@@ -543,13 +548,40 @@ async function parseOcrFile(file) {
     if (blue && /^DV.*Bounty.*100k/i.test(title)) buyin = 1000;
     if (blue && /^Bounty\s+200/i.test(title)) title = "Bounty 200🥊 40K GTD";
   }
+  if (blue && title === "40K Y DV Turbo") title = "DV Turbo 40K";
   if (blue && date.split(".").reverse().join("") >= "2026.10.01") buyin = historicalTournamentBuyin(title, date, time) ?? confirmedBlueTournamentBuyin(title) ?? 0;
   if (blue && date === "03.11.2026" && time === "01:00" && /Afterparty 5$/i.test(title)) buyin = 500;
   if (blue && date === "05.11.2026" && time === "23:00" && /Big Turbo$/i.test(title)) buyin = 500;
   if (blue && date === "05.11.2026" && time === "15:00" && /70K.*BLACKOUT/i.test(title)) { title = "BLACKOUT 70K"; buyin = 700; }
   if (blue && date === "06.11.2026" && time === "18:00" && title === "500K Black Friday") { title = "Black Friday 500K"; buyin = 1500; }
   if (blue && date === "07.11.2026" && time === "19:00" && /300K.*Triple Chance/i.test(title)) { title = "Triple Chance 300K"; buyin = 3000; }
-  if (blue && date === "10.11.2026" && time === "18:00" && /200K.*Deep Freeze/i.test(title)) { title = "Deep Freeze 200K"; buyin = 4000; }
+  if (blue && date === "10.11.2026" && time === "18:00" && title === "Deep Freeze 200K") { title = "Deep Freeze 200K"; buyin = 4000; }
+  if (blue && date === "04.12.2026" && time === "10:00" && title === "40K Y DV Turbo") {
+    title = "DV Turbo 40K";
+    buyin = 1300;
+  }
+  if (blue && date === "03.12.2026" && time === "10:00" && title === "40K Y DV Turbo") {
+    title = "DV Turbo 40K";
+    buyin = 1300;
+  }
+  if (blue && date === "06.12.2026" && time === "14:00" && title === "Magic Hunt 500K") buyin = 1000;
+  if (blue && date === "09.12.2026" && time === "19:00" && title === "BLACKOUT 350K") buyin = 500;
+  if (blue && date === "10.12.2026" && time === "21:00" && title === "Prime PKO 200K") buyin = 5000;
+  if (blue && date === "08.12.2026" && time === "20:00" && title === "Prime PKO 200K") buyin = 5000;
+  if (blue && date === "02.12.2026" && time === "19:00" && title === "BLACKOUT 300K") buyin = 2000;
+  if (blue && date === "29.11.2026" && time === "14:00" && title === "500K / [C]hain") {
+    title = "[C]hain 500K";
+    buyin = 2000;
+  }
+  if (blue && date === "28.11.2026" && time === "19:00" && title === "500K/ [Mo]ney") {
+    title = "[Mo]ney 500K";
+    buyin = 2000;
+  }
+  if (blue && date === "27.11.2026") {
+    if (time === "08:00" && title === "Fresh Bounty 20K") buyin = 200;
+    if (time === "18:00" && title === "500K/ [Co]ok") { title = "[Co]ok 500K"; buyin = 7500; }
+    if (time === "23:00" && title === "35K S Turbo Night") { title = "Turbo Night 35K"; buyin = 200; }
+  }
   if (blue && date === "20.11.2026" && time === "18:00" && title === "Black Friday 340K") buyin = 100;
   // Entry fees confirmed by the owner for the November 22 cards.
   if (blue && date === "23.11.2026") {
@@ -654,6 +686,8 @@ async function parseOcrFile(file) {
   if (date === "27.10.2026" && !blue && time === "18:00" && buyin === 300) title = "Турнир Вторника";
   if (date === "24.10.2026" && !blue && time === "18:00" && buyin === 1000) title = "Нокаут прогрессив🚀";
   tokens.forEach((token) => {
+    // IMG_2925: OCR attached a stray letter to Shkarubo’s visible ID.
+    if (date === "09.12.2026" && !blue && time === "21:00" && token.text === "yID:183626") token.text = "ID:183626";
     // IMG_2041: the avatar adds K before Shkarubo's visible ID.
     if (date === "13.11.2026" && !blue && time === "18:00" && token.text === "KID:183626") token.text = "ID:183626";
     // IMG_1023: the avatar obscures the ID prefix; the visible ID is 2491095.
@@ -694,6 +728,11 @@ async function parseOcrFile(file) {
       needsPlaceCheck = false;
     }
     const playerId = playerIdFromText(idToken.text);
+    // IMG_2964: the visible result for fomichga is seventh place.
+    if (date === "10.12.2026" && !blue && time === "22:00" && playerId === "354318") {
+      place = 7;
+      needsPlaceCheck = false;
+    }
     // November 20 DV screenshots: the silver trophy shows second place.
     if (date === "20.11.2026" && blue && playerId === "2462690" &&
         ((time === "10:00" && title === "DV Turbo 500🏆 50K" && reward === 106.15) ||
@@ -776,6 +815,11 @@ async function parseOcrFile(file) {
         needsPlaceCheck = false;
       }
     }
+    // IMG_2600 shows DemonDen in ninth place.
+    if (playerId === "930194" && date === "01.12.2026" && time === "18:00" && reward === 2300) {
+      place = 9;
+      needsPlaceCheck = false;
+    }
     // Both November 24 screenshots show seventh place for this result.
     if (playerId === "942620" && date === "24.11.2026" && time === "18:00" && reward === 4700) {
       place = 7;
@@ -854,11 +898,22 @@ async function parseOcrFile(file) {
     };
   }));
   const visibleRows = rows.filter((row) => row.reward > 0);
+  // IMG_2707 shows kriak in fifth place with a positive result.
+  if (date === "04.12.2026" && !blue && time === "22:00" && /Турбина 500/.test(title)
+      && !visibleRows.some((row) => row.playerId === "144210")) {
+    visibleRows.push({ place: 5, playerId: "144210", nick: "kriak", reward: 333.33 });
+  }
+
+  // Verified against IMG_2699, where OCR omitted the third-place result.
+  if (date === "05.12.2026" && !blue && time === "10:00" && title === "OK🎰"
+      && !visibleRows.some((row) => row.playerId === "183626")) {
+    visibleRows.splice(2, 0, { place: 3, playerId: "183626", nick: "Shkarubo", reward: 1606.25 });
+  }
 
   return {
     source: file.source,
     date,
-    time,
+    time: date === "05.12.2026" && time === "??:??" && !blue && title === "СУПЕР ПЯТИХАТКА" ? "20:00" : time,
     name: title,
     league: (date === "28.10.2026" && blue && time === "18:00" && /FREEROLL/i.test(title)) ? 2 : inferLeague(buyin),
     buyin,

@@ -1181,4 +1181,98 @@ var SUMMER_RATING_IMAGES_LEAGUE2 = {
     "rating-compressed-preview/rating-26-11-2026-league2-mok-17h.jpg",
     "rating-compressed-preview/rating-26-11-2026-league2-magiya-traktorista-18h.jpg"
   ]
+,
+  "27.11.2026": [
+    "rating-compressed-preview/rating-27-11-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-27-11-2026-league2-fresh-bounty-20k-08h.jpg",
+    "rating-compressed-preview/rating-27-11-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-27-11-2026-league2-turbo-night-35k-23h.jpg"
+  ]
+,
+  "28.11.2026": [
+    "rating-compressed-preview/rating-28-11-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-28-11-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-28-11-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-28-11-2026-league2-tournament-plo6-20h.jpg"
+  ]
+,
+  "29.11.2026": [
+    "rating-compressed-preview/rating-29-11-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-29-11-2026-league2-fresh-bounty-20k-08h.jpg",
+    "rating-compressed-preview/rating-29-11-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-29-11-2026-league2-mok-17h.jpg"
+  ]
+,
+  "30.11.2026": [
+    "rating-compressed-preview/rating-30-11-2026-league2-first-blood-15k-06h.jpg",
+    "rating-compressed-preview/rating-30-11-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-30-11-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-30-11-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-30-11-2026-league2-tournament-plo6-20h.jpg"
+  ]
+,
+  "01.12.2026": [
+    "rating-compressed-preview/rating-01-12-2026-league2-first-blood-15k-06h.jpg",
+    "rating-compressed-preview/rating-01-12-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-01-12-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-01-12-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-01-12-2026-league2-turnir-traktorista-18h.jpg"
+  ]
+,
+  "02.12.2026": [
+    "rating-compressed-preview/rating-02-12-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-02-12-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-02-12-2026-league2-tournament-plo6-20h.jpg"
+  ]
+,
+  "03.12.2026": [
+    "rating-compressed-preview/rating-03-12-2026-league2-deep-night-15k-02h.jpg",
+    "rating-compressed-preview/rating-03-12-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-03-12-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-03-12-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-03-12-2026-league2-magiya-traktorista-18h.jpg",
+    "rating-compressed-preview/rating-03-12-2026-league2-tournament-plo6-20h.jpg"
+  ]
+,
+  "04.12.2026": [
+    "rating-compressed-preview/rating-04-12-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-04-12-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-04-12-2026-league2-energetiktournament-21h.jpg"
+  ],
+  "05.12.2026": [
+    "rating-compressed-preview/rating-05-12-2026-league2-deep-night-15k-02h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league2-tournament-rebuy-14h.jpg",
+    "rating-compressed-preview/rating-05-12-2026-league2-mok-17h.jpg"
+  ]
+,
+  "06.12.2026": [
+    "rating-compressed-preview/rating-06-12-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-06-12-2026-league2-tournament-rebuy-14h.jpg",
+    "rating-compressed-preview/rating-06-12-2026-league2-plo4-20k-16h.jpg",
+    "rating-compressed-preview/rating-06-12-2026-league2-mok-17h.jpg"
+  ],
+  "08.12.2026": [
+    "rating-compressed-preview/rating-08-12-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-08-12-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-08-12-2026-league2-energetiktournament-14h.jpg",
+    "rating-compressed-preview/rating-08-12-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-08-12-2026-league2-turnir-traktorista-18h.jpg"
+  ]
+,
+  "09.12.2026": [
+    "rating-compressed-preview/rating-09-12-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-09-12-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-09-12-2026-league2-tournament-rebuy-14h.jpg",
+    "rating-compressed-preview/rating-09-12-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-09-12-2026-league2-energetiktournament-21h.jpg"
+  ]
+,
+  "10.12.2026": [
+    "rating-compressed-preview/rating-10-12-2026-league2-deep-night-15k-02h.jpg",
+    "rating-compressed-preview/rating-10-12-2026-league2-turbina-200s-pko-2-3-08h.jpg",
+    "rating-compressed-preview/rating-10-12-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-10-12-2026-league2-magiya-traktorista-18h.jpg"
+  ]
 };

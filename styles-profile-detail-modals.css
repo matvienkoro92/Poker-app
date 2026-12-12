@@ -467,4 +467,3 @@ body.profile-month-story-open { overflow: hidden; }
 .profile-month-story__loading strong { color: #fff0bd; font-size: 23px; }
 .profile-month-story__loading small { color: #9eadc1; }
 @keyframes profile-story-spin { to { transform: rotate(360deg); } }
-

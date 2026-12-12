@@ -125,3 +125,13 @@ test('legacy payouts are mirrored and failed private deliveries are never copied
   assert.equal(blocked.mirrors.length,0);
  }
 });
+test('new available club withdrawals get an independent, repeatable publication id',()=>{
+ const {clubOfferEvent}=require('../lib/deposit-player-notifications');
+ const e=entry({phone:'+79990000000',bank:'Сбер'}),op={action:'create',requestId:e.id};
+ const make=extra=>clubOfferEvent({entries:[{...e,...extra}]},op);
+ assert.equal(make().entryId,e.id);
+ assert.deepEqual(make(),make());
+ assert.equal(make({paymentType:'usdt'}),null);
+ assert.equal(make({archived:true}),null);
+ assert.equal(clubOfferEvent({entries:[e]},{action:'payment',entryId:e.id}),null);
+});

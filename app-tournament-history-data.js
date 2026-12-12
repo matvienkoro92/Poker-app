@@ -562,6 +562,16 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             24680
           ]
         ]
+      ],
+      [
+        "30.11.2026",
+        [
+          [
+            3,
+            "time2bass",
+            27810
+          ]
+        ]
       ]
     ]
   },
@@ -1172,6 +1182,26 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             5220
           ]
         ]
+      ],
+      [
+        "03.12.2026",
+        [
+          [
+            2,
+            "Luck_is_Suck",
+            20730
+          ]
+        ]
+      ],
+      [
+        "10.12.2026",
+        [
+          [
+            3,
+            "карась",
+            10260
+          ]
+        ]
       ]
     ]
   },
@@ -1517,6 +1547,26 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             52992.98
           ]
         ]
+      ],
+      [
+        "27.11.2026",
+        [
+          [
+            3,
+            "kriak",
+            8364.38
+          ]
+        ]
+      ],
+      [
+        "04.12.2026",
+        [
+          [
+            1,
+            "51region",
+            43035.04
+          ]
+        ]
       ]
     ]
   },
@@ -1783,6 +1833,21 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             16358.01
           ]
         ]
+      ],
+      [
+        "05.12.2026",
+        [
+          [
+            1,
+            "Coo1er91",
+            54994.77
+          ],
+          [
+            3,
+            "pinachet",
+            10512.49
+          ]
+        ]
       ]
     ]
   },
@@ -1899,8 +1964,33 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             187625
           ]
         ]
+      ],
+      [
+        "29.11.2026",
+        [
+          [
+            1,
+            "Waaar",
+            188937.52
+          ]
+        ]
+      ],
+      [
+        "06.12.2026",
+        [
+          [
+            1,
+            "Luck_is_Suck",
+            162922.67
+          ],
+          [
+            3,
+            "Coo1er91",
+            69528.91
+          ]
+        ]
       ]
     ]
   }
 };
-var HOME_EVENING_CUP_WINNERS = [["FishKopcheny","FrankL","Luck_is_Suck","Rifa","Waaar"],["Adam1993","Aza32","Local","MaxVerstappen","Proxor","Prushnik","Stepchik","Tanechka","WiNifly","Y-gin","kriak","myhomor4ik","time2bass","Бабник","Дикий","ПСИХ","ПокерМанки","абыРвалГ"],["AliPetuhov","AliySvin","COBRA","GetHigh","KamepuHa","MaxVerstappen","Shkarubo","Stepchik","WiNifly","doss93","kriak","Виктор","Пряник"],["Coo1er91","Ksuha","RedRocket🚀","Rifa","Sergo$","Waaar","WildBoar","doss93","kriak","mamalena","ШАХиМАТ","игрунка"],["Coo1er91","FrankL","GUCCI","Luck_is_Suck","MissClick","Prushnik","Shkarubo","Twisted-fate_08","Waaar","Whenstarzz","WiNifly","YuraK700","Zeus","kriak","Бабник","ПашаACK","ПокерМанки"],["@Felix","BlackJackovich","CD_u_Dymau","Coo1er91","Damir86rus","FrankL","IIIIII","Ksuha🐉","Proxor","TonniHalf","WiNifly","Y-gin","Бабник","ПокерМанки","Рамиль01","😘ЛяЛя🤢"],["FishKopcheny","FrankL","ПокерМанки"]];
+var HOME_EVENING_CUP_WINNERS = [["FishKopcheny","FrankL","Luck_is_Suck","Rifa","Waaar"],["Adam1993","Aza32","Local","MaxVerstappen","Proxor","Prushnik","Stepchik","Tanechka","WiNifly","Y-gin","kriak","myhomor4ik","time2bass","Бабник","Дикий","ПСИХ","ПокерМанки","абыРвалГ"],["AliPetuhov","AliySvin","COBRA","GetHigh","KamepuHa","MaxVerstappen","Pentagrammall","Shkarubo","Stepchik","WiNifly","doss93","kriak","Виктор","Пряник"],["Coo1er91","Ksuha","RedRocket🚀","Rifa","Sergo$","Waaar","WildBoar","doss93","kriak","mamalena","ШАХиМАТ","игрунка"],["Coo1er91","FrankL","GUCCI","Luck_is_Suck","MissClick","Prushnik","Shkarubo","Twisted-fate_08","Waaar","Whenstarzz","WiNifly","YuraK700","Zeus","kriak","Бабник","ПашаACK","ПокерМанки"],["51region","@Felix","BlackJackovich","CD_u_Dymau","Coo1er91","Damir86rus","FrankL","IIIIII","Ksuha🐉","Proxor","TonniHalf","WiNifly","Y-gin","Бабник","ПокерМанки","Рамиль01","😘ЛяЛя🤢"],["Coo1er91","FishKopcheny","FrankL","ПокерМанки"]];
