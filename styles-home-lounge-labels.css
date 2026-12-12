@@ -280,7 +280,7 @@
 
 /* Larger action plaques; keep their full height in the shortcut row. */
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link {
-  aspect-ratio: 1 / 1.24 !important;
+  aspect-ratio: 1 / 1.30 !important;
 }
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-mini-icon__label {
   height: 20.4cqw !important;
@@ -294,10 +294,10 @@
 
 /* Warm glass plaques with a fine champagne rim and quieter typography. */
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-mini-icon__label {
-  left: 8% !important;
-  width: 84% !important;
-  height: 21cqw !important;
-  padding: 1.5cqw 3cqw !important;
+  left: 2% !important;
+  width: 96% !important;
+  height: 27cqw !important;
+  padding: 0 1cqw !important;
   border: 1px solid transparent !important;
   border-radius: 5.5cqw !important;
   background: linear-gradient(155deg, #354338f5, #19271ff5 55%, #101c18fa) padding-box,
@@ -322,4 +322,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-mini-icon__label { transition: none; }
+}
+
+#app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link :is(#homeMiniRafflesLabel, #homeMiniChatLabel, #homeMiniLevelsLabel) {
+  white-space: pre !important;
+  font-size: 9.2cqw !important;
+  letter-spacing: -.025em;
+  line-height: 1.08 !important;
 }

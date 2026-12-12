@@ -175,45 +175,96 @@
 .home-free-tournament-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px 6px;
   margin: 19px 0 18px;
 }
+#homeFreeTournamentHeading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 3px;
+  font-size: clamp(16px, 5vw, 24px);
+  font-weight: 750;
+  color: #ffe9ae;
+}
+#homeFreeTournamentHeading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #ae822f, #f8eaca, #94661755);
+}
 .home-free-tournament-cards .home-free-tournament-card {
+  container-type: inline-size;
   min-width: 0;
-  padding: 12px 7px 11px;
+  padding: 0;
+  overflow: hidden;
   text-align: center;
-  color: #ffe9aa;
-  border: 2px solid #dfb858;
-  border-radius: 19px;
-  background: radial-gradient(ellipse at top, #8e1818, #420406 85%);
-  box-shadow: inset 0 0 0 2px #fff0b52b, inset 0 0 18px #0006, 0 3px 8px #0005;
+  border: 1px solid #eac45c;
+  border-radius: clamp(12px, 3.6vw, 21px);
+  background: radial-gradient(ellipse at left, #421516, #190708 85%);
+  color: #fff;
 }
 .home-free-tournament-cards .home-free-tournament-card--nards {
-  background: radial-gradient(ellipse at top, #075b42, #002b21 85%);
+  background: radial-gradient(ellipse at right, #123324, #061310 85%);
 }
-.home-free-tournament-card__label {
-  margin: 0;
-  font-size: clamp(8px, 2.15vw, 14px);
-  font-weight: 800;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+.home-free-tournament-card::before {
+  content: "";
+  display: block;
+  height: 53cqw;
+  background: url("./assets/home-free-poker.webp") center top / 100% auto no-repeat;
+  background-image: image-set(url("./assets/home-free-poker.avif") type("image/avif"), url("./assets/home-free-poker.webp") type("image/webp"));
+  mask-image: linear-gradient(#000 84%, transparent);
 }
-.home-free-tournament-card h2 {
-  margin: 4px 0 8px;
-  color: #ffe6a0;
-  font: 800 clamp(27px, 8vw, 54px)/1 Georgia, serif;
-  text-transform: uppercase;
-  text-shadow: 0 2px 2px #0008;
+.home-free-tournament-card--nards::before {
+  background-image: url("./assets/home-free-nards.webp");
+  background-image: image-set(url("./assets/home-free-nards.avif") type("image/avif"), url("./assets/home-free-nards.webp") type("image/webp"));
+}
+.home-free-tournament-card__name {
+  display: block;
+  color: #ffe6a3;
+  font-size: 11.6cqw;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.home-free-tournament-card__prize {
+  display: block;
+  margin: 1cqw 0 2cqw;
+  font-size: 16.4cqw;
+  font-weight: 900;
+  line-height: 1.12;
+  color: #ffda88;
+  background: linear-gradient(#fff5cf 10%, #ffc347 90%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  white-space: nowrap;
 }
 .home-free-tournament-card__time {
-  margin: 0;
-  padding: 5px 2px;
-  border: 1px solid #d8b760;
-  border-radius: 8px;
-  font-size: clamp(9px, 2.5vw, 17px);
-  font-weight: 750;
+  margin: 0 10%;
+  padding-top: 2cqw;
+  border-top: 1px solid #e2bf75;
+  font-size: 6.7cqw;
+  font-weight: 550;
   white-space: nowrap;
-  background: #ffffff08;
+}
+.home-free-tournament-card__time::before {
+  content: "";
+  display: inline-block;
+  vertical-align: -.2em;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: .55em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f8db77' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='2' y='5' width='20' height='17' rx='2'/%3E%3Cpath d='M7 2v5m10-5v5M2 10h20'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.home-free-tournament-card__countdown {
+  margin: 2cqw 0 6cqw;
+  font-size: 7cqw;
+  white-space: nowrap;
+}
+.home-free-tournament-card__countdown span {
+  color: #ffdb73;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Compact welcome ticket, with live text and the existing bonus action. */
@@ -271,20 +322,8 @@
 .home-free-tournament-card { display: block; box-sizing: border-box; width: 100%; font-family: inherit; text-decoration: none; cursor: pointer; }
 .home-free-tournament-card:focus-visible { outline: 2px solid #fff0b5; outline-offset: 3px; }
 
-.home-free-tournament-card__countdown{margin:9px 0 0;color:#f6dda0;font-size:clamp(10px,2.5vw,16px);line-height:1.3;white-space:nowrap}
-.home-free-tournament-card__countdown span{margin-left:4px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.04em}
-
-/* Scale promo typography to the actual card, not the browser viewport. */
-.home-free-tournament-cards .home-free-tournament-card{container-type:inline-size;padding:9px 7px;border-radius:15px}
-.home-free-tournament-card__label{font-size:clamp(8px,6cqw,11px);letter-spacing:.04em}
-.home-free-tournament-card h2{font-size:clamp(20px,17cqw,38px);margin:5px 0 7px}
-.home-free-tournament-card__time{font-size:clamp(8px,6.2cqw,12px);padding:4px 1px}
-.home-free-tournament-card__countdown{font-size:clamp(8px,6.2cqw,12px);margin-top:7px}
-.home-free-tournament-card__countdown span{margin-left:2px;letter-spacing:0}
 .app.app--view-home #homeWelcomeBonus{container-type:inline-size;min-height:52px;gap:9px;padding:4px 9px 4px 4px}
 #homeWelcomeBonus .home-welcome-ticket__amount{min-height:40px;font-size:clamp(20px,6cqw,30px)}
 #homeWelcomeBonus .home-last-longer-strip__copy>strong{font-size:clamp(12px,3.5cqw,16px)}
 #homeWelcomeBonus .home-welcome-ticket__terms{font-size:clamp(9px,2.5cqw,11px)}
 #homeWelcomeBonus .home-last-longer-strip__arrow{font-size:21px}
-
-.home-free-tournament-card--nards .home-free-tournament-card__time>span{display:block;margin-bottom:2px;font-size:.85em}

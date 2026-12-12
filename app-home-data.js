@@ -39,6 +39,20 @@
     }
     return archiveRequest;
   };
+  function showClubPlayerCount(data) {
+    var label = document.getElementById("homeMiniLevelsLabel");
+    if (!label) return;
+    // Match the level list opened by this card.
+    var count = data.levelRows.filter(function (row) { return Number(row && row.level) > 0; }).length;
+    label.textContent = "Игроки клуба\n" + count.toLocaleString("ru-RU");
+    label.parentElement.setAttribute("aria-label", "Игроки клуба · " + count + ". Открыть список и достижения");
+  }
+  window.addEventListener("load", function () {
+    var base = typeof getApiBase === "function" && getApiBase();
+    if (base && document.getElementById("homeMiniLevelsLabel")) {
+      window.pokerLoadPublicLevelRows(base, 300000).catch(function () {});
+    }
+  }, { once: true });
   var directoryRequests = new Map();
   window.pokerLoadPublicLevelRows = function (base, maxAge) {
     var url = String(base || "").replace(/\/$/, "") + "/api/public-player-directory?publicLevels=1&avatarFormat=url";
@@ -48,7 +62,10 @@
       if (maxAge > 0) {
         var saved = JSON.parse(localStorage.getItem(key));
         var age = saved && Date.now() - saved.at;
-        if (saved && age >= 0 && age < maxAge && Array.isArray(saved.data.levelRows)) return Promise.resolve(saved.data);
+        if (saved && age >= 0 && age < maxAge && Array.isArray(saved.data.levelRows)) {
+          showClubPlayerCount(saved.data);
+          return Promise.resolve(saved.data);
+        }
       }
     } catch (_) {}
     var options = { cache: maxAge > 0 ? "default" : "no-store" };
@@ -58,6 +75,7 @@
       return res.json();
     }).then(function (data) {
       if (!data || !data.ok || !Array.isArray(data.levelRows)) throw new Error("public_levels_invalid");
+      showClubPlayerCount(data);
       try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data: data })); } catch (_) {}
       return data;
     }).finally(function () { directoryRequests.delete(url); });
