@@ -101,9 +101,29 @@ test('failed support copy retries without sending the withdrawal notification tw
  assert.equal(await m.api.deliver('evt','token',now),false);assert.equal(m.events.size,1);assert.equal(m.sends.length,1);
  assert.equal(await m.api.deliver('evt','token',now+60000),true);assert.equal(m.sends.length,1);assert.equal(m.mirrors.length,2);assert.equal(m.mirrors[0][2],m.mirrors[1][2]);assert.equal(m.events.size,0);
 });
-test('payout notifications and failed private deliveries do not introduce new support copies',async()=>{
- const m=mocked();await m.api.deliver('evt','token',now);assert.equal(m.mirrors.length,0);
- const blocked=mocked({sendResults:[{ok:false,error_code:403}]});blocked.events.set('evt',JSON.stringify({...event(entry(),'create'),id:'evt'}));await blocked.api.deliver('evt','token',now);assert.equal(blocked.mirrors.length,0);
+test('partial and final payouts retry only the support copy for the original recipient',async()=>{
+ for(const action of ['payment','confirm-reservation']){
+  for(const amount of [300000,1000000]){
+   const payout=event(entry({payments:[{id:'operation_123456',amount}]}),action);
+   const m=mocked({mirrorFailures:1});
+   m.events.set('evt',JSON.stringify({...payout,id:'evt'}));
+   assert.equal(await m.api.deliver('evt','token',now),false);
+   assert.equal(await m.api.deliver('evt','token',now+60000),true);
+   assert.equal(m.sends.length,1);
+   assert.equal(m.sends[0].text,payout.text);
+   assert.deepEqual(m.mirrors.map(args=>args.slice(1,3)),[['42',101],['42',101]]);
+   assert.equal(m.events.size,0);
+  }
+ }
+});
+test('legacy payouts are mirrored and failed private deliveries are never copied',async()=>{
+ const m=mocked();await m.api.deliver('evt','token',now);assert.equal(m.mirrors.length,1);
+ for(const action of ['create','payment','confirm-reservation']){
+  const blocked=mocked({sendResults:[{ok:false,error_code:403}]});
+  blocked.events.set('evt',JSON.stringify(event(entry({payments:[{id:'operation_123456',amount:300000}]}),action)));
+  await blocked.api.deliver('evt','token',now);
+  assert.equal(blocked.mirrors.length,0);
+ }
 });
 test('new available club withdrawals get an independent, repeatable publication id',()=>{
  const {clubOfferEvent}=require('../lib/deposit-player-notifications');
