@@ -270,9 +270,9 @@
 #app.app.app--view-home .home-daily-shortcuts--lounge #raffleActiveAmountBadge,
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-achievement-bonus-badge { display: none !important; }
 #app.app.app--view-home .home-daily-shortcuts--lounge #raffleActiveBadge {
-  top: 18.35% !important; left: 58.5% !important;
-  width: 26% !important; height: 18.6% !important;
-  font-size: 16cqw !important; border-width: 4px !important; z-index: 4 !important;
+  top: 20% !important; left: 61% !important;
+  width: 19% !important; height: 19cqw !important;
+  font-size: 11cqw !important; border-width: 2px !important; z-index: 4 !important;
 }
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link:active .home-mini-icon__label {
   box-shadow: inset 0 1px 3px #0008, 0 1px 0 #66502d, 0 3px 5px #0008 !important;
@@ -305,7 +305,7 @@
   border-radius: 5.5cqw !important;
   background: linear-gradient(180deg, #203e25, #101a12 30%, #0c0d0e 84%, #101113) padding-box,
     linear-gradient(160deg, #ffedc1, #907451 49%, #f6d5a5) border-box !important;
-  box-shadow: inset 0 1px 1px #fff3ce66, 0 2px 6px #0008 !important;
+  box-shadow: inset 0 1px 1px #fff3ce42, 0 2px 6px #0008 !important;
   color: #f4cd8a !important;
   font: 700 7.2cqw/1.1 Arial, sans-serif !important;
   text-transform: none !important;
@@ -350,4 +350,54 @@
   border: solid #f4cd8a;
   border-width: 1px 1px 0 0;
   transform: translateY(-50%) rotate(45deg);
+}
+
+/* Coordinates follow the lounge artwork, measured in each link's width. */
+.club-fx {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+}
+.club-fx--phone {
+  left: 84cqw; top: 42cqw; width: 10cqw; height: 10cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, #66daff88 45%, transparent 72%);
+  box-shadow: 0 0 8cqw 2cqw #47bfff99;
+}
+.club-fx--gift {
+  left: 48cqw; top: 19cqw; width: 34cqw; height: 28cqw;
+  background: radial-gradient(ellipse at 50% 85%, #ffe497, #ffae2666 39%, transparent 70%);
+  mask-image: linear-gradient(transparent, black 64%, black 85%, transparent);
+  transform-origin: bottom;
+}
+.club-fx--smoke {
+  left: 16cqw; top: -1cqw; width: 18cqw; height: 32cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 32'%3E%3Cpath fill='%23f8eee0' d='M13 32C16 22 0 21 9 14S4 7 11 0C9 6 22 8 12 16S18 23 13 32'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter: blur(1.2px);
+  transform-origin: 70% bottom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app--view-home .home-motion .club-fx--phone { animation: club-phone 9s ease 1.6s infinite; }
+  .app--view-home .home-motion .club-fx--gift { animation: club-gift 10s ease 3.4s infinite; }
+  .app--view-home .home-motion .club-fx--smoke { animation: club-smoke 5.6s ease-out infinite; }
+  .app--view-home #headerNardsShortcut.home-motion svg { animation: club-roll 13s ease-in-out 5s infinite; }
+}
+@keyframes club-phone {
+  0%, 22%, 100% { opacity: 0; }
+  6%, 13% { opacity: .8; }
+}
+@keyframes club-gift {
+  0%, 22%, 100% { opacity: 0; transform: scaleY(.55); }
+  8% { opacity: .85; transform: scaleY(1); }
+}
+@keyframes club-smoke {
+  0% { opacity: 0; transform: scale(.55); }
+  26% { opacity: .48; }
+  84%, 100% { opacity: 0; transform: translate(-22%,-54%) scale(1.32) rotate(-8deg); }
+}
+@keyframes club-roll {
+  0% { transform: rotate(0); }
+  3% { transform: rotate(185deg) scale(.85); }
+  6.5%, 100% { transform: rotate(360deg); }
 }

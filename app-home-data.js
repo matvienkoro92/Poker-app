@@ -133,3 +133,24 @@
     return pending;
   };
 })();
+
+// Decorative motion never needs player data or polling.
+(function initHomeMotion() {
+  if (!window.IntersectionObserver || !window.matchMedia) return;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      entry.target.classList.toggle("home-motion", entry.isIntersecting && !document.hidden && !reduced.matches);
+    });
+  });
+  function syncMotion() {
+    observer.disconnect();
+    document.querySelectorAll(".home-daily-deal-hero, .home-daily-shortcuts--lounge, #headerNardsShortcut").forEach(function (el) {
+      el.classList.remove("home-motion");
+      if (!document.hidden && !reduced.matches) observer.observe(el);
+    });
+  }
+  document.addEventListener("visibilitychange", syncMotion);
+  if (reduced.addEventListener) reduced.addEventListener("change", syncMotion);
+  syncMotion();
+})();

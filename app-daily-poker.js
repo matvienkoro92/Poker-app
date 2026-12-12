@@ -500,7 +500,7 @@
 
   function renderHeroStats(data) {
     var homeWon=$("homeDailyPokerWon");
-    if(homeWon&&data&&data.totalPrizeRubles!=null&&Number.isFinite(Number(data.totalPrizeRubles)))homeWon.innerHTML='Выиграно <strong>'+esc(formatRubles(data.totalPrizeRubles))+'</strong>';
+    if(homeWon&&data&&data.totalPrizeRubles!=null&&Number.isFinite(Number(data.totalPrizeRubles)))homeWon.innerHTML='Уже выиграно <strong>'+esc(formatRubles(data.totalPrizeRubles))+'</strong>';
     var uniqueEl = $("dailyPokerTotalUniquePlayers");
     var spinsEl = $("dailyPokerTotalSpins");
     var prizeEl = $("dailyPokerTotalPrize");
