@@ -756,7 +756,7 @@ function pokerShowSectionLoadingOverlay(viewName) {
   var title = overlay.querySelector("[data-poker-section-loader-title]");
   if (title) title.textContent = pokerSectionLoadingLabel(viewName);
   var progress = overlay.querySelector(".app-boot-overlay__progress-bar");
-  if (progress) {
+  if (progress && viewName !== "download") {
     progress.style.animation = "none";
     void progress.offsetWidth;
     progress.style.removeProperty("animation");
@@ -1022,7 +1022,13 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
   } catch (eFromScroll) {}
   var token = ++pokerPendingViewNavigationSeq;
   pokerPendingViewNavigation = { token: token, view: viewName };
-  pokerShowViewLoadingShell(viewName);
+  // Cached Play resources often settle before a loading screen can paint.
+  // Keep the current view interactive until the transition or a genuine wait.
+  if (viewName === "download" && fromView === "home") {
+    setTimeout(function () {
+      if (pokerPendingViewNavigation?.token === token) pokerShowViewLoadingShell(viewName);
+    }, 140);
+  } else pokerShowViewLoadingShell(viewName);
 
   Promise.all(waits).then(function () {
     var pending = pokerPendingViewNavigation;

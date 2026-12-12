@@ -8,6 +8,10 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./club-news-recent.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./app-home-friend-news.js?v=20261206-profile-portraits"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="news-archive-view" src="./app-news-archive-view.js?v=1"></script>
+    <template id="playStyleHints">
+      <link rel="preload" as="style" fetchpriority="low" href="./styles-download.css?v=20261128-shelf-labels">
+      <link rel="preload" as="style" fetchpriority="low" href="./styles-section-layout.css?v=1">
+    </template>
     <template id="clubFeedPreloads">
       <link rel="preload" as="style" href="./styles.css?v=20261128-personal-award-details">
       <link rel="preload" as="style" href="./styles-home-news-modal.css?v=20261128-personal-award-details">
@@ -46,6 +50,15 @@
           heroPreload.href = "./assets/daily-poker-character-no-stacks-v2-720.webp";
         }
         document.head.appendChild(heroPreload);
+        // Discover the two Play sheets before blocking CSS delays deferred JS.
+        var playConnection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (matchMedia("(max-width: 600px)").matches && !document.hidden &&
+            !location.search.includes("startapp=") && !location.hash.includes("tgWebAppStartParam") &&
+            !(playConnection && (playConnection.saveData || /2g$/.test(playConnection.effectiveType)))) {
+          var playHints = document.getElementById("playStyleHints");
+          document.head.appendChild(playHints.content.cloneNode(true));
+          playHints.id = "playStylesPreloaded";
+        }
       }
     </script>
     <script>

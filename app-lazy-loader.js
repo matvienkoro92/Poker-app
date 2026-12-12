@@ -449,6 +449,7 @@
         !window.matchMedia("(max-width: 600px)").matches || window.__pokerPendingPushOpenUrl) return;
     if (typeof pokerReadTelegramLaunchStartParam === "function" && pokerReadTelegramLaunchStartParam()) return;
     preloadLazyScripts(lazyScriptsForDomain("cashout"));
+    if (document.getElementById("playStylesPreloaded")) return;
     lazyStylesForDomain("cashout").forEach(function (source) {
       if (stylePromises[source.getAttribute("href")]) return;
       var hint = document.createElement("link");
