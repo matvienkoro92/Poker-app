@@ -55,7 +55,7 @@ test('public player list uses a stable URL and HTTP caching', async () => {
     hallFishRowsFromCrmData: () => [], hallFishWriteRowsSessionCache() {} };
   vm.createContext(c);
   vm.runInContext(source.slice(source.indexOf('function hallFishFetchRows()'), source.indexOf('function hallFishEnsureModal()')), c);
-  c.window = {}; c.fetch = c.hallFishFetch;
+  c.window = new EventTarget(); c.document = {getElementById: () => null}; c.fetch = c.hallFishFetch;
   vm.runInContext(fs.readFileSync(require.resolve("../app-home-data.js"), "utf8"), c);
   await c.hallFishFetchRows();
   assert.equal(request.url, 'https://example.test/api/public-player-directory?publicLevels=1&avatarFormat=url');
@@ -77,7 +77,7 @@ test('directory readers share requests, reuse a fresh public response on reopen 
   const storage = new Map();
   let calls = 0, fail = false;
   function boot() {
-    const c = {window: {}, localStorage: {getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v)},
+    const c = {window: new EventTarget(), document: {getElementById: () => null}, localStorage: {getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v)},
       fetch: async () => { calls++; return {ok: !fail, json: async () => ({ok:true, levelRows:[]})}; }};
     vm.runInNewContext(fs.readFileSync(require.resolve('../app-home-data.js'), 'utf8'), c);
     return c.window.pokerLoadPublicLevelRows;
