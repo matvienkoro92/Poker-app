@@ -956,8 +956,18 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
     if (!navOpts.scriptsReady && typeof window.pokerEnsureViewScripts === "function") {
       if (viewName === "profile") {
         prepareOwnProfilePortrait();
-        scriptsReady = window.pokerEnsureViewStyles("profile");
-        navOpts.profileScripts = Promise.resolve(window.pokerEnsureViewScripts("profile"));
+        var guestProfile = typeof pokerProfileAuthState === "function" && pokerProfileAuthState().isGuest &&
+          typeof window.pokerEnsureStyleDomains === "function";
+        if (guestProfile && typeof Image === "function") {
+          var loginArt = new Image();
+          loginArt.fetchPriority = "high";
+          loginArt.src = "./assets/profile-guest-pokermanki-v4.webp";
+        }
+        // The login button is bound by the startup code. Keep the full profile available for session changes.
+        scriptsReady = guestProfile ? window.pokerEnsureStyleDomains(["profile-login"]) : window.pokerEnsureViewStyles("profile");
+        navOpts.profileScripts = guestProfile
+          ? Promise.all([htmlReady, scriptsReady]).then(function () { return window.pokerEnsureViewScripts("profile"); })
+          : Promise.resolve(window.pokerEnsureViewScripts("profile"));
         navOpts.profileScripts.catch(function () {});
       } else scriptsReady = window.pokerEnsureViewScripts(viewName);
     }
@@ -1982,12 +1992,23 @@ navItems.forEach(function (item) {
         }
         if (shell) shell.addEventListener("close", finishOpening, { once: true });
         Promise.resolve().then(async function () {
+          var auth = window.__pokerTelegramAuth;
+          var entry = null;
+          if (auth && (auth.status === "verified" || auth.adminAccess === true) && typeof window.pokerSocialRequest === "function") {
+            // Keep these reads local to the tap. A different account or a later visit must never reuse them.
+            entry = {
+              auth: auth,
+              hall: window.pokerSocialRequest("player-hall", {action: "get"}),
+              room: window.pokerSocialRequest("player-hall", {action: "start-room"}).catch(function () { return null; })
+            };
+            entry.hall.catch(function () {});
+          }
           if (typeof window.pokerEnsureLazyDomains === "function") {
             await window.pokerEnsureLazyDomains(["villa"], { styles: true, scripts: true });
           }
           if (shell && !shell.open) return;
           if (typeof window.pokerOpenPlayerHall !== "function") throw new Error("Не удалось открыть виллу. Попробуйте ещё раз.");
-          await window.pokerOpenPlayerHall();
+          await window.pokerOpenPlayerHall(undefined, entry);
         }).catch(function (error) {
           var message = error.message || "Не удалось открыть виллу. Попробуйте ещё раз.";
           if (shell && typeof window.pokerFailVillaLoading === "function") window.pokerFailVillaLoading(shell, message);

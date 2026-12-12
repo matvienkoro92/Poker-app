@@ -32,7 +32,10 @@
     }
     // The wardrobe renderer always uses this base, including for a guest.
     if (mobile &&
-        typeof window.pokerProfileLayerImage === 'function') window.pokerProfileLayerImage('bodyBaseSlim-v3');
+        typeof window.pokerProfileLayerImage === 'function') {
+      window.pokerProfileLayerImage('bodyBaseSlim-v3');
+      window.pokerProfileLayerImage('hand-detail-v3');
+    }
     return shell;
   };
   window.pokerFailVillaLoading=function(shell,message){

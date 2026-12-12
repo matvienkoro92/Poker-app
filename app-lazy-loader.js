@@ -331,6 +331,7 @@
     if (!viewName || viewName === "home" || /^(winter|spring|summer)-rating$/.test(viewName)) return;
     if (viewName === "player-crm" || (viewName === "chat" && window.pokerPlayerChatEnabled === false)) return;
     if (viewName === "daily-poker") prewarmDailyPokerArt("high");
+    if (viewName === "profile" && typeof pokerReadPwaGuestMode === "function" && pokerReadPwaGuestMode()) return;
     var domains = VIEW_DOMAINS[viewName];
     if (!domains || !domains.length) return;
     var key = "view:" + viewName;
