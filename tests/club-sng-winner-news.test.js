@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../app-news-archive-view.js'), 'utf8');
 function context(extra = {}) {
   const ctx = vm.createContext({ clubProfileForNick: () => null, clubNewsFallbackAvatar: () => './avatar.webp', esc: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), ...extra });
-  ctx.window = ctx;
+  ctx.window = ctx; ctx.addEventListener = () => {};
   ctx.escapeHtml = ctx.esc;
   ctx.sngPlayerArt = entry => entry.pokerPlusNickname === 'Jeweler' ? './assets/club-news-personal/jeweler-personal-v1.webp?v=1' : './avatar.webp';
   ctx.playerName = entry => entry.nick || entry.displayName;

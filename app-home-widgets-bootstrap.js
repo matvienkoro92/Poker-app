@@ -201,7 +201,11 @@
 
   function showLoadError() {
     var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg && typeof tg.showAlert === "function") tg.showAlert("Не удалось открыть раздел. Попробуйте ещё раз.");
+    var message = "Не удалось открыть раздел. Попробуйте ещё раз.";
+    if (tg && typeof tg.showAlert === "function" && tg.initData) {
+      try { tg.showAlert(message); return; } catch (_) {}
+    }
+    window.alert(message);
   }
 
   function openWidget(key, trigger) {

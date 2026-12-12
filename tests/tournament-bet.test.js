@@ -81,10 +81,11 @@ test("home widget loader can open the tournament bet modal", function () {
   assert.match(client, /window\.openTournamentBetModal\s*=\s*open/);
 });
 
-test("tournament bet client is eager so a stale widget bootstrap cannot swallow the click", function () {
+test("tournament bet client loads through the click bootstrap", function () {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-  assert.match(html, /<script defer src="\.\/app-tournament-bet\.js\?v=[^"]+"><\/script>/);
-  assert.doesNotMatch(html, /type="application\/poker-lazy"[^>]+src="\.\/app-tournament-bet\.js/);
+  assert.match(html, /data-poker-lazy-domain="tournament-bet" src="\.\/app-tournament-bet\.js/);
+  const loader = fs.readFileSync(path.join(__dirname, "..", "app-home-widgets-bootstrap.js"), "utf8");
+  assert.match(loader, /selector: "\[data-tournament-bet-open\]"[\s\S]*?domain: "tournament-bet"/);
 });
 
 test("tournament bet admin create form selects an evening tournament and previews its banner", function () {

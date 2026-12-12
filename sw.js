@@ -211,7 +211,8 @@ function pokerSwNavigationFallback(request) {
     try {
       var saved = JSON.parse(sessionStorage.getItem(key));
       if (saved && Date.now()-saved.started < 60000) recovery = saved;
-    } catch (e) {}
+      else if (new URL(window.location.href).searchParams.has("_club_retry")) recovery.count = 3;
+    } catch (e) { recovery.count = 3; }
     function reconnect(manual) {
       if (manual) recovery = {count:0, started:Date.now()};
       recovery.count++;
@@ -294,8 +295,7 @@ self.addEventListener("fetch", function (event) {
     if (u.origin !== self.location.origin) return;
     if (u.pathname.startsWith("/.well-known/vercel/security/")) return;
     if (event.request.mode === "navigate") {
-      // Recovery must escape the worker that produced the fallback document.
-      if (u.searchParams.has("_club_retry")) return;
+      // Keep the recovery screen on subsequent 5xx responses as well.
       event.respondWith(pokerSwNavigation(event.request));
       return;
     }

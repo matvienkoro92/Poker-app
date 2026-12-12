@@ -10,7 +10,7 @@ test('an empty friend list skips friend-only sources and retains personal bet ne
   const calls = [], personal = [{ id: 'personal-bet' }];
   const context = {
     base: '', suffix: '', joiner: '?', signature: '',
-    window: { pokerLoadPublicLevelRows: async () => { calls.push('public-levels'); return {levelRows: []}; } },
+    window: { pokerSavedSngAchievementRows: () => [], pokerLoadPublicLevelRows: async () => { calls.push('public-levels'); return {levelRows: []}; } },
     cachedFetchJson: async url => { calls.push(url); return {}; },
     fetch: async url => { calls.push(url); return { ok: true, json: async () => ({ ok: true, posts: [] }) }; },
     enrichFriendsWithPoker21: friends => friends, tournamentSnapshotsReady: async () => ({}),
@@ -22,7 +22,9 @@ test('an empty friend list skips friend-only sources and retains personal bet ne
   assert.equal(empty[8], personal);
   assert.equal(empty[0].friends.length, 0);
   await context.loadSources({ friends: [{ accountId: 'ID123456' }] });
-  assert.equal(calls.length, 6, 'A populated friend list still loads its live sources');
+  assert.deepEqual(calls.map(url=>url.split('?')[0]).sort(), [
+    '/api/club-choice-vote', '/api/profile-wall', '/api/promo/daily-poker/winners', '/api/raffles', 'public-levels'
+  ]);
 });
 
 test('the vote badge pauses off home and while hidden, shares requests, and refreshes on return', async () => {

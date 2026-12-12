@@ -25,7 +25,7 @@ test('repeat triggers wait three minutes before refreshing', async()=>{
 });
 
 const homeSource = fs.readFileSync(require.resolve('../app-home-data.js'), 'utf8');
-const homeContext = {window:{}, sessionStorage:{removeItem(){}}, Date};
+const homeContext = {window:new EventTarget(), sessionStorage:{removeItem(){}}, Date};
 vm.runInNewContext(homeSource, homeContext);
 const matches = homeContext.window.pokerTournamentBetMatchesHome;
 const matchesSelected = homeContext.window.pokerTournamentBetMatchesSelected;

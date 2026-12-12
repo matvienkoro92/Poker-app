@@ -35,12 +35,12 @@ test('own showcase still opens the garage editor at the selected section', async
 });
 test('public hall entry resets previous hall navigation and opens the general scene', () => {
   const hallSource = fs.readFileSync(require.resolve('../app-player-hall.js'), 'utf8');
-  const code = hallSource.match(/window\.pokerOpenPlayerHall=function\(target\)\{[^\n]+/)[0];
+  const code = hallSource.match(/window\.pokerOpenPlayerHall=function\(target,entry\)\{[^\n]+/)[0];
   const calls = [], context = { window: {}, hallReturn: 'old-player', open: (...args) => calls.push(args) };
   vm.runInNewContext(code, context);
   context.window.pokerOpenPlayerHall('ID_OTHER');
   assert.equal(context.hallReturn, null);
-  assert.deepEqual(calls, [['ID_OTHER']]);
+  assert.deepEqual(calls, [['ID_OTHER',undefined,undefined,undefined]]);
 });
 test('table camera has a labeled return button using the bottom navigation style', () => {
   const text = fs.readFileSync(require.resolve('../app-player-hall.js'), 'utf8');

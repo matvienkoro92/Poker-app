@@ -11,7 +11,7 @@ function loadFunction(file, from, to, context) {
 }
 test('leaderboard XP uses the same calculation as the player profile', () => {
   const ctx = vm.createContext({ parseProfile: v => v, profileTotal: p => p.totalCounter, isoFromMs: () => '', pokerProfileStatusFromCachedProfile });
-  loadFunction('lib/api-handlers/player-crm.js', 'function buildPokerPlusAccounts(', 'function betterPublicPokerLevelRow(', ctx);
+  loadFunction('lib/public-player-directory.js', 'function buildPokerPlusAccounts(', 'function betterPublicPokerLevelRow(', ctx);
   for (const fee of [0, 3499, 3500, 1900000, 100000000]) {
     const profile = { totalCounter: { fee, mttCount: 7, mttFirstCount: 1 } };
     const status = pokerProfileStatusFromCachedProfile(profile, { pokerPlusLinked: true });

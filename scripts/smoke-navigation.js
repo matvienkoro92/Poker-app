@@ -238,7 +238,12 @@ async function main() {
         entryAddedAt: entryDay,
         amount: 200,
         roomAmount: 2,
-      }],
+      }, ...Array.from({ length: 30 }, (_, index) => ({
+        groupId: "smoke-carry-" + index, kind: "base", room: "P21",
+        playerId: String(691016 + index), carryForward: true,
+        entryAddedAt: entryDay, createdAt: entryDay, standardAt: entryDay,
+        percent: 50, saved: true, rake: 0, ownerId: "388008256"
+      }))],
       updatedAt: new Date(Date.now() - 1000).toISOString(),
       updatedBy: "smoke",
     };

@@ -17,13 +17,13 @@ test('exact slash and plain commands accept only three nominal amounts and this 
 });
 test('admin reply uses shared routing and shows player credit, provider charge and URL; delivery retries do not change choice',async()=>{
  const f=fixture();await f.handle(f.update(),'test');await f.handle(f.update(),'test');assert.equal(f.sent.length,1);assert.equal(f.state.paymentLinkIssues.length,1);assert.equal(f.sent[0].reply_parameters.message_id,1);assert.match(f.sent[0].text,/Пополнение игроку/);assert.match(f.sent[0].text,/1.?100 ₽/);assert.match(f.sent[0].text,/https:\/\//);
- await f.handle(f.update('/ссылка 1000',2),'test');assert.notEqual(f.state.paymentLinkIssues[0].link.providerId,f.state.paymentLinkIssues[1].link.providerId);
+ await f.handle(f.update('/ссылка 1000',2),'test');assert.deepEqual(Array.from(f.state.paymentLinkIssues,x=>x.link.providerId),['prodamus','prodamus']);
  await f.handle(f.update('/ссылка 2000',3),'test');assert.equal(f.state.paymentLinkIssues[2].link.providerId,'prodamus');assert.match(f.sent.at(-1).text,/2.?180 ₽/);assert.equal(f.state.channelOperations,undefined);
 });
 test('wrong group, non-admins, bots, edited and malformed messages stay silent',async()=>{
  const f=fixture();assert.equal(await f.handle(f.update('/ссылка 1000',1,-999),'test'),false);f.admin(false);assert.equal(await f.handle(f.update(),'test'),false);f.admin(true);
  const bot=f.update();bot.message.from.is_bot=true;assert.equal(await f.handle(bot,'test'),false);assert.equal(await f.handle({edited_message:f.update().message},'test'),false);assert.equal(await f.handle(f.update('/ссылка 1100'),'test'),false);assert.equal(f.sent.length,0);
 });
-test('Telegram failure retries the same stored link and 1500 uses the verified Robokassa link',async()=>{
- const f=fixture();f.fail(true);await assert.rejects(f.handle(f.update('ссылка 1500'),'test'),/offline/);const url=f.state.paymentLinkIssues[0].link.url;f.fail(false);await f.handle(f.update('ссылка 1500'),'test');assert.equal(f.state.paymentLinkIssues.length,1);assert.match(f.sent[0].text,/Робокасса/);assert.ok(f.sent[0].text.endsWith(url));assert.match(f.sent[0].text,/1.?650 ₽/);
+test('Telegram failure retries the same stored link without issuing paused 1500 links',async()=>{
+ const f=fixture();assert.equal(await f.handle(f.update('ссылка 1500'),'test'),false);assert.equal(f.sent.length,0);f.fail(true);await assert.rejects(f.handle(f.update('ссылка 1000'),'test'),/offline/);const url=f.state.paymentLinkIssues[0].link.url;f.fail(false);await f.handle(f.update('ссылка 1000'),'test');assert.equal(f.state.paymentLinkIssues.length,1);assert.match(f.sent[0].text,/Продамус|Prodamus/i);assert.ok(f.sent[0].text.endsWith(url));assert.match(f.sent[0].text,/1.?100 ₽/);
 });

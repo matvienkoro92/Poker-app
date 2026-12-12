@@ -39,22 +39,32 @@
     }
     return archiveRequest;
   };
+  var countVersion = 0;
   function showClubPlayerCount(data) {
     var label = document.getElementById("homeMiniLevelsLabel");
     if (!label) return;
     // Match the level list opened by this card.
-    var count = data.levelRows.filter(function (row) { return Number(row && row.level) > 0; }).length;
+    countVersion++;
+    var count = Number.isSafeInteger(data.count) ? data.count : data.levelRows.filter(function (row) { return Number(row && row.level) > 0; }).length;
     var forms = { one: "участник", few: "участника", many: "участников" };
     var number = document.createElement("b");
     number.textContent = count.toLocaleString("ru-RU");
     var caption = document.getElementById("homeClubPlayerCount");
+    if (!caption) return;
     caption.replaceChildren(number, " " + forms[new Intl.PluralRules("ru").select(count)]);
     label.parentElement.setAttribute("aria-label", "Наши игроки · " + caption.textContent + ". Открыть список и достижения");
   }
   window.addEventListener("load", function () {
     var base = typeof getApiBase === "function" && getApiBase();
     if (base && document.getElementById("homeMiniLevelsLabel")) {
-      window.pokerLoadPublicLevelRows(base, 300000).catch(function () {});
+      if (countVersion || directoryRequests.size) return;
+      var url = String(base).replace(/\/$/, "") + "/api/public-player-directory?publicLevels=1&countOnly=1";
+      fetch(url, { priority: "low" }).then(function (response) {
+        return response.ok ? response.json() : null;
+      }).then(function (result) {
+        if (!countVersion && result && result.ok && Number.isSafeInteger(result.count) && result.count >= 0)
+          showClubPlayerCount(result);
+      }).catch(function () {});
     }
   }, { once: true });
   var directoryRequests = new Map();

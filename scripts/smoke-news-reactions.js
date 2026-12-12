@@ -48,7 +48,7 @@ async function main() {
     return route.fulfill({json:{ok:true,feedback:f}});
   });
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
-  await page.evaluate(()=>{window.pokerApiAuthQuery=()=>'?pwaSession=smoke';window.pokerOpenFriendNews();});
+  await page.evaluate(()=>{window.pokerApiHasCredential=()=>true;window.pokerApiAuthQuery=()=>'?pwaSession=smoke';window.pokerOpenFriendNews();});
   await page.waitForSelector('#homeFriendNewsModal:not([hidden])');
 
 

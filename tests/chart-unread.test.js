@@ -6,7 +6,7 @@ function harness(){
  const source=fs.readFileSync(require.resolve('../app-my-summary.js'),'utf8');
  const badges=[{},{}].map(b=>Object.assign(b,{classList:{add(){}},setAttribute(){}}));
  const saved=new Map();
- const ctx={document:{hidden:false,getElementById:()=>null,querySelectorAll:()=>badges},localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)},Math,JSON};
+ const ctx={startingHandsEnabled:true,document:{hidden:false,getElementById:()=>null,querySelectorAll:()=>badges},localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)},Math,JSON};
  vm.createContext(ctx);
  vm.runInContext(source.slice(source.indexOf('  var chartHistory'),source.indexOf('  async function checkChartUnread')),ctx);
  return {ctx,badges,saved,run:s=>vm.runInContext(s,ctx)};

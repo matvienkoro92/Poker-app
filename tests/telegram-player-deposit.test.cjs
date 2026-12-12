@@ -55,7 +55,7 @@ test('payment buttons close the old form and restart or cancel the request',asyn
   assert.match(f.sent.at(-1).body.text,action==='restart'?/На какую сумму/:/отменён/);
   assert.equal(f.store.has('poker_app:player-deposit:v1:waiting:777'),action==='restart');
   const count=f.sent.length;await f.handle(click);assert.equal(f.sent.length,count);
-  if(action==='restart'){await f.handle(f.message('1500',5));assert.match(f.sent.at(-1).body.text,/Пополнение игрового счёта/);}
+  if(action==='restart'){await f.handle(f.message('2000',5));assert.match(f.sent.at(-1).body.text,/Пополнение игрового счёта/);}
  }
 });
 test('payment link paid button asks for PDF receipt once and ends waiting without issuing another link',async()=>{
@@ -102,14 +102,14 @@ function choose(f,value,id='choice-1',promptId){
  return {callback_query:{id,data:'club:player-deposit:amount:'+value,from:{id:777},message:{message_id:promptId||waiting?.promptMessageId||999,chat:{id:777,type:'private'}}}};
 }
 test('intermediate amounts offer only the closest lower and upper amounts',async()=>{
- for(const [sum,options] of [[1200,[100000,150000]],[1700,[150000,200000]],[2500,[200000,300000]],[1000.01,[100000,150000]]]){
+ for(const [sum,options] of [[1200,[100000,200000]],[1500,[100000,200000]],[1700,[100000,200000]],[2500,[200000,300000]],[1000.01,[100000,200000]]]){
   const f=fixture();await f.handle(f.message('деп '+sum));
   const buttons=f.sent.at(-1).body.reply_markup.inline_keyboard[0];
   assert.deepEqual(buttons.map(b=>Number(b.callback_data.split(':').at(-1))),options);assert.equal(f.store.has('ledger'),false);
  }
 });
 test('chosen neighbor issues the pinned provider link; choosing 3000 requests requisites',async()=>{
- for(const [sum,selected,provider] of [[1200,150000,'robokassa'],[1700,200000,'prodamus']]){
+ for(const [sum,selected,provider] of [[1200,100000,'prodamus'],[1700,200000,'prodamus']]){
   const f=fixture();await f.handle(f.message('деп '+sum));const update=choose(f,selected);await f.handle(update);
   const state=JSON.parse(f.store.get('ledger'));assert.equal(state.paymentLinkIssues[0].link.amount,selected);assert.equal(state.paymentLinkIssues[0].link.providerId,provider);
   await f.handle(update);assert.equal(JSON.parse(f.store.get('ledger')).paymentLinkIssues.length,1);
@@ -117,7 +117,7 @@ test('chosen neighbor issues the pinned provider link; choosing 3000 requests re
  const f=fixture();await f.handle(f.message('деп 2500'));await f.handle(choose(f,300000));assert.match(f.sent.at(-1).body.text,/Ожидайте, ищем реквизиты/);assert.equal(f.store.has('ledger'),false);
 });
 test('selection must belong to the active prompt and offered amounts',async()=>{
- const f=fixture();await f.handle(f.message('деп 1200'));await f.handle(choose(f,200000));
+ const f=fixture();await f.handle(f.message('деп 1200'));await f.handle(choose(f,150000));
  assert.equal(f.sent.at(-1).method,'answerCallbackQuery');assert.equal(f.store.has('ledger'),false);
  await f.handle(choose(f,100000,'wrong-prompt',999));assert.equal(f.store.has('ledger'),false);
  const waiting=JSON.parse(f.store.get('poker_app:player-deposit:v1:waiting:777'));waiting.expiresAt=0;f.store.set('poker_app:player-deposit:v1:waiting:777',JSON.stringify(waiting));
@@ -132,7 +132,7 @@ test('manager notice retries do not resend the payment link to the player',async
 
 
 test('ready link reaches player before stalled manager synchronization for every pinned amount',async()=>{
- for(const sum of [1000,1500,2000]){
+ for(const sum of [1000,2000]){
   let release,started;
   const gate=new Promise(resolve=>{release=resolve;}),entered=new Promise(resolve=>{started=resolve;});
   const f=fixture({beforeSupport:async()=>{started();await gate;}});
@@ -159,7 +159,7 @@ test('failed manager preparation retries after player reply without duplicate li
  }
 });
 test('button-selected link retries failed manager notice without duplicating player payment reply',async()=>{
- const f=fixture();await f.handle(f.message('деп 1200'));const update=choose(f,150000);
+ const f=fixture();await f.handle(f.message('деп 1200'));const update=choose(f,100000);
  f.failNextMirror();await assert.rejects(f.handle(update));
  const count=()=>f.sent.filter(row=>row.body.reply_markup?.inline_keyboard?.[0]?.[0]?.url).length;
  assert.equal(count(),1);await f.handle(update);assert.equal(count(),1);
@@ -290,7 +290,7 @@ test('payment link supports a new amount and plain Отмена without duplicat
  const f=fixture();await f.handle(f.message('деп 1000'));
  assert.match(f.sent.at(-1).body.text,/После оплаты напишите ваш ID и ID клуба\./);
  assert.equal(f.sent.at(-1).body.reply_markup.inline_keyboard[1][0].text,'Взять другую сумму');
- await f.handle(f.message('1500',2));
+ await f.handle(f.message('2000',2));
  assert.equal(JSON.parse(f.store.get('ledger')).paymentLinkIssues.length,2);
  await f.handle(f.message('Отмена',3));assert.match(f.sent.at(-1).body.text,/Запрос пополнения отменён/);
  assert.equal(f.store.has('poker_app:player-deposit:v1:waiting:777'),false);
@@ -327,7 +327,7 @@ test('numeric IDs sent as replies to payment links pass through to the manager d
 });
 
 test('payment link below 3000 highlights the commission-free threshold',async()=>{
- for(const amount of [1000,1500,2000]){
+ for(const amount of [1000,2000]){
   const f=fixture();await f.handle(f.message('деп '+amount));const body=f.sent[0].body;
   const bold=body.entities.find(e=>e.type==='bold');
   assert.equal(body.text.slice(bold.offset,bold.offset+bold.length),'✨ Чтобы пополнять без комиссии, пополняйте от 3000 и выше.');

@@ -122,13 +122,17 @@ test('raffle code remains available from cache when offline',async()=>{
  assert.equal(await pending,cached);
 });
 
-test('recovery link uses native navigation on its original origin', () => {
-  const r = runtime(() => assert.fail('the worker must yield to the browser'));
+test('repeated gateway failure retains manual recovery on the original origin', async () => {
+  let result;
+  const r = runtime(async () => new Response('temporary failure',{status:502}));
   r.context.self.location.origin = 'https://two-aces.ru';
   r.handlers.fetch({
     request: {method:'GET', mode:'navigate', url:r.context.self.location.origin+'/?startapp=raffles&_club_retry=123'},
-    respondWith: () => assert.fail('recovery was intercepted again')
+    respondWith: promise => { result = promise; }
   });
+  const response = await result;
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /https:\/\/two-aces\.ru\/\?startapp=raffles/);
 });
 
 test('home GET retries stalled headers once and revalidates the document', async () => {
