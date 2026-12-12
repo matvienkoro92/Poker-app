@@ -55,11 +55,22 @@
 .draw-stats dd {margin:0;font-size:4.9cqw;color:#ffe897;line-height:1.15;font-weight:900}
 .draw-stats dt {font-size:2.5cqw;line-height:1.3;text-transform:uppercase;color:#e3dfd8;font-weight:700}
 .draw-actions {display:flex;gap:3cqw;margin:0 8%}
-.draw-hero #rafflesInviteFriendBtn,.draw-grid .draw-gold,.draw-tabs button[aria-selected=true] {
+.draw-grid .draw-gold,.draw-tabs button[aria-selected=true] {
   background:var(--draw-gold)!important;box-shadow:var(--draw-edge)!important;color:#140e03!important;
   border:1px solid #ffdc72!important;border-radius:2.8cqw;cursor:pointer;font-weight:850;animation:none!important;
 }
-.draw-hero #rafflesInviteFriendBtn {flex:1;display:flex;justify-content:center;align-items:center;gap:4cqw;min-height:34px;font-size:3.85cqw;padding:0}
+.draw-hero #rafflesInviteFriendBtn {flex:1;display:flex;justify-content:center;align-items:center;gap:4cqw;min-height:34px;font-size:3.85cqw;padding:0;
+  background:linear-gradient(175deg,#ffffff17,transparent 55%),linear-gradient(#191919,#050506 65%,#11100f)!important;
+  border:1px solid #dcb158!important;
+  border-radius:2.8cqw;
+  color:#ffe19a!important;
+  font-weight:750;
+  text-shadow:0 1px 2px #000;
+  box-shadow:inset 0 1px 2px #fff3,0 2px 6px #0007!important;
+  animation:none!important;
+  cursor:pointer;
+}
+.draw-hero #rafflesInviteFriendBtn:active {filter:brightness(1.25)}
 .draw-hero #rafflesInviteFriendBtn::after {display:none!important}
 .draw-actions svg {width:4.6cqw}
 .draw-settings {position:relative}
@@ -114,7 +125,14 @@ html body #app .view[data-view="raffles"] #rafflesActiveChooser.draw-grid:not([h
 .draw-total:has(.draw-total-long) strong {font-size:4.7cqw}
 .draw-hero .draw-settings button:active {background:#fff1}
 .draw-hero .draw-settings button {font-size:14px}
-.draw-grid .draw-card .draw-links button {box-shadow:none;background:none}
+.draw-grid .draw-card .draw-links button {
+  display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:44px;padding:1.6cqw 0;font-size:clamp(11px,3cqw,14px);font-weight:600;line-height:1.2;
+  box-shadow:none;background:none;
+}
+.draw-links button svg {width:clamp(16px,4.4cqw,21px);stroke-linecap:round}
+.draw-links button:active {opacity:.7}
+.draw-grid .draw-card--sapphire .draw-links button {flex-direction:row;gap:6px}
 .draw-grid .draw-card .draw-people {background:transparent!important}
 
 .draw-host img,.draw-chest img {display:block;width:100%;height:100%}
@@ -156,3 +174,133 @@ html body #app .view[data-view="raffles"] #rafflesActiveChooser.draw-grid:not([h
 .draw-plate b {color:#ff5730}
 .draw-plate strong {font-size:2.65cqw;line-height:1;font-weight:850;white-space:nowrap}
 .draw-plate:has(strong) span {font-size:2.85cqw}
+
+.draw-grid .draw-card--sapphire {
+  --light:65 164 255;--shade:#041d48;
+  display:grid;grid-column:1/-1;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));
+  column-gap:4cqw;align-items:center;padding:3cqw 2.6cqw 1cqw;
+  background:radial-gradient(ellipse 52% 80% at 24% 29%,#103b78,transparent),linear-gradient(155deg,#071d48,#020714 63%,#031532);
+}
+.draw-card--sapphire .draw-chest {grid-area:1/1/5/2;height:auto}
+.draw-card--sapphire .draw-chest img {height:auto}
+.draw-card--sapphire h3 {grid-area:1/2;font-size:4.15cqw}
+.draw-card--sapphire .draw-caption {grid-area:2/2}
+.draw-card--sapphire .draw-sum {grid-area:3/2}
+.draw-card--sapphire .draw-level {grid-area:4/2}
+.draw-card--sapphire .draw-people {grid-area:5/1;margin:2cqw auto 0}
+.draw-card--sapphire .draw-time {grid-area:6/1;margin:1cqw auto 2cqw}
+.draw-card--sapphire .draw-join {grid-area:5/2/7/3}
+.draw-card--sapphire .draw-links {grid-area:7/1/8/3;border-top:1px solid #68baff44}
+
+#raffleActiveInfoModal .raffle-active-info-modal__box {
+  --light:0 246 154;container-type:inline-size;width:min(490px,96vw);padding:10px 14px 18px;
+  color:#fff2d6;border:1px solid #ffd47c;
+  background:radial-gradient(ellipse 66% 160px at 72% 95px,rgb(var(--light)/.26),transparent),#060908;
+}
+#raffleActiveInfoModal [data-theme=violet]{--light:230 90 255}
+#raffleActiveInfoModal [data-theme=sapphire]{--light:66 163 255}
+#raffleActiveInfoModalTitle {font-size:4.9cqw;color:#fff1cc;text-align:left;margin:0 0 2cqw;font-weight:850}
+#raffleActiveInfoModalClose {color:#ffe7ab;background:none;border:0;font-size:28px;top:2px;right:6px}
+#raffleActiveInfoModal #raffleCard {display:flex;flex-direction:column;gap:0;padding:0;background:none;border:0;box-shadow:none;color:inherit;text-align:left}
+#raffleActiveInfoModal #raffleCard::before,#raffleActiveInfoModal #raffleCard::after,#raffleActiveInfoModal #raffleParticipantsChance {display:none!important}
+.di-hero {display:grid;grid-template-columns:52% 48%;align-items:center;font-size:3.3cqw;font-weight:700;line-height:1.26;border-block:1px solid rgb(var(--light)/.48);padding:2cqw 0;overflow-wrap:anywhere}
+.di-hero b,.di-hero strong {display:block;font-size:6cqw}
+.di-hero strong {font-size:10cqw}
+.di-hero .draw-chest {height:29cqw}
+.di-hero .draw-plate {height:auto;padding:1cqw 0}
+.di-hero .draw-plate strong {display:none}
+.di-stats {display:flex;text-align:center;margin:2cqw 0 0;font-size:3.6cqw;font-weight:700}
+.di-stats div {flex:1}
+.di-stats div+div {border-left:1px solid #ffc84885}
+.di-stats b {display:block;color:#ffda69;font-size:7.7cqw;font-weight:900}
+.di-stats div:last-child b {color:#70ffc0}
+.di-summary em {display:block;text-align:center;color:#dfd7c4;font-size:3.2cqw}
+#raffleActiveInfoModal .raffle-stats-block {display:block!important;margin:2cqw 0}
+#raffleActiveInfoModal #raffleEnd {display:flex!important;align-items:center;justify-content:center;gap:3cqw;background:none;border:0;color:#ffedc5;margin:0;padding:0}
+#raffleActiveInfoModal .raffle-timer__value {font-size:6cqw;color:#fff4da;font-weight:850}
+#raffleActiveInfoModal .raffle-timer__label {font-size:4cqw;color:inherit}
+#raffleActiveInfoModal #raffleAccessLevelNote {display:block;margin:0;padding:0;background:none;border:0;text-align:left;color:#fff2d6;font-size:3.6cqw}
+#raffleActiveInfoModal h3 {font-size:4.7cqw;font-weight:800;color:#fff1cd;text-align:left;margin:2cqw 0}
+#raffleAccessLevelNote div {display:flex;align-items:center;gap:2cqw;padding:1.2cqw;border-bottom:1px solid #fff2}
+#raffleAccessLevelNote i {border:1px solid #00e291;background:#004431;color:#8effdd;border-radius:4px;width:5cqw;text-align:center}
+#raffleAccessLevelNote span {margin-left:auto;color:#ffdf92}
+#raffleActiveInfoModal #raffleInfoBlock {order:3}
+#raffleActiveInfoModal :is(.raffle-participants-title,.di-search,#raffleParticipants,#raffleWinnersWrap) {order:2}
+#raffleActiveInfoModal #raffleJoinToggleBtn[data-raffle-action=leave] {background:none!important;box-shadow:none!important;border:none!important;color:#ffe1a3!important;min-height:28px;padding:3px;font-size:13px}
+#raffleActiveInfoModal #raffleJoinToggleBtn {border-radius:10px!important}
+#raffleActiveInfoModal .raffle-participants-empty {margin:0;text-align:center;padding:10px}
+#raffleActiveInfoModal #raffleJoinedMsg:not(.raffle-joined-msg--hidden) {display:block;background:linear-gradient(#00673f,#002014);border:1px solid #00ffa3;border-radius:10px;font-size:4.6cqw;text-align:center;color:#fff4de;padding:2cqw;margin:2cqw 0}
+#raffleJoinedMsg::before {content:"✓  ";color:#75ffbd}
+#raffleActiveInfoModal .raffle-participants-title button {float:right;background:none;color:#ffd877;border:none;padding:0 6px}
+#raffleActiveInfoModal #raffleParticipants {display:flex;flex-direction:column;gap:0;padding:0;margin:0;max-height:none;overflow:visible}
+#raffleParticipants li[hidden] {display:none!important}
+#raffleActiveInfoModal .raffle-participants-item {display:flex;align-items:center;gap:3cqw;border:0;border-bottom:1px solid #ffdf933d;background:none;border-radius:0;padding:.6cqw 2cqw}
+#raffleActiveInfoModal .di-me {order:-1;background:linear-gradient(#59421a,#1b1608);border:1px solid #ffd263;border-radius:10px}
+.di-avatar {width:11cqw;height:11cqw;object-fit:cover;border-radius:50%;border:1px solid #e7af45}
+#raffleActiveInfoModal .raffle-participants-item__content {flex:1;min-width:0;background:none;border:none;padding:0}
+#raffleActiveInfoModal .raffle-participant-line {display:flex;align-items:center;gap:1cqw;text-align:left;color:#fff1cf;font-size:4.2cqw;font-weight:750;overflow-wrap:anywhere}
+#raffleActiveInfoModal .raffle-participant-line__level {margin-left:auto;white-space:nowrap}
+#raffleActiveInfoModal .raffle-participant-status-level {font-size:3.6cqw;color:#ffe5a0}
+#raffleActiveInfoModal .raffle-participant-status-fish {display:none}
+.di-search {border:1px solid #f3c664;background:#131610;color:white;padding:8px;border-radius:8px;font-size:16px}
+#raffleActiveInfoModal .di-hero .draw-plate span {display:block;white-space:nowrap;font-size:3.3cqw}
+#raffleActiveInfoModal .di-hero .draw-plate b {display:inline;font-size:inherit}
+#raffleActiveInfoModal .di-hero .draw-plate {height:22%;top:60%;padding:0}
+#raffleActiveInfoModal .raffle-stats-block,#raffleActiveInfoModal #raffleEnd,#raffleActiveInfoModal #raffleAccessLevelNote,#raffleActiveInfoModal .raffle-participants-item__content,#raffleActiveInfoModal .raffle-participants-title button {
+  background:transparent!important;box-shadow:none!important;border:none!important;padding:0!important;min-height:0!important
+}
+#raffleActiveInfoModal .raffle-timer__label {text-transform:none;letter-spacing:0}
+#raffleActiveInfoModal .raffle-timer__label::before {content:"◷";color:#ffd052;font-size:7cqw;vertical-align:middle;margin-right:2cqw}
+#raffleActiveInfoModal #raffleJoinedMsg:not(.raffle-joined-msg--hidden),#raffleActiveInfoModal #raffleGuestGate:not([hidden]) {display:block!important}
+#raffleActiveInfoModal .raffle-join-invite-row:has([data-raffle-action=leave]) {order:1;margin:0}
+#raffleActiveInfoModal .raffle-participant-line {flex-flow:row wrap;width:100%}
+#raffleActiveInfoModal .raffle-participant-line__main {flex:1;min-width:0}
+#raffleActiveInfoModal .raffle-participant-line__level {margin-top:0}
+#raffleActiveInfoModal .raffle-participant-line__tickets {flex-basis:100%}
+#raffleActiveInfoModal .raffle-participants-item[hidden] {display:none!important}
+
+.draw-grid .draw-card .draw-joined {
+  background:linear-gradient(#08734e,#003222)!important;color:#effff4!important;
+  border:1px solid #35f5ad;border-radius:2.5cqw;font-size:3.25cqw;font-weight:800;
+  box-shadow:inset 0 1px 5px #69ffc84d,0 0 12px #00ed922e!important;cursor:pointer;
+}
+.draw-chance {display:block;margin-top:.7cqw;color:#74ffc2;font-size:3cqw;font-weight:700}
+.draw-card:has(.draw-joined) .draw-chest::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse,rgb(var(--light)/.65),transparent 72%);
+}
+.draw-grid .draw-sparks {
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 42% 24% at 51% 41%,#fffed2 0%,#ffdc5999 28%,transparent 78%);
+  mix-blend-mode:screen;
+}
+.draw-grid .draw-sparks::before {
+  content:"";position:absolute;inset:-9% 0 57%;
+  background:repeating-conic-gradient(from -50deg at 51% 100%,#ffdf7555,transparent 8deg,transparent 16deg);
+  mask-image:radial-gradient(ellipse 52% 100% at 51% 100%,black,transparent);
+}
+.draw-sparks i {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  .draw-grid .draw-chest:has(.draw-sparks) {animation:draw-lift 2.4s ease-in-out infinite}
+  .draw-grid .draw-sparks {animation:draw-glow 2.4s ease-in-out infinite}
+  .draw-sparks i {
+    display:block;position:absolute;top:44%;left:29%;width:7%;aspect-ratio:1;
+    background:#fff9b8;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
+    animation:draw-spark 1.6s ease-out infinite;
+  }
+  .draw-sparks i:nth-child(2) {left:42%;animation-delay:-.65s;width:5%}
+  .draw-sparks i:nth-child(3) {left:52%;animation-delay:-1.22s}
+  .draw-sparks i:nth-child(4) {left:64%;animation-delay:-.32s;width:6%}
+  .draw-sparks i:nth-child(5) {left:76%;animation-delay:-.93s}
+}
+@keyframes draw-lift {
+  0%,100% {transform:translateY(0)}
+  50% {transform:translateY(-4%) scale(1.045);filter:brightness(1.24) drop-shadow(0 0 2.6cqw rgb(var(--light)/.9))}
+}
+@keyframes draw-glow {0%,100% {opacity:.33} 50% {opacity:1}}
+@keyframes draw-spark {
+  0% {transform:scale(.15);opacity:0}
+  38% {transform:translateY(-2.2cqw) scale(1.2);opacity:1}
+  70% {opacity:1}
+  100% {transform:translateY(-12cqw) scale(.3);opacity:0}
+}

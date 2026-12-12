@@ -442,16 +442,97 @@ function initRaffles() {
     return null;
   }
 
-  function setRaffleActiveInfoModalTitle(raffleId) {
-    if (!raffleActiveInfoModalTitle) return;
-    var raffle = getRafflesActiveById(raffleId) || currentRaffleData;
-    var title = "";
-    if (raffle && activeRaffleIsKnockoutTicketCard(raffle)) {
-      title = "Главный розыгрыш";
-    } else if (raffle) {
-      title = activeRaffleShortTitle(raffle);
+  function renderDrawInfo(raffle) {
+    var card = Array.from(rafflesActiveChooser.querySelectorAll(".draw-card")).find(function (node) {
+      return node.dataset.raffleActiveId === String(raffle.id);
+    });
+    if (!card || !raffleCard) return;
+    var box = raffleActiveInfoModal.querySelector(".raffle-active-info-modal__box");
+    box.dataset.theme = card.classList.contains("draw-card--violet") ? "violet" : card.classList.contains("draw-card--sapphire") ? "sapphire" : "emerald";
+    var groups = raffle.groups || [];
+    var count = activeRaffleParticipantsCount(raffle);
+    var weighted = raffleUsesTicketWeights(raffle);
+    var prizes = drawPrizeCount(raffle);
+    var chance = drawChance(raffle, count, collectRaffleIdentityIds());
+    var detail = card.querySelector(".draw-detail");
+    var stake = detail && groups.length && activeRaffleCashStakeText(groups[0].prize,parsePrizeValue(groups[0].prize));
+    var summary = raffleCard.querySelector(".di-summary");
+    if (!summary) {
+      summary = document.createElement("div");
+      summary.className = "di-summary";
+      raffleCard.prepend(summary);
     }
-    raffleActiveInfoModalTitle.textContent = title ? "Инфо: " + title : "Инфо о розыгрыше";
+    var amount = getRaffleTotalPrize(raffle);
+    var joined = !raffleJoinedMsg.classList.contains("raffle-joined-msg--hidden");
+    summary.innerHTML = '<div class="di-hero"><div><b>' + escapeHtml(card.querySelector("h3").textContent) + '</b>' +
+      (amount ? '<strong class="draw-sum">' + escapeHtml(formatRaffleSum(amount)) + '</strong>' : '') +
+      (detail ? escapeHtml(detail.textContent.replace("бай-ин","бэкинг-бай-ин")) : escapeHtml(raffleCardHeading.textContent)) +
+      (stake ? '<br>Кеш ' + escapeHtml(stake) + ' ₽' : '') + '</div>' + card.querySelector(".draw-chest").outerHTML + '</div>' +
+      '<div class="di-stats"><div>Участников<b>' + count + '</b></div><div>Призов<b>' + prizes + '</b></div><div>' +
+      (joined ? 'Ваш шанс' : 'Шанс игрока') + '<b>' + chance + '</b></div></div><em>' +
+      escapeHtml(weighted ? raffleParticipantsChance.textContent : 'Шанс меняется с числом участников') + '</em>';
+    raffleEnd.parentElement.removeAttribute("aria-hidden");
+    var level = rafflesViewerPokerPlusStatusLevel;
+    var min = raffleLowestAccessLevelForViewer(raffle);
+    raffleAccessLevelNote.innerHTML = '<h3>Условия участия</h3>' +
+      (min ? '<div><i>' + (level > 0 ? '✓' : '–') + '</i>Профиль Poker21 ' + (level > 0 ? 'привязан' : 'не подтверждён') + '</div>' : '') +
+      '<div><i>' + (level >= min ? '✓' : '–') + '</i>' + escapeHtml(raffleHasGroupAccessLevels(raffle) ? raffleAccessLevelText(raffle) : min ? 'Нужен уровень ' + min + '+' : 'Для всех') +
+      '<span>Ваш уровень ' + level + '</span></div>';
+    raffleParticipantsCount.textContent = "· " + count;
+    var ids = collectRaffleIdentityIds();
+    var parts = pokerRafflesGroupParticipantsForDisplay(raffle.participants || []);
+    var empty = raffleParticipants.querySelector(".raffle-participants-empty");
+    if (count && empty) empty.textContent = "Список участников пока недоступен";
+    Array.from(raffleParticipants.children).forEach(function (row,index) {
+      if (row.querySelector("img.di-avatar")) return;
+      var part = parts[index];
+      if (!part) return;
+      var uid = String(part.userId || "");
+      var main = row.querySelector(".raffle-participant-line__main");
+      if (!main) return;
+      if (!rafflesIsAdmin && part.pokerPlusNickname) main.textContent = part.pokerPlusNickname;
+      if (ids.includes(uid)) {
+        row.classList.add("di-me");
+        main.append(" (вы)");
+      }
+      var avatar = document.createElement("img");
+      avatar.className = "di-avatar";
+      avatar.alt = "";
+      avatar.loading = "lazy";
+      avatar.src = "./assets/private-cash-seat-monkey-" + [1,2,4,5,7][Array.from(uid || main.textContent).reduce(function(n,c){return n+c.charCodeAt(0);},0)%5] + ".webp";
+      row.prepend(avatar);
+    });
+    var search = raffleCard.querySelector(".di-search");
+    if (!search) {
+      var heading = raffleParticipantsCount.parentNode;
+      heading.insertAdjacentHTML("beforeend", '<button type="button" aria-label="Поиск участников" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button>');
+      heading.insertAdjacentHTML("afterend",'<input class="di-search" type="search" aria-label="Найти участника" placeholder="Найти участника" hidden>');
+      search = heading.nextElementSibling;
+      heading.querySelector("button").onclick = function () {
+        search.hidden = !search.hidden;
+        this.setAttribute("aria-expanded",String(!search.hidden));
+        if (!search.hidden) search.focus();
+        else { search.value = ""; search.oninput(); }
+      };
+      search.oninput = function () {
+        var q = search.value.trim().toLowerCase();
+        Array.from(raffleParticipants.children).forEach(function (row) {
+          row.hidden = !row.textContent.toLowerCase().includes(q);
+        });
+      };
+    }
+    if (search.dataset.id !== String(raffle.id)) {
+      search.value = "";
+      search.hidden = true;
+      search.previousElementSibling.querySelector("button").setAttribute("aria-expanded","false");
+      search.dataset.id = raffle.id;
+    }
+    search.oninput();
+  }
+
+  function setRaffleActiveInfoModalTitle(raffleId) {
+    raffleActiveInfoModalTitle.textContent = "Условия розыгрыша";
+    if (currentRaffleData && String(currentRaffleData.id) === String(raffleId)) renderDrawInfo(currentRaffleData);
   }
 
   function mountRaffleModalAtDocumentRoot(modal) {
@@ -1688,20 +1769,38 @@ function initRaffles() {
     );
   }
 
-  function activeRaffleJoinCtaHtml(raffle, id, endDate) {
+  function drawPrizeCount(raffle) {
+    return Number(raffle.totalWinners) || (raffle.groups || []).reduce(function (n, group) {
+      return n + Number(group.count || 0);
+    }, 0);
+  }
+
+  function drawChance(raffle, count, ids) {
+    var numerator = drawPrizeCount(raffle);
+    if (raffleUsesTicketWeights(raffle)) {
+      var parts = pokerRafflesGroupParticipantsForDisplay(raffle.participants || []);
+      numerator = raffleViewerTicketCount(parts, ids);
+      count = raffleParticipantsTotalTickets(parts);
+    }
+    if (!count || !numerator) return "—";
+    var percent = Math.min(100, numerator * 100 / count);
+    return percent < 0.05 ? "менее 0,1%" : percent.toLocaleString("ru-RU", {maximumFractionDigits:1}) + "%";
+  }
+
+  function activeRaffleJoinCtaHtml(raffle, id, endDate, joined, info) {
     if (!raffle || raffle.status !== "active") return "";
-    var raffleIds = collectRaffleIdentityIds();
-    var iAmIn = activeRaffleParticipantIn(raffle, raffleIds);
+    if (joined) {
+      return '<button type="button" class="draw-join draw-joined"' + info + '>Вы участвуете ✓</button>';
+    }
     var needsLogin =
       typeof rafflesViewerNeedsLoginForParticipation === "function"
         ? rafflesViewerNeedsLoginForParticipation()
         : rafflesViewerIsGuestOnly();
     var adminTicketEntry = typeof raffleUsesAdminTicketEntry === "function" && raffleUsesAdminTicketEntry(raffle);
     var pastEnd = !!(endDate && endDate <= new Date());
-    var action = iAmIn ? "leave" : needsLogin ? "login" : "join";
-    var label = iAmIn ? "Отменить участие" : needsLogin ? "Войти" : "Участвовать";
+    var action = needsLogin ? "login" : "join";
+    var label = needsLogin ? "Войти" : "Участвовать";
     var classes = "draw-gold draw-join";
-    if (iAmIn) classes += " raffles-active-chooser__cta--joined";
     if (adminTicketEntry || pastEnd) classes += " raffles-active-chooser__cta--locked";
     if (adminTicketEntry) {
       action = "locked";
@@ -2328,6 +2427,13 @@ function initRaffles() {
   function renderRafflesActiveChooser(activeList, activeId) {
     if (!rafflesActiveChooser) return;
     var list = Array.isArray(activeList) ? activeList : [];
+    // Keep the two narrow cards together even when a ticket expires between them.
+    function isTicketCard(item) {
+      return !pokerRafflesIsCashPrize(item) && !activeRaffleIsTrainingCard(item);
+    }
+    list = list.slice().sort(function (a, b) {
+      return Number(isTicketCard(a)) - Number(isTicketCard(b));
+    });
     var displayCount = list.length;
     if (!displayCount) {
       rafflesActiveChooser.innerHTML = "";
@@ -2371,28 +2477,37 @@ function initRaffles() {
         }
         if (training) title = "Тренировка с Николаем";
         var access = level === "ВСЕ" ? "Для всех" : "Уровень " + level;
-        var theme = index % 2 ? "violet" : "emerald";
+        var ticket = !cash && !training;
+        var theme = ticket ? "sapphire" : index % 2 ? "violet" : "emerald";
         var info = ' data-raffle-active-info-id="' + escapeHtml(id) + '" aria-haspopup="dialog" aria-controls="raffleActiveInfoModal"';
-        var warning = !cash && !training
+        var ids = collectRaffleIdentityIds();
+        var joined = raffle.status === "active" && (!endMs || endMs > Date.now()) && activeRaffleParticipantIn(raffle, ids);
+        var chance = joined ? drawChance(raffle, count, ids) : "—";
+        var warning = ticket
           ? '<div class="raffles-ticket-registration-warning" role="note"><span><strong>Важно:</strong> если вы уже зарегистрированы в турнире, не участвуйте в розыгрыше билета на него. Второй билет выдать невозможно — не забирайте возможность у игроков, у которых билета ещё нет.</span><button type="button" class="raffles-ticket-registration-warning__rules" data-raffles-help-open>Все правила</button></div>'
           : "";
         return '<article class="draw-card draw-card--' + theme + '" aria-current="' + (String(activeId) === id) + '" data-raffle-active-id="' + escapeHtml(id) + '">' +
-          '<div class="draw-chest"><img alt="" src="./assets/draw-' + theme + '.webp">' +
+          '<div class="draw-chest"><img alt="' + (ticket ? 'Беккинг-билет' : '') + '" src="./assets/draw-' + theme + '.webp">' +
+          (joined ? '<span class="draw-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' : '') +
+          (ticket ? '' :
           '<div class="draw-plate"><span aria-hidden="true">Poker<b>21</b></span>' +
-          (cash && !training ? '<strong>БИ на КЕШ</strong>' : '') + '</div></div>' +
+          (cash && !training ? '<strong>БИ на КЕШ</strong>' : '') + '</div>') + '</div>' +
           '<h3>' + escapeHtml(title) + '</h3>' +
           (amount ? '<span class="draw-caption">' + (training ? 'Стоимость' : 'Призовой фонд') + '</span><strong class="draw-sum' + (amount >= 100000 ? ' draw-sum--long' : '') + '">' + escapeHtml(formatRaffleSum(amount)) + '</strong>' : '') +
           (detail ? '<b class="draw-detail">' + escapeHtml(detail) + '</b>' : '') +
           '<span class="draw-level">' + escapeHtml(access) + '</span>' +
           '<button class="draw-people" type="button"' + info + ' data-raffle-participants-open>' +
           '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M1 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2zM16 4a4 4 0 0 1 0 7m2 3q5 1 5 7h-3"/></svg>' +
-          escapeHtml(count + ' ' + activeRaffleParticipantWord(count)) + '</button>' +
+          '<span>' + escapeHtml(count + ' ' + activeRaffleParticipantWord(count)) +
+          (chance !== "—" ? '<small class="draw-chance">Ваш шанс ' + escapeHtml(chance) + '</small>' : '') + '</span></button>' +
           '<div class="draw-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 5v7l5 3"/></svg><span>До итогов<strong data-raffle-active-timer="' + endMs + '">' +
           escapeHtml(endMs ? (formatRaffleTimerValue(end) || 'Завершён') : '—') + '</strong></span></div>' +
-          activeRaffleJoinCtaHtml(raffle, id, end) +
-          '<div class="draw-links"><button type="button"' + info + '>Инфо</button>' +
+          activeRaffleJoinCtaHtml(raffle, id, end, joined, info) +
+          '<div class="draw-links"><button type="button"' + info + '>' +
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7v.5"/></svg>Условия</button>' +
           '<button type="button" data-raffle-active-copy-id="' + escapeHtml(id) + '" data-raffle-active-copy-link="' +
-          escapeHtml(activeRaffleSpecificShareLink(id)) + '">Позвать друга</button></div>' +
+          escapeHtml(activeRaffleSpecificShareLink(id)) + '">' +
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 10 8-4M8 14l8 4"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg>Поделиться</button></div>' +
           (training ? '<button type="button" data-raffle-training-lessons>Бесплатный видеоурок</button>' : '') +
           '</article>' + warning;
       }).join("");
@@ -3086,6 +3201,7 @@ function initRaffles() {
     if (rafflesActiveViewRuntime && typeof rafflesActiveViewRuntime.renderRaffle === "function") {
       var rendered = rafflesActiveViewRuntime.renderRaffle(raffle);
       if (raffleAddPrizesForm && !raffleAddPrizesForm.hidden) syncRaffleAddPrizesMode();
+      if (raffle && rafflesActiveInfoOpenId === String(raffle.id)) renderDrawInfo(raffle);
       return rendered;
     }
   }

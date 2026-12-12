@@ -252,6 +252,16 @@ function copyReferencedAssets() {
   fs.rmSync(destRoot, { recursive: true, force: true });
   fs.mkdirSync(destRoot, { recursive: true });
   const refs = collectReferencedAssets();
+  // Raffle artwork paths are assembled from themes at runtime.
+  const dynamicCardAssets = [
+    'draw-emerald.webp',
+    'draw-violet.webp',
+    'draw-sapphire.webp',
+  ];
+  for (const rel of dynamicCardAssets) {
+    if (!fs.existsSync(path.join(assetDir, rel))) throw new Error('Missing card artwork: ' + rel);
+    refs.add(rel);
+  }
   // Appearance URLs are assembled from validated wardrobe IDs at runtime.
   function addWardrobeAssets(rel) {
     const folder = path.join(assetDir, rel);
