@@ -88,7 +88,8 @@ window.pokerPrepareHallCharacter=function(garage){
  const look=G.savedLoadout(garage&&garage.loadout,garage&&garage.stats),key=JSON.stringify(look);
  if(hallCharacterArtCache.has(key))return hallCharacterArtCache.get(key);
  const pending=Promise.all([
-  new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Не удалось загрузить персонажа виллы. Попробуйте ещё раз.'));image.src=wardrobeSource.src;}),
+  // Reuse the decoded picture source. Copying .src downloads the WebP fallback again.
+  wardrobeSource.naturalWidth ? wardrobeSource : new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Не удалось загрузить персонажа виллы. Попробуйте ещё раз.'));image.src=wardrobeSource.currentSrc||wardrobeSource.src;}),
   G.loadWardrobe(look),
   look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const image=G.loadHelmet(true,look.visor,true,look.helmet);if(image.naturalWidth)return resolve();image.addEventListener('load',resolve,{once:true});image.addEventListener('error',reject,{once:true});})
  ]).then(([image])=>G.renderCharacter(image,look).toDataURL()).catch(error=>{hallCharacterArtCache.delete(key);throw error;});

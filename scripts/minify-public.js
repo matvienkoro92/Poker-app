@@ -72,7 +72,7 @@ async function main() {
   // Keep optional tabs and modal styles at their original cascade positions.
   // Merge only adjacent profile sheets with identical loading conditions.
   const indexPath = path.join(output, "index.html");
-  const profileLink = /(?:[ \t]*<link type="application\/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="\.\/styles-profile-[\w-]+\.css(?:\?[^"]*)?" \/>[ \t]*\r?\n){2,}/g;
+  const profileLink = /(?:[ \t]*<link type="application\/poker-lazy-style" data-poker-lazy-domain="profile" data-poker-lazy-position="source" href="\.\/styles-profile-[\w-]+\.css(?:\?[^"]*)?" \/>[ \t]*\r?\n){2,}/g;
   const bundledProfileHtml = fs.readFileSync(indexPath, "utf8").replace(profileLink, group => {
     const files = Array.from(group.matchAll(/href="\.\/([^"]+)"/g), match => match[1].split("?")[0]);
     const name = files[0].replace(".css", "-bundle.css");

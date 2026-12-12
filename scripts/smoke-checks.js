@@ -2403,7 +2403,7 @@ add("Heavy feature views use JavaScript lazy gates", () =>
   hasAll("appLazyLoader", [
     '"chat": ["chat"]',
     '"winter-rating": ["rating-common", "rating-winter"]',
-    '"hall-of-fame": ["garage", "hall"]',
+    '"hall-of-fame": ["news-portraits", "hall"]',
     '"raffles": ["raffles"]',
     '"profile": ["profile"]',
     '"poker-tasks": ["club-tasks"]',
@@ -2894,7 +2894,7 @@ add("Heavy feature CSS is lazy-loaded outside the startup entrypoint", () =>
     'type="application/poker-lazy-style" data-poker-lazy-domain="raffles" href="./styles-raffles.css?v=',
     'type="application/poker-lazy-style" data-poker-lazy-domain="rating-common" href="./styles-rating.css?v=',
     'type="application/poker-lazy-style" data-poker-lazy-domain="hall" href="./styles-hall.css?v=',
-    'type="application/poker-lazy-style" data-poker-lazy-domain="profile villa" data-poker-lazy-position="source" href="./styles-profile-core-avatar.css?v=',
+    'type="application/poker-lazy-style" data-poker-lazy-domain="profile" data-poker-lazy-position="source" href="./styles-profile-core-avatar.css?v=',
     'type="application/poker-lazy-style" data-poker-lazy-domain="cashout" data-poker-lazy-position="source" href="./styles-download.css?v=',
     'type="application/poker-lazy-style" data-poker-lazy-domain="rating-current" data-poker-lazy-position="source" href="./styles-rating-summer-beach.css?v=',
   ]) &&

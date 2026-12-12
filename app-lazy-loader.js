@@ -41,7 +41,7 @@
     "cooler-flight": ["cooler-flight"],
     "plasterer-game": ["learning"],
     "poker-tasks": ["club-tasks"],
-    "hall-of-fame": ["garage", "hall"],
+    "hall-of-fame": ["news-portraits", "hall"],
     "schedule": ["tournament", "schedule-tools"],
     "download": ["cashout"],
     "profile": ["profile"],
@@ -203,7 +203,7 @@
     if (domainPromises[promiseKey]) return domainPromises[promiseKey];
     var deps = normalizeDomains(DOMAIN_DEPS[domain]);
     var scripts = loadScripts && !loadedScriptDomains[domain] ? lazyScriptsForDomain(domain) : [];
-    var earlyStyles = domain === "profile" && loadStyles ? lazyStylesForDomain(domain).map(loadLazyStyle) : [];
+    var earlyStyles = (domain === "profile" || domain === "villa") && loadStyles ? lazyStylesForDomain(domain).map(loadLazyStyle) : [];
     var dependencies = Promise.all([ensureDomains(deps, opts)].concat(earlyStyles));
     preloadLazyScripts(scripts);
     domainPromises[promiseKey] = dependencies
