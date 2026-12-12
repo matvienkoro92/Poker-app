@@ -3091,8 +3091,10 @@ function hallFishLoadAchievementRows() {
       data.pendingCategories.playerMonth = data.pendingExtras;
       repaint();
     }
-    billiardsReady.then(function(result){acceptCategory('goldenBall',result);},function(){acceptCategory('goldenBall',{});});
-    nardsReady.then(function(result){acceptCategory('nardsKing',result);},function(){acceptCategory('nardsKing',{});});
+    data.categoriesReady = Promise.all([
+      billiardsReady.then(function(result){acceptCategory('goldenBall',result);},function(){acceptCategory('goldenBall',{});}),
+      nardsReady.then(function(result){acceptCategory('nardsKing',result);},function(){acceptCategory('nardsKing',{});})
+    ]);
     repaint();
     return data;
   }).finally(function () {

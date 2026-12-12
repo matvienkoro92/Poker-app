@@ -2468,7 +2468,7 @@ function closePlayerStickersModal() {
 })();
 
 function playTournamentCupImage(weekday) {
-  return window.PokerHallTrophies.thumbnailForTournament(TOURNAMENT_OF_DAY_BY_WEEKDAY[weekday].name);
+  return "./assets/play-card/evening-" + weekday + ".webp";
 }
 
 function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
@@ -2491,11 +2491,11 @@ function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
     var label = day + (count ? " — побед: " + count : known ? " — кубок пока не получен" : " — прогресс неизвестен");
     return '<li class="evening-cups__item' + (count ? ' evening-cups__item--earned' : '') + '">' +
       '<button type="button" data-week-cup="' + weekday + '" aria-label="' + label + '"><img src="' +
-      playTournamentCupImage(weekday) + '" alt="" loading="lazy" decoding="async"><small aria-hidden="true">' + day +
+      (showCollectionPrize ? playTournamentCupImage(weekday) : window.PokerHallTrophies.thumbnailForTournament(TOURNAMENT_OF_DAY_BY_WEEKDAY[weekday].name)) + '" alt="" loading="lazy" decoding="async"><small aria-hidden="true">' + day +
       '</small>' + (count > 1 ? '<b class="evening-cups__count" aria-hidden="true">×' + count + '</b>' : '') + '</button></li>';
   }).join("");
   return '<div class="evening-cups" data-evening-cups-nick="' + encodeURIComponent(nick || "") + '"><div class="evening-cups__heading"><strong>' + title + '</strong><span>' +
-    (known ? earnedCount + ' / 7' : '— / 7') + '</span></div><ul class="evening-cups__list">' + cups +
+    (known ? earnedCount : '—') + (showCollectionPrize ? ' из 7' : ' / 7') + '</span></div><ul class="evening-cups__list">' + cups +
     '<li class="evening-cups__item evening-cups__item--ring">' +
     '<button type="button" data-evening-ring aria-label="Перстень «Игрок месяца»"><img src="./assets/play-card/month-champion-ring.webp" alt="" loading="lazy" decoding="async"><small aria-hidden="true">МЕС</small></button></li></ul>' +
     (showCollectionPrize ? '<p class="evening-cups__prize">Собери все 7 кубков первым и получи <strong>50 000 ₽</strong></p>' : '') + '</div>';
@@ -2528,10 +2528,10 @@ function renderPlayPersonalCups() {
       }).catch(function (error) { console.warn("Awards unavailable", error); });
     });
   }
-  host.innerHTML = pokerEveningCupsHtml("", "Ваши кубки", true);
+  host.innerHTML = pokerEveningCupsHtml("", "Коллекция кубков", true);
   loadCurrentProfileUserInfo().then(function (profile) {
     if (host.isConnected && profile && profile.ok) {
-      host.innerHTML = pokerEveningCupsHtml(profile.pokerPlusNickname || profile.poker21Nickname || profile.ratingNick, "Ваши кубки", true);
+      host.innerHTML = pokerEveningCupsHtml(profile.pokerPlusNickname || profile.poker21Nickname || profile.ratingNick, "Коллекция кубков", true);
       return ensureAwards().then(function () {
         if (host.isConnected) window.pokerHydrateEveningCupRings?.(host);
       });
@@ -2545,12 +2545,89 @@ window.addEventListener("poker-telegram-auth", function () {
   renderPlayPersonalCups();
 });
 
+function setupPlayMonthCard(shelf, ring) {
+  var layout = shelf.closest(".play-card-layout");
+  var card = layout.querySelector("#playMonthCard");
+  var tournament = layout.querySelector(".play-card__session").closest(".play-card");
+  var ranking = card.querySelector("[data-month-ranking]");
+  var request = 0;
+  function set(field, value) {
+    card.querySelector("[data-month-" + field + "]").textContent = value;
+  }
+  async function showMonth() {
+    var id = ++request;
+    tournament.hidden = true;
+    card.hidden = false;
+    shelf.querySelectorAll("[aria-pressed]").forEach(function (item) {
+      item.setAttribute("aria-pressed", String(item === ring));
+    });
+    var now = new Date();
+    var parts = pokerGetMskDatePartsAt(now);
+    var month = String(parts.m + 1).padStart(2, "0") + "." + parts.y;
+    var label = now.toLocaleString("ru-RU", {month:"long", timeZone:"Europe/Moscow"});
+    set("period", label[0].toUpperCase() + label.slice(1) + " " + parts.y);
+    set("leader", "Загрузка…");
+    set("place", "—");
+    set("gap", "—");
+    try {
+      await window.pokerEnsureLazyDomains(["hall"]);
+      if (request !== id) return;
+      set("prize", hallFishPlayerMonthPrize(month) + " ₽");
+      var profile = loadCurrentProfileUserInfo().catch(function () { return null; });
+      var data = await hallFishLoadAchievementRows();
+      await data.categoriesReady;
+      var user = await profile;
+      if (request !== id || !card.isConnected) return;
+      var rows = hallFishPlayerMonthSpec(data, month).rows;
+      var leader = rows[0];
+      var nick = user && user.ok && (user.pokerPlusNickname || user.poker21Nickname || user.ratingNick);
+      var me = nick && rows.find(function (row) {
+        return hallFishNormalizeNick(row.nick) === hallFishNormalizeNick(nick);
+      });
+      set("leader", leader ? leader.nick : "Пока нет");
+      if (!leader || !nick) return;
+      set("place", me ? me.rank + " из " + rows.length : "Вне рейтинга");
+      var gap = leader.value - (me ? me.value : 0);
+      if (gap) {
+        var forms = {one:"награда", few:"награды", many:"наград"};
+        set("gap", gap + " " + forms[new Intl.PluralRules("ru").select(gap)]);
+      } else {
+        set("gap", me.rank === 1 ? "Ты лидер" : hallFishFormatRub(leader.tie - me.tie));
+      }
+    } catch (error) {
+      if (request === id) set("leader", "Нет данных");
+    }
+  }
+  ring.addEventListener("click", showMonth);
+  shelf.addEventListener("click", function (event) {
+    if (!event.target.closest("[data-weekday]")) return;
+    request++;
+    card.hidden = true;
+    tournament.hidden = false;
+    ring.setAttribute("aria-pressed", "false");
+  }, true);
+  ranking.addEventListener("click", async function () {
+    ranking.disabled = true;
+    try {
+      await window.pokerEnsureLazyDomains(["hall"]);
+      if (card.hidden || document.body.dataset.view !== "download") return;
+      hallFishActiveDayHeroMonth = hallFishCurrentAchievementMonth();
+      window.openHallFishAchievementsModal("playerMonth");
+    } catch (error) {
+      ranking.textContent = "Повторить";
+    } finally {
+      ranking.disabled = false;
+    }
+  });
+}
+
 function renderPlayTrophyShelf(now, eveningWeekday, selectedWeekday) {
   var shelf = document.querySelector("[data-play-trophy-shelf]");
   if (!shelf) return;
 
   if (!shelf.querySelector("[data-weekday]")) {
     var ring = shelf.firstElementChild;
+    setupPlayMonthCard(shelf, ring);
     HOME_TOURNAMENT_WEEK_ORDER.forEach(function (weekday) {
       var button = document.createElement("button");
       button.type = "button";
@@ -2572,7 +2649,7 @@ function renderPlayTrophyShelf(now, eveningWeekday, selectedWeekday) {
         window._homeTournamentSelectedWeekday = weekday;
         updateTournamentDayBlock();
       });
-      shelf.insertBefore(button, ring);
+      shelf.insertBefore(button, weekday >= 1 && weekday <= 3 ? ring : null);
     });
   }
 
@@ -2586,7 +2663,7 @@ function renderPlayTrophyShelf(now, eveningWeekday, selectedWeekday) {
     caption.toggleAttribute("data-compact", title !== tournament.name || title.length > 10);
     var isEvening = weekday === eveningWeekday;
     button.classList.toggle("play-card-exhibit--evening", isEvening);
-    button.setAttribute("aria-pressed", String(weekday === selectedWeekday));
+    button.setAttribute("aria-pressed", String(weekday === selectedWeekday && shelf.querySelector("[data-play-month]").getAttribute("aria-pressed") !== "true"));
     var day = button.querySelector("small");
     var dayLabel = HOME_TOURNAMENT_WEEK_DAY_LABELS[weekday];
     var label = isEvening ? eveningLabel : dayLabel;
@@ -2848,7 +2925,23 @@ function updateTournamentDayBlock() {
     var detailMinute = detailState.t && Number.isFinite(Number(detailState.t.minute)) ? Math.floor(Number(detailState.t.minute)) : 0;
     var detailTime = String(detailHour).padStart(2, "0") + ":" + String(detailMinute).padStart(2, "0");
     var ticketTime = document.querySelector("[data-home-ticket-time]");
-    if (ticketTime) ticketTime.textContent = detailTime + " МСК";
+    if (ticketTime) {
+      var today = pokerGetMskDatePartsAt(n);
+      var targetDay = pokerYmdKey(pokerGetMskDatePartsAt(detailState.target));
+      var dayText = targetDay === pokerYmdKey(today) ? "Сегодня" :
+        targetDay === pokerYmdKey(pokerAddDaysToYmd(today.y, today.m, today.d, 1)) ? "Завтра" :
+        HOME_TOURNAMENT_WEEK_DAY_LABELS[selectedWeekday];
+      ticketTime.textContent = dayText + ", " + detailTime + " МСК";
+    }
+    var cardArt = document.querySelector(".play-card__art");
+    if (cardArt) {
+      var series = /нокаут/i.test(detailNameStr) ? "knockout" :
+        /меджик|мэджик/i.test(detailNameStr) ? "magic" :
+        /ребай/i.test(detailNameStr) ? "rebuy" :
+        /прогрессив/i.test(detailNameStr) ? "progressive" : "default";
+      cardArt.closest(".play-card").dataset.series = series;
+      cardArt.src = series === "knockout" ? "./assets/play-card/evening-gloves.webp" : playTournamentCupImage(selectedWeekday);
+    }
     renderHomeTournamentWeekList(selectedWeekday);
     var homeTournamentName = document.getElementById("tournamentDayHomeName");
     if (homeTournamentName) homeTournamentName.textContent = detailNameStr || "Турнир дня";

@@ -4,20 +4,34 @@
                 <div class="play-flow__track">
                   <div class="play-flow__panel play-flow__panel--tournament">
 <section class="play-card-layout" aria-labelledby="playCardTitle">
-  <h1 id="playCardTitle">Турниры вечера</h1>
+  <h1 id="playCardTitle"><span>Турниры вечера</span></h1>
   <div class="play-card-shelf" data-play-trophy-shelf>
-    <button type="button" class="play-card-exhibit play-card-exhibit--ring" data-hall-fish-achievements-open aria-label="Игрок месяца — открыть ачивки" aria-haspopup="dialog"><img src="./assets/play-card/month-champion-ring.webp" alt="" width="240" height="214" decoding="async" /></button>
+    <button type="button" class="play-card-exhibit play-card-exhibit--ring" data-play-month aria-pressed="false" aria-controls="playMonthCard"><img src="./assets/play-card/month-champion-ring.webp" alt="" width="240" height="214" decoding="async" /><span class="play-card-exhibit__label">Игрок месяца</span></button>
   </div>
   <article class="play-card" aria-labelledby="tournamentDayHomeName">
-    <div class="play-card__session"><strong id="tournamentDayHomeName">Турнир вечера</strong></div>
-    <dl class="play-card__terms"><div><dt>Начало</dt><dd><time data-home-ticket-time>18:00 МСК</time></dd></div><div><dt>Вход</dt><dd id="tournamentDayBuyin">—</dd></div><div><dt>Призы</dt><dd id="tournamentDayGuarantee">—</dd></div></dl>
+    <img class="play-card__art" alt="" />
+    <div class="play-card__session"><strong id="tournamentDayHomeName">Турнир вечера</strong><time data-home-ticket-time>18:00 МСК</time></div>
+    <dl class="play-card__terms"><div><dt>Вход</dt><dd id="tournamentDayBuyin">—</dd></div><div><dt>Призовой фонд</dt><dd id="tournamentDayGuarantee">—</dd></div></dl>
     <div class="play-card__actions">
       <nav class="play-card-extras" aria-label="Ещё о турнире"><button type="button" data-tournament-bet-open>Ластлонгер</button><button type="button" id="homeTournamentHistoryOpen" hidden><span data-home-tournament-history-label>Победители</span></button></nav>
-      <button type="button" class="play-card__play" data-play-next aria-label="Сыграть турнир">Сыграть</button>
+      <button type="button" class="play-card__play" data-play-next aria-label="Сыграть турнир">Сыграть турнир <span aria-hidden="true">→</span></button>
     </div>
   </article>
+  <article class="play-card play-month" id="playMonthCard" aria-labelledby="playMonthTitle" hidden>
+    <div class="play-month__art"><img src="./assets/play-card/month-champion-ring.webp" alt=""></div>
+    <h2 id="playMonthTitle">Игрок месяца</h2>
+    <div data-month-period></div>
+    <div class="play-month__reward">Награда<strong data-month-prize>—</strong></div>
+    <dl aria-live="polite">
+      <div><dt>Лидер</dt><dd data-month-leader>—</dd></div>
+      <div><dt>Твоё место</dt><dd data-month-place>—</dd></div>
+      <div><dt>До лидера</dt><dd data-month-gap>—</dd></div>
+    </dl>
+    <button type="button" class="play-card__play" data-month-ranking aria-haspopup="dialog">Открыть рейтинг <span aria-hidden="true">→</span></button>
+  </article>
   <section data-play-personal-cups aria-label="Ваши кубки"></section>
-  <nav class="play-card-games play-card-games__grid" aria-label="Игры клуба">
+  <h2 id="playOtherGamesTitle">Другие игры</h2>
+  <nav class="play-card-games play-card-games__grid" aria-labelledby="playOtherGamesTitle">
     <button type="button" data-evening-villa-game="nards"><img src="./assets/play-card/green-nards-v2.webp" alt="" width="280" height="320" loading="lazy" decoding="async" /><span class="play-card-games__label">Нарды</span></button>
     <button type="button" data-evening-villa-game="chess"><img src="./assets/play-card/green-chess-v2.webp" alt="" width="280" height="320" loading="lazy" decoding="async" /><span class="play-card-games__label">Шахматы</span></button>
     <button type="button" data-evening-villa-game="billiards"><img src="./assets/play-card/green-billiards-v2.webp" alt="" width="280" height="320" loading="lazy" decoding="async" /><span class="play-card-games__label">Бильярд</span></button>
