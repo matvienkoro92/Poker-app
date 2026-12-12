@@ -2,6 +2,13 @@
   "entrypoint": "index.html",
   "globals": [
     {
+      "name": "pokerLastPlayOpenMs",
+      "domain": "navigation",
+      "exportedBy": ["app-view-router.js"],
+      "consumedBy": [],
+      "standaloneApi": "Elapsed time from Play click to the frame after its card is mounted and the loading overlay is hidden, for browser performance checks."
+    },
+    {
       "name": "pokerAchievementHistory",
       "domain": "rating",
       "exportedBy": ["achievement-history.js"],
