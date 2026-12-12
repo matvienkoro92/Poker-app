@@ -857,7 +857,12 @@ function initProfileChatPush() {
     } catch (eR) {}
   }
   try {
-    document.addEventListener("pointerdown", pokerUnlockNotifyAudioFromGesture, { capture: true, passive: true });
+    // Creating an AudioContext can block the first tap on Android.
+    var iosAudio = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (iosAudio && pokerIsPwaDisplayStandalone()) {
+      document.addEventListener("pointerdown", pokerUnlockNotifyAudioFromGesture, { capture: true, passive: true, once: true });
+    }
   } catch (eP) {}
   var swUrl = "./sw.js";
   try {

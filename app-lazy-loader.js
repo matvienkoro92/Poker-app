@@ -42,7 +42,7 @@
     "poker-tasks": ["club-tasks"],
     "hall-of-fame": ["garage", "hall"],
     "schedule": ["tournament", "schedule-tools"],
-    "download": ["cashout", "tournament-scene"],
+    "download": ["cashout"],
     "profile": ["profile"],
     "streams": ["streams"],
     "cashout": ["cashout"],
@@ -439,6 +439,24 @@
     return window.matchMedia("(max-width: 600px)").matches &&
       (shouldSkipIntentPrewarm() || performance.now() >= 2500);
   }
+
+  // The card layout no longer uses the old full-screen tournament scene.
+  // Fetch only the Play sheets after the router is usable. Don't apply them
+  // or hydrate the hidden view until the player navigates.
+  document.addEventListener("poker-router-ready", function () {
+    if (document.hidden || document.body.dataset.view !== "home" || shouldSkipIntentPrewarm() ||
+        !window.matchMedia("(max-width: 600px)").matches || window.__pokerPendingPushOpenUrl) return;
+    if (typeof pokerReadTelegramLaunchStartParam === "function" && pokerReadTelegramLaunchStartParam()) return;
+    lazyStylesForDomain("cashout").forEach(function (source) {
+      if (stylePromises[source.getAttribute("href")]) return;
+      var hint = document.createElement("link");
+      hint.rel = "preload";
+      hint.as = "style";
+      hint.href = source.href;
+      hint.fetchPriority = "low";
+      document.head.appendChild(hint);
+    });
+  }, { once: true });
 
   function warmHomeSections() {
     // Don't compete with a first navigation, a hidden WebView or data saver.

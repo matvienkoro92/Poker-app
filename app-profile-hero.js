@@ -67,6 +67,7 @@ function pokerFitProfileTextOneLine(el, cssVarName, maxPx, minPx) {
 }
 
 function pokerFitProfileHeroText() {
+  if (document.body?.dataset.view !== "profile") return;
   var nameEl = document.getElementById("profileUserName");
   var nameTextEl = document.getElementById("profileUserNameText");
   var idEl = document.getElementById("profileUserId");
@@ -81,11 +82,17 @@ function pokerFitProfileHeroText() {
   if (idRow && !idRow.hidden) pokerFitProfileTextOneLine(idRow, "--profile-id-font-size", idMax, 10);
 }
 
+var profileHeroFitQueued = false;
 function pokerScheduleProfileHeroTextFit() {
+  if (profileHeroFitQueued || document.body?.dataset.view !== "profile") return;
+  profileHeroFitQueued = true;
   var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
   raf(function () {
     pokerFitProfileHeroText();
-    raf(pokerFitProfileHeroText);
+    raf(function () {
+      profileHeroFitQueued = false;
+      pokerFitProfileHeroText();
+    });
   });
 }
 

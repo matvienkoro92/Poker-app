@@ -1572,32 +1572,6 @@
       return;
     }
 
-    if (!wtg) {
-      if (restoredAtStart) {
-        updateHeaderGreeting();
-        try {
-          var authNoTg = window.__pokerTelegramAuth;
-          if (authNoTg && authNoTg.user) {
-            showAuthorized(authNoTg.user);
-            loadHeaderAvatar();
-            window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: authNoTg.user, pwa: true, restored: true } }));
-          }
-        } catch (eRestoreNoTg) {}
-        scheduleBootHide(80);
-        return;
-      }
-      attemptPwaSideAuthRestoreAsync(hideBootOverlay).then(function (restored) {
-        if (restored) return;
-        window.__pokerTelegramAuth = { status: "no_telegram", user: null, error: null };
-        updateHeaderGreeting();
-        showUnauthorized();
-        resetBannerForPwaLogin();
-        mountTelegramLoginWidgetForPwa();
-        scheduleBootHide(120);
-      });
-      return;
-    }
-
     if (!initData) {
       if (restoredAtStart) {
         updateHeaderGreeting();
@@ -1614,10 +1588,15 @@
       }
       attemptPwaSideAuthRestoreAsync(hideBootOverlay).then(function (restored) {
         if (restored) return;
-        window.__pokerTelegramAuth = { status: "no_init_data", user: null, error: null };
+        window.__pokerTelegramAuth = { status: wtg ? "no_init_data" : "no_telegram", user: null, error: null };
         updateHeaderGreeting();
         showUnauthorized();
         resetBannerForPwaLogin();
+        if (!wtg) {
+          mountTelegramLoginWidgetForPwa();
+          scheduleBootHide(120);
+          return;
+        }
         hideIdentifyingMini();
         if (userUnsafe && bannerText) {
           bannerText.textContent =

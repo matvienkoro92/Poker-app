@@ -138,7 +138,7 @@
       var deferred=!!image.closest('.play-card-games');image.loading=deferred?'lazy':'eager';image.decoding='async';
       if(!deferred&&typeof image.decode==='function')image.decode().catch(function(){});
     });
-    size();
+    scheduleSize();
     show(pendingPanel || flow.dataset.playPanel);
     pendingPanel = null;
   }
