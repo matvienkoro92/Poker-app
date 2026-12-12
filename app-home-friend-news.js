@@ -2907,6 +2907,7 @@
   var adminNewsTelegramLoading = false;
   var adminNewsTelegramDenied = false;
   function loadAdminNewsTelegram() {
+    if (typeof pokerApiHasCredential === "function" && !pokerApiHasCredential()) return;
     var auth = authSuffix();
     if (adminNewsTelegramAuth !== auth) {
       adminNewsTelegramAuth = auth;
@@ -3307,6 +3308,7 @@
   }
 
   function loadActiveModalFeedback(rows) {
+    if (typeof pokerApiHasCredential === "function" && !pokerApiHasCredential()) return;
     var sourceRows = Array.isArray(rows) ? rows : [];
     var ids = sourceRows.reduce(function (all, row) {
       return all.concat(feedbackEventId(row), Array.isArray(row && row._feedbackLegacyIds) ? row._feedbackLegacyIds : []);
@@ -3456,7 +3458,10 @@
       document.addEventListener("click", function (event) {
         var target = event.target.closest(".bottom-nav [data-view-target]");
         var modal = el("homeFriendNewsModal");
-        if (target && !target.hasAttribute("data-club-news-open") && modal && !modal.hidden && newsModalMode === "club") closeModal();
+        if (target && !target.hasAttribute("data-club-news-open")) {
+          newsModalOpenSequence++;
+          if (modal && !modal.hidden && newsModalMode === "club") closeModal();
+        }
       }, true);
     }
     var open = el("homeFriendNewsOpen");

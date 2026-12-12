@@ -230,6 +230,7 @@
    }
   }
   render(publicData?.issues||[]);
+  if(typeof pokerApiHasCredential==="function"&&!pokerApiHasCredential())return;
   if(typeof window.pokerSocialRequest==='function')try{render((await loadPublic()).issues);}catch{}
  };
  window.pokerHydrateLevelHonors=function(root){

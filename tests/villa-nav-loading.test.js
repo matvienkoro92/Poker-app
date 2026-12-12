@@ -24,6 +24,6 @@ test('closing arrival before the lazy scripts finish does not reopen the villa',
 test('explicit Play navigation closes the villa before selecting the page',()=>{
  let click,selected;const shell={open:true,close(){this.open=false;}};
  const item={dataset:{viewTarget:'download'},getAttribute:()=>null,addEventListener:(_,fn)=>{click=fn;}};
- vm.runInNewContext(code,{navItems:[item],window:{pokerVillaDialog:shell},setView:(name)=>{assert.equal(shell.open,false);selected=name;}});
+ vm.runInNewContext(code,{navItems:[item],pokerMeasurePlayOpen(){},window:{pokerVillaDialog:shell},setView:(name)=>{assert.equal(shell.open,false);selected=name;}});
  click({});assert.equal(selected,'download');
 });

@@ -25,7 +25,7 @@
   };
 
   var VIEW_DOMAINS = {
-    "home": ["home-updates", "tournament"],
+    "home": [], // The daily tournament is eager. No updates widget on this page.
     "my-summary": ["personal-sections", "summary"],
     "club-reviews": ["personal-sections", "club-reviews"],
     "chat": ["chat"],
@@ -517,14 +517,33 @@
     }).finally(function () { button.disabled = false; });
   });
 
+  var newsIntent = 0;
+  var pendingNewsButton = null;
+  function clearNewsButton() {
+    if (!pendingNewsButton) return;
+    pendingNewsButton.classList.remove("bottom-nav__item--opening");
+    pendingNewsButton.removeAttribute("aria-busy");
+    pendingNewsButton = null;
+  }
+  document.addEventListener("click", function (event) {
+    if (event.target.closest && event.target.closest("[data-view-target]")) {
+      newsIntent++;
+      clearNewsButton();
+    }
+  }, true);
+
   function installEarlyOpener(name, domain) {
     function openWhenReady() {
       var args = arguments;
       preloadLazyScripts(lazyScriptsForDomain(domain));
       var ready = startupScriptsReady;
       if (domain === "home-news-feed") {
-        prepareNewsModal().catch(function () {});
-        ready = Promise.resolve();
+        var intent = ++newsIntent;
+        return Promise.all([prepareNewsModal(), ensureDomain(domain, { styles: false })]).then(function () {
+          if (intent === newsIntent && window[name] !== openWhenReady) return window[name].apply(window, args);
+        }).finally(function () {
+          if (intent === newsIntent) clearNewsButton();
+        });
       }
       return ready.then(function () { return ensureDomain(domain, { styles: false }); }).then(function () {
         if (window[name] !== openWhenReady) return window[name].apply(window, args);
@@ -637,7 +656,14 @@
     if (!target) return;
     var open = target.id === "homeFriendNewsOpen" ? earlyFriendNews : earlyClubNews;
     if (open !== (target.id === "homeFriendNewsOpen" ? window.pokerOpenFriendNews : window.pokerOpenClubNewsModal)) return;
-    open().catch(function () {});
+    if (pendingNewsButton === target) return;
+    clearNewsButton();
+    if (target.hasAttribute("data-club-news-open")) {
+      pendingNewsButton = target;
+      target.classList.add("bottom-nav__item--opening");
+      target.setAttribute("aria-busy", "true");
+    }
+    open().catch(function (error) { console.warn("Club news unavailable", error); });
   });
   window.pokerPrewarmLikelyViewAssets = function () {
     if (window.__pokerLikelyViewAssetsPrewarmed) return;

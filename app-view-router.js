@@ -682,8 +682,7 @@ function pokerEnsureRafflesAfterShell() {
 
 var pokerPendingViewNavigationSeq = 0;
 var pokerPendingViewNavigation = null;
-var pokerSectionLoadingOverlayTimer = null;
-var pokerSectionLoadingOverlayShownAt = 0;
+var pokerSectionLoadingStopWaiting = null;
 var pokerSectionLoadingReadyWaitSeq = 0;
 
 var POKER_SECTION_LOADING_LABELS = {
@@ -745,59 +744,24 @@ function pokerShowSectionLoadingOverlay(viewName) {
     overlay.firstElementChild.prepend(logo);
     (document.body || document.documentElement).appendChild(overlay);
   }
-  if (pokerSectionLoadingOverlayTimer) {
-    clearTimeout(pokerSectionLoadingOverlayTimer);
-    pokerSectionLoadingOverlayTimer = null;
-  }
+  if (typeof pokerSectionLoadingStopWaiting === "function") pokerSectionLoadingStopWaiting();
   overlay.classList.remove("app-boot-overlay--hidden", "app-boot-overlay--finishing");
   overlay.setAttribute("data-loading-view", String(viewName || ""));
-  overlay.setAttribute("data-loading-generation", String((Number(overlay.getAttribute("data-loading-generation")) || 0) + 1));
   overlay.setAttribute("aria-hidden", "false");
   overlay.setAttribute("aria-busy", "true");
   var title = overlay.querySelector("[data-poker-section-loader-title]");
   if (title) title.textContent = pokerSectionLoadingLabel(viewName);
-  var progress = overlay.querySelector(".app-boot-overlay__progress-bar");
-  if (progress && viewName !== "download") {
-    progress.style.animation = "none";
-    void progress.offsetWidth;
-    progress.style.removeProperty("animation");
-  }
-  pokerSectionLoadingOverlayShownAt = Date.now();
+  var status = overlay.querySelector(".app-boot-overlay__text");
+  if (status) status.textContent = "Подготавливаем раздел…";
 }
 
-function pokerHideSectionLoadingOverlay(viewName, immediate) {
+function pokerHideSectionLoadingOverlay(viewName) {
   var overlay = document.getElementById("pokerSectionLoadingOverlay");
-  if (!overlay) return;
-  var loadingView = overlay.getAttribute("data-loading-view") || "";
-  if (viewName && loadingView && loadingView !== String(viewName)) return;
-  var generation = overlay.getAttribute("data-loading-generation");
-  if (pokerSectionLoadingOverlayTimer) {
-    clearTimeout(pokerSectionLoadingOverlayTimer);
-    pokerSectionLoadingOverlayTimer = null;
-  }
-  function isCurrent() {
-    return overlay === document.getElementById("pokerSectionLoadingOverlay") &&
-      overlay.getAttribute("data-loading-generation") === generation;
-  }
-  function hide() {
-    if (!isCurrent()) return;
-    overlay.classList.add("app-boot-overlay--hidden");
-    overlay.setAttribute("aria-hidden", "true");
-    overlay.setAttribute("aria-busy", "false");
-  }
-  if (immediate || viewName === "download") {
-    hide();
-    return;
-  }
-  var wait = Math.max(0, 520 - (Date.now() - pokerSectionLoadingOverlayShownAt));
-  pokerSectionLoadingOverlayTimer = setTimeout(function () {
-    pokerSectionLoadingOverlayTimer = null;
-    if (!isCurrent()) return;
-    overlay.classList.add("app-boot-overlay--finishing");
-    var status = overlay.querySelector(".app-boot-overlay__text");
-    if (status) status.textContent = "Готово";
-    setTimeout(hide, 180);
-  }, wait);
+  if (!overlay || overlay.getAttribute("data-loading-view") !== String(viewName || "")) return;
+  if (typeof pokerSectionLoadingStopWaiting === "function") pokerSectionLoadingStopWaiting();
+  overlay.classList.add("app-boot-overlay--hidden");
+  overlay.setAttribute("aria-hidden", "true");
+  overlay.setAttribute("aria-busy", "false");
 }
 
 function pokerViewInitialContentReady(viewName) {
@@ -819,53 +783,46 @@ function pokerViewInitialContentReady(viewName) {
 
 function pokerHideSectionLoadingOverlayWhenReady(viewName) {
   var overlay = document.getElementById("pokerSectionLoadingOverlay");
-  if (!overlay) return;
+  if (!overlay || overlay.getAttribute("aria-hidden") === "true" ||
+      overlay.getAttribute("data-loading-view") !== viewName) return;
+  if (typeof pokerSectionLoadingStopWaiting === "function") pokerSectionLoadingStopWaiting();
   var waitSeq = ++pokerSectionLoadingReadyWaitSeq;
-  var startedAt = Date.now();
-  var observer = null;
-  var pollTimer = null;
-  var finished = false;
-
+  var observer, timer;
   function cleanup() {
     if (observer) observer.disconnect();
-    if (pollTimer) clearTimeout(pollTimer);
+    clearTimeout(timer);
+    if (pokerSectionLoadingStopWaiting === cleanup) pokerSectionLoadingStopWaiting = null;
   }
+  pokerSectionLoadingStopWaiting = cleanup;
   function finish() {
-    if (finished || waitSeq !== pokerSectionLoadingReadyWaitSeq) return;
-    finished = true;
+    if (waitSeq !== pokerSectionLoadingReadyWaitSeq || pokerSectionLoadingStopWaiting !== cleanup) return;
     cleanup();
-    if (viewName === "download" && document.querySelector('.view--active[data-view="download"] .play-card-layout')) {
-      pokerHideSectionLoadingOverlay(viewName, true);
-      return;
-    }
-    var raf = window.requestAnimationFrame || function (fn) { setTimeout(fn, 16); };
-    raf(function () {
-      raf(function () {
-        if (waitSeq !== pokerSectionLoadingReadyWaitSeq) return;
-        pokerHideSectionLoadingOverlay(viewName, false);
-      });
-    });
+    pokerHideSectionLoadingOverlay(viewName);
   }
   function check() {
-    if (finished || waitSeq !== pokerSectionLoadingReadyWaitSeq) return;
-    var current = document.getElementById("pokerSectionLoadingOverlay");
-    if (!current || current.getAttribute("data-loading-view") !== String(viewName || "")) {
-      cleanup();
+    if (pokerViewInitialContentReady(viewName)) finish();
+  }
+  // Check after synchronous view initialisation, before the next paint.
+  var raf = window.requestAnimationFrame || function (fn) { setTimeout(fn, 16); };
+  raf(function () {
+    if (pokerSectionLoadingStopWaiting !== cleanup) return;
+    if (pokerViewInitialContentReady(viewName)) return finish();
+    var active = document.querySelector(".view--active");
+    if (active && typeof MutationObserver !== "undefined") {
+      observer = new MutationObserver(check);
+      observer.observe(active, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "aria-busy"] });
+    } else {
+      var deadline = Date.now() + 15000;
+      function poll() {
+        if (pokerSectionLoadingStopWaiting !== cleanup) return;
+        if (Date.now() >= deadline || pokerViewInitialContentReady(viewName)) return finish();
+        timer = setTimeout(poll, 120);
+      }
+      poll();
       return;
     }
-    if (pokerViewInitialContentReady(viewName) || Date.now() - startedAt >= 15000) {
-      finish();
-      return;
-    }
-    pollTimer = setTimeout(check, 120);
-  }
-
-  if (typeof MutationObserver !== "undefined") {
-    observer = new MutationObserver(check);
-    var activeView = document.querySelector('.view--active[data-view="' + String(viewName || "").replace(/"/g, '\\"') + '"]');
-    if (activeView) observer.observe(activeView, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "aria-busy"] });
-  }
-  check();
+    timer = setTimeout(finish, 15000);
+  });
 }
 
 function pokerShowViewLoadingShell(viewName) {
@@ -908,7 +865,7 @@ function pokerClearViewLoadingShell(viewName, cancelled) {
   } catch (eClearPendingSkeleton) {}
   if (cancelled || viewName === "profile") {
     pokerSectionLoadingReadyWaitSeq += 1;
-    pokerHideSectionLoadingOverlay(viewName, true);
+    pokerHideSectionLoadingOverlay(viewName);
   } else {
     pokerHideSectionLoadingOverlayWhenReady(viewName);
   }
@@ -1023,13 +980,10 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
   } catch (eFromScroll) {}
   var token = ++pokerPendingViewNavigationSeq;
   pokerPendingViewNavigation = { token: token, view: viewName };
-  // Cached Play resources often settle before a loading screen can paint.
-  // Keep the current view interactive until the transition or a genuine wait.
-  if (viewName === "download" && fromView === "home") {
-    setTimeout(function () {
-      if (pokerPendingViewNavigation?.token === token) pokerShowViewLoadingShell(viewName);
-    }, 140);
-  } else pokerShowViewLoadingShell(viewName);
+  // Avoid flashing a blocking overlay for short transitions.
+  setTimeout(function () {
+    if (pokerPendingViewNavigation?.token === token) pokerShowViewLoadingShell(viewName);
+  }, 140);
 
   Promise.all(waits).then(function () {
     var pending = pokerPendingViewNavigation;
@@ -1054,11 +1008,13 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
       }, 750);
       return;
     }
+    pokerPendingViewNavigation = null;
     if (document.body) {
+      document.body.removeAttribute("data-poker-loading-view");
       document.body.classList.remove("poker-view-section-loading");
       document.body.classList.add("poker-view-section-load-error");
     }
-    pokerHideSectionLoadingOverlay(viewName, true);
+    pokerHideSectionLoadingOverlay(viewName);
     var activeSkeleton = document.querySelector('.view--active[data-view="' + String(viewName || "").replace(/"/g, '\\"') + '"] .poker-section-skeleton__title');
     if (activeSkeleton) activeSkeleton.textContent = "Не удалось загрузить. Нажмите раздел ещё раз";
     if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.showAlert) {
@@ -1080,6 +1036,11 @@ function setView(viewName, navOpts) {
   ) {
     viewName = "home";
     navOpts = {};
+  }
+  var previousOverlay = document.getElementById("pokerSectionLoadingOverlay");
+  if (previousOverlay && previousOverlay.getAttribute("aria-busy") === "true" &&
+      previousOverlay.getAttribute("data-loading-view") !== viewName) {
+    pokerHideSectionLoadingOverlay(previousOverlay.getAttribute("data-loading-view"));
   }
   var previousPendingNavigation = pokerPendingViewNavigation;
   if (previousPendingNavigation) {

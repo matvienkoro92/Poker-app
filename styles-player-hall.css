@@ -983,7 +983,7 @@ html.app--telegram-miniapp :is(dialog.player-hall-detail,dialog.admin-game-stats
  --hall-safe-top:max(env(safe-area-inset-top,0px),var(--app-top-from-tg,0px),var(--tg-ui-top-clearance,0px));
  --hall-safe-bottom:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px),var(--app-bottom-nav-inset-tg,0px),var(--tg-content-safe-area-inset-bottom,0px));
 }
-.player-hall-dialog--immersive{--villa-room-top:var(--hall-safe-top,0px);--villa-room-bottom:var(--hall-safe-bottom,0px);background:#191610 url('./assets/player-hall/lounge-garage-panorama-v12.webp') left top/300% 300% no-repeat}
+.player-hall-dialog--immersive{--villa-room-top:var(--hall-safe-top,0px);--villa-room-bottom:var(--hall-safe-bottom,0px);background:#191610 var(--villa-room-art,url('./assets/player-hall/lounge-garage-panorama-v12.webp')) left top/300% 300% no-repeat}
 .player-hall-dialog--immersive>.player-hall__room{position:absolute;top:var(--villa-room-top,0px);bottom:var(--villa-room-bottom,0px);left:0;right:0;height:auto;width:100%;min-height:0}
 .player-hall-dialog--immersive .player-hall__room{--hall-safe-top:0px;--hall-safe-bottom:0px}
 .player-hall-dialog--immersive::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--villa-room-bottom,0px);background:#191610;pointer-events:none}
@@ -1206,6 +1206,8 @@ html.app--telegram-miniapp :is(dialog.player-hall-detail,dialog.admin-game-stats
 
 /* A complete room and rug below an independent table silhouette. */
 .villa-billiards-stage{background-image:url('./assets/player-hall/billiards-room-clean-rug-v3.webp')!important}
+/* Visibility alone still downloads the hidden table and surround. */
+.player-hall__room:not([data-space=billiards]):not([data-passage-transition]):not([data-living-transition])>.villa-billiards-stage{display:none}
 .villa-billiards-stage::before{background-image:var(--billiards-table-art)!important}
 .villa-billiards-stage{--billiards-surround-mask:url('./assets/player-hall/billiards-surround-masks/classic-v2-table.svg')}
 .villa-billiards-stage[style*="billiards-table-classic-"]{--billiards-surround-mask:url('./assets/player-hall/billiards-surround-masks/classic-v2-table.svg')}

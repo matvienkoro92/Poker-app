@@ -17,6 +17,7 @@ test('player profiles share the winners request within a session and isolate dif
       requests.push(String(url));
       return {ok:true,json:async()=>({ok:true,winners:[],rows:[],snapshots:{},friends:[]})};
     }};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../app-home-data'),'utf8'),context);
   vm.runInNewContext(fs.readFileSync(require.resolve('../app-home-friend-news'),'utf8'),context);
   await Promise.all(Array.from({length:10},(_,i)=>window.pokerGetPlayerNews({nick:'player'+i})));
   await window.pokerGetPlayerNews({nick:'another'});

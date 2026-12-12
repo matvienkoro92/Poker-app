@@ -379,10 +379,26 @@
   function warmRoomArt(){
     if(warmRoomArt.ready)return warmRoomArt.ready;
     warmRoomArt.ready=new Promise(function(resolve,reject){
-      var image=new Image();
-      image.onload=function(){(image.decode?image.decode():Promise.resolve()).then(resolve,reject);};
-      image.onerror=function(){reject(Error('Не удалось загрузить интерьер виллы. Попробуйте ещё раз.'));};
-      image.src='./assets/player-hall/friends-hall-garage-panorama-v5-hd.webp';
+      var image=dialog._roomImage||new Image();
+      dialog._roomImage=image;
+      function failed(){
+        if(image.src.endsWith('-mobile.webp')){
+          image.src='./assets/player-hall/friends-hall-garage-panorama-v5-hd.webp';
+          return;
+        }
+        dialog._roomImage=null;
+        reject(Error('Не удалось загрузить интерьер виллы. Попробуйте ещё раз.'));
+      }
+      function loaded(){
+        (image.decode?image.decode():Promise.resolve()).then(function(){
+          dialog.style.setProperty('--villa-room-art','url("'+image.src+'")');
+          resolve();
+        },failed);
+      }
+      image.onload=loaded;
+      image.onerror=failed;
+      if(!image.src)image.src='./assets/player-hall/friends-hall-garage-panorama-v5-hd.webp';
+      else if(image.complete){if(image.naturalWidth)loaded();else failed();}
     }).catch(function(error){warmRoomArt.ready=null;throw error;});
     return warmRoomArt.ready;
   }

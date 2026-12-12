@@ -16,14 +16,16 @@ function runtime() {
   const context = {
     document: {getElementById: id => id === 'pokerSectionLoadingOverlay' ? overlay : null, body: {getAttribute: () => null}},
     window: {}, Date, Number, String, Math,
-    pokerSectionLoadingOverlayTimer: null, pokerSectionLoadingOverlayShownAt: 0,
+    pokerSectionLoadingStopWaiting: null, pokerViewInitialContentReady: () => true,
     pokerSectionLoadingReadyWaitSeq: 0, pokerSectionLoadingTitles: {}, pokerSectionLoadingLabel: name => name,
     setTimeout: fn => {timers.set(++next, fn); return next;}, clearTimeout: id => timers.delete(id)
   };
+  context.window = context;
   vm.createContext(context);
   for (const [start, end] of [
     ['pokerShowSectionLoadingOverlay', 'pokerHideSectionLoadingOverlay'],
     ['pokerHideSectionLoadingOverlay', 'pokerViewInitialContentReady'],
+    ['pokerHideSectionLoadingOverlayWhenReady', 'pokerShowViewLoadingShell'],
     ['pokerClearViewLoadingShell', 'initializeProfileContent']
   ]) vm.runInContext(source.slice(source.indexOf('function '+start+'('), source.indexOf('function '+end+'(')), context);
   return {context, overlay, classes, flushOne() {const [id, fn] = timers.entries().next().value; timers.delete(id); fn();}};
@@ -39,8 +41,7 @@ test('cancelled section immediately releases the input-blocking overlay', () => 
 test('old finishing animation cannot hide a newly requested section', () => {
   const r = runtime();
   r.context.pokerShowSectionLoadingOverlay('home');
-  r.context.pokerHideSectionLoadingOverlay('home', false);
-  r.flushOne();
+  r.context.pokerHideSectionLoadingOverlayWhenReady('home');
   r.context.pokerShowSectionLoadingOverlay('chat');
   r.flushOne();
   assert.equal(r.classes.has('app-boot-overlay--hidden'), false);
@@ -51,4 +52,12 @@ test('cancelling another view does not hide the current loader', () => {
   r.context.pokerShowSectionLoadingOverlay('chat');
   r.context.pokerHideSectionLoadingOverlay('home', true);
   assert.equal(r.classes.has('app-boot-overlay--hidden'), false);
+});
+
+test('ready content releases the loader on the first frame without a minimum duration', () => {
+  const r = runtime();
+  r.context.pokerShowSectionLoadingOverlay('home');
+  r.context.pokerHideSectionLoadingOverlayWhenReady('home');
+  r.flushOne();
+  assert.equal(r.overlay.getAttribute('aria-busy'), 'false');
 });

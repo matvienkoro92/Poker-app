@@ -14,6 +14,14 @@
     shell.setAttribute('aria-labelledby','playerHallTitle');
     shell.innerHTML=window.pokerVillaLoadingMarkup();
     if(!shell.open)shell.showModal();
+    // Start the same panorama that the room will display, alongside the Villa bundle.
+    if(!shell._roomImage || (shell._roomImage.complete && !shell._roomImage.naturalWidth)){
+      var image = new Image();
+      image.src = window.innerWidth <= 600 && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)
+        ? './assets/player-hall/friends-hall-garage-panorama-v5-mobile.webp'
+        : './assets/player-hall/friends-hall-garage-panorama-v5-hd.webp';
+      shell._roomImage = image;
+    }
     return shell;
   };
   window.pokerFailVillaLoading=function(shell,message){

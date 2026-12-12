@@ -44,7 +44,7 @@ function initProfileAvatar() {
   function fetchProfileAvatarFromServer() {
     if (uploadInProgress || avatarPickSessionActive) return;
     base = base || getApiBase();
-    if (!base) {
+    if (!base || (typeof pokerApiHasCredential === "function" && !pokerApiHasCredential())) {
       revokePendingObjectUrl();
       applyProfileAvatarSrc(POKER_PROFILE_AVATAR_PLACEHOLDER, "");
       return;
