@@ -1,3 +1,12 @@
+// Needed by the first Play render before analytics has loaded.
+function getApiBase() {
+  const app = document.getElementById("app");
+  const dataBase = app && app.getAttribute("data-api-base");
+  if (dataBase && dataBase.trim()) return dataBase.trim().replace(/\/$/, "");
+  if (typeof window !== "undefined" && window.location && window.location.origin) return window.location.origin;
+  return "";
+}
+
 /** Единый текст при проблемах с сетью (показываем пользователю) */
 var POKER_NET_ERR =
   "Нет связи с сервером. Проверьте интернет и попробуйте снова или перезайдите в приложение.";

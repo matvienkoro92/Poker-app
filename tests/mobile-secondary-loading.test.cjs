@@ -29,3 +29,18 @@ test('the header keeps alert button styles while dialog CSS waits for first open
   assert.match(fs.readFileSync('styles.css', 'utf8'), /\.home-alerts__button\s*\{/);
   assert.match(html, /<link type="application\/poker-lazy-style" data-poker-lazy-domain="table-alerts"[^>]+styles-table-alert-settings\.css/);
 });
+
+test('Play can resolve the API endpoint before tracking executes', () => {
+  const vm = require('node:vm');
+  const network = html.indexOf('<script defer src="./app-network.js');
+  const profile = html.indexOf('<script defer src="./app-profile-user-info.js');
+  assert.ok(network >= 0 && network < profile);
+  const scope = {
+    window: { location: { origin: 'https://club.example' } },
+    document: { getElementById: () => null }
+  };
+  vm.runInNewContext(fs.readFileSync('app-network.js', 'utf8'), scope);
+  assert.equal(scope.getApiBase(), 'https://club.example');
+  scope.document.getElementById = () => ({ getAttribute: () => 'https://api.example/' });
+  assert.equal(scope.getApiBase(), 'https://api.example');
+});

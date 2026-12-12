@@ -3054,8 +3054,9 @@
     },
     {
       "name": "getApiBase",
-      "domain": "boardGames",
+      "domain": "network",
       "exportedBy": [
+        "app-network.js",
         "app-nards-tournaments.js"
       ],
       "consumedBy": [
