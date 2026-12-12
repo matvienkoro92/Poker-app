@@ -136,9 +136,10 @@
         var img = event.target;
         if (!img || !img.matches || !img.matches('img.home-lounge-art') || img.dataset.imageRetried) return;
         img.dataset.imageRetried = '1';
-        var source = img.getAttribute('src').split('?')[0];
+        var source = (img.dataset.src || img.getAttribute('src') || '').split('?')[0];
+        if (!source) return;
         img.removeAttribute('srcset');
-        if (!/-560\.webp$/.test(source)) source = source.replace(/\.webp$/, '-560.webp');
+        source = source.replace(/(?:-320|-560)?\.webp$/, '-560.webp');
         img.src = source + '?retry=1';
       }, true);
     </script>
