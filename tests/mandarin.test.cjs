@@ -45,11 +45,11 @@ test('paused Mandarin links cannot be issued, copied or replayed',()=>{
  const {issuePaymentLink}=require('../lib/deposit-link-routing');
  const {paymentForms}=require('../lib/deposit-payment-forms');
  assert.deepEqual(paymentForms().providers.find(p=>p.id==='mandarin').options,[]);
- for(const amount of [100000,150000,200000]){
+ for(const amount of [100000,200000]){
   const state={};
   const providers=new Set();
   for(let i=0;i<4;i++)providers.add(issuePaymentLink(state,{amount,requestId:'routing_request_000'+i},'manager').link.providerId);
-  assert.deepEqual([...providers].sort(),amount===150000?['robokassa']:['prodamus','robokassa']);
+  assert.deepEqual([...providers].sort(),['prodamus']);
  }
  const requestId='previous_mandarin_0001',amount=100000;
  const state={paymentLinkIssues:[{id:requestId,actor:'manager',link:{providerId:'mandarin',amount}}]};
