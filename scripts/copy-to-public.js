@@ -252,8 +252,9 @@ function copyReferencedAssets() {
   fs.rmSync(destRoot, { recursive: true, force: true });
   fs.mkdirSync(destRoot, { recursive: true });
   const refs = collectReferencedAssets();
-  // Raffle artwork paths are assembled from themes at runtime.
+  // Play and raffle artwork paths are assembled from weekdays and themes at runtime.
   const dynamicCardAssets = [
+    ...Array.from({ length: 7 }, (_, day) => `play-card/evening-${day}.webp`),
     'draw-emerald.webp',
     'draw-violet.webp',
     'draw-sapphire.webp',
