@@ -252,6 +252,9 @@ function pokerSwNavigationFallback(request) {
 }
 
 function pokerSwNavigation(request) {
+  // Only static home GETs may revalidate HTML or retry stalled headers.
+  var home = request.method === "GET" && /^\/(?:index\.html)?$/.test(new URL(request.url).pathname);
+  var revalidate = home && request.cache !== "reload" && request.cache !== "no-store";
   var controller = new AbortController();
   var timer;
   var timeout = new Promise(function (resolve) {
@@ -262,7 +265,14 @@ function pokerSwNavigation(request) {
   });
   function attempt(retriesLeft) {
     if (controller.signal.aborted) return Promise.resolve(pokerSwNavigationFallback(request));
-    return fetch(request, { signal: controller.signal, cache: "no-store" }).then(function (response) {
+    var first = home && retriesLeft ? new AbortController() : null;
+    var stalled;
+    if (first) {
+      controller.signal.addEventListener("abort", function () { first.abort(); }, { once: true });
+      stalled = setTimeout(function () { first.abort(); }, 5000);
+    }
+    return fetch(request, { signal: first ? first.signal : controller.signal, cache: revalidate ? "no-cache" : "no-store" }).then(function (response) {
+      if (first) clearTimeout(stalled);
       if (!response.ok) {
         // Let the browser render the security checkpoint and complete verification.
         if (response.headers.get("x-vercel-mitigated") === "challenge") return response;
@@ -276,6 +286,7 @@ function pokerSwNavigation(request) {
       // Return the document stream immediately; do not buffer HTML before paint.
       return response;
     }, function () {
+      if (first) clearTimeout(stalled);
       if (retriesLeft && !controller.signal.aborted) return attempt(retriesLeft - 1);
       return pokerSwNavigationFallback(request);
     });
