@@ -15,6 +15,7 @@ module.exports = function fixture(options = {}) {
   const store = {
     get: async id => clone(tournaments.get(id)),
     create: async t => { if (tournaments.has(t.id)) return false; tournaments.set(t.id, clone(t)); return true; },
+    scheduleRows: async () => [...tournaments.values()].map(t => JSON.parse(require('../../lib/nards-tournament-schedule-index').scheduleRow(t))),
     list: async () => [...tournaments.values()].map(clone),
     withLock: async (id, fn) => {
       if (locks.has(id)) { const e = Error('locked'); e.status = 409; throw e; }
@@ -29,7 +30,7 @@ module.exports = function fixture(options = {}) {
     }
   };
   if(options.recurringConfig)store.recurringConfig=options.recurringConfig;
-  const service = createService({ store, rooms, payments: options.payments, notify: options.notify, notifyPlayer: options.notifyPlayer, notifyManager: options.notifyManager, attendance: options.attendance, profile: rooms.profile, now: () => time, randomInt: () => 0, dice: () => [6, 1] });
+  const service = createService({ store, rooms, payments: options.payments, creditBonus: options.creditBonus, notify: options.notify, notifyPlayer: options.notifyPlayer, notifyManager: options.notifyManager, attendance: options.attendance, profile: rooms.profile, now: () => time, randomInt: () => 0, dice: () => [6, 1] });
   const call = (member, action, id, extra = {}) => service.call(member, { action, id, ...extra }, { admin: member === 'm0' });
   async function create(options = {}) {
     return call('m0', 'create', null, { requestId: 'test-tournament-0001', title: 'Кубок двух тузов', capacity: 4, startsAt: time + 120000, drawAt: time + 60000, target: 5, ...options });

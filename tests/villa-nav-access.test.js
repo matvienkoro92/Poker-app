@@ -5,9 +5,9 @@ const code = source.slice(source.indexOf('// The villa includes a read-only prev
 test('villa navigation stays available to guests and verified players', () => {
   const events = {}, button = {dataset:{},querySelector:()=>null};
   const label = {textContent:'Раздачи',closest:()=>button};
-  const badge = {hidden:false,classList:{remove(){}}};
+  const html = fs.readFileSync('index.html','utf8');
   const window = {__pokerTelegramAuth:{status:'unknown'},addEventListener:(name,fn)=>{events[name]=fn;}};
-  vm.runInNewContext(code,{window,document:{getElementById:id=>id==='bottomNavHandsLabel'?label:badge}});
+  vm.runInNewContext(code,{window,Event,document:{dispatchEvent(){},getElementById:id=>id==='bottomNavHandsLabel'?label:null}});
   assert.equal(button.dataset.viewTarget,'player-hall');
   assert.equal(label.textContent,'Вилла');
   window.__pokerTelegramAuth={status:'guest'};
@@ -17,5 +17,5 @@ test('villa navigation stays available to guests and verified players', () => {
   events['poker-telegram-auth']();
   assert.equal(button.dataset.viewTarget,'player-hall');
   assert.equal(label.textContent,'Вилла');
-  assert.equal(badge.hidden,true);
+  assert.doesNotMatch(html, /id="bottomNavHandsBadge"/);
 });

@@ -121,3 +121,32 @@ test('raffle code remains available from cache when offline',async()=>{
  r.handlers.fetch({request:{url:'https://club.test/app-raffles-completed.js?v=1',method:'GET'},respondWith:value=>pending=value});
  assert.equal(await pending,cached);
 });
+
+test('repeated gateway failure retains manual recovery on the original origin', async () => {
+  let result;
+  const r = runtime(async () => new Response('temporary failure',{status:502}));
+  r.context.self.location.origin = 'https://two-aces.ru';
+  r.handlers.fetch({
+    request: {method:'GET', mode:'navigate', url:r.context.self.location.origin+'/?startapp=raffles&_club_retry=123'},
+    respondWith: promise => { result = promise; }
+  });
+  const response = await result;
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /https:\/\/two-aces\.ru\/\?startapp=raffles/);
+});
+
+test('home GET retries stalled headers once and revalidates the document', async () => {
+  const calls = [];
+  const r = runtime((request, options) => {
+    calls.push(options);
+    if (calls.length > 1) return Promise.resolve(new Response('recovered'));
+    return new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(Error('stall'))));
+  });
+  const result = r.context.pokerSwNavigation({method:'GET', url:'https://club.test/?startapp=club_feed'});
+  assert.equal(r.delay(), 5000);
+  r.timeout();
+  assert.equal(await (await result).text(), 'recovered');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].cache, 'no-cache');
+  assert.equal(calls[1].signal.aborted, false);
+});

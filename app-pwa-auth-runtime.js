@@ -17,6 +17,10 @@
   var hintEl = document.getElementById("authBannerHint");
   var identifyingMiniEl = document.getElementById("authIdentifyingMini");
   var authFlowGeneration = 0;
+  function bumpAuthFlowGeneration() {
+    authFlowGeneration += 1;
+    return authFlowGeneration;
+  }
   var pwaAuthLanguageUi = typeof window.pokerInitPwaAuthLanguageUi === "function"
     ? window.pokerInitPwaAuthLanguageUi({ rerender: function () { rerenderCurrentPwaAuthScreen(); } })
     : null;
@@ -341,7 +345,11 @@
   }
 
   function mountPwaUsernameCodeLogin(mount, initialMode) {
-    if (typeof window.pokerMountPwaUsernameCodeLogin !== "function") return;
+    pwaAuthModeRuntime.cancelLoginForm(mount);
+    if (typeof window.pokerMountPwaUsernameCodeLogin !== "function") return pwaAuthModeRuntime.loadLoginForm(mount, "login-code", function () {
+        if (typeof window.pokerMountPwaUsernameCodeLogin !== "function") throw new Error("Missing login form");
+        return mountPwaUsernameCodeLogin(mount, initialMode);
+    });
     return window.pokerMountPwaUsernameCodeLogin(mount, initialMode, {
       telegramAppUrl: telegramAppUrl,
       shouldUseOverlayAuthScreen: shouldUseOverlayAuthScreen,
@@ -419,7 +427,11 @@
   }
 
   function mountPwaEmailLogin(mount, initialMode) {
-    if (typeof window.pokerMountPwaEmailLogin !== "function") return;
+    pwaAuthModeRuntime.cancelLoginForm(mount);
+    if (typeof window.pokerMountPwaEmailLogin !== "function") return pwaAuthModeRuntime.loadLoginForm(mount, "login-email", function () {
+        if (typeof window.pokerMountPwaEmailLogin !== "function") throw new Error("Missing login form");
+        return mountPwaEmailLogin(mount, initialMode);
+    });
     return window.pokerMountPwaEmailLogin(mount, initialMode, {
       remountCurrentAuthEnterScreen: remountCurrentAuthEnterScreen,
       updateHeaderGreeting: updateHeaderGreeting,
@@ -428,11 +440,11 @@
     });
   }
 
-  function showAuthorized(user) {
+  function showAuthorized(user, preserveView) {
     bumpAuthFlowGeneration();
     pokerSetHomeAuthResolved(true);
     try {
-      if (typeof setView === "function") setView("home");
+      if (!preserveView && typeof setView === "function") setView("home");
     } catch (eSetHomeAfterAuth) {}
     if (userEl) {
       var textEl = userEl.querySelector("#authUserText");
@@ -816,25 +828,27 @@
     });
   }
 
-  function syncHeaderMoreMenuOrder(isLogout) {
+  function syncHeaderMoreMenuOrder() {
     var menu = document.getElementById("headerMoreMenu");
     if (!menu) return;
     var adminItems = [
       "adminReportBtn",
       "headerCrmBtn",
       "romanTaskPlannerOpenBtn",
-      "siteHomePoker21BindBtn",
       "siteHomeInstructionBtn"
     ];
     var bottomItems = [
       "adminBonusBalancesHeaderBtn",
       "[data-gazette-open='1']",
-      "radioToggle",
-      "clubCharterOpenBtn"
+      "radioToggle"
     ];
-    var inviteItems = ["headerInviteFriendBtn", "clubReferralsOpenBtn", "headerCopyHomeLinkBtn"];
-    var loggedInItems = inviteItems.concat(adminItems, ["adminBonusBalancesHeaderBtn", "[data-gazette-open='1']", "radioToggle", "clubCharterOpenBtn", "clubGuestbookOpenBtn", "siteHomeAuthBtn"]);
-    appendHeaderMenuItems(menu, isLogout ? loggedInItems : inviteItems.concat(adminItems, bottomItems, ["clubGuestbookOpenBtn", "siteHomeAuthBtn"]));
+    var inviteItems = ["headerInviteFriendBtn", "headerCopyHomeLinkBtn"];
+    appendHeaderMenuItems(menu, inviteItems.concat(adminItems, bottomItems, ["clubGuestbookOpenBtn"]));
+    var head = menu.querySelector(".header-more-menu__head");
+    var auth = getHeaderMenuItem(menu, "siteHomeAuthBtn");
+    var bind = getHeaderMenuItem(menu, "siteHomePoker21BindBtn");
+    if (head && auth) head.after(auth);
+    if (auth && bind) auth.after(bind);
   }
 
   function closeHeaderMoreMenuFromAction(btn) {
@@ -864,7 +878,7 @@
       if (showBind) bindBtn.style.removeProperty("display");
       else bindBtn.style.display = "none";
     }
-    syncHeaderMoreMenuOrder(isLogout);
+    syncHeaderMoreMenuOrder();
     authBtn.hidden = false;
     authBtn.style.removeProperty("display");
     authBtn.dataset.headerAuthAction = action;
@@ -1546,6 +1560,17 @@
         if (typeof window.__pokerHideBootOverlay === "function") window.__pokerHideBootOverlay();
       } catch (eHide) {}
     }
+    function scheduleBootHide(delay) {
+      // Preserve the standalone login gate. A slow mobile launch has already
+      // shown the animation while fetching the router and parsing the page.
+      if (!isPwaStandaloneMode() && window.matchMedia("(max-width: 600px)").matches &&
+          performance.now() >= 3000) {
+        // The overlay queues this request until the router has attached its handlers.
+        hideBootOverlay();
+      } else {
+        setTimeout(hideBootOverlay, delay);
+      }
+    }
     var wtg = getTelegramWebAppNow();
     var initData = wtg && wtg.initData ? String(wtg.initData) : "";
     var userUnsafe = wtg && wtg.initDataUnsafe && wtg.initDataUnsafe.user;
@@ -1554,32 +1579,6 @@
 
     if (isPwaStandaloneAuth()) {
       runPwaStandaloneUnidentifiedFlow(hideBootOverlay);
-      return;
-    }
-
-    if (!wtg) {
-      if (restoredAtStart) {
-        updateHeaderGreeting();
-        try {
-          var authNoTg = window.__pokerTelegramAuth;
-          if (authNoTg && authNoTg.user) {
-            showAuthorized(authNoTg.user);
-            loadHeaderAvatar();
-            window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: authNoTg.user, pwa: true, restored: true } }));
-          }
-        } catch (eRestoreNoTg) {}
-        setTimeout(hideBootOverlay, 80);
-        return;
-      }
-      attemptPwaSideAuthRestoreAsync(hideBootOverlay).then(function (restored) {
-        if (restored) return;
-        window.__pokerTelegramAuth = { status: "no_telegram", user: null, error: null };
-        updateHeaderGreeting();
-        showUnauthorized();
-        resetBannerForPwaLogin();
-        mountTelegramLoginWidgetForPwa();
-        setTimeout(hideBootOverlay, 120);
-      });
       return;
     }
 
@@ -1594,15 +1593,20 @@
             window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: authNoInit.user, pwa: true, restored: true } }));
           }
         } catch (eRestoreNoInit) {}
-        setTimeout(hideBootOverlay, 80);
+        scheduleBootHide(80);
         return;
       }
       attemptPwaSideAuthRestoreAsync(hideBootOverlay).then(function (restored) {
         if (restored) return;
-        window.__pokerTelegramAuth = { status: "no_init_data", user: null, error: null };
+        window.__pokerTelegramAuth = { status: wtg ? "no_init_data" : "no_telegram", user: null, error: null };
         updateHeaderGreeting();
         showUnauthorized();
         resetBannerForPwaLogin();
+        if (!wtg) {
+          mountTelegramLoginWidgetForPwa();
+          scheduleBootHide(120);
+          return;
+        }
         hideIdentifyingMini();
         if (userUnsafe && bannerText) {
           bannerText.textContent =
@@ -1617,7 +1621,7 @@
             banner.classList.remove("auth-banner--hidden");
           }
         }
-        setTimeout(hideBootOverlay, 120);
+        scheduleBootHide(120);
       });
       return;
     }
@@ -1636,7 +1640,7 @@
     }
     updateHeaderGreeting();
     // В PWA держим загрузочный оверлей чуть дольше, чтобы не мигал экран входа.
-    setTimeout(hideBootOverlay, isPwaStandaloneMode() ? 1600 : 200);
+    scheduleBootHide(isPwaStandaloneMode() ? 1600 : 200);
 
     var maxAuthAttempts = 5;
     var attempts = 0;
@@ -1646,7 +1650,7 @@
         var authKeep = window.__pokerTelegramAuth;
         if (!authKeep || !authKeep.user || authKeep.status !== "verified") return false;
         updateHeaderGreeting();
-        showAuthorized(authKeep.user);
+        showAuthorized(authKeep.user, true);
         hideBootOverlay();
         return true;
       } catch (eKeepRestored) {
@@ -1686,7 +1690,7 @@
               pokerSavePwaGuestMode(false);
             }
             updateHeaderGreeting();
-            showAuthorized(u);
+            showAuthorized(u, true);
             hideBootOverlay();
             try {
               window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u } }));
@@ -1711,7 +1715,7 @@
             if (uDev) {
               pokerMaybeRememberMemberIdFromUser(uDev);
               updateHeaderGreeting();
-              showAuthorized(uDev);
+              showAuthorized(uDev, true);
               hideBootOverlay();
               if (typeof console !== "undefined" && console.warn) {
                 console.warn("[poker] auth-telegram: на сервере не задан TELEGRAM_BOT_TOKEN — вход без криптопроверки (только для разработки).");

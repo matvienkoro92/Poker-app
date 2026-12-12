@@ -167,7 +167,7 @@ function initRafflesTournamentPush() {
     btn.textContent = subscribed ? "Включено" : "Включить";
     btn.setAttribute("aria-label", subscribed ? "Пуши включены. Нажмите, чтобы отключить" : "Включить пуши о старте турнирных розыгрышей");
     btn.setAttribute("aria-pressed", subscribed ? "true" : "false");
-    label.textContent = subscribed ? "Пуш о старте турнирных розыгрышей включён" : "Включите пуш о старте турнирных розыгрышей";
+    label.textContent = "Уведомлять о турнирных розыгрышах";
   }
   function authenticated() { return typeof pokerApiHasCredential === "function" && pokerApiHasCredential(); }
   function request(action) {

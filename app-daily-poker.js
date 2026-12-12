@@ -3,10 +3,13 @@
     status: null,
     initialized: false,
     statusRequest: 0,
+    pendingStatus: null,
     sessionEpoch: 0,
     identity: "",
     lastStatusAt: 0,
     serverDeltaMs: 0,
+    boardUntil: 0,
+    checkedDeadline: 0,
     timer: null,
     revealing: false,
     optimisticStatusBeforePlay: null,
@@ -27,13 +30,8 @@
     }
     if(host){if(sharedTable.parentNode!==host)host.replaceChildren(sharedTable);}
     else if(tableAnchor&&sharedTable.parentNode!==tableAnchor.parentNode)tableAnchor.after(sharedTable);
+    syncSpinsCounter(dailyPokerState.status);
   };
-  function syncHomeStatus(){
-    var el=$("homeDailyPokerStatus"),status=dailyPokerState.status;
-    if(!el||!status)return;
-    el.textContent=status.canPlay?availableStatusText(status):status.nextFreeAttemptAt?countdownStatusText(status):hasCredential()?'Раздача недоступна':'Войдите, чтобы сыграть';
-    el.classList.toggle('is-available',!!status.canPlay);
-  }
   var DAILY_POKER_START_PROMPT = "Нажмите на кнопку «Раздать», чтобы начать";
   var DAILY_POKER_INVITE_TEXT = "В клубе Два туза можно крутить 1 раздачу в день бесплатно и выиграть билет на турнир от 300 ₽ до 10 000 ₽";
   var DAILY_POKER_AUTH_ERROR_TEXT = "Авторизация не подтвердилась. Войдите заново через профиль или откройте мини-приложение из Telegram.";
@@ -148,7 +146,7 @@
   function setLiveText(el, text) {
     if (!el) return;
     text = String(text || "");
-    el.textContent = text;
+    if (el.textContent !== text) el.textContent = text;
     el.hidden = !text.trim();
   }
 
@@ -499,8 +497,6 @@
   }
 
   function renderHeroStats(data) {
-    var homeWon=$("homeDailyPokerWon");
-    if(homeWon&&data&&data.totalPrizeRubles!=null&&Number.isFinite(Number(data.totalPrizeRubles)))homeWon.innerHTML='Выиграно <strong>'+esc(formatRubles(data.totalPrizeRubles))+'</strong>';
     var uniqueEl = $("dailyPokerTotalUniquePlayers");
     var spinsEl = $("dailyPokerTotalSpins");
     var prizeEl = $("dailyPokerTotalPrize");
@@ -624,13 +620,46 @@
     return Date.now() + (Number(dailyPokerState.serverDeltaMs) || 0);
   }
 
+  function updateHomeDealStatus() {
+    var badge = $("homeDealStatus");
+    if (!badge) return;
+    var state = dailyPokerState;
+    var status = state.status;
+    if (!status || state.revealing || state.stagedDealResult || Date.now() < state.boardUntil) {
+      badge.hidden = true;
+      return;
+    }
+    var remaining = Math.ceil((Date.parse(status.nextFreeAttemptAt) - currentServerMs()) / 1000);
+    var ready = badge.querySelector(".deal-ready");
+    var clock = badge.querySelector(".deal-clock");
+    ready.hidden = !status.canPlay;
+    clock.hidden = !(remaining > 0);
+    if (!clock.hidden) {
+      var output = clock.querySelector("strong");
+      var label = formatDuration(remaining);
+      if (output.textContent !== label) output.textContent = label;
+    }
+    badge.hidden = ready.hidden && clock.hidden;
+  }
+
+  function syncDealClock(data) {
+    var serverMs = Date.parse(data.serverTime || "");
+    if (Number.isFinite(serverMs)) dailyPokerState.serverDeltaMs = serverMs - Date.now();
+  }
+
   function updateTimer() {
     if (typeof document !== "undefined" && (
       document.hidden || !document.querySelector('[data-view="daily-poker"].view--active, [data-view="home"].view--active')
     )) return;
-    syncHomeStatus();
     var status = dailyPokerState.status || {};
-    if(status.nextFreeAttemptAt&&!status.canPlay&&!dailyPokerState.stagedDealResult&&!dailyPokerState.revealing&&Date.parse(status.nextFreeAttemptAt)<=currentServerMs()&&Date.now()-dailyPokerState.lastStatusAt>30000)loadStatus();
+    updateHomeDealStatus();
+    var deadline = Date.parse(status.nextFreeAttemptAt);
+    // Revalidate once per expired cooldown, never poll on a stale response.
+    if (deadline <= currentServerMs() && !status.canPlay && !dailyPokerState.stagedDealResult &&
+        !dailyPokerState.revealing && dailyPokerState.checkedDeadline !== deadline) {
+      dailyPokerState.checkedDeadline = deadline;
+      loadStatus();
+    }
     if (!dailyPokerState.status) {
       var resultEl = $("dailyPokerResult");
       var current = resultEl ? String(resultEl.textContent || "").trim() : "";
@@ -650,6 +679,11 @@
     if (!el) return;
     var count = data && Number(data.attemptsLeft);
     var text = "Круток осталось: " + (data && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : "—");
+    if (el.closest && el.closest('.home-daily-poker')) {
+      var n = Math.max(0, Math.floor(count));
+      var suffix = n%100 >= 11 && n%100 <= 14 ? 'ок' : n%10 === 1 ? 'ка' : n%10 >= 2 && n%10 <= 4 ? 'ки' : 'ок';
+      text = data && Number.isFinite(count) ? n + ' попыт' + suffix : '—';
+    }
     if (el.textContent !== text) el.textContent = text;
   }
 
@@ -671,13 +705,10 @@
     if (!data) return;
     dailyPokerState.status = data;
     syncSpinsCounter(data);
-    syncHomeStatus();
     setSubscribeRequirementsVisible(!!(data.subscriptionRequired || isDailyPokerRequirementCode(data.code)));
     if (Object.prototype.hasOwnProperty.call(data, "dailyPokerReminderSubscribed")) {
       setReminderButtonState(!!data.dailyPokerReminderSubscribed, false);
     }
-    var serverMs = Date.parse(data.serverTime || "");
-    if (Number.isFinite(serverMs)) dailyPokerState.serverDeltaMs = serverMs - Date.now();
     var balanceEl = $("dailyPokerBalance");
     var playBtn = $("dailyPokerPlayBtn");
     var extraBtn = $("dailyPokerExtraBtn");
@@ -687,12 +718,12 @@
     if (playBtn) {
       playBtn.hidden = !!(data.baseAttemptUsedToday && data.attemptsLeft > 0);
       playBtn.disabled = !data.canPlay || dailyPokerState.revealing;
-      playBtn.textContent = playBtn.closest('.home-daily-poker')?"Сыграть раздачу":"Раздать";
+      playBtn.textContent = "Раздать";
     }
     if (extraBtn) {
       extraBtn.hidden = !(data.baseAttemptUsedToday && data.attemptsLeft > 0);
       extraBtn.disabled = !data.canPlay || dailyPokerState.revealing;
-      extraBtn.textContent = extraBtn.closest('.home-daily-poker')?"Ещё раздача":"Раздать";
+      extraBtn.textContent = "Раздать";
     }
     updateTimer();
     syncStartPrompt(data);
@@ -759,7 +790,10 @@
   function renderEmptyCards() {
     var hole = $("dailyPokerHoleCards");
     var board = $("dailyPokerBoardCards");
-    if (hole) hole.innerHTML = cardHtml(null, true) + cardHtml(null, true);
+    if (hole) {
+      hole.classList.remove("is-dealing", "from-aces");
+      hole.innerHTML = cardHtml(null, true) + cardHtml(null, true);
+    }
     if (board) board.innerHTML = [0, 1, 2, 3, 4].map(function () { return cardHtml(null, true); }).join("");
     setBoardActive(true);
   }
@@ -844,6 +878,22 @@
       return { text: label.textContent.trim(), x: rect.left + rect.width / 2 - bounds.left,
         y: rect.top + rect.height / 2 - bounds.top, size: parseFloat(style.fontSize), color: style.color };
     });
+    // Home uses display:contents and places cards over the portrait.
+    // Lay out those seven cards on the export felt independently of the banner.
+    if (!bounds.width || !bounds.height) {
+      bounds = { width: 1200, height: 900 };
+      cards.forEach(function (card, i) {
+        card.x = i < 2 ? 484 + i * 232 : 160 + (i - 2) * 220;
+        card.y = i < 2 ? 260 : 665;
+        card.w = 192;
+        card.h = 276;
+        card.angle = 0;
+        card.ink = /[♥♦]/.test(card.suit) ? "#b5080b" : "#101114";
+      });
+      labels = labels.map(function (label, i) {
+        return {text:label.text, x:600, y:i ? 470 : 70, size:40, color:"#fff2c7"};
+      });
+    }
     return new Promise(function (resolve, reject) {
       var image = new Image();
       image.onerror = function () { reject(new Error("Не удалось загрузить изображение стола")); };
@@ -897,9 +947,7 @@
     var button = document.createElement("button");
     button.type = "button"; button.className = "daily-poker__win-share";
     button.textContent = "Готовим картинку…"; button.disabled = true; host.appendChild(button);
-    var link = new URL("/daily-poker-invite.html", typeof getAppBaseUrlForLinks === "function" ? getAppBaseUrlForLinks() || location.origin : location.origin);
-    link.searchParams.set("startapp", "daily_poker");
-    var text = dailyPokerWinShareText(result) + "\n" + link.href, file = null;
+    var text = dailyPokerWinShareText(result) + "\n" + buildDailyPokerInviteLink(), file = null;
     function prepare() {
       button.disabled = true; button.textContent = "Готовим картинку…";
       createDailyPokerWinImage().then(function (image) {
@@ -934,6 +982,13 @@
     };
   }
 
+  function setDealReaction(result) {
+    var scene = document.querySelector(".home-daily-poker .deal-scene");
+    if (!scene) return;
+    if (result) scene.dataset.reaction = hasDailyPokerWin(result) ? "joy" : "anger";
+    else delete scene.dataset.reaction;
+  }
+
   function finishManualDeal() {
     var hole = $("dailyPokerHoleCards");
     var board = $("dailyPokerBoardCards");
@@ -942,10 +997,13 @@
     if (board) board.innerHTML = boardHtml(result.boardCards || [], 5, [4]);
     dailyPokerState.revealing = false;
     setResultText(formatResultLine(result), false);
+    setDealReaction(result);
     addWinShareButton(result);
     resetManualDeal();
+    dailyPokerState.boardUntil = Date.now() + 4000;
     syncStatus(result);
-    loadWinners({ force: true });
+    dailyPokerWinnersCacheAt = 0;
+    if (document.querySelector('[data-view="daily-poker"].view--active')) loadWinners({ force: true });
   }
 
   function advanceManualDeal() {
@@ -980,7 +1038,7 @@
     setActiveDealButton(triggerBtn || getDealButton());
     dailyPokerState.revealing = false;
     setResultText("Карты на руках. Следующий ход — флоп.", false);
-    renderEmptyCards();
+    if (hole) hole.classList.toggle("from-aces", !!hole.querySelector(".daily-poker-card--back"));
     setBoardActive(true);
     if (hole) hole.innerHTML = (result.holeCards || []).map(function (card) { return cardHtml(card, false, true); }).join("");
     if (board) board.innerHTML = boardHtml(result.boardCards || [], 0);
@@ -1095,7 +1153,7 @@
     if (link) {
       var original = new URL(link, location.href);
       var start = original.searchParams.get("startapp") || "daily_poker";
-      var base = typeof getAppBaseUrlForLinks === "function" ? getAppBaseUrlForLinks() : location.origin;
+      var base = location.origin;
       link = new URL("/daily-poker-invite.html", base || location.origin).href + "?startapp=" + encodeURIComponent(start);
     }
     if (!link) {
@@ -1175,12 +1233,6 @@
     if (evt && typeof evt.stopPropagation === "function") evt.stopPropagation();
     var btn = evt && evt.currentTarget ? evt.currentTarget : $("dailyPokerCopyLinkBtn");
     var link = buildDailyPokerInviteLink();
-    if (link) {
-      var original = new URL(link, location.href);
-      var start = original.searchParams.get("startapp") || "daily_poker";
-      var base = typeof getAppBaseUrlForLinks === "function" ? getAppBaseUrlForLinks() : location.origin;
-      link = new URL("/daily-poker-invite.html", base || location.origin).href + "?startapp=" + encodeURIComponent(start);
-    }
     if (!link) {
       showMessage("Не удалось подготовить ссылку. Попробуйте обновить приложение.", true);
       return;
@@ -1241,6 +1293,8 @@
   }
 
   function loadStatus() {
+    var pending = dailyPokerState.pendingStatus;
+    if (pending && pending.request === dailyPokerState.statusRequest) return pending.promise;
     var request=++dailyPokerState.statusRequest,epoch=dailyPokerState.sessionEpoch;
     dailyPokerState.lastStatusAt=Date.now();
     var base = apiBase();
@@ -1249,11 +1303,12 @@
       syncStatus({ canPlay: false, attemptsLeft: 0, bonusBalance: 0, nextFreeAttemptAt: "", serverTime: new Date().toISOString() });
       return Promise.resolve(false);
     }
-    return fetch(authUrl("status"), { cache: "no-store" })
+    var promise = fetch(authUrl("status"), { cache: "no-store" })
       .then(readJson)
       .then(function (data) {
         if (!data || data.ok === false) throw new Error(data && data.error ? data.error : "status failed");
         if(request!==dailyPokerState.statusRequest||epoch!==dailyPokerState.sessionEpoch)return false;
+        syncDealClock(data);
         syncStatus(data);
         restoreDailyPokerHand(data);
         return true;
@@ -1263,10 +1318,12 @@
         showMessage(errorTextFrom(err, POKER_NET_ERR), true);
         var result=$("dailyPokerResult");
         if(result)result.insertAdjacentHTML('beforeend','<button type="button" class="daily-poker__login-btn" data-daily-poker-status-retry>Проверить ещё раз</button>');
-        var homeStatus=$("homeDailyPokerStatus");
-        if(homeStatus)homeStatus.textContent='Не удалось проверить доступность';
         return false;
+      }).finally(function () {
+        if (dailyPokerState.pendingStatus?.request === request) dailyPokerState.pendingStatus = null;
       });
+    dailyPokerState.pendingStatus = {request:request, promise:promise};
+    return promise;
   }
 
   function play(evt) {
@@ -1282,7 +1339,12 @@
     }
     var epoch=dailyPokerState.sessionEpoch;
     dailyPokerState.statusRequest++;
+    setDealReaction(null);
     dailyPokerState.revealing = true;
+    dailyPokerState.boardUntil = 0;
+    updateHomeDealStatus();
+    var hand = $("dailyPokerHoleCards");
+    if (hand) hand.classList.add("is-dealing");
     spendAttemptImmediately();
     setBusy(true);
     showMessage("Начинаем раздачу", false);
@@ -1304,16 +1366,21 @@
       })
       .then(function (data) {
         if(epoch!==dailyPokerState.sessionEpoch)return;
+        if (hand) hand.classList.remove("is-dealing");
         clearOptimisticSpend();
+        syncDealClock(data);
+        dailyPokerState.lastStatusAt = Date.now();
         revealCards(data, evt && evt.currentTarget);
       })
       .catch(function (err) {
         if(epoch!==dailyPokerState.sessionEpoch)return;
+        if (hand) hand.classList.remove("is-dealing");
         resetManualDeal();
         dailyPokerState.revealing = false;
         setBusy(false);
         if (err && hasStatusPayload(err.data)) {
           clearOptimisticSpend();
+          syncDealClock(err.data);
           syncStatus(err.data);
         } else {
           restoreOptimisticSpend();
@@ -1391,9 +1458,11 @@
     if(!dailyPokerState.initialized)return;
     var identity=dailyPokerIdentity();
     if(identity===dailyPokerState.identity)return;
+    setDealReaction(null);
     dailyPokerState.identity=identity;
     dailyPokerState.sessionEpoch++;dailyPokerState.statusRequest++;
-    dailyPokerState.status=null;syncSpinsCounter(null);dailyPokerState.revealing=false;
+    dailyPokerState.boardUntil=0;dailyPokerState.checkedDeadline=0;
+    dailyPokerState.status=null;updateHomeDealStatus();syncSpinsCounter(null);dailyPokerState.revealing=false;
     clearOptimisticSpend();resetManualDeal();renderEmptyCards();setBusy(true);
     setResultPrompt('Проверяем доступность раздачи…',[],false);loadStatus();
   });

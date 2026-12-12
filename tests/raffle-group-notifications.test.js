@@ -182,7 +182,7 @@ test('minute refresh loads current raffle state and removes deleted or unfinishe
   await refreshGroupTimers({
     pipeline: async commands => commands.map(([cmd,key,id]) => {
       if (cmd === 'SMEMBERS') return { result: ['live','deleted','active'] };
-      if (cmd === 'GET') return { result: key.endsWith(':deleted') ? null : JSON.stringify({status:key.endsWith(':active')?'active':'drawn',winners:[{winnerReady:true}]}) };
+      if (cmd === 'MGET') return { result: commands[0].slice(1).map(k => k.endsWith(':deleted') ? null : JSON.stringify({status:k.endsWith(':active')?'active':'drawn',winners:[{winnerReady:true}]})) };
       if (cmd === 'SREM') { removed.push(id); return {result:1}; }
       throw Error(cmd);
     }),
@@ -195,11 +195,11 @@ test('minute refresh loads current raffle state and removes deleted or unfinishe
 
 test('cash group post distinguishes readiness from actual seating', () => {
   const text = buildRaffleCompletedAnnouncement({prizeKind:'cash',winners:[
-    {name:'Сел',winnerReady:true,winnerStatus:'ok',cashSeatingMonitor:{status:'seated'}},
+    {name:'Сел',winnerCashTable:'Classic · 20/40 · №7',winnerReady:true,winnerStatus:'ok',cashSeatingMonitor:{status:'seated'}},
     {name:'Ждём',winnerReady:true,winnerStatus:'ok',cashSeatingMonitor:{status:'pending',issuedAt:'2026-10-10T10:00:00Z'}},
     {name:'Не сел',winnerReady:true,winnerStatus:'ok',cashSeatingMonitor:{status:'returned'}},
   ]}, Date.parse('2026-10-10T10:02:00Z'));
-  assert.match(text,/✅ Сел\nГотов · сел 🪑/);
+  assert.match(text,/✅ Сел\nГотов · сел 🪑 Classic · 20\/40 · №7/);
   assert.match(text,/🔵 Ждём\nГотов · ожидаем посадку · сесть за стол: 8 мин/);
   assert.match(text,/❌ Не сел\nНе сел за 10 минут/);
 });

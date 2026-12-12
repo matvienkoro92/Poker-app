@@ -686,3 +686,75 @@ window.addEventListener("poker-raffle-subscription-change", function (ev) {
     if (data && data.ok) pokerSetProfileSubscriptionStatus(data);
   });
 });
+
+function syncProfileStatusVisibility(isVerified) {
+  var statusSection = document.getElementById("profileStatusSection");
+  if (!statusSection) return;
+  statusSection.classList.toggle("profile-guest-hidden", !isVerified);
+}
+
+function syncProfileVerifiedContentVisibility(isVerified) {
+  var verifiedContent = document.getElementById("profileVerifiedContent");
+  var avatarBlock = document.getElementById("profileAvatarBlock");
+  var profileView = document.getElementById("profileView");
+  var profileTabs = document.getElementById("profileTabs");
+  var heroCard = document.querySelector("#profileView .profile-hero-card");
+  var chatRow = document.getElementById("profileChatNameRow");
+  var saveWrap = document.getElementById("profileChatNameSaveWrap");
+  var chatNameWrap = document.querySelector("#profileView .profile-chat-name");
+  var friendsWrap = document.querySelector("#profileView .profile-friends");
+  var publicShowcase = document.getElementById("profilePublicShowcase");
+  var achievementsWrap = document.getElementById("profileAchievementsShowcase");
+  if (verifiedContent) verifiedContent.hidden = !isVerified;
+  if (avatarBlock) avatarBlock.hidden = !isVerified;
+  if (profileTabs) profileTabs.hidden = !isVerified;
+  if (heroCard) heroCard.hidden = !isVerified;
+  if (publicShowcase) publicShowcase.hidden = !isVerified;
+  if (achievementsWrap) achievementsWrap.hidden = !isVerified;
+  if (chatRow) chatRow.classList.toggle("profile-guest-hidden", !isVerified);
+  if (saveWrap) saveWrap.classList.toggle("profile-guest-hidden", !isVerified);
+  if (chatNameWrap) chatNameWrap.classList.toggle("profile-guest-hidden", !isVerified);
+  if (friendsWrap) friendsWrap.classList.toggle("profile-guest-hidden", !isVerified);
+  if (profileView) profileView.classList.toggle("profile-view--guest", !isVerified);
+  if (!isVerified && typeof closeProfileNameEditor === "function") closeProfileNameEditor();
+}
+
+function syncProfileLoadingVisibility(isLoading) {
+  var note = document.getElementById("profileLoadingNote");
+  var profileView = document.getElementById("profileView");
+  if (typeof setProfilePublicShowcaseLoading === "function") setProfilePublicShowcaseLoading(!!isLoading);
+  if (note) {
+    note.hidden = !isLoading;
+    note.classList.toggle("profile-loading-note--hidden", !isLoading);
+  }
+  if (profileView) profileView.classList.toggle("profile-view--loading-account", !!isLoading);
+}
+
+function initProfileExitBtn() {
+  var btn = document.getElementById("profileExitBtn");
+  if (!btn) return;
+  if (btn.dataset.bound === "1") return;
+  btn.dataset.bound = "1";
+  btn.addEventListener("click", function () {
+    var authState = null;
+    try {
+      authState = typeof pokerProfileAuthState === "function" ? pokerProfileAuthState() : null;
+    } catch (eProfileAuthClick) {}
+    var hasAccountSession = !!(authState && authState.hasAccountSession);
+    if (!authState) {
+      try {
+        var hasSession = !!(pokerReadPwaTgSessionToken() || pokerReadPwaVkSessionToken());
+        var isGuest = false;
+        var auth = window.__pokerTelegramAuth;
+        isGuest = !!(auth && auth.status === "guest");
+        if (!isGuest && typeof pokerReadPwaGuestMode === "function") isGuest = !!pokerReadPwaGuestMode();
+        hasAccountSession = hasSession && !isGuest;
+      } catch (eGuestClick) {}
+    }
+    if (hasAccountSession) {
+      if (typeof window.__pokerClearSessionsAndReloadForLogin === "function") window.__pokerClearSessionsAndReloadForLogin();
+      return;
+    }
+    if (typeof window.__pokerOpenSharedAccountAuthFlow === "function") window.__pokerOpenSharedAccountAuthFlow({ forceOverlay: true });
+  });
+}

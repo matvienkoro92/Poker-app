@@ -23,9 +23,9 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
     if(command[2]===3)files.set(command[5],command[pos+3]);
     state=JSON.parse(command[pos+1]);return [{result:1}];
   });
-  async function call(action,item,clubId='123',receipt,userId='42'){
+  async function call(action,item,clubId='123',receipt,userId='42',includePublications=false){
     const res={code:200,setHeader(){},status(n){this.code=n;return this;},json(data){this.data=data;},end(){}};
-    await handle({method:'POST',headers:{authorization:'Bearer test-connection'},body:{action,item,clubId,userId,receipt}},res);
+    await handle({method:'POST',headers:{authorization:'Bearer test-connection'},body:{action,item,clubId,userId,receipt,includePublications}},res);
     return res;
   }
   state.entries.push({...state.entries[0],id:randomUUID(),paymentType:'usdt',bank:'USDT'});
@@ -33,6 +33,9 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   state.entries[0].poker21Offer={id:legacyOfferId,amount:100000};
   const beforePayment=(await call('list')).data.items[0];
   assert.equal(beforePayment.amount,9000);
+  assert.equal(beforePayment.number,undefined);
+  assert.equal(beforePayment.details,undefined);
+  assert.deepEqual((await call('confirmed-withdrawals',undefined,'123',undefined,'42',true)).data.publications.map(p=>p.amountCents),[900000]);
   const paymentId=randomUUID();
   state=applyOperation(state,{action:'payment',entryId,requestId:paymentId,amount:500000},'admin').state;
   assert.equal((await call('list')).data.items[0].amount,4000);
@@ -64,6 +67,10 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   assert.equal((await call('remove',offerId,'758417')).code,409);
   assert.equal(summary(state.entries[0]).available,0);
   const reservationId=state.entries[0].reservations[0].id;
+  const booked=(await call('list')).data.items[0];
+  assert.equal(booked.number,entry.phone);
+  assert.ok(booked.details.startsWith(entry.phone));
+  assert.ok((await call('list',undefined,'321')).data.items.every(row=>!row.number&&!row.details));
   assert.equal((await call('cancel',reservationId)).code,200);
   assert.equal(summary(state.entries[0]).available,900000);
   await call('take',offerId);
@@ -80,11 +87,26 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   assert.equal((await call('paid',second,'123',receipt)).code,409);
   const paidState=structuredClone(state);
   assert.equal((await call('telegram-confirm',second,'123')).code,400);
-  assert.equal((await call('telegram-confirm',second,'758417')).code,200);
+  const deliveryPath=require.resolve('../lib/poker21-credit-delivery');
+  require(deliveryPath);
+  const delivery=Promise.withResolvers();
+  const deliver=t.mock.method(require.cache[deliveryPath],'exports',()=>delivery.promise);
+  try {
+    assert.equal((await call('telegram-confirm',second,'758417')).code,200);
+    assert.equal(deliver.mock.callCount(),1);
+    assert.equal(deliver.mock.calls[0].arguments[1].reservationId,second);
+  } finally {
+    delivery.resolve();
+  }
   assert.equal((await call('telegram-confirm',second,'758417')).data.alreadyConfirmed,true);
+  assert.equal(deliver.mock.callCount(),1);
   assert.equal(state.entries[0].payments.filter(p=>p.reservationId===second).length,1);
   assert.deepEqual(state.poker21Credits.map(c=>[c.id,c.clubId,c.amountCents]),[[second,'123',900000]]);
   assert.equal(summary(state.entries[0]).paid,900000);
+  const journal=(await call('confirmed-withdrawals',undefined,'123',undefined,'42',true)).data;
+  assert.equal(journal.publications.filter(p=>p.id===offerId).length,1);
+  assert.equal(journal.publications.find(p=>p.id===offerId).amountCents,900000);
+  assert.equal(journal.credits.filter(c=>c.id===second).length,1);
   state=paidState;
   assert.equal((await call('remove',second,'123')).code,403);
   assert.equal((await call('remove',second,'123',undefined,'5053253480')).code,200);

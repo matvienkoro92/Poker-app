@@ -787,6 +787,7 @@ function initSpringRatingViewScrollButton() {
     };
     var holdState = null;
     function startRangeHold(y, e) {
+      if (holdState) return;
       holdState = {
         y: y,
         dir: 1,
@@ -794,7 +795,11 @@ function initSpringRatingViewScrollButton() {
         timer: null
       };
       holdState.timer = setInterval(function () {
-        if (!holdState) return;
+        if (document.hidden || !btn.getClientRects().length) {
+          clearInterval(holdState.timer);
+          holdState = null;
+          return;
+        }
         springRatingViewScrollToNextBlock(holdState.dir);
       }, 360);
       if (e && e.preventDefault) e.preventDefault();

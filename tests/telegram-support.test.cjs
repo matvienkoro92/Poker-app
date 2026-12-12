@@ -21,7 +21,7 @@ function fixture(options={}){
   if(method===failMethod){const code=failCode,description=failDescription;if(failOnce)failMethod='';return {ok:false,status:code,json:async()=>({ok:false,error_code:code,description})};}
   return {ok:true,json:async()=>({ok:true,result:method==='getForumTopicIconStickers'?[{emoji:'😐',custom_emoji_id:'5350452584119279096'}]:method==='createForumTopic'?{message_thread_id:++thread}:{message_id:1000+calls.length}})};
  };
- function load(file){const ctx={module:{exports:{}},require:id=>id==='./telegram-support-timers'?{create:()=>({leadCallback:async()=>false,callback:async()=>false,offer:async()=>{},observe:async()=>{}})}:id==='./telegram-player-chat'?require('../lib/telegram-player-chat'):id==='./telegram-player-bonus-balance'?require('../lib/telegram-player-bonus-balance'):id==='./telegram-player-spin'?require('../lib/telegram-player-spin'):id==='./redis'?redis:id==='./telegram-support-config'?configModule:id==='./telegram-support-record'?transfer:id==='./telegram-support-reactions'?reactions:id==='./telegram-support-queue'?queue:id==='./telegram-group-policy'?policy:id==='./telegram-support-card'?{text:async user=>'Диалог с '+user.first_name+'\nРейк: 500 ₽\nДепозиты: 1 000 ₽\nВ розыгрышах: 200 ₽\nВ крутках: 100 ₽\nСыграно в нарды: 7 партий'}:id==='./telegram-support-player'?{readPlayerIdentity:async user=>({name:user.first_name||'Player',accountId:'ID000123',poker21Id:'123456',xpokerIds:options.xpokerIds||[],supremaIds:options.supremaIds||[],pppokerIds:options.pppokerIds||[]}),identityText:require('../lib/telegram-support-player').identityText}:id==='./api-auth'?{isAdmin:id=>[OWNER,MANAGER,OTHER].includes(Number(id))}:require(id.startsWith('.')?path.resolve('lib',id):id),process:{env:{}},globalThis:{fetch},AbortSignal,Buffer,Date,URLSearchParams};vm.runInNewContext(fs.readFileSync(file,'utf8'),ctx);return ctx.module.exports;}
+ function load(file){const ctx={module:{exports:{}},require:id=>id==='./deposit-order-number'?require('../lib/deposit-order-number'):id==='./telegram-support-timers'?{create:()=>({leadCallback:async()=>false,callback:async()=>false,offer:async()=>{},observe:async()=>{}})}:id==='./telegram-player-chat'?require('../lib/telegram-player-chat'):id==='./telegram-player-bonus-balance'?require('../lib/telegram-player-bonus-balance'):id==='./telegram-player-spin'?require('../lib/telegram-player-spin'):id==='./redis'?redis:id==='./telegram-support-config'?configModule:id==='./telegram-support-record'?transfer:id==='./telegram-support-reactions'?reactions:id==='./telegram-support-queue'?queue:id==='./telegram-group-policy'?policy:id==='./telegram-support-card'?{text:async user=>'Диалог с '+user.first_name+'\nРейк: 500 ₽\nДепозиты: 1 000 ₽\nВ розыгрышах: 200 ₽\nВ крутках: 100 ₽\nСыграно в нарды: 7 партий'}:id==='./telegram-support-player'?{readPlayerIdentity:async user=>({name:user.first_name||'Player',accountId:'ID000123',poker21Id:'123456',xpokerIds:options.xpokerIds||[],supremaIds:options.supremaIds||[],pppokerIds:options.pppokerIds||[]}),identityText:require('../lib/telegram-support-player').identityText}:id==='./api-auth'?{isAdmin:id=>[OWNER,MANAGER,OTHER].includes(Number(id))}:require(id.startsWith('.')?path.resolve('lib',id):id),process:{env:{}},globalThis:{fetch},AbortSignal,Buffer,Date,URLSearchParams};vm.runInNewContext(fs.readFileSync(file,'utf8'),ctx);return ctx.module.exports;}
  policy=load('lib/telegram-group-policy.js');queue=load('lib/telegram-support-queue.js');reactions=load('lib/telegram-support-reactions.js');transfer=load('lib/telegram-support-record.js');const support=load('lib/telegram-support.js');
  const handle=update=>support.handle(update,'fixture-token');
  const pm=(text='Привет',message_id=1,id=LEAD)=>({message:{message_id,text,chat:{id,type:'private'},from:{id,first_name:'Лид',username:'lead'}}});
@@ -188,9 +188,20 @@ test('fixed topic title never changes on answers; pinned queue tracks unanswered
  await f.handle(f.pm('Новый вопрос',2));assert.match(f.board.text,/Ждут ответа: 1/);
  await f.handle(f.groupMessage('Ответ',21));await f.handle(f.pm());assert.match(f.board.text,/Ждут ответа: 1/);
  await f.handle(f.groupMessage('Новый ответ',22));assert.match(f.board.text,/Ждут ответа: 0/);
- assert.equal(f.client.appliedTitle,title);assert.ok(f.calls.filter(c=>c.method==='editForumTopic').every(c=>c.body.name===title));
+ assert.equal(f.client.appliedTitle,title);assert.ok(f.calls.filter(c=>c.method==='editForumTopic').every(c=>c.body.name===undefined||c.body.name===title));
  assert.equal(f.calls.filter(c=>c.method==='pinChatMessage').length,1);
  assert.equal(f.calls.filter(c=>c.method==='sendMessage'&&c.body.text.startsWith('<b>Ждут ответа:')).length,1);
+});
+test('a delivered follow-up reapplies the answered icon even when the saved icon is already green',async()=>{
+ const f=fixture();await f.setup();await f.handle(f.pm());
+ await f.handle(f.groupMessage('Ответ',21));
+ const index=f.calls.length;
+ f.fail('editForumTopic',400,'Bad Request: TOPIC_NOT_MODIFIED',true);
+ await f.handle(f.groupMessage('Готово',22));
+ const edit=f.calls.slice(index).find(c=>c.method==='editForumTopic');
+ assert.equal(edit.body.icon_custom_emoji_id,'5237699328843200968');
+ assert.equal(edit.body.name,undefined);
+ assert.match(f.board.text,/Ждут ответа: 0/);
 });
 test('failed deliveries stay queued; board update retry never resends the actual answer',async()=>{
  const f=fixture();await f.setup();f.fail('editForumTopic');await assert.rejects(f.handle(f.pm()));
@@ -609,4 +620,15 @@ test('X-Poker button offers to edit a linked ID or link an account',async()=>{
   assert.match(buttons.find(b=>b.callback_data==='support:xpoker').text,ids.length?/Изменить/:/Привязать/);
   assert.ok(buttons.some(b=>b.callback_data==='support:resolve'));
  }
+});
+
+test('paused Cashera mirrors a queued 3000 RUB request without manager buttons',async()=>{
+ const f=fixture();
+ await f.setup();
+ const promptId=91;
+ await f.mirrorBotMessage(LEAD,promptId,f.pm().message.from,{casheraChoice:true});
+ const mirrored=f.calls.find(call=>call.method==='copyMessage'&&call.body.message_id===promptId);
+ assert.equal(mirrored.body.message_thread_id,f.client.threadId);
+ assert.equal(mirrored.body.reply_markup,undefined);
+ assert.equal(f.client.depositChoiceMessageId,undefined);
 });

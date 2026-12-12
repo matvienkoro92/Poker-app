@@ -4,10 +4,17 @@ const fs = require("fs");
 const path = require("path");
 const { transform, build } = require("esbuild");
 const vm = require("node:vm");
+const { mobileEntryPreloads, prioritizeEntryStyles, inlineBootScripts } = require("./mobile-entry-preloads");
 const { bundleChat } = require("./bundle-chat");
 const { bundleStartup, bundleHome } = require("./bundle-startup");
 const output = path.join(__dirname, "..", "public");
 async function main() {
+  // Classic entry scripts share globals. Without a module format esbuild
+  // shortens local bindings only. Include the heavy navigation scripts.
+  const entryHtml = fs.readFileSync(path.join(output, "index.html"), "utf8");
+  const entryScripts = new Set(Array.from(entryHtml.matchAll(/<script defer src="\.\/(app[\w-]*\.js)(?:\?[^"]*)?"/g), m => m[1]));
+  const navigationScripts = new Set(["app-garage-catalog.js", "app-garage-workshop.js",
+    "app-player-hall.js", "app-player-lounge.js", "app-profile.js", "app-hall-fame.js"]);
   let before = 0, after = 0;
   for (const name of fs.readdirSync(output)) {
     if (!/^(?:app.*\.js|styles.*\.css)$/.test(name)) continue;
@@ -23,7 +30,9 @@ async function main() {
     }
     const result = await transform(source, {
       loader: name.endsWith(".css") ? "css" : "js",
-      minifyWhitespace: true, minifyIdentifiers: false, minifySyntax: false,
+      minifyWhitespace: true,
+      minifyIdentifiers: entryScripts.has(name) || navigationScripts.has(name) || name === "app-home-friend-news.js",
+      minifySyntax: false,
       legalComments: "inline", sourcefile: name,
     });
     if (result.warnings.length) throw new Error(name + ": " + result.warnings.map(w => w.text).join("; "));
@@ -38,28 +47,41 @@ async function main() {
     if (outputBytes < inputBytes) fs.writeFileSync(file, result.code);
     after += Math.min(inputBytes, outputBytes);
   }
-  // Inline the startup stylesheet's imports in their original cascade order.
-  // Asset URLs stay relative to public/, just as in the source stylesheets.
-  const startupCss = await build({
-    entryPoints: [path.join(output, "styles.css")],
-    outfile: path.join(output, "styles.css"),
-    bundle: true,
-    write: false,
-    allowOverwrite: true,
-    minifyWhitespace: true,
-    minifyIdentifiers: false,
-    minifySyntax: false,
-    legalComments: "inline",
-    plugins: [{
-      name: "keep-css-asset-urls",
-      setup(builder) {
-        builder.onResolve({ filter: /.*/ }, (args) =>
-          args.kind === "url-token" ? { path: args.path, external: true } : undefined);
-      },
-    }],
+  // Preserve import order and relative asset URLs. The play sheet stays lazy,
+  // but no longer needs another round trip to discover its four imports.
+  for (const name of ["styles.css", "styles-download.css", "styles-tournament.css"]) {
+    const sheet = await build({
+      entryPoints: [path.join(output, name)],
+      outfile: path.join(output, name),
+      bundle: true,
+      write: false,
+      allowOverwrite: true,
+      minifyWhitespace: true,
+      minifyIdentifiers: false,
+      minifySyntax: false,
+      legalComments: "inline",
+      plugins: [{
+        name: "keep-css-asset-urls",
+        setup(builder) {
+          builder.onResolve({ filter: /.*/ }, (args) =>
+            args.kind === "url-token" ? { path: args.path, external: true } : undefined);
+        },
+      }],
+    });
+    if (sheet.warnings.length) throw new Error(sheet.warnings.map(w => w.text).join("; "));
+    fs.writeFileSync(path.join(output, name), sheet.outputFiles[0].contents);
+  }
+  // Keep optional tabs and modal styles at their original cascade positions.
+  // Merge only adjacent profile sheets with identical loading conditions.
+  const indexPath = path.join(output, "index.html");
+  const profileLink = /(?:[ \t]*<link type="application\/poker-lazy-style" data-poker-lazy-domain="profile" data-poker-lazy-position="source" href="\.\/styles-profile-[\w-]+\.css(?:\?[^"]*)?" \/>[ \t]*\r?\n){2,}/g;
+  const bundledProfileHtml = fs.readFileSync(indexPath, "utf8").replace(profileLink, group => {
+    const files = Array.from(group.matchAll(/href="\.\/([^"]+)"/g), match => match[1].split("?")[0]);
+    const name = files[0].replace(".css", "-bundle.css");
+    fs.writeFileSync(path.join(output, name), files.map(file => fs.readFileSync(path.join(output, file), "utf8")).join("\n"));
+    return group.slice(0, group.indexOf("\n") + 1).replace(files[0], name);
   });
-  if (startupCss.warnings.length) throw new Error(startupCss.warnings.map(w => w.text).join("; "));
-  fs.writeFileSync(path.join(output, "styles.css"), startupCss.outputFiles[0].contents);
+  fs.writeFileSync(indexPath, bundledProfileHtml);
   // Discover remaining eager styles without fetching styles for unopened views.
   const imports = new Set();
   function collectCss(name) {
@@ -72,18 +94,21 @@ async function main() {
   }
   collectCss("styles.css");
   const htmlPath = path.join(output, "index.html");
-  const html = fs.readFileSync(htmlPath, "utf8");
-  for (const match of html.matchAll(/<link rel="stylesheet" href="(\.\/styles[^" ]+\.css(?:\?[^" ]+)?)"/g)) imports.add(match[1]);
   collectCss("styles-tournament.css");
-  // Discover the main blocking sheet first, before optional/secondary sheets.
-  const preloads = [...imports].sort((a, b) => Number(/\/styles\.css(?:\?|$)/.test(b)) - Number(/\/styles\.css(?:\?|$)/.test(a)))
-    .map(href => '<link rel="preload" as="style"' + (/\/styles\.css(?:\?|$)/.test(href) ? ' fetchpriority="high"' : '') + ' href="' + href + '">').join("");
-  fs.writeFileSync(htmlPath, fs.readFileSync(htmlPath, "utf8").replace('<link rel="stylesheet" href="./styles.css', preloads + '<link rel="stylesheet" href="./styles.css'));
   console.log("Chat bundles:", JSON.stringify(bundleChat(output)));
-  console.log("Startup bundle:", JSON.stringify(bundleStartup(output)));
-  bundleHome(output);
+  const auth = bundleStartup(output);
+  console.log("Startup bundle:", JSON.stringify(auth));
+  const startupBundles = [auth, ...bundleHome(output)];
   // Compress executable inline blocks, preserving HTML text and whitespace.
   let compactHtml = fs.readFileSync(htmlPath, "utf8");
+  // Start downloading the deferred entry scripts before parsing the home artwork.
+  const scriptPreloads = startupBundles.map(({ file }) =>
+    '<link rel="preload" as="script" fetchpriority="high" href="./' + file + '">'
+  ).join("");
+  compactHtml = compactHtml.replace('<meta charset="UTF-8" />', '$&' + scriptPreloads);
+  compactHtml = mobileEntryPreloads(compactHtml);
+  compactHtml = prioritizeEntryStyles(compactHtml, imports);
+  compactHtml = inlineBootScripts(compactHtml, name => fs.readFileSync(path.join(output, name), "utf8"));
   const blocks = [...compactHtml.matchAll(/<(script|style)(\s[^>]*)?>([\s\S]*?)<\/\1>/g)];
   for (const block of blocks.reverse()) {
     if (!block[3].trim() || /\b(?:src|type)=/.test(block[2] || "")) continue;
@@ -93,6 +118,13 @@ async function main() {
     const replacement = "<" + block[1] + (block[2] || "") + ">" + result.code + "</" + block[1] + ">";
     compactHtml = compactHtml.slice(0, block.index) + replacement + compactHtml.slice(block.index + block[0].length);
   }
+  // Keep the newline between inline elements. Preserve whitespace in raw text.
+  compactHtml = compactHtml.replace(/<(script|style|textarea|pre|code)\b[^>]*>[\s\S]*?<\/\1>|\n[ \t]+(?=<)/gi,
+    token => token.startsWith("<") ? token : "\n");
+  // Keep the first Play fragment inert until navigation, without a second round trip.
+  const play = fs.readFileSync(path.join(output, "html-fragments/download.html"), "utf8");
+  if (/<\/template/i.test(play) || !compactHtml.includes("</body>")) throw Error("Review Play template");
+  compactHtml = compactHtml.replace("</body>", () => '<template id="playEntryFragment">' + play + '</template></body>');
   fs.writeFileSync(htmlPath, require("./version-entry-assets").versionEntryAssets(compactHtml, output));
   console.log(JSON.stringify({ minifiedMiB: +(before / 1048576).toFixed(2), resultMiB: +(after / 1048576).toFixed(2), savedMiB: +((before - after) / 1048576).toFixed(2) }));
 }

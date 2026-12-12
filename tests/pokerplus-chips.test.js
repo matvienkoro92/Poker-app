@@ -95,11 +95,13 @@ test("getGroupMemberData returns the player's merchant-club context", async (t) 
 });
 
 test("Poker21 reconciliation accepts only the exact successful operation", () => {
-  const pending = { userId: "208238", chips: "100" };
-  assert.equal(chipsHandler.samePoker21Order({ status: 1, userId: "208238", chips: 100 }, pending), true);
-  assert.equal(chipsHandler.samePoker21Order({ status: 1, userId: "208238", chips: 101 }, pending), false);
-  assert.equal(chipsHandler.samePoker21Order({ status: 1, userId: "999999", chips: 100 }, pending), false);
-  assert.equal(chipsHandler.samePoker21Order({ status: 0, userId: "208238", chips: 100 }, pending), false);
+  const orderId = "12345678901234567890";
+  const pending = { orderId, userId: "208238", chips: "100" };
+  assert.equal(chipsHandler.samePoker21Order({ orderId, status: 1, userId: "208238", chips: 100 }, pending), true);
+  assert.equal(chipsHandler.samePoker21Order({ orderId, status: 1, userId: "208238", chips: 101 }, pending), false);
+  assert.equal(chipsHandler.samePoker21Order({ orderId, status: 1, userId: "999999", chips: 100 }, pending), false);
+  assert.equal(chipsHandler.samePoker21Order({ orderId, status: 0, userId: "208238", chips: 100 }, pending), false);
+  assert.equal(chipsHandler.samePoker21Order({ orderId: "99999999999999999999", status: 1, userId: "208238", chips: 100 }, pending), false);
 });
 
 test("the same payment key always derives the same 20-digit Poker21 order ID", () => {

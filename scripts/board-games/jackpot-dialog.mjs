@@ -27,7 +27,7 @@ export function verifiedNardsJackpot(state){
 export function showNardsJackpot(award){
  if(!dialog){
   dialog=document.createElement('dialog');dialog.className='nards-jackpot-dialog';dialog.setAttribute('aria-labelledby','nardsJackpotTitle');
-  dialog.innerHTML='<div class="jackpot-glow" aria-hidden="true">✦</div><small>ДЖЕКПОТ В НАРДАХ</small><h2 id="nardsJackpotTitle"></h2><div class="jackpot-rolls" aria-hidden="true"></div><p class="jackpot-description"></p><div class="jackpot-ticket-stage"><div class="jackpot-ticket">Билет на покерный турнир<strong>1 000 ₽</strong></div><div class="jackpot-case" aria-hidden="true"><i></i><i></i></div></div><button type="button" class="primary" autofocus>ОК</button>';
+  dialog.innerHTML='<div class="jackpot-glow" aria-hidden="true">✦</div><small>ДЖЕКПОТ В НАРДАХ</small><h2 id="nardsJackpotTitle"></h2><div class="jackpot-rolls" aria-hidden="true"></div><p class="jackpot-description"></p><div class="jackpot-ticket-stage"><div class="jackpot-ticket">На бонусный баланс<strong>1 000 ₽</strong></div><div class="jackpot-case" aria-hidden="true"><i></i><i></i></div></div><button type="button" class="primary" autofocus>ОК</button>';
   dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.querySelector('.jackpot-confetti')?.remove());document.body.append(dialog);
  }
  dialog.dataset.celebration=String(!!award);
@@ -39,7 +39,7 @@ export function showNardsJackpot(award){
  rolls.innerHTML=award?Array.from({length:3},(_,i)=>'<span class="jackpot-pair" style="--pair:'+i+'">'+die(award.face)+die(award.face)+'<b>'+(i+1)+'</b></span>').join(''):'';
  dialog.querySelector('.jackpot-ticket-stage').hidden=!award;
  const face=award?.face;
- dialog.querySelector('.jackpot-description').textContent=award?'Вам выпало '+face+':'+face+' три раза подряд! Ваш выигрыш — билет на покерный турнир за 1 000 ₽.':'Выбросьте один и тот же куш три раза подряд за одну партию: например, 6:6 → 6:6 → 6:6. Считаются ваши броски.';
+ dialog.querySelector('.jackpot-description').textContent=award?'Вам выпало '+face+':'+face+' три раза подряд! На ваш бонусный баланс начислено 1 000 ₽.':'Выбросьте один и тот же куш три раза подряд за одну партию: например, 6:6 → 6:6 → 6:6. Считаются ваши броски. Награда — 1 000 ₽ на бонусный баланс.';
  if(!dialog.open)dialog.showModal();
  dialog.querySelector('.jackpot-confetti')?.remove();if(award)playJackpotConfetti(dialog);
 }

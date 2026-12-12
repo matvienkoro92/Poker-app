@@ -84,7 +84,14 @@
     var controller=new AbortController(), timeout=setTimeout(function(){controller.abort();},15000);
     try {
       var response=await fetch((typeof getApiBase==='function'?getApiBase():'')+'/api/admin-deposits',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
-      var result=await response.json();
+      var result;
+      try {
+        result=await response.json();
+      } catch (error) {
+        if(error.name==='AbortError')throw error;
+        throw new Error('Сервер вернул неожиданный ответ. Если операция ожидает проверки, нажмите «Проверить и повторить».');
+      }
+      if(!result || typeof result.ok!=='boolean')throw new Error('Сервер вернул неожиданный ответ. Если операция ожидает проверки, нажмите «Проверить и повторить».');
       if(!response.ok || !result.ok){var error=new Error(result.error || 'Не удалось выполнить операцию');error.status=response.status;error.code=result.code;throw error;}
       return result;
     } finally {clearTimeout(timeout);}
@@ -102,21 +109,55 @@
     if(!silent)tell('Обновляем общий журнал…');
     try {var result=await api({action:'list'});if(stamp!==generation)return;data=result;loaded=true;render();if(!silent)tell('Данные обновлены · '+date(Date.now()));}
     catch(e){if(stamp===generation){handleError(e);if(!loaded)host.innerHTML='<div class="deposits__empty"><h3>Не удалось загрузить реквизиты</h3><p>Проверьте соединение и повторите загрузку.</p><button type="button" data-dep="refresh">Повторить</button></div>';}}
-    finally{setBusy(false);}
+    finally{setBusy(false);if(stamp!==generation && dialog.open)await refresh(false);}
   }
   async function save(operation) {
     if(busy)return;
     if(pending && operation!==pending){tell('Сначала проверьте предыдущую операцию.',true);return;}
+    var retrying=operation===pending, stamp=generation;
     operation.requestId=operation.requestId || uid(); pending=operation;setBusy(true);tell('Сохраняем…');
-    try {data=await api(operation);loaded=true;pending=null;if(editing)closeEditor();render();if(['tip','void-tip','tip-cashout','void-tip-cashout'].includes(operation.action))openTips();if(operation.action==='transfer')openChannel('transfer');if(operation.action==='channel-operation'||operation.action==='void-channel-operation'||operation.action==='edit-channel-operation')openChannel(operation.channelId);if(operation.action==='reserve'&&operation.reservationChannel!=='exchip'){var reservedEntry=data.entries.find(function(e){return e.id===operation.entryId;});showPopup('Реквизит зарезервирован','<div data-entry="'+esc(operation.entryId)+'"><p class="deposits__intro">'+money(operation.amount)+' заморожено до подтверждения оплаты менеджером.</p><div class="deposits__recipient-preview"><h4>'+esc(reservedEntry.recipient)+'</h4><p>'+esc([reservedEntry.bank,reservedEntry.wallet,reservedEntry.network,reservedEntry.card,reservedEntry.phone].filter(Boolean).join(' · '))+'</p></div><button type="button" class="deposits__primary deposits__wide" data-dep="copy-reserved" data-reservation="'+esc(operation.requestId)+'">Скопировать реквизиты</button><button type="button" class="deposits__text-button" data-dep="editor-close">Вернуться к карточкам</button></div>');}tell(operation.action==='payment'?'Депозит проведён. Остаток обновлён.':operation.action==='void'?'Операция отменена. Сумма возвращена в остаток.':'Сохранено в общем журнале.');}
-    catch(e){if(e.status && e.status<500)pending=null;handleError(e);}
-    finally{setBusy(false);}
+    try {
+      var result;
+      try {
+        result=await api(Object.assign({},operation,{receiptOnly:true}));
+      } catch(error) {
+        if(error.status && error.status<500 && !retrying)throw error;
+        tell('Проверяем, записалась ли операция…');
+        var check=await api({action:'operation-status',requestId:operation.requestId}).catch(function(){return null;});
+        if(!check || !check.saved || check.requestId!==operation.requestId){
+          if(check && check.saved===false && error.status===400)pending=null;
+          throw error;
+        }
+        result=check;
+      }
+      if(result.saved===true && result.requestId===operation.requestId){
+        pending=null;
+        if(stamp!==generation)return;
+        if(editing)closeEditor();
+        tell('Операция записана. Обновляем журнал…');
+        try {result=await api({action:'list'});}
+        catch(refreshError){
+          if(stamp!==generation)return;
+          loaded=false;
+          host.innerHTML='<button type="button" data-dep="refresh">Обновить журнал</button>';
+          tell('Операция записана. Журнал не обновился. Обновите список, повторять операцию не нужно.',true);
+          return;
+        }
+      }
+      if(stamp!==generation){pending=null;return;}
+      data=result;loaded=true;pending=null;if(editing)closeEditor();render();if(['tip','void-tip','tip-cashout','void-tip-cashout'].includes(operation.action))openTips();if(operation.action==='transfer')openChannel('transfer');if(operation.action==='channel-operation'||operation.action==='void-channel-operation'||operation.action==='edit-channel-operation')openChannel(operation.channelId);if(operation.action==='reserve'&&operation.reservationChannel!=='exchip'){var reservedEntry=data.entries.find(function(e){return e.id===operation.entryId;});showPopup('Реквизит зарезервирован','<div data-entry="'+esc(operation.entryId)+'"><p class="deposits__intro">'+money(operation.amount)+' заморожено до подтверждения оплаты менеджером.</p><div class="deposits__recipient-preview"><h4>'+esc(reservedEntry.recipient)+'</h4><p>'+esc([reservedEntry.bank,reservedEntry.wallet,reservedEntry.network,reservedEntry.card,reservedEntry.phone].filter(Boolean).join(' · '))+'</p></div><button type="button" class="deposits__primary deposits__wide" data-dep="copy-reserved" data-reservation="'+esc(operation.requestId)+'">Скопировать реквизиты</button><button type="button" class="deposits__text-button" data-dep="editor-close">Вернуться к карточкам</button></div>');}tell(operation.action==='payment'?'Депозит проведён. Остаток обновлён.':operation.action==='void'?'Операция отменена. Сумма возвращена в остаток.':'Сохранено в общем журнале.');}
+    catch(e){if(e.status && e.status<500 && !retrying)pending=null;if(stamp===generation)handleError(e);}
+    finally{setBusy(false);if(stamp!==generation && dialog.open)await refresh(false);}
   }
   async function open(target) {
     if(!window.pokerHasAdminMenuAccess('deposits'))return;
     ensure(); if(dialog.open)return;dialog.classList.remove('deposits--form-open'); opener=target;editing=false;editor.hidden=true;host.hidden=false;dialog.querySelector('.deposits__toolbar').hidden=false;
     disclosureState.clear();statisticsOpen=false;gameStatisticsContainer=null;setStatisticsPeriod({preset:'today'});loaded=false; data={entries:[],totals:{total:0,paid:0,remaining:0}};
-    dialog.showModal();document.body.classList.add('deposits-open');render();await refresh(false);
+    dialog.showModal();document.body.classList.add('deposits-open');render();
+    if(busy)tell('Предыдущий запрос ещё выполняется. Дождитесь ответа.');
+    else await refresh(false);
+    if(!dialog.open)return;
+    clearInterval(prodamusTimer);
     prodamusTimer=setInterval(refreshPendingProdamus,15000);
     clearInterval(ageTimer);ageTimer=setInterval(function(){if(document.visibilityState==='visible')updateCardTimers();},1000);
   }
@@ -172,7 +213,7 @@
 
   function prodamusProviderHtml(p){return '<div class="deposits__payment-provider"><div class="deposits__payment-form deposits__prodamus-main" data-dep="prodamus-income" data-provider="prodamus"><button type="button" class="deposits__prodamus-title" data-dep="payment-form" data-provider="prodamus"><strong>'+esc(p.name)+'</strong></button><span>'+(p.total===null?'Нет данных':money(p.total))+'</span></div></div>';}
   function onlineProvidersHtml(forms){return '<div class="deposits__online-providers">'+['prodamus','robokassa','mandarin','cashera'].map(function(id){var p=forms.providers.find(function(row){return row.id===id;});if(!p)return '';return '<button type="button" class="deposits__payment-form deposits__online-provider" data-dep="payment-form" data-provider="'+id+'"><strong>'+esc(p.name)+'</strong><span>'+(p.total===null?'Нет данных':money(p.total))+'</span></button>';}).join('')+'<button type="button" class="deposits__primary deposits__issue-link" data-dep="payment-link-picker">Выдать ссылку</button></div>';}
-  function openPaymentLinkPicker(){showPopup('Выдать ссылку','<p class="deposits__intro">На сколько пополнить игрока?</p><div class="deposits__payment-options">'+[100000,150000,200000].map(function(amount){return '<button type="button" class="deposits__primary" data-dep="issue-payment-link" data-amount="'+amount+'">'+money(amount)+'</button>';}).join('')+'</div>');}
+  function openPaymentLinkPicker(){showPopup('Выдать ссылку','<p class="deposits__intro">На сколько пополнить игрока?</p><div class="deposits__payment-options">'+[100000,200000].map(function(amount){return '<button type="button" class="deposits__primary" data-dep="issue-payment-link" data-amount="'+amount+'">'+money(amount)+'</button>';}).join('')+'</div>');}
   async function issuePaymentLink(button){
     if(busy)return;
     button.dataset.requestId=button.dataset.requestId||uid();
@@ -234,14 +275,17 @@
     if(!dialog||!dialog.open||!loaded||busy||prodamusInFlight||document.visibilityState!=='visible')return;
     var stamp=generation, snapshot=data;prodamusInFlight=true;
     try{
-      var result=await api({action:'prodamus-pending'});
-      if(stamp!==generation||snapshot!==data||busy||!dialog.open)return;
-      if(!editing&&!statisticsOpen&&!pending){
-        var expired=data.entries.some(function(entry){return (entry.reservations||[]).some(function(r){
-          return r.poker21ExpiresAt&&!r.poker21Paid&&!r.confirmedAt&&!r.releasedAt&&r.poker21ExpiresAt<=Date.now();
-        });});
-        if(expired||(result.revision!==undefined&&result.revision!==data.revision)){await refresh(true);return;}
+      var pendingOnly=!!(editing||statisticsOpen||pending);
+      var expired=!pendingOnly && data.entries.some(function(entry){return (entry.reservations||[]).some(function(r){
+        return r.poker21ExpiresAt&&!r.poker21Paid&&!r.confirmedAt&&!r.releasedAt&&r.poker21ExpiresAt<=Date.now();
+      });});
+      var result=await api({action:'poll',pendingOnly:pendingOnly,
+        version:expired?'':(pendingOnly && data.pendingVersion || data.version || '')});
+      if(stamp!==generation||snapshot!==data||busy||!dialog.open||result.unchanged)return;
+      if(!pendingOnly&&!editing&&!statisticsOpen&&!pending){
+        data=result;render();return;
       }
+      data.pendingVersion=result.version;
       if(JSON.stringify([data.pendingProdamusPayments,data.pendingRobokassaPayments,data.pendingMandarinPayments,data.pendingCasheraPayments])===JSON.stringify([result.pendingProdamusPayments,result.pendingRobokassaPayments,result.pendingMandarinPayments,result.pendingCasheraPayments]))return;
       data.pendingProdamusPayments=result.pendingProdamusPayments;
       data.pendingRobokassaPayments=result.pendingRobokassaPayments;
@@ -309,10 +353,11 @@
   async function saveSpinReturn(form,values){
     var r=spinReturns&&spinReturns.rows.find(function(r){return r.key===form.dataset.spinKey;}),raw=String(values.amount||'').replace(/\s/g,'').replace(',','.'),amount=Number(raw)===0&&raw!==''?0:parser.money(raw);
     if(!r||!Number.isSafeInteger(amount)||amount<0||amount>10000000000||raw===''){tell('Укажите корректную сумму возврата.',true);return;}
-    setBusy(true);try{await api({action:'spin-return',operationId:r.key,amount:amount,reviewVersion:r.reviewVersion});data=await api({action:'list'});render();await openSpinReturns();tell('Возврат за крутку сохранён.');}catch(e){tell(e.message||'Не удалось сохранить возврат.',true);}finally{setBusy(false);}
+    var saved=false;
+    setBusy(true);try{await api({action:'spin-return',operationId:r.key,amount:amount,reviewVersion:r.reviewVersion});saved=true;data=await api({action:'list'});render();await openSpinReturns();tell('Возврат за крутку сохранён.');}catch(e){if(saved)closeEditor();tell(saved?'Возврат записан. Не удалось обновить отчёт. Откройте раздел заново.':e.status&&e.status<500?e.message:'Ответ не получен. Проверьте возврат в разделе круток перед повтором.',true);}finally{setBusy(false);}
   }
   function editRafflePrize(key){var r=rafflePrizes&&rafflePrizes.rows.find(function(r){return r.key===key;});if(!r||r.editable===false)return;showPopup('Выигрыш · '+r.name,'<form data-form="raffle-prize-return" data-prize-key="'+esc(key)+'"><p>'+esc(r.title)+' · '+esc(r.playerId)+'</p>'+field('Сколько выиграл / вернул в кассу, ₽','amount',inputMoney(r.amount),'required inputmode="numeric"')+'<p class="deposits__hint">0 — ничего не забрал. После подтверждения сумма попадёт в возвраты. Отметка в розыгрыше обновится, вторая операция не создаётся.</p><button type="submit" class="deposits__primary deposits__wide">Подтвердить возврат</button></form>');}
-  async function saveRafflePrize(form,values){var r=rafflePrizes&&rafflePrizes.rows.find(function(r){return r.key===form.dataset.prizeKey;}),amount=Number(String(values.amount).replace(/\s+/g,'').replace(',','.'));if(!r||!Number.isSafeInteger(amount)||amount<0||amount>100000000){tell('Укажите целую сумму от 0 до 100 000 000 ₽.',true);return;}setBusy(true);var controller=new AbortController(),timeout=setTimeout(function(){controller.abort();},15000);try{var payload={action:'setWinnerFollowup',raffleId:r.raffleId,winnerUserId:r.winnerUserId,winnerSlotId:r.winnerSlotId,kind:'outcome',value:amount?'plus':'minus',amount:amount,fromDeposits:true};if(typeof pokerGuestOrAuthedPostBody==='function')payload=pokerGuestOrAuthedPostBody(payload);var response=await fetch((typeof getApiBase==='function'?getApiBase():'')+'/api/raffles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal}),result=await response.json();if(!response.ok||!result.ok)throw Error(result.error||'Не удалось сохранить');data=await api({action:'list'});render();rafflePrizes=await api({action:'raffle-prizes'});renderRafflePrizes();tell('Возврат сохранён в розыгрыше и учтён в отчёте.');}catch(e){tell(e.message||'Не удалось сохранить. Проверьте соединение и повторите.',true);}finally{clearTimeout(timeout);setBusy(false);}}
+  async function saveRafflePrize(form,values){var r=rafflePrizes&&rafflePrizes.rows.find(function(r){return r.key===form.dataset.prizeKey;}),amount=Number(String(values.amount).replace(/\s+/g,'').replace(',','.'));if(!String(values.amount??'').trim()||!r||!Number.isSafeInteger(amount)||amount<0||amount>100000000){tell('Укажите целую сумму от 0 до 100 000 000 ₽.',true);return;}setBusy(true);var controller=new AbortController(),timeout=setTimeout(function(){controller.abort();},15000);var saved=false;try{var payload={action:'setWinnerFollowup',raffleId:r.raffleId,winnerUserId:r.winnerUserId,winnerSlotId:r.winnerSlotId,kind:'outcome',value:amount?'plus':'minus',amount:amount,fromDeposits:true};if(typeof pokerGuestOrAuthedPostBody==='function')payload=pokerGuestOrAuthedPostBody(payload);var response=await fetch((typeof getApiBase==='function'?getApiBase():'')+'/api/raffles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal}),result=await response.json();if(!response.ok||!result.ok)throw Object.assign(Error(result.error||'Не удалось сохранить'),{status:response.status});saved=true;data=await api({action:'list'});render();rafflePrizes=await api({action:'raffle-prizes'});renderRafflePrizes();tell('Возврат сохранён в розыгрыше и учтён в отчёте.');}catch(e){if(saved)closeEditor();tell(saved?'Возврат записан. Обновите отчёт без повторной записи.':e.status&&e.status<500?e.message:'Ответ не получен. Проверьте результат розыгрыша перед повтором.',true);}finally{clearTimeout(timeout);setBusy(false);}}
   function openPaymentForm(id){var forms=filteredPaymentForms(),provider=forms&&forms.providers.find(function(p){return p.id===id;});if(!provider)return;if(id==='prodamus'||id==='robokassa'||id==='mandarin'||id==='cashera'||id==='runex'){channelEditor(id,'income');return;}if(id==='bonuses'){openBonuses();return;}if(id==='transfer'){transferEditor();return;}if(provider.manual){openChannel(id);return;}showPopup(provider.name,'<p class="deposits__intro">Выберите сумму, чтобы скопировать платёжную ссылку.</p><div class="deposits__payment-options">'+provider.options.map(function(option,n){return '<button type="button" class="deposits__primary" data-dep="copy-payment-link" data-provider="'+esc(provider.id)+'" data-option="'+n+'">'+money(option.amount)+' '+icon('copy')+'</button>';}).join('')+'</div><h4>Операции за выбранный период</h4>'+channelHistoryHtml(id));}
   function openBonuses(){var forms=filteredPaymentForms(),bonus=(forms.providers||[]).find(function(p){return p.id==='bonuses';}),net=bonus&&bonus.total||0,debits=bonus&&bonus.outgoing||0;showPopup('Бонусы','<p class="deposits__hint">Начисления и списания бонусов. Денежные депозиты и выводы не увеличиваются.</p><div class="deposits__channel-totals"><span>Начислено за период <b>'+money(net+debits)+'</b></span><span>Списано <b>'+money(debits)+'</b></span><span>Итого <b>'+money(net)+'</b></span></div><div class="deposits__payment-options"><button type="button" class="deposits__primary" data-dep="bonus-new" data-direction="income">+ Начисление</button><button type="button" class="deposits__secondary" data-dep="bonus-new" data-direction="outgoing">− Списание</button></div><h4>История операций</h4>'+channelHistoryHtml('bonuses'));}
   function bonusEditor(direction){var debit=direction==='outgoing';showPopup(debit?'Списание бонусов':'Учесть начисленные бонусы','<form data-form="channel-operation" data-channel="bonuses" data-direction="'+(debit?'outgoing':'income')+'">'+field('Сумма бонусов, ₽','amount','','required inputmode="decimal"')+roomFields({room:''},'room','Рум игрока')+field('ID игрока','playerId','','required maxlength="64" pattern="[a-zA-Z0-9_-]{1,64}"')+field('Комментарий · необязательно','note','','maxlength="300" placeholder="'+(debit?'На розыгрыш за свой счёт':'')+'"')+'<p class="deposits__hint">'+(debit?'Учёт суммы, списанной у игрока на розыгрыш за его счёт. Уменьшает итог бонусов, без денежного депозита или вывода.':'Запись для отчёта о начисленных бонусах.')+'</p><button type="submit" class="deposits__primary deposits__wide">'+(debit?'Записать списание':'Записать начисление')+'</button></form>');}
@@ -607,6 +652,7 @@
   }
   async function onSubmit(event) {
     var form=event.target.closest('[data-form]');if(!form)return;event.preventDefault();if(busy)return;
+    if(pending){tell('Сначала проверьте предыдущую операцию.',true);return;}
     var values=Object.fromEntries(new FormData(form).entries()), type=form.dataset.form;
     var checkedCounterparty=form.querySelector('input[type="radio"][name="counterparty"]:checked');
     if(checkedCounterparty)values.counterparty=checkedCounterparty.value;

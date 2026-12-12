@@ -6,7 +6,7 @@ const start=source.indexOf('  function applyRafflesData(');
 const end=source.indexOf('        if (rafflesIsAdmin && typeof window.pokerMarkAdminAccess',start);
 function fixture(){
  const updates=[];
- const context={rafflesRoot:{classList:{remove(){}},dataset:{}},rafflesArchiveLoaded:false,readPendingCompletedRaffleId:()=>'',readPendingActiveRaffleId:()=>'',rafflesCompletedRuntime:{setCurrentWeekIssueTotals:(...args)=>updates.push(args)}};
+ const context={rafflesRoot:{classList:{remove(){}},dataset:{}},rafflesArchiveLoaded:false,readPendingCompletedRaffleId:()=>'',readPendingActiveRaffleId:()=>'',setWeekTotals:(...args)=>updates.push(args)};
  vm.createContext(context);vm.runInContext(source.slice(start,end)+'\n}',context);
  return {context,updates};
 }

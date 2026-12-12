@@ -1,0 +1,196 @@
+/* Чат: кнопка отправки/микрофона во время запроса */
+.chat-send-btn.chat-send-btn--waiting {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Главный чат: заявка / админ-список доступа */
+.chat-club-access-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0.2s;
+}
+.chat-club-access-modal:not(.chat-club-access-modal--hidden) {
+  opacity: 1;
+  visibility: visible;
+}
+.chat-club-access-modal--hidden {
+  pointer-events: none;
+}
+.chat-club-access-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  cursor: pointer;
+}
+.chat-club-access-modal__panel {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--block-bg-solid, #1e293b);
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+.chat-club-access-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.chat-club-access-modal__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.chat-club-access-modal__x {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.chat-club-access-modal__body {
+  padding: 12px 14px 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.chat-club-access-modal__subtitle {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.chat-club-access-modal__subtitle:first-child {
+  margin-top: 0;
+}
+.chat-club-access-modal__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-club-access-modal__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+}
+.chat-club-access-modal__name-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.chat-club-access-modal__name-line {
+  font-size: 14px;
+  color: var(--text);
+  word-break: break-all;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  width: 100%;
+}
+.chat-club-access-modal__joined {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+.chat-club-access-modal__profile-btn {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  word-break: break-all;
+}
+.chat-club-access-modal__profile-btn:active {
+  opacity: 0.85;
+}
+.chat-club-access-modal__badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-radius: 6px;
+  background: rgba(249, 115, 22, 0.2);
+  color: var(--accent);
+  vertical-align: middle;
+}
+[data-theme="light"] .chat-club-access-modal__badge {
+  background: rgba(234, 88, 12, 0.18);
+}
+.chat-club-access-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-self: center;
+}
+.chat-club-access-modal__btn {
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid rgba(249, 115, 22, 0.5);
+  background: rgba(249, 115, 22, 0.15);
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+}
+.chat-club-access-modal__btn--danger {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.15);
+}
+.chat-club-access-modal__hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.chat-general-gate {
+  padding: 16px 12px;
+  text-align: center;
+}
+.chat-general-gate .chat-empty {
+  margin: 0;
+  line-height: 1.5;
+}
+#chatGeneralView .chat-input-area--locked {
+  opacity: 0.45;
+  pointer-events: none;
+}

@@ -44,7 +44,31 @@ function initPwaAuthModeRuntime() {
     return n > 0 ? n : 0;
   }
 
+  var pendingLoginForms = new WeakMap();
+  function loadLoginForm(mount, domain, render) {
+    if (!mount) return;
+    pendingLoginForms.set(mount, render);
+    var status = document.createElement("span");
+    status.setAttribute("role", "status");
+    status.textContent = "…";
+    mount.appendChild(status);
+    return window.pokerEnsureScriptDomains([domain]).then(function () {
+      status.remove();
+      if (mount.isConnected && pendingLoginForms.get(mount) === render) return render();
+    }).catch(function () {
+      status.remove();
+      if (!mount.isConnected || pendingLoginForms.get(mount) !== render) return;
+      var retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Повторить загрузку формы";
+      retry.onclick = function () { retry.remove(); loadLoginForm(mount, domain, render); };
+      mount.appendChild(retry);
+    });
+  }
+
   return {
+    loadLoginForm: loadLoginForm,
+    cancelLoginForm: function (mount) { pendingLoginForms.delete(mount); },
     getVkAppIdForPwa: getVkAppIdForPwa,
     getTelegramBotIdFromAppAttr: getTelegramBotIdFromAppAttr,
     getTelegramWebAppNow: getTelegramWebAppNow,

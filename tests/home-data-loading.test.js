@@ -55,7 +55,7 @@ test("home summary keeps amounts, winner and counts without private lists or ima
 });
 
 function client() {
-  const requests=[]; const context={window:{},getApiBase:()=>"https://api.example/",fetch:(url,options)=>new Promise(resolve=>requests.push({url,options,resolve})),Date,Promise};
+  const requests=[]; const context={window:new EventTarget(),getApiBase:()=>"https://api.example/",fetch:(url,options)=>new Promise(resolve=>requests.push({url,options,resolve})),Date,Promise};
   vm.runInNewContext(fs.readFileSync(require.resolve("../app-home-data.js"),"utf8"),context);
   return {api:context.window,requests,finish(i,payload={ok:true,bank:100},status=200){requests[i].resolve({ok:status===200,json:async()=>payload});}};
 }

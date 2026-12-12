@@ -7,7 +7,7 @@ test('achievement rows render for every tab with populated tournament data', () 
     getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {}
   }, setTimeout() {}, clearTimeout() {}, localStorage: { getItem() { return null; } }, location: { search: '' } };
   vm.createContext(context);
-  for (const file of ['app-rating-view-adapter.js', 'app-hall-fame.js', 'club-news-data.js']) {
+  for (const file of ['app-rating-view-adapter.js', 'app-home-month.js', 'app-hall-fame.js', 'club-news-data.js']) {
     vm.runInContext(fs.readFileSync(require.resolve('../' + file), 'utf8'), context, { filename: file });
   }
   const data = context.hallFishAggregateTournamentAchievements([]);
@@ -16,6 +16,19 @@ test('achievement rows render for every tab with populated tournament data', () 
     const html = context.hallFishAchievementSectionHtml(spec.sectionTitle, data.dayHero.slice(0, 2), spec.description, spec.key, spec.awardText);
     assert.match(html, /hall-fish-achievement-row/);
   }
+  context.hallFishActiveDayHeroMonth='12.2026';
+  const rewardRoot = {};
+  context.document.getElementById = id => id === 'homePlayerMonth' ? rewardRoot : null;
+  context.hallFishCurrentAchievementMonth = () => '12.2026';
+  context.HOME_TOURNAMENT_WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  context.playTournamentCupImage = () => 'cup.webp';
+  context.hallFishRenderHomePlayerMonth(data);
+  const playerCard = rewardRoot.innerHTML.match(/data-home-reward-tab="playerMonth"[^]*?<\/button>/)[0];
+  assert.match(playerCard, /Бонус<\/small><strong>30 000 <span>₽<\/span>/);
+  const december = context.hallFishRenderAchievementRows(data);
+  assert.match(december, /Лидеру по итогам декабря<strong>30 000 ₽/);
+  assert.match(december, /hall-fish-trophy-prize" aria-hidden="true">30 000 ₽/);
+  assert.match(december, /<strong>\+30 000 ₽<\/strong><span>лидеру ачивки/);
   context.hallFishActiveDayHeroMonth='09.2026';
   const html = context.hallFishRenderAchievementRows(data);
   assert.match(html, /25 000 ₽/);

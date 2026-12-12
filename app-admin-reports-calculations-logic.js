@@ -629,7 +629,8 @@
             return response.json();
           });
         }
-        var raffleRequest = fetchJson(raffleUrl, 25000).catch(function () {
+        var raffleRequest = fetchJson(raffleUrl, 25000).catch(function (error) {
+          if (!window.__pokerPlayerCrmStandaloneOpen && document.body.getAttribute("data-view") !== "player-crm") throw error;
           return fetchJson(raffleFallbackUrl, 25000);
         }).then(function (rafflePayload) {
           if (requestSeq !== calculationPeriodRequestSeq) return;

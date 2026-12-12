@@ -122,10 +122,10 @@
     } catch (eFragmentCacheWrite) {}
   }
 
-  function fetchFragmentText(src, label) {
+  function fetchFragmentText(src, label, priority) {
     var cached = readCachedFragmentText(src);
     if (cached) return Promise.resolve(cached);
-    return fetch(src, { cache: "reload" })
+    return fetch(src, { cache: "reload", priority: priority || "auto" })
       .then(function (res) {
         if (!res.ok) throw new Error("Failed to load " + label + " " + src + ": " + res.status);
         return res.text();
@@ -160,6 +160,7 @@
         }
       }
     }
+    if (viewName === "learn-play-hub") safeCall(window.initLearnPlayHubShare);
     if (viewName === "video-lessons") safeCall(window.pokerInitVideoLessonsModals);
     if (viewName === "download") {
       safeCall(window.pokerUpdateDownloadInfoSubsections);
@@ -168,6 +169,7 @@
     }
     if (viewName === "profile") safeCall(window.syncGlobalAppLanguageUi);
     if (viewName === "schedule") safeCall(window.updateTournamentDayBlock);
+    if (viewName === "winter-rating") safeCall(window.pokerBindRatingSubscriptions);
     if (viewName === "winter-rating") safeCall(window.pokerInitWinterRatingWeekTops);
     if (viewName === "raffles") safeCall(window.pokerInitRafflesHeroShare);
     if (viewName === "transfers") safeCall(window.pokerInitTransfers);
@@ -287,12 +289,15 @@
   }
 
   window.pokerEnsureViewHtml = function (viewName) {
+    if (viewName === "chat" && window.pokerPlayerChatEnabled === false) return Promise.resolve();
     var host = findFragmentHost(viewName);
     if (!host) return false;
     var src = String(host.getAttribute("data-html-fragment") || "").trim();
     if (!src) return false;
     if (loading[src]) return loading[src];
-    loading[src] = fetchFragmentText(src, "HTML fragment")
+    var entry = viewName === "download" && document.getElementById("playEntryFragment");
+    loading[src] = (entry && entry.innerHTML ? Promise.resolve(entry.innerHTML) :
+      fetchFragmentText(src, "HTML fragment", ["download", "profile", "hall-of-fame"].includes(viewName) ? "high" : "auto"))
       .then(function (html) {
         var currentHost = findFragmentHost(viewName);
         if (!currentHost) return true;
@@ -306,17 +311,24 @@
     return loading[src];
   };
 
+  function homeDialogDependencies() {
+    return typeof window.pokerEnsureScriptDomains === "function"
+      ? window.pokerEnsureScriptDomains(["home-dialogs"]) : true;
+  }
   window.pokerEnsureGlobalModalsHtml = function () {
     var host = document.getElementById("globalModalsFragmentHost");
     if (!host) {
-      runFragmentHooks("global-modals");
-      return Promise.resolve(true);
+      return Promise.resolve(homeDialogDependencies()).then(function () {
+        runFragmentHooks("global-modals");
+        return true;
+      });
     }
     var src = String(host.getAttribute("data-html-fragment") || "").trim();
     if (!src) return Promise.resolve(false);
     if (loading[src]) return loading[src];
-    loading[src] = fetchFragmentText(src, "HTML fragment")
-      .then(function (html) {
+    loading[src] = Promise.all([fetchFragmentText(src, "HTML fragment"), homeDialogDependencies()])
+      .then(function (results) {
+        var html = results[0];
         var currentHost = document.getElementById("globalModalsFragmentHost");
         if (!currentHost) return true;
         var wrap = document.createElement("div");
@@ -342,8 +354,10 @@
 
   window.pokerEnsureAdminReportModalHtml = function () {
     if (document.getElementById("adminReportModal")) {
-      runFragmentHooks("global-modals");
-      return Promise.resolve(true);
+      return Promise.resolve(homeDialogDependencies()).then(function () {
+        runFragmentHooks("global-modals");
+        return true;
+      });
     }
     var host = document.getElementById("globalModalsFragmentHost");
     if (!host) return window.pokerEnsureGlobalModalsHtml();
@@ -404,7 +418,6 @@
     var primaryStructureQueue = [
       { view: "profile" },
       { view: "summer-rating", html: "winter-rating" },
-      { view: "chat" },
       { view: "download" },
       { view: "raffles" },
       { view: "schedule" },
@@ -428,7 +441,6 @@
     var mainScriptQueue = [
       { view: "profile" },
       { view: "summer-rating", html: "winter-rating" },
-      { view: "chat" },
     ];
     var fastConnectionScriptQueue = [
       { view: "raffles" },
@@ -439,7 +451,6 @@
     ];
     var adminQueue = [
       { view: "admin-bonuses" },
-      { view: "player-crm" },
     ];
     var started = false;
     var adminStarted = false;
@@ -629,7 +640,7 @@
 
   function findGlobalModalClickTarget(from) {
     return from && from.closest
-      ? from.closest("#headerDepositsShortcutBtn,[data-gazette-open],#gazetteOpenBtn,#clubCharterOpenBtn,#headerClubWelcomeBtn,#homeWelcomeTitleBtn,#dailyPredictionBtn,#siteHomeInstructionBtn,#vpnProxyOpenBtn,#adminVisitorsBtn,#visitorsAdminBroadcastBtn,#adminPushToAdminsBtn,#adminPushToAllChatSubsBtn,#adminAuthDebugBtn,#adminShareStatsBtn,#adminTrackingLinksBtn,#adminReportBtn,#adminBroadcastReportsBtn,#romanTaskPlannerOpenBtn,#partnershipOpenBtn,.hall-photo-album__btn,.hall-shame-board__thumb-btn,.video-lessons__mtt-grid,.video-lessons__coach-student-gallery,.video-lessons__coach-reviews-grid,a.chat-msg__document-link--view,button[data-chat-pdf-download],button[data-chat-pdf-share],[data-open-image-lightbox],[data-open-pdf-viewer]")
+      ? from.closest("#headerDepositsShortcutBtn,[data-gazette-open],#gazetteOpenBtn,#clubCharterOpenBtn,#clubGuestbookOpenBtn,#headerClubWelcomeBtn,#homeWelcomeTitleBtn,#dailyPredictionBtn,#siteHomeInstructionBtn,#vpnProxyOpenBtn,#adminVisitorsBtn,#visitorsAdminBroadcastBtn,#adminPushToAdminsBtn,#adminPushToAllChatSubsBtn,#adminAuthDebugBtn,#adminShareStatsBtn,#adminTrackingLinksBtn,#adminReportBtn,#adminBroadcastReportsBtn,#romanTaskPlannerOpenBtn,#partnershipOpenBtn,.hall-photo-album__btn,.hall-shame-board__thumb-btn,.video-lessons__mtt-grid,.video-lessons__coach-student-gallery,.video-lessons__coach-reviews-grid,a.chat-msg__document-link--view,button[data-chat-pdf-download],button[data-chat-pdf-share],[data-open-image-lightbox],[data-open-pdf-viewer]")
       : null;
   }
 

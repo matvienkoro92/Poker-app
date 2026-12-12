@@ -79,6 +79,15 @@
               <div class="player-crm__filters">
                 <input type="search" class="player-crm__search" id="playerCrmSearch" placeholder="Поиск: ник, тег, источник" autocomplete="off" />
                 <div class="player-crm__chips" id="playerCrmFilterChips"></div>
+                <details id="playerCrmPoker21Unlink" hidden>
+                  <summary>Отвязать Poker21</summary>
+                  <div class="player-crm__form-grid">
+                    <label>Профиль<input id="playerCrmUnlinkAccountId" placeholder="ID123456" autocomplete="off" /></label>
+                    <label>ID Poker21<input id="playerCrmUnlinkPoker21Id" inputmode="numeric" autocomplete="off" /></label>
+                  </div>
+                  <button type="button" class="player-crm__ghost-btn" id="playerCrmUnlinkPoker21Btn">Отвязать</button>
+                  <div id="playerCrmUnlinkPoker21Result" role="status"></div>
+                </details>
               </div>
               <div class="player-crm__list" id="playerCrmList" aria-live="polite"></div>
             </aside>

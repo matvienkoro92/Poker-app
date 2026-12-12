@@ -11,7 +11,7 @@ function setup(){
  const window={pokerGarageShelf:()=>{counts.shelf++;return 'shelf';}};
  const G={savedLoadout:look=>({helmet:'none',...look}),loadWardrobe:()=>Promise.resolve(),rewardShelfSlots:()=>[],renderCharacter:()=>{counts.character++;return {toDataURL:()=> 'character'};}};
  class Image{naturalWidth=100;set src(value){if(this.onload)this.onload();}}
- vm.runInNewContext(paint,{window,G,Image,paintShelf(){},paintSavedVehicle(canvas,look,options){counts.vehicle++;counts.transports.push(options.transport);},requestAnimationFrame:fn=>frames.push(fn)});
+ vm.runInNewContext(paint,{window,G,Image,wardrobeSource:{src:"standing-monkey-underwear-v1.webp"},paintShelf(){},paintSavedVehicle(canvas,look,options){counts.vehicle++;counts.transports.push(options.transport);},requestAnimationFrame:fn=>frames.push(fn)});
  return {counts,world,room,shelf,frames,paint:window.pokerPaintGarageRoom};
 }
 test('garage canvas work waits for camera animation and unchanged shelves and character are reused',async()=>{

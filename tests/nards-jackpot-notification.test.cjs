@@ -23,7 +23,7 @@ test('announces committed reward once despite concurrent polls, with literal nic
  await f.commands(enqueue(f.room,f.award));
  await Promise.all(Array.from({length:8},()=>f.notify(f.room.id)));
  assert.equal(f.messages.length,1);assert.equal(f.messages[0].chat_id,'-123');
- assert.match(f.messages[0].text,/Анна <&> 🐵/);assert.match(f.messages[0].text,/4:4 три раза подряд/);assert.match(f.messages[0].text,/1000 ₽/);assert.equal(f.messages[0].parse_mode,undefined);
+ assert.match(f.messages[0].text,/Анна <&> 🐵/);assert.match(f.messages[0].text,/4:4 три раза подряд/);assert.match(f.messages[0].text,/бонусный баланс начислено 1 000 ₽/);assert.equal(f.messages[0].parse_mode,undefined);
  await f.notify(f.room.id);assert.equal(f.messages.length,1);
 });
 test('paid rooms announce the same ticket; separate jackpot events are independent',async()=>{

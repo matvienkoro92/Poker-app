@@ -142,10 +142,12 @@
     } catch (eAuthMenuSync) {}
     setText("homeWelcomeTitleText", t.welcome);
     setText("homeSubtitle", t.homeSubtitle);
-    setText("homeMiniChatLabel", t.tgChat);
+    setText("homeChatTitle", t.tgChat);
+    setText("homeChatAction", t.tgChatAction);
     setText("homeMiniChannelLabel", t.channel);
     setText("homeMiniPredictionLabel", t.prediction);
-    setText("homeMiniRafflesLabel", t.raffles);
+    setText("homeRafflesTitle", t.raffles);
+    setText("homeRafflesSubtitle", t.rafflesSubtitle);
     setText("homeSpringRatingTitle", t.rating);
     setText("homeFreerollTitle", t.nextFreeroll);
     setText("freerollHomePlayBtnText", t.playFreeroll);

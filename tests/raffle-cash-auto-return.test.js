@@ -9,7 +9,9 @@ function fixture(twoWinners = false) {
   if (twoWinners) raffle.winners.push({...raffle.winners[0], userId:'3', p21Id:'789', cashSeatingMonitor:{...raffle.winners[0].cashSeatingMonitor, userId:'789', idempotencyKey:'second-return'}});
   let queued=true,failPayment=false,failSave=false, transfers=0;
   const ledger=new Map(), penaltyEvents=new Set();
+  const cursors=new Map();
   const pipeline=async commands=>commands.map(([op,key,value])=>{
+    if(key.includes(':cursor')){if(op==='SET')cursors.set(key,value);return {result:cursors.get(key)||null};}
     if(op==='SADD'){penaltyEvents.add(value);return {result:1};}
     if(op==='SMEMBERS')return {result:queued?['r']:[]};
     if(op==='SREM'){queued=false;return {result:1};}
@@ -30,7 +32,7 @@ function fixture(twoWinners = false) {
     raffleWinnerPoker21PayoutSpec:()=>({}),console:{error(){}},
     processPoker21DirectChange:async input=>{if(failPayment && input.idempotencyKey==='fixed-return')throw Error('payment failed');if(!ledger.has(input.idempotencyKey)){transfers++;assert.equal(input.chips,-300);ledger.set(input.idempotencyKey,{status:'completed',completedAt:new Date().toISOString()});}return {operation:ledger.get(input.idempotencyKey)};}};
   vm.runInNewContext('module.exports = '+source,ctx);
-  return {poll:(tables=[{leagueId:"184691", playType:"NLH", playerCount:0, pos:{}}])=>ctx.module.exports(tables),get:()=>raffle,transfers:()=>transfers,penalties:()=>penaltyEvents.size,failPayment:v=>failPayment=v,failSave:()=>failSave=true};
+  return {poll:(tables=[{deskName:"Classic",deskId:"1",blindAnnotation:"20/40",leagueId:"184691", playType:"NLH", playerCount:0, pos:{}}])=>ctx.module.exports(tables),get:()=>raffle,transfers:()=>transfers,penalties:()=>penaltyEvents.size,failPayment:v=>failPayment=v,failSave:()=>failSave=true};
 }
 test('confirmed debit counts as a return once, even if saving after payment fails',async()=>{
   const f=fixture();f.failSave();await f.poll();assert.equal(f.transfers(),1);assert.equal(f.get().winners[0].cashSeatingMonitor.status,'returning');
@@ -52,7 +54,7 @@ test('one failed return does not block other winners in the same raffle', async(
 });
 
 test('an observed seat cancels an unstarted return, while a completed debit is reconciled',async()=>{
-  const table=[{leagueId:'184691',playType:'NLH',pos:{pos1:'123'}}];
+  const table=[{deskName:'Classic',deskId:'1',blindAnnotation:'20/40',leagueId:'184691',playType:'NLH',pos:{pos1:'123'}}];
   const blocked=fixture();blocked.failPayment(true);await blocked.poll();
   await blocked.poll(table);
   assert.equal(blocked.get().winners[0].cashSeatingMonitor.status,'seated');

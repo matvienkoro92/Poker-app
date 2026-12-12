@@ -857,7 +857,12 @@ function initProfileChatPush() {
     } catch (eR) {}
   }
   try {
-    document.addEventListener("pointerdown", pokerUnlockNotifyAudioFromGesture, { capture: true, passive: true });
+    // Creating an AudioContext can block the first tap on Android.
+    var iosAudio = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (iosAudio && pokerIsPwaDisplayStandalone()) {
+      document.addEventListener("pointerdown", pokerUnlockNotifyAudioFromGesture, { capture: true, passive: true, once: true });
+    }
   } catch (eP) {}
   var swUrl = "./sw.js";
   try {
@@ -869,7 +874,10 @@ function initProfileChatPush() {
   });
   window.addEventListener("online", pokerChatPushSyncIfNeeded);
   navigator.serviceWorker.register(swUrl, { updateViaCache: "none" }).then(function (reg) {
-    pokerChatPushSyncIfNeeded();
+    // Keep service worker messages and updates immediate, defer subscription maintenance.
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(function () { pokerChatPushSyncIfNeeded(); }, { timeout: 3500 });
+    } else setTimeout(pokerChatPushSyncIfNeeded, 1500);
     try {
       if (reg && reg.waiting) {
         pokerShowUpdateAvailable();

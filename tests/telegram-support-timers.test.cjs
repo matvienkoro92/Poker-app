@@ -6,7 +6,7 @@ function fixture(useQueue=false){
  const store=new Map(),calls=[],scheduled=[],due=new Map();let time=1000000,sequence=1000,failSchedule=false,failDelete=false;
  const c={id:LEAD,threadId:33,lastInboundMessageId:5,lastReply:{sourceMessageId:55,privateMessageId:88,threadId:33}};store.set(PREFIX+'client:'+GROUP+':'+LEAD,JSON.stringify(c));
  const pipeline=async cmds=>cmds.map(([cmd,...a])=>{if(cmd==='GET')return {result:store.get(a[0])||null};if(cmd==='SET'){store.set(a[0],String(a[1]));return {result:'OK'};}if(cmd==='ZADD'){due.set(String(a[2]),Number(a[1]));return {result:1};}if(cmd==='ZRANGEBYSCORE')return {result:[...due].filter(([,at])=>at<=Number(a[2])).map(([id])=>id).slice(0,20)};if(cmd==='ZREM')return {result:due.delete(String(a[1]))?1:0};if(cmd==='DEL')return {result:store.delete(a[0])?1:0};if(cmd==='EVAL'){if(store.get(a[2])===a[3])store.delete(a[2]);return {result:1};}throw Error(cmd);});
- const api=async(method,body)=>{calls.push({method,body});if(method==='deleteMessage'&&failDelete){failDelete=false;throw Error('network');}return {message_id:++sequence};};
+ const api=async(method,body)=>{calls.push({method,body});if(method==='deleteMessage'&&failDelete){const error=failDelete;failDelete=false;throw error;}return {message_id:++sequence};};
  const service=create({readIdentity:async()=>({poker21Id:'421508',xpokerIds:['2335996']}),pipeline,api,lock:async(_key,fn)=>fn(),schedule:useQueue?undefined:async r=>{if(failSchedule)throw Error('offline');scheduled.push({...r});},now:()=>time});
  const records=()=>[...store.entries()].filter(([k])=>k.startsWith(PREFIX+'timer:')).map(([,v])=>JSON.parse(v));
  const record=()=>records()[0];
@@ -14,7 +14,7 @@ function fixture(useQueue=false){
  const leadCb=(choice='paid',r=record())=>({id:'lead-callback',data:'support:pay:'+choice+':'+r.id,from:{id:Number(LEAD)},message:{chat:{id:Number(LEAD),type:'private'},message_id:r.leadControlMessageId}});
  async function ready(){await service.offer(GROUP,c,{message_id:55,text:'+79990002233 Сбер'});}
  async function start(){await ready();await service.callback(cb(),GROUP);}
- return {service,store,c,calls,scheduled,due,record,cb,leadCb,ready,start,advance:ms=>time+=ms,failSchedule:()=>failSchedule=true,failDelete:()=>failDelete=true};
+ return {service,store,c,calls,scheduled,due,record,cb,leadCb,ready,start,advance:ms=>time+=ms,failSchedule:()=>failSchedule=true,failDelete:(error=Error('network'))=>failDelete=error};
 }
 test('manager explicitly starts ten minutes; duplicate clicks do not restart; lead gets exactly two choices',async()=>{
  const f=fixture();await f.ready();assert.equal(f.scheduled.length,0);await f.ready();assert.equal(f.calls.filter(c=>c.method==='sendMessage').length,1);
@@ -77,4 +77,14 @@ test('legacy buttons verify the original quoted message before starting',async()
  const f=fixture();await f.ready();const record=f.record();delete record.requisites;f.store.set(key(record.id),JSON.stringify(record));
  const cb=f.cb();cb.message.reply_to_message={message_id:55,text:'и чек пдф пожалуйста'};await f.service.callback(cb,GROUP);assert.equal(f.record().state,'ineligible');assert.equal(f.scheduled.length,0);
  const g=fixture();await g.ready();const legacy=g.record();delete legacy.requisites;g.store.set(key(legacy.id),JSON.stringify(legacy));const valid=g.cb();valid.message.reply_to_message={message_id:55,text:'+79990002233 Сбер'};await g.service.callback(valid,GROUP);assert.equal(g.record().state,'active');assert.equal(g.record().requisites,true);
+});
+
+test('permanent Telegram deletion refusal finishes the timer without claiming removal',async()=>{
+ const f=fixture(true);await f.start();f.advance(WAIT_MS);
+ f.failDelete(Object.assign(Error('Telegram refused deletion'),{telegramErrorCode:400,telegramDescription:"Bad Request: message can't be deleted"}));
+ await f.service.expire(f.record().id,GROUP);await f.service.expire(f.record().id,GROUP);
+ assert.equal(f.record().state,'delete-denied');
+ assert.equal(f.due.size,0);
+ assert.equal(f.calls.filter(c=>c.method==='deleteMessage').length,1);
+ assert.ok(f.calls.some(c=>c.body.chat_id===LEAD&&c.body.text?.includes('Не переводите')));
 });

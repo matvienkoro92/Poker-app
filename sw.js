@@ -1,24 +1,13 @@
 /* PWA: installability + push; safe GET requests use stale-while-revalidate unless caller explicitly asks for a fresh fetch. */
 var POKER_CHAT_API_CACHE = "poker-chat-api-v4";
 var POKER_CHAT_API_OLD_CACHES = ["poker-chat-api-v1", "poker-chat-api-v3"];
-var POKER_PUSH_ASSETS_CACHE = "poker-push-assets-v4";
-var POKER_PUSH_ASSETS_OLD_CACHES = ["poker-push-assets-v1", "poker-push-assets-v2", "poker-push-assets-v3"];
-var POKER_STATIC_CACHE = "poker-static-v97";
-var POKER_STATIC_OLD_CACHES = ["poker-static-v96", "poker-static-v95", "poker-static-v94", "poker-static-v90", "poker-static-v89", "poker-static-v88", "poker-static-v87", "poker-static-v86", "poker-static-v85", "poker-static-v84", "poker-static-v83", "poker-static-v82", "poker-static-v81", "poker-static-v80", "poker-static-v73", "poker-static-v72", "poker-static-v71", "poker-static-v70", "poker-static-v69", "poker-static-v68", "poker-static-v67", "poker-static-v66", "poker-static-v65", "poker-static-v64", "poker-static-v63", "poker-static-v62", "poker-static-v61", "poker-static-v60", "poker-static-v59", "poker-static-v58", "poker-static-v57", "poker-static-v56", "poker-static-v55", "poker-static-v54", "poker-static-v53", "poker-static-v52", "poker-static-v51", "poker-static-v50", "poker-static-v49", "poker-static-v48", "poker-static-v47", "poker-static-v46", "poker-static-v45", "poker-static-v44", "poker-static-v43", "poker-static-v42", "poker-static-v41", "poker-static-v40", "poker-static-v39", "poker-static-v38", "poker-static-v1", "poker-static-v2", "poker-static-v3", "poker-static-v4", "poker-static-v5", "poker-static-v6", "poker-static-v7", "poker-static-v8", "poker-static-v9", "poker-static-v10", "poker-static-v11", "poker-static-v12", "poker-static-v13", "poker-static-v14", "poker-static-v15", "poker-static-v16", "poker-static-v17", "poker-static-v18", "poker-static-v19", "poker-static-v20", "poker-static-v21", "poker-static-v22", "poker-static-v23", "poker-static-v24", "poker-static-v25", "poker-static-v26", "poker-static-v27", "poker-static-v28", "poker-static-v29", "poker-static-v30", "poker-static-v31", "poker-static-v32", "poker-static-v33", "poker-static-v34", "poker-static-v35", "poker-static-v36", "poker-static-v37"];
+var POKER_PUSH_ASSETS_OLD_CACHES = ["poker-push-assets-v4", "poker-push-assets-v1", "poker-push-assets-v2", "poker-push-assets-v3"];
+var POKER_STATIC_CACHE = "poker-static-v98";
+var POKER_STATIC_OLD_CACHES = ["poker-static-v97", "poker-static-v96", "poker-static-v95", "poker-static-v94", "poker-static-v90", "poker-static-v89", "poker-static-v88", "poker-static-v87", "poker-static-v86", "poker-static-v85", "poker-static-v84", "poker-static-v83", "poker-static-v82", "poker-static-v81", "poker-static-v80", "poker-static-v73", "poker-static-v72", "poker-static-v71", "poker-static-v70", "poker-static-v69", "poker-static-v68", "poker-static-v67", "poker-static-v66", "poker-static-v65", "poker-static-v64", "poker-static-v63", "poker-static-v62", "poker-static-v61", "poker-static-v60", "poker-static-v59", "poker-static-v58", "poker-static-v57", "poker-static-v56", "poker-static-v55", "poker-static-v54", "poker-static-v53", "poker-static-v52", "poker-static-v51", "poker-static-v50", "poker-static-v49", "poker-static-v48", "poker-static-v47", "poker-static-v46", "poker-static-v45", "poker-static-v44", "poker-static-v43", "poker-static-v42", "poker-static-v41", "poker-static-v40", "poker-static-v39", "poker-static-v38", "poker-static-v1", "poker-static-v2", "poker-static-v3", "poker-static-v4", "poker-static-v5", "poker-static-v6", "poker-static-v7", "poker-static-v8", "poker-static-v9", "poker-static-v10", "poker-static-v11", "poker-static-v12", "poker-static-v13", "poker-static-v14", "poker-static-v15", "poker-static-v16", "poker-static-v17", "poker-static-v18", "poker-static-v19", "poker-static-v20", "poker-static-v21", "poker-static-v22", "poker-static-v23", "poker-static-v24", "poker-static-v25", "poker-static-v26", "poker-static-v27", "poker-static-v28", "poker-static-v29", "poker-static-v30", "poker-static-v31", "poker-static-v32", "poker-static-v33", "poker-static-v34", "poker-static-v35", "poker-static-v36", "poker-static-v37"];
 var POKER_PUBLIC_API_CACHE = "poker-public-api-v1";
 var POKER_PUBLIC_API_OLD_CACHES = [];
-var POKER_CHAT_NOTIFY_AUDIO = "./assets/chat-message-notify.mp3?v=20260505";
-var POKER_SW_BUILD = "4.020.1.33";
-
-self.addEventListener("install", function (e) {
-  e.waitUntil(
-    caches.open(POKER_PUSH_ASSETS_CACHE).then(function (cache) {
-      return cache.add(new Request(POKER_CHAT_NOTIFY_AUDIO, { cache: "reload" })).catch(function () {
-        return cache.add(POKER_CHAT_NOTIFY_AUDIO).catch(function () {});
-      });
-    })
-  );
-});
+var POKER_SW_BUILD = "4.020.1.35";
+// The sound is fetched on demand by the client when a chat push arrives.
 self.addEventListener("message", function (event) {
   if (event.data && event.data.pokerApplyUpdate === true) self.skipWaiting();
 });
@@ -190,7 +179,7 @@ function pokerSwCacheFirst(cacheName, request) {
 
 function pokerSwIsPublicApiRequest(url) {
   if (!url || !url.pathname) return false;
-  if (url.pathname.indexOf("/api/player-crm") === 0) {
+  if (url.pathname === "/api/public-player-directory" || url.pathname === "/api/player-crm") {
     return url.searchParams.get("publicLevels") === "1" ||
       url.searchParams.get("levels") === "1" ||
       url.searchParams.get("publicBirthdays") === "1" ||
@@ -222,7 +211,8 @@ function pokerSwNavigationFallback(request) {
     try {
       var saved = JSON.parse(sessionStorage.getItem(key));
       if (saved && Date.now()-saved.started < 60000) recovery = saved;
-    } catch (e) {}
+      else if (new URL(window.location.href).searchParams.has("_club_retry")) recovery.count = 3;
+    } catch (e) { recovery.count = 3; }
     function reconnect(manual) {
       if (manual) recovery = {count:0, started:Date.now()};
       recovery.count++;
@@ -252,6 +242,9 @@ function pokerSwNavigationFallback(request) {
 }
 
 function pokerSwNavigation(request) {
+  // Only static home GETs may revalidate HTML or retry stalled headers.
+  var home = request.method === "GET" && /^\/(?:index\.html)?$/.test(new URL(request.url).pathname);
+  var revalidate = home && request.cache !== "reload" && request.cache !== "no-store";
   var controller = new AbortController();
   var timer;
   var timeout = new Promise(function (resolve) {
@@ -262,8 +255,17 @@ function pokerSwNavigation(request) {
   });
   function attempt(retriesLeft) {
     if (controller.signal.aborted) return Promise.resolve(pokerSwNavigationFallback(request));
-    return fetch(request, { signal: controller.signal, cache: "no-store" }).then(function (response) {
+    var first = home && retriesLeft ? new AbortController() : null;
+    var stalled;
+    if (first) {
+      controller.signal.addEventListener("abort", function () { first.abort(); }, { once: true });
+      stalled = setTimeout(function () { first.abort(); }, 5000);
+    }
+    return fetch(request, { signal: first ? first.signal : controller.signal, cache: revalidate ? "no-cache" : "no-store" }).then(function (response) {
+      if (first) clearTimeout(stalled);
       if (!response.ok) {
+        // Let the browser render the security checkpoint and complete verification.
+        if (response.headers.get("x-vercel-mitigated") === "challenge") return response;
         // Retry temporary gateway/server failures once, within the same deadline.
         if (response.status >= 500 && retriesLeft && !controller.signal.aborted) {
           if (response.body) response.body.cancel().catch(function () {});
@@ -274,6 +276,7 @@ function pokerSwNavigation(request) {
       // Return the document stream immediately; do not buffer HTML before paint.
       return response;
     }, function () {
+      if (first) clearTimeout(stalled);
       if (retriesLeft && !controller.signal.aborted) return attempt(retriesLeft - 1);
       return pokerSwNavigationFallback(request);
     });
@@ -290,7 +293,9 @@ self.addEventListener("fetch", function (event) {
   try {
     var u = new URL(event.request.url);
     if (u.origin !== self.location.origin) return;
+    if (u.pathname.startsWith("/.well-known/vercel/security/")) return;
     if (event.request.mode === "navigate") {
+      // Keep the recovery screen on subsequent 5xx responses as well.
       event.respondWith(pokerSwNavigation(event.request));
       return;
     }
@@ -318,7 +323,7 @@ self.addEventListener("fetch", function (event) {
     }
     // Rating imports regenerate this file daily. Cache-first/stale data can
     // leave the previous day hero selected while current win cards are shown.
-    if (u.pathname === "/club-news-data.js") {
+    if (["/club-news-data.js", "/club-news-recent.js", "/club-news-archive.json"].includes(u.pathname)) {
       event.respondWith(pokerSwNetworkFirst(POKER_STATIC_CACHE, event.request));
       return;
     }

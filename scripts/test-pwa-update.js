@@ -12,10 +12,15 @@ async function main() {
   const oldCache = sw.match(/var POKER_STATIC_OLD_CACHES = \["([^"]+)"/)[1];
   let updated = false;
   let navigationFailure = false;
+  let checkpoint = false;
   const oldSw = `self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open('${oldCache}').then(c => c.put('/styles.css',new Response('old-css')))); }); self.addEventListener('activate',e => e.waitUntil(self.clients.claim()));`;
   const server = http.createServer((req, res) => {
     res.setHeader("Cache-Control", "no-store");
     if (req.url === "/sw.js") { res.setHeader("Content-Type", "application/javascript"); res.end(updated ? sw : oldSw); }
+    else if (checkpoint && req.url.startsWith("/?")) {
+      res.writeHead(403, {"Content-Type":"text/html", "x-vercel-mitigated":"challenge"});
+      res.end('<button onclick="location.reload()">Verify</button>');
+    }
     else if (navigationFailure && req.url.startsWith("/?")) { res.statusCode = 502; res.end("temporary failure"); }
     else if (req.url.startsWith("/styles.css")) { res.setHeader("Content-Type", "text/css"); res.end("new-css"); }
     else { res.setHeader("Content-Type", "text/html"); res.end(`<html data-release="${updated ? 'new' : 'old'}"><body><textarea id="draft">unsaved draft</textarea>PWA upgrade fixture</body></html>`); }
@@ -51,6 +56,13 @@ async function main() {
     assert.equal(await page.evaluate(name => caches.has(name), oldCache), false);
     assert.equal(await page.evaluate(async () => (await fetch('/styles.css')).text()), 'new-css');
     await page.waitForFunction(name => caches.has(name), cacheName);
+    checkpoint = true;
+    await page.goto(`http://127.0.0.1:${server.address().port}/?startapp=checkpoint#tgWebAppData=launch%26auth`);
+    await page.getByRole('button', {name:'Verify'}).waitFor();
+    checkpoint = false;
+    await page.getByRole('button', {name:'Verify'}).click();
+    await page.locator('#draft').waitFor();
+    assert.equal(new URL(page.url()).hash, '#tgWebAppData=launch%26auth');
     navigationFailure = true;
     await page.goto(`http://127.0.0.1:${server.address().port}/?startapp=raffles#tgWebAppData=launch%26auth`);
     await page.getByRole('heading', {name:'Подключаемся…'}).waitFor();

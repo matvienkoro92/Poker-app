@@ -5,15 +5,15 @@
   var scriptPromises = Object.create(null);
   var stylePromises = Object.create(null);
   var scriptPreloads = Object.create(null);
-  var profileFriendsPreviewPrewarmPromise = null;
-  var profileAchievementScriptsPrefetched = false;
   var dailyPokerArtPrewarm = null;
 
   var DOMAIN_DEPS = {
-    "profile": ["garage"],
+    "tournament-bet": ["tournament"],
+    "profile": ["profile-core"],
     "villa": ["garage"],
-    "chat": ["garage"],
-    "home-news-modal": ["garage"],
+    "public-player": ["garage", "profile-core"],
+    "chat": ["public-player"],
+    "home-news-modal": ["news-portraits"],
     "home-widget-club-choice": ["home-widget-modals"],
     "home-widget-private-cash": ["home-widget-modals"],
     "home-widget-sng": ["home-widget-modals"],
@@ -25,26 +25,28 @@
   };
 
   var VIEW_DOMAINS = {
-    "home": ["home-updates", "tournament"],
+    "home": [], // The daily tournament is eager. No updates widget on this page.
+    "my-summary": ["personal-sections", "summary"],
+    "club-reviews": ["personal-sections", "club-reviews"],
     "chat": ["chat"],
     "winter-rating": ["rating-common", "rating-winter"],
     "spring-rating": ["rating-common", "rating-spring"],
     "summer-rating": ["rating-common", "rating-current"],
     "raffles": ["raffles"],
     "daily-poker": ["daily-poker"],
-    "learn-play-hub": ["learning"],
+    "learn-play-hub": ["learning", "video-lessons"],
     "bonus-game": ["learning"],
     "cooler-game": ["learning"],
     "monkey-race": ["monkey-race"],
     "cooler-flight": ["cooler-flight"],
     "plasterer-game": ["learning"],
     "poker-tasks": ["club-tasks"],
-    "hall-of-fame": ["garage", "hall"],
-    "schedule": ["tournament"],
-    "download": ["cashout", "tournament-scene"],
+    "hall-of-fame": ["news-portraits", "hall"],
+    "schedule": ["tournament", "schedule-tools"],
+    "download": ["cashout"],
     "profile": ["profile"],
     "streams": ["streams"],
-    "cashout": ["cashout"],
+    "cashout": ["cashout", "deposit-manager"],
     "transfers": ["transfers"],
     "video-lessons": ["video-lessons"],
     "equilator": ["equilator"],
@@ -53,6 +55,8 @@
   };
 
   var GLOBAL_MODAL_DOMAIN_SELECTORS = [
+    { selector: "#adminVisitorsBtn,#visitorsAdminBroadcastBtn,#adminPushToAdminsBtn,#adminPushToAllChatSubsBtn", domains: ["visitor-dialogs"] },
+    { selector: "#partnershipOpenBtn", domains: ["club-tasks"] },
     { selector: "#headerDepositsShortcutBtn", domains: ["admin-deposits"] },
     { selector: "#adminReportBtn,#adminBroadcastReportsBtn", domains: ["admin-reports"] },
     { selector: "#adminAuthDebugBtn", domains: ["auth-debug"] },
@@ -109,7 +113,7 @@
         script.src = src;
         script.async = false;
         script.setAttribute("data-poker-lazy-loaded-from", lazyScriptDomains(sourceNode).join(" "));
-        ["crossorigin", "integrity", "referrerpolicy"].forEach(function (attr) {
+        ["crossorigin", "integrity", "referrerpolicy", "fetchpriority"].forEach(function (attr) {
           var value = sourceNode.getAttribute(attr);
           if (value) script.setAttribute(attr, value);
         });
@@ -138,12 +142,12 @@
   function preloadLazyScripts(nodes) {
     nodes.forEach(function (sourceNode) {
       var src = sourceNode.getAttribute("src");
-      if (!src || scriptPreloads[src] || sourceNode.getAttribute("data-poker-loaded") === "1") return;
+      if (!src || scriptPreloads[src] || sourceNode.getAttribute("data-news-preloaded") || sourceNode.getAttribute("data-poker-loaded") === "1") return;
       var link = document.createElement("link");
       link.rel = "preload";
       link.as = "script";
       link.href = src;
-      ["crossorigin", "integrity", "referrerpolicy"].forEach(function (attr) {
+      ["crossorigin", "integrity", "referrerpolicy", "fetchpriority"].forEach(function (attr) {
         var value = sourceNode.getAttribute(attr);
         if (value) link.setAttribute(attr, value);
       });
@@ -199,7 +203,8 @@
     if (domainPromises[promiseKey]) return domainPromises[promiseKey];
     var deps = normalizeDomains(DOMAIN_DEPS[domain]);
     var scripts = loadScripts && !loadedScriptDomains[domain] ? lazyScriptsForDomain(domain) : [];
-    var dependencies = ensureDomains(deps, opts);
+    var earlyStyles = (domain === "profile" || domain === "villa") && loadStyles ? lazyStylesForDomain(domain).map(loadLazyStyle) : [];
+    var dependencies = Promise.all([ensureDomains(deps, opts)].concat(earlyStyles));
     preloadLazyScripts(scripts);
     domainPromises[promiseKey] = dependencies
       .then(function () {
@@ -313,70 +318,6 @@
     return dailyPokerArtPrewarm;
   }
 
-  function profileFriendsPrewarmViewerId() {
-    var candidates = [];
-    try { candidates.push(sessionStorage.getItem("poker_dt_id")); } catch (eSessionProfileFriendsPrewarm) {}
-    try { candidates.push(localStorage.getItem("poker_dt_id")); } catch (eLocalProfileFriendsPrewarm) {}
-    for (var i = 0; i < candidates.length; i++) {
-      var value = String(candidates[i] || "").trim().toUpperCase();
-      if (/^ID\d{6}$/.test(value)) return value;
-    }
-    return "";
-  }
-
-  function prewarmProfileFriendsPreview() {
-    if (profileFriendsPreviewPrewarmPromise) return profileFriendsPreviewPrewarmPromise;
-    if (typeof getApiBase !== "function") return Promise.resolve(false);
-    if (typeof pokerApiHasCredential === "function" && !pokerApiHasCredential()) return Promise.resolve(false);
-    var viewer = profileFriendsPrewarmViewerId();
-    if (!viewer) return Promise.resolve(false);
-    var base = getApiBase();
-    if (!base) return Promise.resolve(false);
-    var query = typeof pokerApiAuthQuery === "function" ? pokerApiAuthQuery("?") : "?initData=";
-    profileFriendsPreviewPrewarmPromise = fetch(base + "/api/friends" + query + "&preview=1", { cache: "no-store" })
-      .then(function (response) { return response.json(); })
-      .then(function (data) {
-        if (!data || data.ok !== true || !Array.isArray(data.friends)) return false;
-        try {
-          localStorage.setItem("poker_profile_friends_preview_v1:" + viewer, JSON.stringify({
-            ok: true,
-            preview: true,
-            friends: data.friends,
-            friendCount: Math.max(0, Number(data.friendCount != null ? data.friendCount : data.friends.length) || 0),
-            incomingCount: Math.max(0, Number(data.incomingCount) || 0),
-            cachedAt: Date.now(),
-          }));
-        } catch (eProfileFriendsPrewarmCache) {}
-        return true;
-      })
-      .catch(function () { return false; });
-    return profileFriendsPreviewPrewarmPromise;
-  }
-
-  function prefetchProfileAchievementScripts() {
-    if (profileAchievementScriptsPrefetched) return;
-    profileAchievementScriptsPrefetched = true;
-    // Chat has its own on-demand parallel loader. Speculative prefetch here
-    // races that loader on first interaction and can download the same code twice.
-    var domains = ["rating-winter", "rating-spring", "rating-summer"];
-    var seen = Object.create(null);
-    domains.forEach(function (domain) {
-      lazyScriptsForDomain(domain).forEach(function (sourceNode) {
-        var src = sourceNode && sourceNode.getAttribute ? sourceNode.getAttribute("src") : "";
-        if (!src || seen[src] || scriptPromises[src] || sourceNode.getAttribute("data-poker-loaded") === "1") return;
-        seen[src] = true;
-        try {
-          var link = document.createElement("link");
-          link.rel = "prefetch";
-          link.as = "script";
-          link.href = src;
-          link.setAttribute("data-poker-profile-prefetch", domain);
-          (document.head || document.documentElement).appendChild(link);
-        } catch (eProfileAchievementPrefetch) {}
-      });
-    });
-  }
-
   function viewIntentTarget(target) {
     if (!target || !target.closest) return "";
     var el = target.closest("[data-view-target]");
@@ -388,7 +329,9 @@
     if (shouldSkipIntentPrewarm()) return;
     var viewName = viewIntentTarget(event && event.target);
     if (!viewName || viewName === "home" || /^(winter|spring|summer)-rating$/.test(viewName)) return;
+    if (viewName === "player-crm" || (viewName === "chat" && window.pokerPlayerChatEnabled === false)) return;
     if (viewName === "daily-poker") prewarmDailyPokerArt("high");
+    if (viewName === "profile" && typeof pokerReadPwaGuestMode === "function" && pokerReadPwaGuestMode()) return;
     var domains = VIEW_DOMAINS[viewName];
     if (!domains || !domains.length) return;
     var key = "view:" + viewName;
@@ -416,14 +359,6 @@
   if (typeof window.navigateToHallFameSection !== "function") {
     window.navigateToHallFameSection = function (section) {
       window.__pendingHallFameSection = section || "top2026";
-      if (section === "achievements") {
-        try {
-          var qs = new URLSearchParams(typeof location !== "undefined" && location.search ? location.search : "");
-          var startParam = typeof pokerStartAppQueryFromUrlSearchParams === "function" ? pokerStartAppQueryFromUrlSearchParams(qs) : qs.get("startapp") || "";
-          var match = String(startParam || "").trim().match(/^hall_fame_achievements(?:_([A-Za-z0-9_-]+))?$/);
-          window.__pendingHallFishAchievementTab = match ? (match[1] || "big50") : "big50";
-        } catch (eHallAchievementPending) {}
-      }
       if (typeof setView === "function") setView("hall-of-fame");
     };
   }
@@ -477,32 +412,267 @@
     var timer = setTimeout(function () { controller.abort(); }, 15000);
     var entry = { key: key, at: Date.now() };
     entry.promise = fetch(base + "/api/raffles" + query + "&scope=active&_t=" + entry.at, { signal: controller.signal })
-      .then(function (response) { return response.ok ? response : null; })
+      .then(function (response) { entry.receivedAt = performance.now(); return response.ok ? response : null; })
       .catch(function () { return null; })
       .finally(function () { clearTimeout(timer); });
     window.__pokerRafflesPrefetch = entry;
   }
 
   window.pokerEnsureViewScripts = function (viewName) {
+    if (viewName === "chat" && window.pokerPlayerChatEnabled === false) return Promise.resolve();
     if (String(viewName) === "raffles") prefetchRafflesData();
     if (String(viewName) === "daily-poker") prewarmDailyPokerArt("high");
     return ensureDomainsMaybeAsync(VIEW_DOMAINS[String(viewName || "")] || [], { styles: true, scripts: true });
   };
   window.pokerEnsureViewStyles = function (viewName) {
+    if (viewName === "chat" && window.pokerPlayerChatEnabled === false) return Promise.resolve();
     return ensureDomainsMaybeAsync(VIEW_DOMAINS[String(viewName || "")] || [], { styles: true, scripts: false });
   };
+  // Keep the first screen ahead of secondary downloads. Explicit navigation can
+  // start the same promise immediately, including while the hero is decoding.
+  function prepareNewsModal() {
+    // The modal stylesheet and portrait assets have independent network requests.
+    // Source-position links preserve the cascade regardless of completion order.
+    return Promise.all([
+      ensureDomain("home-news-modal"),
+      Promise.all(lazyStylesForDomain("home-news-modal").map(loadLazyStyle))
+    ]);
+  }
+
+  function slowMobileStart() {
+    return window.matchMedia("(max-width: 600px)").matches &&
+      (shouldSkipIntentPrewarm() || performance.now() >= 2500);
+  }
+
+  // The card layout no longer uses the old full-screen tournament scene.
+  // Overlap Play downloads with the remaining deferred scripts. Don't apply them
+  // or hydrate the hidden view until the player navigates.
+  (function warmMobilePlay() {
+    if (!document.body || !window.matchMedia) return;
+    if (document.hidden || document.body.dataset.view !== "home" || shouldSkipIntentPrewarm() ||
+        !window.matchMedia("(max-width: 600px)").matches || window.__pokerPendingPushOpenUrl) return;
+    if (typeof pokerReadTelegramLaunchStartParam === "function" && pokerReadTelegramLaunchStartParam()) return;
+    if (document.getElementById("playStylesPreloaded")) return;
+    lazyStylesForDomain("cashout").forEach(function (source) {
+      if (stylePromises[source.getAttribute("href")]) return;
+      var hint = document.createElement("link");
+      hint.rel = "preload";
+      hint.as = "style";
+      hint.href = source.href;
+      hint.fetchPriority = "low";
+      document.head.appendChild(hint);
+    });
+  })();
+
+  // This loader itself is deferred. During its execution readyState can already
+  // be interactive while later startup scripts still define shared helpers.
+  var startupScriptsReady = document.readyState === "complete" ? Promise.resolve() :
+    new Promise(function (resolve) { document.addEventListener("DOMContentLoaded", resolve, { once: true }); });
+  window.pokerNewsStartupReady = startupScriptsReady;
+  if (typeof pokerReadTelegramLaunchStartParam === "function" && pokerReadTelegramLaunchStartParam() === "club_feed") {
+    // Open the initial feed as soon as its own controls and styles are ready.
+    // The ordinary router can take over if it reaches this route first.
+    Promise.all([prepareNewsModal(), ensureDomain("home-news-feed", { styles: false })]).then(function () {
+      if (window.pokerInitialClubFeedHandled || window.__pokerPendingPushOpenUrl ||
+          pokerReadTelegramLaunchStartParam() !== "club_feed" ||
+          (document.body.dataset.view && document.body.dataset.view !== "home") ||
+          !document.getElementById("homeFriendNewsModal")) return;
+      window.pokerOpenClubNewsModal("news");
+      window.pokerInitialClubFeedHandled = true;
+    }).catch(function () {});
+    ensureDomain("news-archive-view", { styles: false }).catch(function () {});
+    window.pokerLoadClubNewsArchive().catch(function () {});
+  }
+  // The hero can decode before the router and Telegram auth scripts arrive.
+  // Keep speculative news and profile requests behind those startup scripts.
+
+
+  // Summary links can target a thread before the reviews view has ever opened.
+  window.pokerOpenClubReview = function (id) {
+    window.pokerPendingReviewId = id || "";
+    setView("club-reviews");
+  };
+
+  // A reused profile card may switch players while the editor is downloading.
+  var pendingHeroes = new WeakMap();
+  window.addEventListener("poker-telegram-auth", function () { pendingHeroes = new WeakMap(); });
+  window.pokerRenderProfileHero = function renderOnDemand(root, data) {
+    if (!root) return;
+    if (!data) { pendingHeroes.delete(root); return; }
+    var token = {};
+    pendingHeroes.set(root, token);
+    ensureDomain("hero-editor").then(function () {
+      if (pendingHeroes.get(root) !== token) return;
+      pendingHeroes.delete(root);
+      if (window.pokerRenderProfileHero !== renderOnDemand) window.pokerRenderProfileHero(root, data);
+    }).catch(function (error) { console.warn("Profile hero", error); });
+  };
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("[data-profile-hero-open]");
+    if (!button || window.pokerOpenHero || button.disabled) return;
+    button.disabled = true;
+    ensureDomain("hero-editor").then(function () {
+      if (button.isConnected && button.getClientRects().length) return window.pokerOpenHero();
+    }).catch(function () {
+      if (button.isConnected) button.textContent = "Повторить загрузку героя";
+    }).finally(function () { button.disabled = false; });
+  });
+
+  var newsIntent = 0;
+  var pendingNewsButton = null;
+  function clearNewsButton() {
+    if (!pendingNewsButton) return;
+    pendingNewsButton.classList.remove("bottom-nav__item--opening");
+    pendingNewsButton.removeAttribute("aria-busy");
+    pendingNewsButton = null;
+  }
+  document.addEventListener("click", function (event) {
+    if (event.target.closest && event.target.closest("[data-view-target]")) {
+      newsIntent++;
+      clearNewsButton();
+    }
+  }, true);
+
+  function installEarlyOpener(name, domain) {
+    function openWhenReady() {
+      var args = arguments;
+      preloadLazyScripts(lazyScriptsForDomain(domain));
+      var ready = startupScriptsReady;
+      if (domain === "home-news-feed") {
+        var intent = ++newsIntent;
+        return Promise.all([prepareNewsModal(), ensureDomain(domain, { styles: false })]).then(function () {
+          if (intent === newsIntent && window[name] !== openWhenReady) return window[name].apply(window, args);
+        }).finally(function () {
+          if (intent === newsIntent) clearNewsButton();
+        });
+      }
+      return ready.then(function () { return ensureDomain(domain, { styles: false }); }).then(function () {
+        if (window[name] !== openWhenReady) return window[name].apply(window, args);
+      });
+    }
+    if (!window[name]) window[name] = openWhenReady;
+    return openWhenReady;
+  }
+
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("#profileFriendsBtn");
+    if (!button || button.dataset.friendsBound) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (button.dataset.friendsOpening) return;
+    button.dataset.friendsOpening = "1";
+    Promise.resolve(window.pokerEnsureLazyDomains(["profile-friends"]))
+      .then(function () {
+        if (!button.isConnected) return;
+        window.initProfileFriends();
+        if (button.dataset.friendsBound) button.click();
+      }).catch(function () { window.alert("Не удалось открыть список друзей. Попробуйте ещё раз."); })
+      .finally(function () { delete button.dataset.friendsOpening; });
+  }, true);
+
+  // Both deep links and the first tap can arrive before the dialog exists.
+  var alertOpening;
+  function openAlerts(mode) {
+    if (alertOpening) return alertOpening;
+    alertOpening = ensureDomain("table-alerts").then(function () {
+      if (window.pokerOpenTableAlertSettings === openAlerts) throw Error("Missing alerts dialog");
+      return window.pokerOpenTableAlertSettings(mode);
+    }).catch(function () {
+      window.alert("Не удалось открыть оповещения. Попробуйте ещё раз.");
+    }).finally(function () { alertOpening = null; });
+    return alertOpening;
+  }
+  window.pokerOpenTableAlertSettings = openAlerts;
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("[data-table-alerts-open]");
+    if (button && window.pokerOpenTableAlertSettings === openAlerts) openAlerts(button.dataset.tableAlertsOpen);
+  });
+
+  // Keep the live event strip current without blocking first navigation.
+  function loadEventStrip() {
+    if (document.hidden || document.body.dataset.view !== "home") return;
+    if (loadedScriptDomains["tournament-bet"]) return;
+    if (typeof window.pokerLoadTournamentBetHome !== "function") return;
+    window.pokerLoadTournamentBetHome().then(function (summary) {
+      if (document.hidden || document.body.dataset.view !== "home") return;
+      if (!window.pokerTournamentBetMatchesHome(summary)) return;
+      return ensureDomain("tournament-bet", { styles: false });
+    }).catch(function (error) {
+      console.warn("Event strip unavailable", error);
+    });
+  }
+  startupScriptsReady.then(function () {
+    if (!document.querySelector || !document.querySelector("[data-last-longer-strip]")) return;
+    var active = false;
+    function schedule() {
+      if (active || loadedScriptDomains["tournament-bet"] || document.hidden || document.body.dataset.view !== "home") return;
+      active = true;
+      setTimeout(function () { active = false; loadEventStrip(); }, 1800);
+    }
+    schedule();
+    // While no event is active the full module has not installed its own refresh.
+    var timer = window.setInterval(function () {
+      if (loadedScriptDomains["tournament-bet"]) window.clearInterval(timer);
+      else loadEventStrip();
+    }, 180000);
+    window.addEventListener("online", schedule);
+    document.addEventListener("visibilitychange", schedule);
+    if (typeof MutationObserver === "function") {
+      new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+    }
+  });
+
+  // Share preparation is expensive and is only needed after an explicit request.
+  var shareTournament = installEarlyOpener("pokerShareTournamentScene", "tournament-share");
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("#homeTournamentShareBtn");
+    if (!button || window.pokerShareTournamentScene !== shareTournament) return;
+    event.preventDefault();
+    shareTournament(button.closest(".tournament-day-home-dual--tournament-focus")).catch(console.warn);
+  });
+
+  // Keep the unread badge for signed-in players without warming profile or modal styles.
+  function refreshHomeBadge() {
+    if (document.hidden || document.body.dataset.view !== "home") return;
+    if (!document.getElementById("homeClubNewsTrack") &&
+        !(typeof pokerApiHasCredential === "function" && pokerApiHasCredential())) return;
+    ensureDomain("home-news-feed", { styles: false }).catch(function () {});
+  }
+  startupScriptsReady.then(function () { setTimeout(refreshHomeBadge, 5000); });
+  window.addEventListener("poker-telegram-auth", function () { setTimeout(refreshHomeBadge, 5000); });
+  document.addEventListener("visibilitychange", refreshHomeBadge);
+
+  var openReferrals = installEarlyOpener("pokerOpenClubReferralsModal", "referral-menu");
+  document.addEventListener("click", function (event) {
+    if (window.pokerOpenClubReferralsModal !== openReferrals ||
+        !event.target.closest || !event.target.closest("#clubReferralsOpenBtn")) return;
+    event.preventDefault();
+    openReferrals().catch(function (error) { console.warn("Referrals unavailable", error); });
+  });
+  var earlyClubNews = installEarlyOpener("pokerOpenClubNewsModal", "home-news-feed");
+  var earlyFriendNews = installEarlyOpener("pokerOpenFriendNews", "home-news-feed");
+  installEarlyOpener("setProfileTab", "profile-core");
+  document.addEventListener("click", function (event) {
+    var target = event.target.closest && event.target.closest("[data-club-news-open], #homeClubNewsOpen, #homeFriendNewsOpen");
+    if (!target) return;
+    var open = target.id === "homeFriendNewsOpen" ? earlyFriendNews : earlyClubNews;
+    if (open !== (target.id === "homeFriendNewsOpen" ? window.pokerOpenFriendNews : window.pokerOpenClubNewsModal)) return;
+    if (pendingNewsButton === target) return;
+    clearNewsButton();
+    if (target.hasAttribute("data-club-news-open")) {
+      pendingNewsButton = target;
+      target.classList.add("bottom-nav__item--opening");
+      target.setAttribute("aria-busy", "true");
+    }
+    open().catch(function (error) { console.warn("Club news unavailable", error); });
+  });
   window.pokerPrewarmLikelyViewAssets = function () {
     if (window.__pokerLikelyViewAssetsPrewarmed) return;
     window.__pokerLikelyViewAssetsPrewarmed = true;
-    prewarmProfileFriendsPreview();
     // Season archives load only when a view explicitly needs them.
-    prewarmDailyPokerArt("low");
+    if (!slowMobileStart()) prewarmDailyPokerArt("low");
     // Styles are warmed by pointer/focus/touch intent, not speculatively at startup.
   };
-  window.addEventListener("poker-telegram-auth", function () {
-    profileFriendsPreviewPrewarmPromise = null;
-    prewarmProfileFriendsPreview();
-  });
   window.pokerHasGlobalModalScriptsForTarget = function (target) {
     return globalModalDomainsForTarget(target).length > 0;
   };

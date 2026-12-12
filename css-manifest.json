@@ -100,7 +100,9 @@
   },
   "domains": {
     "base": [
-      "styles-base.css"
+      "styles-base.css",
+      "styles-base-deferred-sections.css",
+      "styles-base-deferred-sng.css"
     ],
     "auth": [
       "styles-auth.css",
@@ -109,6 +111,8 @@
     "home": [
       "styles-home-cups.css",
       "styles-home.css",
+      "styles-home-deferred-bet.css",
+      "styles-home-deferred-sng.css",
       "styles-home-shell.css",
       "styles-home-sections.css",
       "styles-home-achievements.css",
@@ -137,6 +141,7 @@
       "styles-evening-reference.css"
     ],
     "chat": [
+      "styles-chat-access.css",
       "styles-chat.css",
       "styles-chat-prelude.css",
       "styles-chat-messages.css",
@@ -190,6 +195,7 @@
       "styles-hall-rating-lightbox.css",
       "styles-hall-main.css",
       "styles-hall-main-shell.css",
+      "styles-home-month.css",
       "styles-hall-main-players.css",
       "styles-hall-main-responsive.css",
       "styles-hall-footer.css",
@@ -198,6 +204,11 @@
     ],
     "profile": [
       "styles-profile.css",
+      "styles-profile-detail-modals.css",
+      "styles-profile-avatar-dialog.css",
+      "styles-profile-layout.css",
+      "styles-profile-account-controls.css",
+      "styles-profile-personal.css",
       "styles-profile-core-avatar.css",
       "styles-profile-poker21.css",
       "styles-profile-status-social.css",
@@ -237,6 +248,7 @@
       "styles-home-info-modals.css"
     ],
     "home-news-modal": [
+      "styles-home-feed-details.css",
       "styles-home-news-modal.css"
     ],
     "editor-planner": [
@@ -387,7 +399,8 @@
     ]
   },
   "inactiveStylesheets": [
-    "styles-home-daily-poker.css",
+    "styles-profile.css",
+    "styles-cooler-flight.css",
     "styles-home-summer-results.css",
     "styles-play-underwater.css"
   ]

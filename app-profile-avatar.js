@@ -44,7 +44,7 @@ function initProfileAvatar() {
   function fetchProfileAvatarFromServer() {
     if (uploadInProgress || avatarPickSessionActive) return;
     base = base || getApiBase();
-    if (!base) {
+    if (!base || (typeof pokerApiHasCredential === "function" && !pokerApiHasCredential())) {
       revokePendingObjectUrl();
       applyProfileAvatarSrc(POKER_PROFILE_AVATAR_PLACEHOLDER, "");
       return;
@@ -182,7 +182,9 @@ function initProfileAvatar() {
     modal.classList.toggle("profile-avatar-choice-modal--has-active", !!currentId);
   }
 
-  function openProfileAvatarChoiceModal() {
+  async function openProfileAvatarChoiceModal() {
+    try { await window.pokerEnsureStyleDomains(["profile-avatar-dialog"]); }
+    catch (error) { profileSectionLoadError(); return; }
     if (uploadInProgress || avatarPickSessionActive) return;
     renderProfileAvatarChoiceGrid();
     var modal = getProfileAvatarChoiceModal();

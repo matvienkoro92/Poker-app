@@ -42,9 +42,9 @@ function clearFrames(){for(const frame of [ownFrame,watchFrame])if(frame){frame.
 function listPrizeCard(t){
  const block=el('div',null,'tour-card-prizes'),format=n=>Number(n||0).toLocaleString('ru-RU');
  const tickets=t.prizeKind==='tickets',values=t.prizeMode==='fixed'?t.prizeAmounts:t.prizeShares;
- block.append(el('small',tickets?'🎟 Призы · билеты на покер':'🏆 Призовой фонд'));
+ block.append(el('small',t.bonusPrizes?'Призы на бонус-баланс':tickets?'🎟 Призы · билеты на покер':'🏆 Призовой фонд'));
  if(tickets){
-  for(const [index,amount]of (values||[]).entries())if(amount>0)block.append(el('strong',(index+1)+' место — билет за '+format(amount)+' ₽'));
+  for(const [index,amount]of (values||[]).entries())if(amount>0)block.append(el('strong',(index+1)+(t.bonusPrizes?' место — ':' место — билет за ')+format(amount)+' ₽'));
  }else{
   block.append(el('strong',t.prizeFund?format(t.prizeFund)+' фишек Poker21':'Без турнирных призов'));
   if(t.prizeFund&&values?.length){
@@ -292,11 +292,11 @@ function render(d){
  hideOverviewDetails(d.status==='running');
  data=d;const tickets=d.prizeKind==='tickets',fixed=d.prizeMode==='fixed';
  const values=fixed?d.prizeAmounts:d.prizeShares||[100];
- $('tourPrizes').textContent=!tickets&&d.entryType!=='chips'&&!d.prizeFund?'Бесплатно · Без призов':(tickets?'Обычные билеты на покер. ': (d.entryType==='chips'?'Вход '+d.buyIn+' фишек · ':'Бесплатно · ')+'Призовой фонд: '+(d.prizeFund||0)+' фишек. ')+values.map((n,i)=>(i+1)+' место — '+n+(tickets?' ₽ · 1 билет':fixed?' фишек'+(d.entryType==='chips'?' при полном наборе':''):'%')).join(' · ')+(d.status==='completed'?(tickets?(d.paymentsSettled?' · Билеты выданы':' · Ожидается выдача билетов'):(d.paymentsSettled?' · Призы выплачены':' · Выплачиваем призы')):'');
+ $('tourPrizes').textContent=!tickets&&d.entryType!=='chips'&&!d.prizeFund?'Бесплатно · Без призов':(d.bonusPrizes?'После финала призы зачисляются на бонус-баланс. ':tickets?'Обычные билеты на покер. ': (d.entryType==='chips'?'Вход '+d.buyIn+' фишек · ':'Бесплатно · ')+'Призовой фонд: '+(d.prizeFund||0)+' фишек. ')+values.map((n,i)=>(i+1)+' место — '+n+(d.bonusPrizes?' ₽':tickets?' ₽ · 1 билет':fixed?' фишек'+(d.entryType==='chips'?' при полном наборе':''):'%')).join(' · ')+(d.status==='completed'?(d.bonusPrizes?(d.paymentsSettled?' · Призы выданы':' · Начисляем призы'):tickets?(d.paymentsSettled?' · Билеты выданы':' · Ожидается выдача билетов'):(d.paymentsSettled?' · Призы выплачены':' · Выплачиваем призы')):'');
  const awards=$('tourTicketAwards');awards.replaceChildren();
- for(const a of d.ticketAwards||[]){const entry=d.entries.find(e=>e.id===a.entryId),row=el('div',null,'tour-ticket-award');row.append(el('strong',(entry?.name||'Игрок')+' · '+a.place+' место'),el('span','Билет '+new Intl.NumberFormat('ru-RU').format(a.amount)+' ₽ · '+(a.issuedAt?'Выдан':'Ожидает выдачи')));
+ for(const a of d.ticketAwards||[]){const entry=d.entries.find(e=>e.id===a.entryId),row=el('div',null,'tour-ticket-award');row.append(el('strong',(entry?.name||'Игрок')+' · '+a.place+' место'),el('span',(a.bonusCredited||d.bonusPrizes&&!a.issuedAt?'':'Билет ')+new Intl.NumberFormat('ru-RU').format(a.amount)+' ₽ · '+(a.bonusCredited?'На бонус-балансе':a.issuedAt?'Выдан':d.bonusPrizes?'Ожидает начисления':'Ожидает выдачи')));
  if(d.isAdmin)row.append(el('small',a.poker21Id?'Poker21 ID: '+a.poker21Id:'Poker21 ID ещё не привязан'));
- if(d.isAdmin&&!a.issuedAt){const b=el('button','Отметить выдачу');b.onclick=async()=>{if(!window.confirm('Билет '+a.amount+' ₽ действительно выдан игроку «'+(entry?.name||'Игрок')+'»?'))return;b.disabled=true;try{render(await request({action:'issue-ticket',id:d.id,entryId:a.entryId}));notice();}catch(e){notice(e.message);b.disabled=false;}};row.append(b);}awards.append(row);}
+ if(d.isAdmin&&!d.bonusPrizes&&!a.issuedAt){const b=el('button','Отметить выдачу');b.onclick=async()=>{if(!window.confirm('Билет '+a.amount+' ₽ действительно выдан игроку «'+(entry?.name||'Игрок')+'»?'))return;b.disabled=true;try{render(await request({action:'issue-ticket',id:d.id,entryId:a.entryId}));notice();}catch(e){notice(e.message);b.disabled=false;}};row.append(b);}awards.append(row);}
  showPanel('tourDetail');$('tourTitle').textContent=d.title;$('tourMeta').textContent=(d.discipline==='long'?'Длинные':'Короткие')+' · '+(d.variant==='crazy'?'Бешеные':d.variant==='six-one'?'6:1 · Кафтар':'Классические')+' · '+d.entries.length+'/'+d.capacity+' · '+(d.startsAt==null?'Ручной запуск':moscowTime(d.startsAt))+' · победа 1 / марс 2 / кокс 3';
  const paint=JSON.stringify([d.revision,d.status,d.isAdmin,d.self,d.rounds,d.entries]);
  if(paint!==lastPaint){lastPaint=paint;bracket(d);

@@ -919,6 +919,8 @@
   function renderList() {
     var el = document.getElementById("playerCrmList");
     if (!el) return;
+    var unlink = document.getElementById("playerCrmPoker21Unlink");
+    if (unlink) unlink.hidden = !state.permissions || state.permissions.role !== "owner";
     if (state.filter === "blocked") {
       el.innerHTML = blockedRowsHtml(state.search);
       return;
@@ -1716,7 +1718,6 @@
     { key: "club-charter", label: "Устав клуба", view: "home", startapp: "club_charter" },
     { key: "club-choice-vote", label: "Голосование клуба", view: "home", startapp: "club_choice_vote" },
     { key: "vpn-proxy", label: "VPN и прокси", view: "home", startapp: "vpn_proxy" },
-    { key: "chat", label: "Чат", view: "chat", startapp: "club_chat" },
     { key: "gazette", label: "Газета", view: "home", startapp: "gazette" },
     { key: "video-lessons", label: "Видеоуроки", view: "video-lessons", startapp: "video_lessons" },
     { key: "video-lessons-reviews", label: "Отзывы учеников", view: "video-lessons", startapp: "vl_reviews_nikolay" },
@@ -2521,9 +2522,7 @@
   }
 
   function crmAccessLinkUrl(token) {
-    var url = new URL("./link-stats.html?v=20261123-table", window.location.href);
-    url.hash = token;
-    return url.href;
+    return buildCrmLinkUrl("link_stats_" + token.replace(".", "_"), "telegram");
   }
 
   var crmAccessListSeq = 0;
@@ -2862,7 +2861,10 @@
     if (details.dataset.playersLoading) return;
     if (!details.crmDetailsLoaded || fresh) {
       details.querySelector("[data-crm-link-players-body]").textContent = "Считаем подробную статистику…";
-      await loadCrmLinkDetailsReport(details, fresh);
+      if (!await loadCrmLinkDetailsReport(details, fresh)) {
+        details.querySelector("[data-crm-link-players-body]").textContent = "Расчёт не обновился. Попробуйте ещё раз.";
+        return;
+      }
     }
     if (!details.crmReportToken) {
       details.querySelector('[data-crm-link-players-body]').innerHTML = '<p role="status">Для списка игроков нажмите «Обновить расчёт».</p>';
@@ -5253,6 +5255,25 @@
     }, "Связки ID сохранены.");
   }
 
+  function unlinkPoker21(button) {
+    var accountId = val("playerCrmUnlinkAccountId").trim().toUpperCase();
+    var pokerPlusId = val("playerCrmUnlinkPoker21Id").trim();
+    var result = document.getElementById("playerCrmUnlinkPoker21Result");
+    if (!/^ID\d{6}$/.test(accountId) || !/^\d+$/.test(pokerPlusId)) {
+      result.textContent = "Укажите ID профиля и ID Poker21.";
+      return;
+    }
+    if (!window.confirm("Отвязать Poker21 " + pokerPlusId + " от " + accountId + "?")) return;
+    button.disabled = true;
+    result.textContent = "Отвязываем Poker21…";
+    postCrmAction({ action: "unlink_poker21", accountId: accountId, pokerPlusId: pokerPlusId }, "Poker21 отвязан.", {
+      onFinally: function (ok, data) {
+        button.disabled = false;
+        result.textContent = ok ? "Poker21 отвязан." : (data && data.error || "Не удалось проверить отвязку.");
+      },
+    });
+  }
+
   function setSelectedPlayerBlocked(blocked, explicitId, actionButton) {
     var p = selectedPlayer();
     var targetId = explicitId || (p && (p.accountId || p.id));
@@ -5925,7 +5946,9 @@
       }
       var linkCopy = e.target.closest("[data-crm-link-copy]");
       if (linkCopy) {
-        copyCrmLinkText(linkCopy.getAttribute("data-crm-link-copy") || "");
+        var copiedUrl = new URL(linkCopy.getAttribute("data-crm-link-copy"), window.location.href);
+        var startParam = copiedUrl.searchParams.get("startapp");
+        copyCrmLinkText(startParam ? buildCrmLinkUrl(startParam, "telegram") : copiedUrl.href);
         return;
       }
       var linkDelete = e.target.closest("[data-crm-link-delete]");
@@ -6486,6 +6509,7 @@
       if (e.target && e.target.id === "playerCrmSavePlayerBtn") saveSelectedPlayer();
       if (e.target && e.target.id === "playerCrmAddEventBtn") addSelectedEvent();
       if (e.target && e.target.id === "playerCrmLinkIdentityBtn") linkSelectedIdentity();
+      if (e.target && e.target.id === "playerCrmUnlinkPoker21Btn") unlinkPoker21(e.target);
       if (e.target && e.target.id === "playerCrmBlockPlayerBtn") setSelectedPlayerBlocked(true);
       if (e.target && e.target.id === "playerCrmUnblockPlayerBtn") setSelectedPlayerBlocked(false);
       var unblock = e.target.closest("[data-crm-unblock-id]");

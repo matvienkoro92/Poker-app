@@ -44,7 +44,7 @@
   }
   async function mountCard(data){
     var gen=generation;
-    if(typeof window.pokerEnsureLazyDomains==='function')await window.pokerEnsureLazyDomains(['chat'],{styles:true,scripts:true});
+    if(typeof window.pokerEnsureLazyDomains==='function')await window.pokerEnsureLazyDomains(['public-player'],{styles:true,scripts:true});
     if(typeof window.pokerEnsureGlobalModalsHtml==='function')await window.pokerEnsureGlobalModalsHtml();
     if(gen!==generation||!dialog.open)return;
     if(typeof window.pokerEnsureChatUserModalReady!=='function'||!window.pokerEnsureChatUserModalReady())throw new Error('Не удалось загрузить карточку профиля. Попробуйте ещё раз.');

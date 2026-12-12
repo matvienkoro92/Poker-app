@@ -154,7 +154,7 @@ function pokerInitWinterRatingWeekTops() {
     return fallbackDates;
   }
   function getSingleTopActualSpringTournamentsByDate() {
-    return typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SPRING_RATING_TOURNAMENTS_BY_DATE || {} : {};
+    return typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SPRING_RATING_TOURNAMENTS_BY_DATE || {} : (window.pokerAchievementHistory?.tournaments || {});
   }
   function getSingleTopActiveSeasonTournamentsByDate() {
     if (typeof isSummerRatingMode === "function" && isSummerRatingMode()) {

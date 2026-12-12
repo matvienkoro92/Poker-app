@@ -667,6 +667,9 @@ function getTournamentRatingTournamentsBySeason(seasonKey) {
 
 function getTournamentRatingOverallByLeagueForSeason(seasonKey, leagueNum) {
   seasonKey = normalizeWinterRatingPlayerSeasonKey(seasonKey);
+  if (seasonKey === "spring" && typeof SPRING_RATING_TOURNAMENTS_BY_DATE === "undefined" && window.pokerAchievementHistory) {
+    return window.pokerAchievementHistory.leagues[leagueNum - 1] || [];
+  }
   var tournamentsByDate = getTournamentRatingTournamentsBySeason(seasonKey);
   var seasonConfig = getWinterRatingPlayerSeasonConfig(seasonKey) || {};
   var monthRegex = seasonConfig.monthRegex || (seasonKey === "summer" ? /\.(06|07|08)\.2026$/ : /\.(03|04|05)\.2026$/);
@@ -961,7 +964,7 @@ function pokerOpenUnifiedPlayerProfileByRatingNick(nick, options) {
         return modalPromise
           .then(function () {
             return typeof window.pokerEnsureScriptDomains === "function"
-              ? window.pokerEnsureScriptDomains(["chat"])
+              ? window.pokerEnsureScriptDomains(["public-player"])
               : null;
           })
           .then(openUnified)
@@ -1115,7 +1118,7 @@ function mergeWinterRatingDateMap(target, source) {
 }
 
 function getWinterRatingActualSpringTournamentsByDate() {
-  return typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SPRING_RATING_TOURNAMENTS_BY_DATE || {} : {};
+  return typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SPRING_RATING_TOURNAMENTS_BY_DATE || {} : (window.pokerAchievementHistory?.tournaments || {});
 }
 
 function getWinterRatingActiveSeasonTournamentsByDate(seasonKey) {
@@ -1552,7 +1555,7 @@ function pokerGetTournamentAchievementStats(nick) {
 function pokerGetTournamentAchievementStatsReady(nick) {
   var ensure = [];
   if (typeof window.pokerEnsureScriptDomains === "function") {
-    ensure.push(Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "rating-spring", "rating-summer"])).catch(function () { return false; }));
+    ensure.push(Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "achievement-history", "rating-summer"])).catch(function () { return false; }));
   }
   return Promise.all(ensure).then(function () {
     return pokerGetTournamentAchievementStats(nick);
@@ -1672,7 +1675,7 @@ function pokerGetFriendNewsTournamentSnapshots(nicks) {
 
 function pokerGetFriendNewsTournamentSnapshotsReady(nicks) {
   var ready = typeof window.pokerEnsureScriptDomains === "function"
-    ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "rating-spring", "rating-summer"])).catch(function () { return false; })
+    ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "achievement-history", "rating-summer"])).catch(function () { return false; })
     : Promise.resolve(false);
   return ready.then(function () {
     return pokerGetFriendNewsTournamentSnapshots(nicks);
@@ -1681,7 +1684,7 @@ function pokerGetFriendNewsTournamentSnapshotsReady(nicks) {
 
 function pokerGetClubNewsTournamentSnapshotsReady() {
   var ready = typeof window.pokerEnsureScriptDomains === "function"
-    ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "rating-spring", "rating-summer"])).catch(function () { return false; })
+    ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "achievement-history", "rating-summer"])).catch(function () { return false; })
     : Promise.resolve(false);
   return ready.then(function () {
     function clubNewsRatingNickKey(nick) {
@@ -2228,105 +2231,18 @@ function setSummerRatingInitialLoading(active, ratingSectionEl) {
   }
 }
 
-function getSummerRatingInitialAssetUrls() {
-  return [
-    "./assets/summer-rating-podium.webp",
-    "./assets/summer-rating-player-waaar.webp",
-    "./assets/summer-rating-player-pokermanki-v3.webp?v=1",
-    "./assets/summer-rating-player-cooler.webp",
-    "./assets/summer-rating-player-emil.webp",
-    "./assets/summer-rating-player-winifly.webp",
-    "./assets/summer-rating-player-missclick.webp?v=2",
-    "./assets/summer-rating-player-rybnadzor.webp",
-    "./assets/summer-rating-player-nikola233.webp",
-    "./assets/summer-rating-player-milkyway.webp",
-    "./assets/summer-rating-player-pryanik.webp",
-    "./assets/summer-rating-player-prushnik.webp",
-    "./assets/summer-rating-player-evgen1722.webp",
-    "./assets/summer-rating-player-khervam.webp",
-    "./assets/summer-rating-player-kriak.webp",
-    "./assets/summer-rating-player-morf-light-v1.webp",
-    "./assets/summer-rating-league2-player-alena.webp",
-    "./assets/summer-rating-league2-player-shkarubo-light-v1-display-v1.webp",
-    "./assets/summer-rating-league2-player-sarmat-light-v1.webp",
-    "./assets/summer-rating-league2-player-palach.webp",
-    "./assets/summer-rating-league2-player-nakurikota.webp",
-    "./assets/summer-rating-league2-player-wildboar.webp",
-    "./assets/summer-rating-league2-player-babnik.webp",
-    "./assets/summer-rating-league2-player-viktor.webp",
-    "./assets/summer-rating-league2-player-mr-fox.webp",
-    "./assets/summer-rating-league2-player-babyshark.webp",
-    "./assets/summer-rating-league2-player-aspirin.webp",
-    "./assets/summer-rating-league2-player-ksyukha.webp",
-    "./assets/summer-rating-league2-player-zagrebnagreb-light-v1.webp"
-  ];
-}
-
-function preloadSummerRatingImage(src) {
-  if (!src || typeof Image === "undefined") return Promise.resolve(false);
-  function attempt(remaining) {
-    return new Promise(function (resolve) {
-      var img = new Image();
-      var done = false;
-      var timer = setTimeout(function () { finish(false); }, 8000);
-      function finish(ok) {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        img.onload = img.onerror = null;
-        resolve(ok);
-      }
-      img.onload = function () { finish(true); };
-      img.onerror = function () { finish(false); };
-      img.src = src;
-    }).then(function (ok) {
-      if (ok || !remaining) return ok;
-      // Refresh the original URL so CSS backgrounds benefit from the retry too.
-      var controller = new AbortController();
-      var retryTimer = setTimeout(function () { controller.abort(); }, 8000);
-      return fetch(src, { cache: "reload", signal: controller.signal }).then(function (response) {
-        if (!response.ok) throw new Error("Rating image unavailable");
-        return response.blob();
-      }).then(function () { return attempt(remaining - 1); }).catch(function () { return false; }).finally(function () { clearTimeout(retryTimer); });
-    });
-  }
-  return attempt(1);
-}
-
-function waitForSummerRatingInitialAssets() {
-  try {
-    if (window.__pokerSummerRatingInitialAssetsPromise) return window.__pokerSummerRatingInitialAssetsPromise;
-    window.__pokerSummerRatingInitialAssetsPromise = Promise.all(getSummerRatingInitialAssetUrls().map(preloadSummerRatingImage)).then(function (results) {
-      if (results.some(function (ok) { return !ok; })) window.__pokerSummerRatingInitialAssetsPromise = null;
-      return results;
-    });
-    return window.__pokerSummerRatingInitialAssetsPromise;
-  } catch (e) {
-    return Promise.resolve([]);
-  }
-}
-
 function finishSummerRatingInitialLoadWhenReady(ratingSectionEl) {
   if (!ratingSectionEl || !document.body || document.body.getAttribute("data-view") !== "summer-rating") return;
-  if (window.__pokerSummerRatingBootReady) {
-    setSummerRatingInitialLoading(false, ratingSectionEl);
-    return;
-  }
-  setSummerRatingInitialLoading(true, ratingSectionEl);
-  waitForSummerRatingInitialAssets().then(function () {
+  // The data gate runs before render. Reveal the finished table immediately so
+  // the browser can discover only the portraits used by this league.
+  window.__pokerSummerRatingBootReady = true;
+  setSummerRatingInitialLoading(false, ratingSectionEl);
+  if (typeof updateSpringRatingViewScrollButton === "function") {
     var raf = window.requestAnimationFrame || function (fn) { setTimeout(fn, 16); };
     raf(function () {
-      raf(function () {
-        if (!document.body || document.body.getAttribute("data-view") !== "summer-rating") return;
-        window.__pokerSummerRatingBootReady = true;
-        setSummerRatingInitialLoading(false, ratingSectionEl);
-        if (typeof updateSpringRatingViewScrollButton === "function") updateSpringRatingViewScrollButton();
-      });
+      if (document.body && document.body.getAttribute("data-view") === "summer-rating") updateSpringRatingViewScrollButton();
     });
-  }).catch(function () {
-    window.__pokerSummerRatingBootReady = true;
-    setSummerRatingInitialLoading(false, ratingSectionEl);
-  });
+  }
 }
 
 function pokerRefreshRatingSeasonAfterDataReady(seasonKey) {

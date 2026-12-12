@@ -13,6 +13,11 @@ module.exports = function paymentRedis() {
       return result && typeof result === 'object' && !Object.keys(result).length ? [] : result;
     }
     if (op === 'GET') return strings.get(key) ?? null;
+    if (op === 'MSET') {
+      const pairs = [key,...args];
+      for (let i=0;i<pairs.length;i+=2) strings.set(pairs[i],pairs[i+1]);
+      return 'OK';
+    }
     if (op === 'SET') {
       if (args.includes('NX') && strings.has(key)) return null;
       strings.set(key,args[0]); return 'OK';

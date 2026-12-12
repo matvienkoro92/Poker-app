@@ -12,7 +12,7 @@ function pokerSyncHomeHeaderVisibility(viewName) {
 const navItems = document.querySelectorAll("[data-view-target]:not(.bonus-game-back)");
 const footer = document.querySelector(".card__footer");
 
-function setDownloadPage(pageName) {
+function setDownloadPage(pageName, enteringView) {
   if (pageName === "poker21") pageName = "main";
   var downloadPages = document.querySelectorAll(".download-page[data-download-page]");
   downloadPages.forEach(function (page) {
@@ -23,7 +23,8 @@ function setDownloadPage(pageName) {
     }
   });
   var dlCc = typeof pokerGetDownloadCardContentScrollEl === "function" ? pokerGetDownloadCardContentScrollEl() : null;
-  if (dlCc) dlCc.scrollTop = 0;
+  // The main router resets or restores scroll after all DOM writes.
+  if (!enteringView && dlCc) dlCc.scrollTop = 0;
   try {
     if (typeof window.pokerUpdateDownloadInfoSubsections === "function") window.pokerUpdateDownloadInfoSubsections();
   } catch (eDownloadInfo) {}
@@ -681,8 +682,7 @@ function pokerEnsureRafflesAfterShell() {
 
 var pokerPendingViewNavigationSeq = 0;
 var pokerPendingViewNavigation = null;
-var pokerSectionLoadingOverlayTimer = null;
-var pokerSectionLoadingOverlayShownAt = 0;
+var pokerSectionLoadingStopWaiting = null;
 var pokerSectionLoadingReadyWaitSeq = 0;
 
 var POKER_SECTION_LOADING_LABELS = {
@@ -728,66 +728,40 @@ function pokerShowSectionLoadingOverlay(viewName) {
     overlay.setAttribute("aria-busy", "true");
     overlay.innerHTML =
       '<div class="app-boot-overlay__panel">' +
-        '<img src="./assets/app-boot-poker21-plus-chip.webp?v=1" alt="" class="app-boot-overlay__logo" width="132" height="132" decoding="async" aria-hidden="true" />' +
         '<div class="app-boot-overlay__conn-title" data-poker-section-loader-title></div>' +
         '<div class="app-boot-overlay__progress" aria-hidden="true"><span class="app-boot-overlay__progress-bar"></span></div>' +
         '<p class="app-boot-overlay__text">Подготавливаем раздел…</p>' +
       '</div>';
+    var logo = window.pokerSectionLoadingLogo;
+    if (!logo) {
+      logo = new Image(132, 132);
+      logo.className = "app-boot-overlay__logo";
+      logo.src = "./assets/app-boot-poker21-plus-chip-240.webp?v=1";
+    }
+    window.pokerSectionLoadingLogo = null;
+    logo.alt = "";
+    logo.setAttribute("aria-hidden", "true");
+    overlay.firstElementChild.prepend(logo);
     (document.body || document.documentElement).appendChild(overlay);
   }
-  if (pokerSectionLoadingOverlayTimer) {
-    clearTimeout(pokerSectionLoadingOverlayTimer);
-    pokerSectionLoadingOverlayTimer = null;
-  }
+  if (typeof pokerSectionLoadingStopWaiting === "function") pokerSectionLoadingStopWaiting();
   overlay.classList.remove("app-boot-overlay--hidden", "app-boot-overlay--finishing");
   overlay.setAttribute("data-loading-view", String(viewName || ""));
-  overlay.setAttribute("data-loading-generation", String((Number(overlay.getAttribute("data-loading-generation")) || 0) + 1));
   overlay.setAttribute("aria-hidden", "false");
   overlay.setAttribute("aria-busy", "true");
   var title = overlay.querySelector("[data-poker-section-loader-title]");
   if (title) title.textContent = pokerSectionLoadingLabel(viewName);
-  var progress = overlay.querySelector(".app-boot-overlay__progress-bar");
-  if (progress) {
-    progress.style.animation = "none";
-    void progress.offsetWidth;
-    progress.style.removeProperty("animation");
-  }
-  pokerSectionLoadingOverlayShownAt = Date.now();
+  var status = overlay.querySelector(".app-boot-overlay__text");
+  if (status) status.textContent = "Подготавливаем раздел…";
 }
 
-function pokerHideSectionLoadingOverlay(viewName, immediate) {
+function pokerHideSectionLoadingOverlay(viewName) {
   var overlay = document.getElementById("pokerSectionLoadingOverlay");
-  if (!overlay) return;
-  var loadingView = overlay.getAttribute("data-loading-view") || "";
-  if (viewName && loadingView && loadingView !== String(viewName)) return;
-  var generation = overlay.getAttribute("data-loading-generation");
-  if (pokerSectionLoadingOverlayTimer) {
-    clearTimeout(pokerSectionLoadingOverlayTimer);
-    pokerSectionLoadingOverlayTimer = null;
-  }
-  function isCurrent() {
-    return overlay === document.getElementById("pokerSectionLoadingOverlay") &&
-      overlay.getAttribute("data-loading-generation") === generation;
-  }
-  function hide() {
-    if (!isCurrent()) return;
-    overlay.classList.add("app-boot-overlay--hidden");
-    overlay.setAttribute("aria-hidden", "true");
-    overlay.setAttribute("aria-busy", "false");
-  }
-  if (immediate) {
-    hide();
-    return;
-  }
-  var wait = Math.max(0, 520 - (Date.now() - pokerSectionLoadingOverlayShownAt));
-  pokerSectionLoadingOverlayTimer = setTimeout(function () {
-    pokerSectionLoadingOverlayTimer = null;
-    if (!isCurrent()) return;
-    overlay.classList.add("app-boot-overlay--finishing");
-    var status = overlay.querySelector(".app-boot-overlay__text");
-    if (status) status.textContent = "Готово";
-    setTimeout(hide, 180);
-  }, wait);
+  if (!overlay || overlay.getAttribute("data-loading-view") !== String(viewName || "")) return;
+  if (typeof pokerSectionLoadingStopWaiting === "function") pokerSectionLoadingStopWaiting();
+  overlay.classList.add("app-boot-overlay--hidden");
+  overlay.setAttribute("aria-hidden", "true");
+  overlay.setAttribute("aria-busy", "false");
 }
 
 function pokerViewInitialContentReady(viewName) {
@@ -809,49 +783,46 @@ function pokerViewInitialContentReady(viewName) {
 
 function pokerHideSectionLoadingOverlayWhenReady(viewName) {
   var overlay = document.getElementById("pokerSectionLoadingOverlay");
-  if (!overlay) return;
+  if (!overlay || overlay.getAttribute("aria-hidden") === "true" ||
+      overlay.getAttribute("data-loading-view") !== viewName) return;
+  if (typeof pokerSectionLoadingStopWaiting === "function") pokerSectionLoadingStopWaiting();
   var waitSeq = ++pokerSectionLoadingReadyWaitSeq;
-  var startedAt = Date.now();
-  var observer = null;
-  var pollTimer = null;
-  var finished = false;
-
+  var observer, timer;
   function cleanup() {
     if (observer) observer.disconnect();
-    if (pollTimer) clearTimeout(pollTimer);
+    clearTimeout(timer);
+    if (pokerSectionLoadingStopWaiting === cleanup) pokerSectionLoadingStopWaiting = null;
   }
+  pokerSectionLoadingStopWaiting = cleanup;
   function finish() {
-    if (finished || waitSeq !== pokerSectionLoadingReadyWaitSeq) return;
-    finished = true;
+    if (waitSeq !== pokerSectionLoadingReadyWaitSeq || pokerSectionLoadingStopWaiting !== cleanup) return;
     cleanup();
-    var raf = window.requestAnimationFrame || function (fn) { setTimeout(fn, 16); };
-    raf(function () {
-      raf(function () {
-        if (waitSeq !== pokerSectionLoadingReadyWaitSeq) return;
-        pokerHideSectionLoadingOverlay(viewName, false);
-      });
-    });
+    pokerHideSectionLoadingOverlay(viewName);
   }
   function check() {
-    if (finished || waitSeq !== pokerSectionLoadingReadyWaitSeq) return;
-    var current = document.getElementById("pokerSectionLoadingOverlay");
-    if (!current || current.getAttribute("data-loading-view") !== String(viewName || "")) {
-      cleanup();
+    if (pokerViewInitialContentReady(viewName)) finish();
+  }
+  // Check after synchronous view initialisation, before the next paint.
+  var raf = window.requestAnimationFrame || function (fn) { setTimeout(fn, 16); };
+  raf(function () {
+    if (pokerSectionLoadingStopWaiting !== cleanup) return;
+    if (pokerViewInitialContentReady(viewName)) return finish();
+    var active = document.querySelector(".view--active");
+    if (active && typeof MutationObserver !== "undefined") {
+      observer = new MutationObserver(check);
+      observer.observe(active, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "aria-busy"] });
+    } else {
+      var deadline = Date.now() + 15000;
+      function poll() {
+        if (pokerSectionLoadingStopWaiting !== cleanup) return;
+        if (Date.now() >= deadline || pokerViewInitialContentReady(viewName)) return finish();
+        timer = setTimeout(poll, 120);
+      }
+      poll();
       return;
     }
-    if (pokerViewInitialContentReady(viewName) || Date.now() - startedAt >= 15000) {
-      finish();
-      return;
-    }
-    pollTimer = setTimeout(check, 120);
-  }
-
-  if (typeof MutationObserver !== "undefined") {
-    observer = new MutationObserver(check);
-    var activeView = document.querySelector('.view--active[data-view="' + String(viewName || "").replace(/"/g, '\\"') + '"]');
-    if (activeView) observer.observe(activeView, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "aria-busy"] });
-  }
-  check();
+    timer = setTimeout(finish, 15000);
+  });
 }
 
 function pokerShowViewLoadingShell(viewName) {
@@ -892,13 +863,83 @@ function pokerClearViewLoadingShell(viewName, cancelled) {
       window.pokerClearViewLoadingSkeleton(viewName);
     }
   } catch (eClearPendingSkeleton) {}
-  if (cancelled) {
+  if (cancelled || viewName === "profile") {
     pokerSectionLoadingReadyWaitSeq += 1;
-    pokerHideSectionLoadingOverlay(viewName, true);
+    pokerHideSectionLoadingOverlay(viewName);
   } else {
     pokerHideSectionLoadingOverlayWhenReady(viewName);
   }
 }
+
+function initializeProfileContent() {
+  try {
+    pokerRememberTransportMemberIdFromEnvironment();
+  } catch (eRememberEnvProfile) {}
+  updateProfileUserName({ skipShowcase: true });
+  updateProfileDtId();
+  try {
+    if (typeof loadProfileDebugInfo === "function") loadProfileDebugInfo();
+  } catch (eProfileDebugInit) {}
+  initProfileKeyboardViewportCleanup();
+  initProfileTabs();
+  if (typeof window.pokerSyncOwnerGameEntries === "function") window.pokerSyncOwnerGameEntries();
+  initProfileP21Id();
+  initProfileEmailAuth();
+  initProfilePersonal();
+  if (typeof initProfilePlayerDetails === "function") initProfilePlayerDetails();
+  initProfileAvatar();
+  syncProfileStatusVisual();
+  initProfileFishCollectionModal();
+  if (typeof initProfilePointsInfoButton === "function") initProfilePointsInfoButton();
+  loadProfileRespect();
+  initProfileRespectVotersButton();
+  initProfileChatPush();
+}
+
+function bindProfileWhenReady(root, scripts) {
+  if (!root) return;
+  var visit = (root.profileVisit || 0) + 1;
+  root.profileVisit = visit;
+  if (!scripts) { initializeProfileContent(); return; }
+  var firstAction = null;
+  function rememberAction(event) {
+    var button = event.target.closest("button, [role=button]");
+    if (!current() || !button || button.id === "profileExitBtn") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    firstAction = button;
+  }
+  root.addEventListener("click", rememberAction, true);
+  function current() {
+    return root.profileVisit === visit && document.body.dataset.view === "profile" && root.isConnected;
+  }
+  scripts.then(function () {
+    root.removeEventListener("click", rememberAction, true);
+    if (!current()) return;
+    initializeProfileContent();
+    if (firstAction?.isConnected) firstAction.click();
+  }).catch(function () {
+    root.removeEventListener("click", rememberAction, true);
+    if (current()) window.alert("Не удалось загрузить профиль. Откройте его ещё раз.");
+  });
+}
+
+function prepareOwnProfilePortrait() {
+  var auth = window.__pokerTelegramAuth;
+  if (!(auth?.status === "verified" || auth?.adminAccess === true)) return;
+  window.pokerLoadOwnShowcase().then(function (result) {
+    if (window.__pokerTelegramAuth === auth && document.body.dataset.view === "profile")
+      window.pokerWarmProfileLayers(result.showcase?.garage?.loadout);
+  }).catch(function () {});
+  Promise.resolve(window.pokerEnsureLazyDomains(["news-portraits", "portrait-renderer"])).then(function () {
+    if (document.body.dataset.view === "profile" && window.__pokerTelegramAuth === auth) {
+      window.pokerMountGarageShowcase(document.getElementById("profilePublicShowcase"), "");
+    }
+  }).catch(function () {});
+}
+window.addEventListener("poker-telegram-auth", function () {
+  if (document.body.dataset.view === "profile") queueMicrotask(prepareOwnProfilePortrait);
+});
 
 function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
   var htmlReady = true;
@@ -913,7 +954,22 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
   }
   try {
     if (!navOpts.scriptsReady && typeof window.pokerEnsureViewScripts === "function") {
-      scriptsReady = window.pokerEnsureViewScripts(viewName);
+      if (viewName === "profile") {
+        prepareOwnProfilePortrait();
+        var guestProfile = typeof pokerProfileAuthState === "function" && pokerProfileAuthState().isGuest &&
+          typeof window.pokerEnsureStyleDomains === "function";
+        if (guestProfile && typeof Image === "function") {
+          var loginArt = new Image();
+          loginArt.fetchPriority = "high";
+          loginArt.src = "./assets/profile-guest-pokermanki-v4.webp";
+        }
+        // The login button is bound by the startup code. Keep the full profile available for session changes.
+        scriptsReady = guestProfile ? window.pokerEnsureStyleDomains(["profile-login"]) : window.pokerEnsureViewStyles("profile");
+        navOpts.profileScripts = guestProfile
+          ? Promise.all([htmlReady, scriptsReady]).then(function () { return window.pokerEnsureViewScripts("profile"); })
+          : Promise.resolve(window.pokerEnsureViewScripts("profile"));
+        navOpts.profileScripts.catch(function () {});
+      } else scriptsReady = window.pokerEnsureViewScripts(viewName);
     }
   } catch (eScriptsView) {
     scriptsReady = true;
@@ -934,7 +990,10 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
   } catch (eFromScroll) {}
   var token = ++pokerPendingViewNavigationSeq;
   pokerPendingViewNavigation = { token: token, view: viewName };
-  pokerShowViewLoadingShell(viewName);
+  // Avoid flashing a blocking overlay for short transitions.
+  setTimeout(function () {
+    if (pokerPendingViewNavigation?.token === token) pokerShowViewLoadingShell(viewName);
+  }, 140);
 
   Promise.all(waits).then(function () {
     var pending = pokerPendingViewNavigation;
@@ -952,11 +1011,20 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
   }).catch(function (err) {
     var pending = pokerPendingViewNavigation;
     if (!pending || pending.token !== token || pending.view !== viewName) return;
+    if (!navOpts.sectionLoadRetried) {
+      setTimeout(function () {
+        if (pokerPendingViewNavigation !== pending) return;
+        setView(viewName, Object.assign({}, navOpts, { sectionLoadRetried: true }));
+      }, 750);
+      return;
+    }
+    pokerPendingViewNavigation = null;
     if (document.body) {
+      document.body.removeAttribute("data-poker-loading-view");
       document.body.classList.remove("poker-view-section-loading");
       document.body.classList.add("poker-view-section-load-error");
     }
-    pokerHideSectionLoadingOverlay(viewName, true);
+    pokerHideSectionLoadingOverlay(viewName);
     var activeSkeleton = document.querySelector('.view--active[data-view="' + String(viewName || "").replace(/"/g, '\\"') + '"] .poker-section-skeleton__title');
     if (activeSkeleton) activeSkeleton.textContent = "Не удалось загрузить. Нажмите раздел ещё раз";
     if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.showAlert) {
@@ -968,6 +1036,8 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
 }
 
 function setView(viewName, navOpts) {
+  if (viewName !== "download" && typeof pokerMeasurePlayOpen === "function") pokerMeasurePlayOpen.active = null;
+  if (viewName === "chat" && window.pokerPlayerChatEnabled === false) viewName = "home";
   if (viewName === "cooler-flight") viewName = "profile";
   navOpts = navOpts || {};
   if (
@@ -976,6 +1046,11 @@ function setView(viewName, navOpts) {
   ) {
     viewName = "home";
     navOpts = {};
+  }
+  var previousOverlay = document.getElementById("pokerSectionLoadingOverlay");
+  if (previousOverlay && previousOverlay.getAttribute("aria-busy") === "true" &&
+      previousOverlay.getAttribute("data-loading-view") !== viewName) {
+    pokerHideSectionLoadingOverlay(previousOverlay.getAttribute("data-loading-view"));
   }
   var previousPendingNavigation = pokerPendingViewNavigation;
   if (previousPendingNavigation) {
@@ -1413,42 +1488,15 @@ function setView(viewName, navOpts) {
     }
   }
   if (viewName === "profile") {
-    try {
-      pokerRememberTransportMemberIdFromEnvironment();
-    } catch (eRememberEnvProfile) {}
-    updateProfileUserName();
     updateProfileExitBtnVisibility();
-    updateProfileDtId();
-    try {
-      if (typeof loadProfileDebugInfo === "function") loadProfileDebugInfo();
-    } catch (eProfileDebugInit) {}
-    try {
-      if (typeof pokerRefreshFriendsCountFromApi === "function") pokerRefreshFriendsCountFromApi();
-    } catch (eFrC) {}
-    initProfileKeyboardViewportCleanup();
-    initProfileTabs();
-    if (typeof window.pokerSyncOwnerGameEntries === "function") window.pokerSyncOwnerGameEntries();
-    initProfileP21Id();
-    initProfilePokerPlus();
-    initProfileEmailAuth();
-    initProfilePersonal();
-    if (typeof initProfilePlayerDetails === "function") initProfilePlayerDetails();
-    initProfileAvatar();
-    syncProfileStatusVisual();
-    initProfileFishCollectionModal();
-    if (typeof initProfilePointsInfoButton === "function") initProfilePointsInfoButton();
-    loadProfileRespect();
-    initProfileRespectVotersButton();
-    initProfileFriends();
     initProfileExitBtn();
-    initProfileChatPush();
+    var profileRoot = document.getElementById("profileView");
+    bindProfileWhenReady(profileRoot, navOpts.profileScripts);
   }
-  if (viewName === "download" || viewName === "cashout") {
+  if (viewName === "cashout") {
     try {
       if (typeof updateCashoutManager === "function") updateCashoutManager();
     } catch (eCashoutManagerView) {}
-  }
-  if (viewName === "cashout") {
     initCashoutDepositForm();
   }
   if (viewName === "streams") {
@@ -1748,7 +1796,7 @@ function setView(viewName, navOpts) {
     } catch (eCrmViewInit) {}
   }
   if (viewName === "download" && navOpts.downloadPage && typeof setDownloadPage === "function") {
-    setDownloadPage(navOpts.downloadPage);
+    setDownloadPage(navOpts.downloadPage, prevView !== viewName);
   }
   try {
     if (typeof trackLinkSessionEvent === "function") trackLinkSessionEvent("view:" + (viewName || "unknown"), "");
@@ -1796,7 +1844,7 @@ function setView(viewName, navOpts) {
     } else {
       scrollMainDocumentToTop({ force: true });
       /* Чат: только синхронный сброс — повторный rAF доводил окно и давал «вверх—вниз» в первые сотни мс вместе с лентой. */
-      if (viewName !== "chat" && viewName !== "home" && viewName !== "profile") {
+      if (viewName !== "chat" && viewName !== "home" && viewName !== "profile" && viewName !== "download") {
         rafScroll(function () {
           if (typeof window.pokerScheduleScrollMainDocumentToTop === "function") {
             window.pokerScheduleScrollMainDocumentToTop(0);
@@ -1816,7 +1864,7 @@ function setView(viewName, navOpts) {
   }
   try {
     pokerApplyBottomTabbarPad();
-    if (viewName === "home") {
+    if (viewName === "home" && typeof ResizeObserver === "undefined") {
       var rafBtp = window.requestAnimationFrame || function (fn) {
         setTimeout(fn, 16);
       };
@@ -1832,6 +1880,96 @@ function setView(viewName, navOpts) {
   } catch (eBtpSetView) {}
 }
 
+
+
+// One sample per visible Telegram navigation. No installation or session IDs.
+(function measureTelegramLaunch() {
+  if (typeof window === "undefined" || typeof document === "undefined" || document.hidden || !window.Telegram?.WebApp?.initData) return;
+  var overlay = document.getElementById("appBootOverlay");
+  if (!overlay || typeof MutationObserver !== "function") return;
+  var pending = {}, ready = 0, ended = false, played = false;
+  function flush() {
+    if (!Object.keys(pending).length) return;
+    var tg = window.Telegram.WebApp;
+    var base = typeof getApiBase === "function" ? getApiBase() : "";
+    if (!base || !tg.initData) return;
+    var body = {type:"tg_launch", initData:tg.initData, platform:tg.platform, timings:pending};
+    pending = {};
+    fetch(base + "/api/analytics", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      keepalive:true, body:JSON.stringify(body)
+    }).catch(function () {});
+  }
+  function finish() {
+    if (ended) return;
+    ended = true;
+    observer.disconnect();
+    document.removeEventListener("poker:first-play-frame", play);
+    document.removeEventListener("visibilitychange", visibility);
+    window.removeEventListener("pagehide", finish);
+    if (!ready) pending.interrupted = 1;
+    flush();
+  }
+  function visibility() { if (document.hidden) finish(); }
+  function play(event) {
+    if (ended || played || document.hidden) return;
+    played = true;
+    pending.play = event.detail;
+    setTimeout(flush, 500);
+  }
+  function check() {
+    if (!overlay.classList.contains("app-boot-overlay--hidden")) return;
+    observer.disconnect();
+    requestAnimationFrame(function () {
+      if (ended || document.hidden) return;
+      ready = Math.round(performance.now());
+      pending.ready = ready;
+      var nav = performance.getEntriesByType?.("navigation")[0];
+      if (nav && nav.responseStart > 0) pending.ttfb = Math.round(nav.responseStart);
+      setTimeout(flush, 2000);
+    });
+  }
+  var observer = new MutationObserver(check);
+  observer.observe(overlay, {attributes:true, attributeFilter:["class"]});
+  document.addEventListener("poker:first-play-frame", play);
+  document.addEventListener("visibilitychange", visibility);
+  window.addEventListener("pagehide", finish);
+  setTimeout(finish, 120000);
+  check();
+})();
+
+// Measure inside the WebView, independent of Telegram accessibility polling.
+function pokerMeasurePlayOpen(item, event) {
+  var attempt = pokerMeasurePlayOpen.active = {};
+  function cancelled() { return document.hidden || pokerMeasurePlayOpen.active !== attempt; }
+  var now = performance.now();
+  var start = event.timeStamp > 0 && event.timeStamp <= now ? event.timeStamp : now;
+  var previous = now, gap = 0;
+  function check() {
+    var frame = performance.now();
+    gap = Math.max(gap, frame - previous);
+    previous = frame;
+    if (cancelled() || frame - start > 15000) return;
+    if (document.body.dataset.view === "download" && !document.body.hasAttribute("data-poker-loading-view") &&
+        !document.querySelector("#pokerSectionLoadingOverlay:not(.app-boot-overlay--hidden)") &&
+        document.querySelector('.view--active[data-view="download"] .play-card-layout')) {
+      requestAnimationFrame(function () {
+        if (cancelled() || document.body.dataset.view !== "download") return;
+        var elapsed = Math.round(performance.now() - start);
+        window.pokerLastPlayOpenMs = elapsed;
+        if (typeof CustomEvent === "function" && typeof document.dispatchEvent === "function") {
+          document.dispatchEvent(new CustomEvent("poker:first-play-frame", { detail: elapsed }));
+        }
+        if (window.__pokerTelegramAuth?.adminAccess === true) {
+          item.setAttribute("aria-label", "Играть · " + elapsed + " мс · кадр " + Math.round(gap) + " мс");
+        }
+      });
+      return;
+    }
+    requestAnimationFrame(check);
+  }
+  requestAnimationFrame(check);
+}
 
 navItems.forEach(function (item) {
   item.addEventListener("click", function (e) {
@@ -1854,12 +1992,23 @@ navItems.forEach(function (item) {
         }
         if (shell) shell.addEventListener("close", finishOpening, { once: true });
         Promise.resolve().then(async function () {
+          var auth = window.__pokerTelegramAuth;
+          var entry = null;
+          if (auth && (auth.status === "verified" || auth.adminAccess === true) && typeof window.pokerSocialRequest === "function") {
+            // Keep these reads local to the tap. A different account or a later visit must never reuse them.
+            entry = {
+              auth: auth,
+              hall: window.pokerSocialRequest("player-hall", {action: "get"}),
+              room: window.pokerSocialRequest("player-hall", {action: "start-room"}).catch(function () { return null; })
+            };
+            entry.hall.catch(function () {});
+          }
           if (typeof window.pokerEnsureLazyDomains === "function") {
             await window.pokerEnsureLazyDomains(["villa"], { styles: true, scripts: true });
           }
           if (shell && !shell.open) return;
           if (typeof window.pokerOpenPlayerHall !== "function") throw new Error("Не удалось открыть виллу. Попробуйте ещё раз.");
-          await window.pokerOpenPlayerHall();
+          await window.pokerOpenPlayerHall(undefined, entry);
         }).catch(function (error) {
           var message = error.message || "Не удалось открыть виллу. Попробуйте ещё раз.";
           if (shell && typeof window.pokerFailVillaLoading === "function") window.pokerFailVillaLoading(shell, message);
@@ -1876,10 +2025,9 @@ navItems.forEach(function (item) {
       // Close the villa only on explicit navigation, never during lazy view refreshes.
       if (target === "download" && window.pokerVillaDialog && window.pokerVillaDialog.open) window.pokerVillaDialog.close();
       var downloadPage = target === "download" ? item.getAttribute("data-download-page") || item.getAttribute("data-download-page-target") || "main" : "";
+      if (downloadPage) pokerMeasurePlayOpen(item, e);
       if (downloadPage) setView(target, { downloadPage: downloadPage });
       else setView(target);
-      if (target === "download" && typeof setDownloadPage === "function") setDownloadPage("main");
-      if (downloadPage && downloadPage !== "main" && typeof setDownloadPage === "function") setDownloadPage(downloadPage);
     }
   });
 });
@@ -1948,6 +2096,7 @@ function pokerShouldSkipAutoShowChatDialogs(label) {
 }
 
 function pokerOpenChatFromTab() {
+  if (window.pokerPlayerChatEnabled === false) return;
   if (window.__pokerChatTabOpenInFlight) return;
   window.__pokerChatTabOpenInFlight = true;
   setTimeout(function () {
@@ -2492,8 +2641,6 @@ document.addEventListener("click", function (event) {
     if (!button) return;
     button.dataset.viewTarget = 'player-hall';
     label.textContent = 'Вилла';
-    var badge = document.getElementById('bottomNavReviewUnread');
-    if (badge) { badge.hidden = true; badge.classList.remove('bottom-nav__badge--on'); }
     var icon = button.querySelector('.bottom-nav__line-icon');
     if (icon) {
       if (!originalIcon) originalIcon = icon.outerHTML;
@@ -2505,3 +2652,5 @@ document.addEventListener("click", function (event) {
   window.addEventListener('poker-admin-access', syncHouseNav);
   syncHouseNav();
 })();
+
+document.dispatchEvent(new Event("poker-router-ready"));

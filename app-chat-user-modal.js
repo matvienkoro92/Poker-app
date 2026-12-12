@@ -237,7 +237,6 @@ if (chatUserModalEl) {
   var chatUserModalProfileGender = "male";
   var chatUserModalAchievementIdentity = null;
   var chatUserModalClubChoiceScriptReady = null;
-  var chatUserModalSngAchievementsReady = null;
   var chatUserModalRanksSeq = 0;
   var chatUserModalOpenSeq = 0;
   var chatUserModalAffinitySeq = -1;
@@ -1011,7 +1010,7 @@ if (chatUserModalEl) {
     if (seq !== chatUserModalOpenSeq || !chatUserModalUserId) return;
     if (!stylesReady && typeof window.pokerEnsureStyleDomains === "function") {
       if (!chatUserModalStyleReady) {
-        chatUserModalStyleReady = Promise.resolve(window.pokerEnsureStyleDomains(["chat", "profile"])).catch(function (error) {
+        chatUserModalStyleReady = Promise.resolve(window.pokerEnsureStyleDomains(["public-player", "profile"])).catch(function (error) {
           chatUserModalStyleReady = null;
           throw error;
         });
@@ -1065,7 +1064,7 @@ if (chatUserModalEl) {
     chatUserModalBlockBusy = !!busy;
     if (!modalBlockBtn) return;
     var isSelfModal = chatUserModalEl && chatUserModalEl.classList.contains("chat-user-modal--self");
-    var canUse = !!(base && typeof pokerApiHasCredential === "function" && pokerApiHasCredential() && chatUserModalUserId && !isSelfModal && !chatUserModalIsSelf(chatUserModalUserId));
+    var canUse = window.pokerPlayerChatEnabled !== false && !!(base && typeof pokerApiHasCredential === "function" && pokerApiHasCredential() && chatUserModalUserId && !isSelfModal && !chatUserModalIsSelf(chatUserModalUserId));
     modalBlockBtn.hidden = !canUse;
     if (!canUse) return;
     modalBlockBtn.disabled = chatUserModalBlockBusy;
@@ -1089,7 +1088,7 @@ if (chatUserModalEl) {
     } catch (eRememberBlock) {}
   }
   function refreshChatUserModalBlockState(id) {
-    if (!modalBlockBtn || !id || !base || typeof pokerApiHasCredential !== "function" || !pokerApiHasCredential()) {
+    if (window.pokerPlayerChatEnabled === false || !modalBlockBtn || !id || !base || typeof pokerApiHasCredential !== "function" || !pokerApiHasCredential()) {
       setChatUserModalBlockState(false, false);
       return Promise.resolve(false);
     }
@@ -1395,7 +1394,7 @@ if (chatUserModalEl) {
     var seq = chatUserModalRatingTotalSeq;
     if (!chatUserModalRatingTotalRequests[cacheKey]) {
       var ready = typeof window.pokerEnsureScriptDomains === "function"
-        ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-common", "rating-winter", "rating-spring", "rating-summer"]))
+        ? Promise.resolve(window.pokerEnsureScriptDomains(["rating-common", "rating-winter", "achievement-history", "rating-summer"]))
         : Promise.resolve(false);
       chatUserModalRatingTotalRequests[cacheKey] = ready.then(function () {
         var text = chatUserModalRatingTotalRewardText(ratingNick);
@@ -1872,7 +1871,7 @@ if (chatUserModalEl) {
     });
   }
   function chatUserModalSngRows() {
-    var source = window.POKER_SNG_CHAMPIONS_ACHIEVEMENTS || window.pokerSngChampionsAchievements || [];
+    var source = window.pokerSavedSngAchievementRows();
     return Array.isArray(source) ? source : [];
   }
   function chatUserModalSngAchievementsForRows(targetKeys, ratingNick) {
@@ -1898,21 +1897,7 @@ if (chatUserModalEl) {
   function getChatUserModalSngAchievementsReady(ratingNick, profileData, userId) {
     var targetKeys = chatUserModalRaffleTargetKeys(ratingNick, profileData, userId);
     if (!targetKeys.length && !String(ratingNick || "").trim()) return Promise.resolve([]);
-    if (chatUserModalSngRows().length) return Promise.resolve(chatUserModalSngAchievementsForRows(targetKeys, ratingNick));
-    var apiBase = base || (typeof getApiBase === "function" ? getApiBase() : "");
-    if (!apiBase || typeof fetch !== "function") return Promise.resolve([]);
-    if (!chatUserModalSngAchievementsReady) {
-      chatUserModalSngAchievementsReady = fetch(apiBase.replace(/\/$/, "") + "/api/sng-champions?mode=achievements", { cache: "default" })
-        .then(function (res) { return res.json().catch(function () { return {}; }); })
-        .then(function (data) {
-          if (data && data.ok && Array.isArray(data.rows)) window.POKER_SNG_CHAMPIONS_ACHIEVEMENTS = data.rows;
-          return chatUserModalSngRows();
-        })
-        .catch(function () { return []; });
-    }
-    return chatUserModalSngAchievementsReady.then(function () {
-      return chatUserModalSngAchievementsForRows(targetKeys, ratingNick);
-    });
+    return Promise.resolve(chatUserModalSngAchievementsForRows(targetKeys, ratingNick));
   }
   function getChatUserModalTournamentAchievementsReady(ratingNick) {
     var nick = String(ratingNick || "").trim();
@@ -2185,7 +2170,7 @@ if (chatUserModalEl) {
       getChatUserModalReferralsCountReady(isSelfProfile),
       getChatUserModalGuestbookReviewReady(profileData, userId),
       getChatUserModalSelfBetWinsReady(ratingNick, profileData, userId),
-      typeof window.pokerSocialRequest === 'function' ? window.pokerSocialRequest('cash-achievement',{targetId:userId}).catch(function(){return null;}) : Promise.resolve(null),
+      Promise.resolve(null) /* История раздач временно отключена */,
     ]).then(function (parts) {
       return {
         tournaments: parts && parts[0] || null,
@@ -2577,6 +2562,7 @@ if (chatUserModalEl) {
     var monthChampionRows = chatUserModalMonthChampionRows(tournamentStats && tournamentStats.monthlyChampions);
     var viceMonthChampionRows = chatUserModalMonthChampionRows(tournamentStats && tournamentStats.viceMonthlyChampions);
     var cupsHtml =
+      (typeof window.pokerEveningCupsHtml === "function" ? window.pokerEveningCupsHtml(ratingNick, "Кубки вечера") : "") +
       chatUserModalAchievementCardHtml("🏆", "Кубок зимы", chatUserModalSeasonCupRows("winter", results && results[2]), {
         extraClass: "chat-user-modal__achievement--season-cup",
       }) +
@@ -2764,6 +2750,7 @@ if (chatUserModalEl) {
     if (!modalAchievements || !modalAchievementsList) return;
     var html = chatUserModalAchievementsHtml(results, ratingNick, metrics);
     modalAchievementsList.innerHTML = html;
+    window.pokerHydrateEveningCupRings?.(modalAchievementsList);
     modalAchievements.hidden = !html;
   }
   function chatUserAchievementInfoLines(text) {
@@ -2887,7 +2874,7 @@ if (chatUserModalEl) {
   }
   function chatUserModalGetSeasonPlacesReady(getPlaces, ratingNick, season) {
     if ((season === "summer" || season === "spring") && typeof window.pokerEnsureScriptDomains === "function") {
-      return Promise.resolve(window.pokerEnsureScriptDomains(["rating-" + season]))
+      return Promise.resolve(window.pokerEnsureScriptDomains([season === "spring" ? "achievement-history" : "rating-summer"]))
         .then(function () { return getPlaces(ratingNick, season); })
         .catch(function () { return getPlaces(ratingNick, season); });
     }
@@ -3374,7 +3361,7 @@ if (chatUserModalEl) {
     } catch (eCachedBlockState) {}
     chatUserModalBlockedByMe = cachedBlockedByMe;
     chatUserModalEl.classList.toggle("chat-user-modal--self", openingSelfProfile);
-    if (modalWriteBtn) modalWriteBtn.style.display = openingSelfProfile ? "none" : "";
+    if (modalWriteBtn) modalWriteBtn.style.display = openingSelfProfile || window.pokerPlayerChatEnabled === false ? "none" : "";
     if (modalRespectControl) modalRespectControl.classList.toggle("chat-user-modal__respect-control--self", openingSelfProfile);
     if (modalRespectActions) modalRespectActions.style.display = openingSelfProfile ? "none" : "";
     setChatUserModalBlockState(cachedBlockedByMe, true);
@@ -3604,6 +3591,7 @@ if (chatUserModalEl) {
   if (modalClose) modalClose.addEventListener("click", closeChatUserModal);
   if (modalWriteBtn) {
     modalWriteBtn.addEventListener("click", function () {
+      if (window.pokerPlayerChatEnabled === false) return;
       if (chatUserModalUserId) {
         var uid = chatUserModalUserId;
         var uname = chatUserModalUserName || "Игрок";
@@ -3679,7 +3667,7 @@ if (chatUserModalEl) {
   }
   if (modalBlockBtn) {
     modalBlockBtn.addEventListener("click", function () {
-      if (!chatUserModalUserId || !base || typeof pokerApiHasCredential !== "function" || !pokerApiHasCredential() || chatUserModalBlockBusy) return;
+      if (window.pokerPlayerChatEnabled === false || !chatUserModalUserId || !base || typeof pokerApiHasCredential !== "function" || !pokerApiHasCredential() || chatUserModalBlockBusy) return;
       var uid = chatUserModalUserId;
       var nextBlocked = !chatUserModalBlockedByMe;
       if (nextBlocked) {
@@ -4269,9 +4257,11 @@ if (respectVotersModalEl && !respectVotersModalEl.dataset.bound) {
       });
   }
   window._loadRespectVotersList = loadRespectVotersList;
-  window.pokerOpenRespectVotersModal = function (userId, opts) {
+  window.pokerOpenRespectVotersModal = async function (userId, opts) {
     if (!userId || !respectVotersModalEl) return;
     if (typeof pokerApiHasCredential === "function" && !pokerApiHasCredential()) return;
+    try { await window.pokerEnsureStyleDomains(["profile-social-modals"]); }
+    catch (error) { window.alert("Не удалось загрузить окно. Попробуйте ещё раз."); return; }
     respectVotersModalEl.dataset.targetUserId = userId;
     if (opts && opts.hideVoteButtons) {
       respectVotersModalEl.classList.add("respect-voters-modal--no-vote");

@@ -135,6 +135,8 @@ const baseFiles = [
   'preview-iphone.html',
   'manifest.json',
   'news-rating-snapshots.json',
+  'club-news-archive.json',
+  'club-news-data.js', // Older app versions refresh this full snapshot.
   'club-cash-highlights.json',
   'sw.js',
   'deposit-quick-input.js',
@@ -250,6 +252,17 @@ function copyReferencedAssets() {
   fs.rmSync(destRoot, { recursive: true, force: true });
   fs.mkdirSync(destRoot, { recursive: true });
   const refs = collectReferencedAssets();
+  // Play and raffle artwork paths are assembled from weekdays and themes at runtime.
+  const dynamicCardAssets = [
+    ...Array.from({ length: 7 }, (_, day) => `play-card/evening-${day}.webp`),
+    'draw-emerald.webp',
+    'draw-violet.webp',
+    'draw-sapphire.webp',
+  ];
+  for (const rel of dynamicCardAssets) {
+    if (!fs.existsSync(path.join(assetDir, rel))) throw new Error('Missing card artwork: ' + rel);
+    refs.add(rel);
+  }
   // Appearance URLs are assembled from validated wardrobe IDs at runtime.
   function addWardrobeAssets(rel) {
     const folder = path.join(assetDir, rel);
@@ -257,7 +270,7 @@ function copyReferencedAssets() {
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
       const child = path.posix.join(rel, entry.name);
       if (entry.isDirectory()) addWardrobeAssets(child);
-      else if (entry.name.endsWith('.webp') || (child.startsWith('board-games/nards/') && entry.name.endsWith('.svg'))) refs.add(child);
+      else if (entry.name.endsWith('.webp') || (rel === 'player-hall/wardrobe/summer/portrait' && entry.name.endsWith('.avif')) || (child.startsWith('board-games/nards/') && entry.name.endsWith('.svg'))) refs.add(child);
     }
   }
   // glTF models refer to their buffers and PBR maps with relative URIs.

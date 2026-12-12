@@ -10,7 +10,7 @@ function fixture({beforeSupport=async()=>{},casheraConfigured=false}={}){
   if(cmd==='EVAL'){const key=a[2];if((store.get(key)||'')!==a[3])return {result:0};if(a.length===4)store.delete(key);else store.set(key,a[4]);return {result:1};}
   throw Error(cmd);
  }))};
- const ctx={module:{exports:{}},require:id=>id==='./cashera-payments'?{configured:()=>casheraConfigured}:id==='./telegram-download'?require('../lib/telegram-download'):id==='./telegram-rakeback'?require('../lib/telegram-rakeback'):id==='./telegram-deposit-room'?require('../lib/telegram-deposit-room'):id==='./telegram-support-player'?{readPlayerIdentity:async()=>({poker21Id:'123456',xpokerIds:['987654']})}:id==='./telegram-player-chat'?require('../lib/telegram-player-chat'):id==='./telegram-player-bonus-balance'?require('../lib/telegram-player-bonus-balance'):id==='./telegram-player-spin'?require('../lib/telegram-player-spin'):id==='./redis'?redis:id==='./telegram-group-policy'?{guardedFetch:async(url,o)=>{const body=JSON.parse(o.body);sent.push({method:url.split('/').at(-1),body,redisBatches});return {ok:true,json:async()=>({ok:true,result:{message_id:++seq}})};}}:id==='./telegram-support'?{clearAwaitingAmountNotice:async(...args)=>{await beforeSupport('clear');cleared.push(args);return true;},mirrorBotMessage:async(...args)=>{botMirrored.push(args);if(failMirror){failMirror=false;throw Error('mirror unavailable');}return true;},handle:async(...args)=>{await beforeSupport('handle');mirrored.push(args);return {handled:true};}}:id==='./telegram-deposit-withdrawals'?{STORE_KEY:'ledger'}:id==='./telegram-player-statistics'?require('../lib/telegram-player-statistics'):id==='./deposit-link-routing'?require('../lib/deposit-link-routing'):require(id),Date,AbortSignal};
+ const ctx={module:{exports:{}},require:id=>id==='./deposit-ledger-version'?require('../lib/deposit-ledger-version'):id==='./deposit-order-number'?require('../lib/deposit-order-number'):id==='./cashera-payments'?{canIssueLinks:()=>casheraConfigured}:id==='./telegram-download'?require('../lib/telegram-download'):id==='./telegram-rakeback'?require('../lib/telegram-rakeback'):id==='./telegram-deposit-room'?require('../lib/telegram-deposit-room'):id==='./telegram-support-player'?{readPlayerIdentity:async()=>({poker21Id:'123456',xpokerIds:['987654']})}:id==='./telegram-player-chat'?require('../lib/telegram-player-chat'):id==='./telegram-player-bonus-balance'?require('../lib/telegram-player-bonus-balance'):id==='./telegram-player-spin'?require('../lib/telegram-player-spin'):id==='./redis'?redis:id==='./telegram-group-policy'?{guardedFetch:async(url,o)=>{const body=JSON.parse(o.body);sent.push({method:url.split('/').at(-1),body,redisBatches});return {ok:true,json:async()=>({ok:true,result:{message_id:++seq}})};}}:id==='./telegram-support'?{clearAwaitingAmountNotice:async(...args)=>{await beforeSupport('clear');cleared.push(args);return true;},mirrorBotMessage:async(...args)=>{botMirrored.push(args);if(failMirror){failMirror=false;throw Error('mirror unavailable');}return true;},handle:async(...args)=>{await beforeSupport('handle');mirrored.push(args);return {handled:true};}}:id==='./telegram-deposit-withdrawals'?{STORE_KEY:'ledger'}:id==='./telegram-player-statistics'?require('../lib/telegram-player-statistics'):id==='./deposit-link-routing'?require('../lib/deposit-link-routing'):require(id),Date,AbortSignal};
  vm.runInNewContext(fs.readFileSync('lib/telegram-player-deposit.js','utf8'),ctx);
  const message=(text,message_id=1)=>({message:{text,message_id,chat:{id:777,type:'private'},from:{id:777}}});
  const handle=u=>ctx.module.exports.handle(u,'fixture-token');
@@ -55,7 +55,7 @@ test('payment buttons close the old form and restart or cancel the request',asyn
   assert.match(f.sent.at(-1).body.text,action==='restart'?/На какую сумму/:/отменён/);
   assert.equal(f.store.has('poker_app:player-deposit:v1:waiting:777'),action==='restart');
   const count=f.sent.length;await f.handle(click);assert.equal(f.sent.length,count);
-  if(action==='restart'){await f.handle(f.message('1500',5));assert.match(f.sent.at(-1).body.text,/Пополнение игрового счёта/);}
+  if(action==='restart'){await f.handle(f.message('2000',5));assert.match(f.sent.at(-1).body.text,/Пополнение игрового счёта/);}
  }
 });
 test('payment link paid button asks for PDF receipt once and ends waiting without issuing another link',async()=>{
@@ -89,6 +89,7 @@ test('minimum deposit is 1000; low amounts do not issue links or notify managers
 });
 test('3000 asks customer to wait for requisites with the exact requested amount',async()=>{
  const f=fixture();await f.handle(f.message('деп 3000'));assert.match(f.sent.at(-1).body.text,/Ожидайте, ищем реквизиты на 3[\s\u00a0]000 ₽/);assert.equal(f.store.has('ledger'),false);assert.equal(f.mirrored.length,0);
+ assert.equal(f.botMirrored[0][4],undefined);
 });
 
 test('requisites waiting begins at 3000 inclusive; unsupported smaller amounts ask for a valid choice',async()=>{
@@ -101,14 +102,14 @@ function choose(f,value,id='choice-1',promptId){
  return {callback_query:{id,data:'club:player-deposit:amount:'+value,from:{id:777},message:{message_id:promptId||waiting?.promptMessageId||999,chat:{id:777,type:'private'}}}};
 }
 test('intermediate amounts offer only the closest lower and upper amounts',async()=>{
- for(const [sum,options] of [[1200,[100000,150000]],[1700,[150000,200000]],[2500,[200000,300000]],[1000.01,[100000,150000]]]){
+ for(const [sum,options] of [[1200,[100000,200000]],[1500,[100000,200000]],[1700,[100000,200000]],[2500,[200000,300000]],[1000.01,[100000,200000]]]){
   const f=fixture();await f.handle(f.message('деп '+sum));
   const buttons=f.sent.at(-1).body.reply_markup.inline_keyboard[0];
   assert.deepEqual(buttons.map(b=>Number(b.callback_data.split(':').at(-1))),options);assert.equal(f.store.has('ledger'),false);
  }
 });
 test('chosen neighbor issues the pinned provider link; choosing 3000 requests requisites',async()=>{
- for(const [sum,selected,provider] of [[1200,150000,'robokassa'],[1700,200000,'prodamus']]){
+ for(const [sum,selected,provider] of [[1200,100000,'prodamus'],[1700,200000,'prodamus']]){
   const f=fixture();await f.handle(f.message('деп '+sum));const update=choose(f,selected);await f.handle(update);
   const state=JSON.parse(f.store.get('ledger'));assert.equal(state.paymentLinkIssues[0].link.amount,selected);assert.equal(state.paymentLinkIssues[0].link.providerId,provider);
   await f.handle(update);assert.equal(JSON.parse(f.store.get('ledger')).paymentLinkIssues.length,1);
@@ -116,7 +117,7 @@ test('chosen neighbor issues the pinned provider link; choosing 3000 requests re
  const f=fixture();await f.handle(f.message('деп 2500'));await f.handle(choose(f,300000));assert.match(f.sent.at(-1).body.text,/Ожидайте, ищем реквизиты/);assert.equal(f.store.has('ledger'),false);
 });
 test('selection must belong to the active prompt and offered amounts',async()=>{
- const f=fixture();await f.handle(f.message('деп 1200'));await f.handle(choose(f,200000));
+ const f=fixture();await f.handle(f.message('деп 1200'));await f.handle(choose(f,150000));
  assert.equal(f.sent.at(-1).method,'answerCallbackQuery');assert.equal(f.store.has('ledger'),false);
  await f.handle(choose(f,100000,'wrong-prompt',999));assert.equal(f.store.has('ledger'),false);
  const waiting=JSON.parse(f.store.get('poker_app:player-deposit:v1:waiting:777'));waiting.expiresAt=0;f.store.set('poker_app:player-deposit:v1:waiting:777',JSON.stringify(waiting));
@@ -131,7 +132,7 @@ test('manager notice retries do not resend the payment link to the player',async
 
 
 test('ready link reaches player before stalled manager synchronization for every pinned amount',async()=>{
- for(const sum of [1000,1500,2000]){
+ for(const sum of [1000,2000]){
   let release,started;
   const gate=new Promise(resolve=>{release=resolve;}),entered=new Promise(resolve=>{started=resolve;});
   const f=fixture({beforeSupport:async()=>{started();await gate;}});
@@ -158,7 +159,7 @@ test('failed manager preparation retries after player reply without duplicate li
  }
 });
 test('button-selected link retries failed manager notice without duplicating player payment reply',async()=>{
- const f=fixture();await f.handle(f.message('деп 1200'));const update=choose(f,150000);
+ const f=fixture();await f.handle(f.message('деп 1200'));const update=choose(f,100000);
  f.failNextMirror();await assert.rejects(f.handle(update));
  const count=()=>f.sent.filter(row=>row.body.reply_markup?.inline_keyboard?.[0]?.[0]?.url).length;
  assert.equal(count(),1);await f.handle(update);assert.equal(count(),1);
@@ -289,11 +290,23 @@ test('payment link supports a new amount and plain Отмена without duplicat
  const f=fixture();await f.handle(f.message('деп 1000'));
  assert.match(f.sent.at(-1).body.text,/После оплаты напишите ваш ID и ID клуба\./);
  assert.equal(f.sent.at(-1).body.reply_markup.inline_keyboard[1][0].text,'Взять другую сумму');
- await f.handle(f.message('1500',2));
+ await f.handle(f.message('2000',2));
  assert.equal(JSON.parse(f.store.get('ledger')).paymentLinkIssues.length,2);
  await f.handle(f.message('Отмена',3));assert.match(f.sent.at(-1).body.text,/Запрос пополнения отменён/);
  assert.equal(f.store.has('poker_app:player-deposit:v1:waiting:777'),false);
  assert.equal(await f.handle(f.message('2000',4)),false);
+});
+
+test('a chat message or receipt preserves the active payment link controls',async()=>{
+ const f=fixture(),key='poker_app:player-deposit:v1:waiting:777';
+ await f.handle(f.message('деп 1000'));
+ const waiting=f.store.get(key);
+ for(const [index,text] of ['ID игрока 123456, клуб 988232',''].entries()){
+  const update=f.message(text,102+index);
+  if(!text)update.message.document={file_id:'receipt',mime_type:'application/pdf'};
+  assert.equal(await f.handle(update),false);
+  assert.equal(f.store.get(key),waiting);
+ }
 });
 
 test('numeric IDs sent as replies to payment links pass through to the manager dialog',async()=>{
@@ -314,7 +327,7 @@ test('numeric IDs sent as replies to payment links pass through to the manager d
 });
 
 test('payment link below 3000 highlights the commission-free threshold',async()=>{
- for(const amount of [1000,1500,2000]){
+ for(const amount of [1000,2000]){
   const f=fixture();await f.handle(f.message('деп '+amount));const body=f.sent[0].body;
   const bold=body.entities.find(e=>e.type==='bold');
   assert.equal(body.text.slice(bold.offset,bold.offset+bold.length),'✨ Чтобы пополнять без комиссии, пополняйте от 3000 и выше.');

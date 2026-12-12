@@ -250,6 +250,10 @@ class MemoryRedis {
     const cmd = String(command[0] || "").toUpperCase();
     const key = command[1] != null ? String(command[1]) : "";
     if (cmd === "GET") return this.result(this.kv.has(key) ? this.kv.get(key) : null);
+    if (cmd === "EXISTS") {
+      const stores = [this.kv, this.hash, this.sets, this.zsets, this.lists];
+      return this.result(command.slice(1).filter(item => stores.some(store => store.has(String(item)))).length);
+    }
     if (cmd === "MGET") {
       return this.result(command.slice(1).map((item) => {
         const itemKey = String(item);
@@ -292,7 +296,7 @@ class MemoryRedis {
       const keyCount = Math.max(0, parseInt(command[2], 10) || 0);
       const keys = command.slice(3, 3 + keyCount).map(String);
       const args = command.slice(3 + keyCount).map(String);
-      if (Object.values(require("../lib/tracking-link-counters")).includes(command[1])) {
+      if (keys[0] === "poker_app:track_links:first_visit:owners" || command[1] === require("../lib/email-auth").LOOKUP_EMAIL_BY_ID || Object.values(require("../lib/tracking-link-counters")).includes(command[1])) {
         const runLua = require("./contract-redis-lua");
         return this.result(runLua(command[1], keys, args, parts => {
           if (parts[0] === "SINTER") return [...this.s(parts[1])].filter(id => this.s(parts[2]).has(id));
@@ -555,6 +559,8 @@ class MemoryRedis {
       for (let i = 2; i < command.length; i += 1) if (s.delete(String(command[i]))) count += 1;
       return this.result(count);
     }
+    if (cmd === "HKEYS") return this.result([...this.h(key).keys()]);
+    if (cmd === "ZCARD") return this.result(this.z(key).size);
     if (cmd === "SISMEMBER") return this.result(this.s(key).has(String(command[2])) ? 1 : 0);
     if (cmd === "SMEMBERS") return this.result(Array.from(this.s(key)));
     if (cmd === "SUNION") return this.result([...new Set(command.slice(1).flatMap(k => [...this.s(k)]))]);
@@ -834,7 +840,7 @@ async function callCalculationSave(handler, body) {
 }
 
 async function testAuthAndAdmin(redis) {
-  const chat = loadHandler("chat");
+  const chat = loadHandler("chat-runtime");
   let r = await call(chat, req("POST", {}, { text: "no auth" }));
   assert.strictEqual(r.statusCode, 401, "chat write requires auth");
 
@@ -1361,7 +1367,7 @@ async function testPrivateCashRandomSeatAssignment(redis) {
 }
 
 async function testChatSendEditDelete(redis) {
-  const chat = loadHandler("chat");
+  const chat = loadHandler("chat-runtime");
   const { convKey } = require(path.join(root, "lib", "chat-core.js"));
   const s = sessions();
   let r = await call(chat, req("POST", {}, { pwaSession: s.user, with: "tg_1002", text: "hello peer" }));
@@ -1408,7 +1414,7 @@ async function testChatSendEditDelete(redis) {
 
 async function testCrmAppUserBlock(redis) {
   const crm = loadHandler("player-crm");
-  const chat = loadHandler("chat");
+  const chat = loadHandler("chat-runtime");
   const user = loadHandler("user");
   const { signAccessToken } = require(path.join(root, "lib", "admin-menu-access-token"));
   const s = sessions();
@@ -6320,6 +6326,28 @@ async function testPokerPlusChipLogsSharedBoundMailAndDtSource(redis) {
   }
 }
 
+async function testEmailReverseLookup(redis) {
+  const email = require('../lib/email-auth');
+  const source = redis.h(email.EMAIL_LINKS_KEY);
+  source.set('legacy@example.test', 'ID100001');
+  source.set('older@example.test', 'ID100002');
+  redis.h(email.EMAIL_BY_DT_ID_KEY).set('ID100002', 'current@example.test');
+  assert.strictEqual(await email.getLinkedEmailByDtId('ID100001'), 'legacy@example.test');
+  assert.strictEqual(await email.getLinkedEmailByDtId('ID100002'), 'current@example.test');
+
+  const executed = [];
+  const execute = redis.exec.bind(redis);
+  redis.exec = command => { executed.push(command[0]); return execute(command); };
+  for (const id of ['ID100003', 'ID100004', 'ID100003']) {
+    assert.strictEqual(await email.getLinkedEmailByDtId(id), null);
+  }
+  assert.ok(!executed.some(op => ['HGETALL','HSET','HSETNX','SET'].includes(op)));
+  assert.ok(await email.linkEmailToDtId('New@Example.test', 'ID100003'));
+  assert.strictEqual(await email.getLinkedEmailByDtId('ID100003'), 'new@example.test');
+  assert.strictEqual(await email.getLinkedEmailOriginalByDtId('ID100003'), 'New@Example.test');
+  assert.strictEqual(await email.getLinkedDtIdByEmail('NEW@example.test'), 'ID100003');
+}
+
 async function testAuthEmailAndPwaCode(redis) {
   process.env.RESEND_API_KEY = "contract-resend-key";
   process.env.EMAIL_AUTH_FROM = "TWO ACES <login@example.test>";
@@ -7215,7 +7243,7 @@ async function testTransferCompletionOnce(redis) {
 
 
 async function testSectionChatHistory(redis) {
-  const chat=loadHandler("chat"),s=sessions();
+  const chat=loadHandler("chat-runtime"),s=sessions();
   const {convKey}=require(path.join(root,"lib/chat-core"));
   const {threadMessageIndexKey}=require(path.join(root,"lib/chat-storage"));
   const key=convKey("tg_1001","tg_1002"),index=threadMessageIndexKey(key);
@@ -7224,6 +7252,21 @@ async function testSectionChatHistory(redis) {
   assert.equal(sent.statusCode,200);assert.equal(redis.l(key).length,61);assert.equal(redis.h(index).size,60);
   const older=await call(chat,req("GET",{pwaSession:s.user,with:"tg_1002",beforeId:"old39",beforeTime:new Date(Date.now()-39*60000).toISOString()}));
   assert.equal(older.statusCode,200);assert.equal(older.body.messages.length,20);assert.equal(older.body.messages[0].id,"old59");
+}
+async function testPausedPlayerChat(redis) {
+  const chat = loadHandler("chat"), session = sessions().user;
+  const key = require(path.join(root, "lib/chat-core")).convKey("tg_1001", "tg_1002");
+  const original = JSON.stringify({id: "old", text: "existing"});
+  redis.l(key).push(original);
+  for (const request of [
+    req("GET", {pwaSession: session, with: "tg_1002"}),
+    req("POST", {}, {pwaSession: session, with: "tg_1002", text: "new"}),
+  ]) {
+    const response = await call(chat, request);
+    assert.equal(response.statusCode, 503);
+    assert.equal(response.body.code, "player_chat_paused");
+    assert.deepEqual(redis.l(key), [original]);
+  }
 }
 async function testSectionRatingPwa(redis) {
   process.env.MINI_APP_URL="https://t.me/Poker_dvatuza_bot/DvaTuza";
@@ -7250,6 +7293,7 @@ async function testSectionCampaignConcurrency(redis) {
 async function main() {
   const tests = [
     ["section chat retained history",testSectionChatHistory],
+    ["paused player chat preserves history",testPausedPlayerChat],
     ["section rating PWA admin",testSectionRatingPwa],
     ["section CRM concurrent delivery",testSectionCampaignConcurrency],
     ["concurrent private cash booking", testAuditConcurrentPrivateCash],
@@ -7319,6 +7363,7 @@ async function main() {
     ["pokerplus admin linked operator mails chip logs", testPokerPlusChipLogsAdminLinkedOperatorMails],
     ["pokerplus admin bound cashier source chip logs", testPokerPlusChipLogsBoundPokerPlusIds],
     ["pokerplus admin shared bound cashier source chip logs", testPokerPlusChipLogsSharedBoundMailAndDtSource],
+    ["email reverse lookup", testEmailReverseLookup],
     ["auth email and pwa code", testAuthEmailAndPwaCode],
     ["referrals trusted dt id hint", testReferralsTrustedDtIdHint],
     ["friends add/list/delete", testFriendsFlow],

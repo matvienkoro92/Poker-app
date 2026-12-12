@@ -5,4 +5,21 @@
 @import url("./styles-evening-reference.css?v=20261024-game-arcades-1");
 
 
-@import url("./styles-play-card.css?v=20261030-telegram-offset-9");
+@import url("./styles-play-card.css?v=20261213-glow");
+
+.play-single .play-single__home {
+  position: absolute;
+  z-index: 3;
+  top: clamp(2px, 1.5%, 14px);
+  left: 4.5%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d99036;
+  border-radius: 50%;
+  color: #ffce75;
+  background: linear-gradient(#302216, #110d0b);
+  box-shadow: inset 0 1px 3px #ffd99155, 0 0 10px #ff8a002e;
+}
+.play-single .play-single__home:active { background: #593410; }

@@ -131,7 +131,8 @@ function initProfileEmailAuth() {
   }
   function refreshLinkedEmail() {
     if (!base) return Promise.resolve();
-    if (typeof pokerApiHasCredential === "function" && pokerApiHasCredential()) {
+    if (typeof pokerApiHasCredential === "function") {
+      if (!pokerApiHasCredential()) return Promise.resolve();
       return loadCurrentProfileUserInfo()
         .then(function (data) {
           pokerApplyProfileUserInfo(data);

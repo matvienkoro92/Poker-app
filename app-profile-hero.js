@@ -40,7 +40,7 @@ function getProfileGreetingName() {
   return "NoName";
 }
 
-function updateProfileUserName() {
+function updateProfileUserName(options) {
   var el = document.getElementById("profileUserName");
   if (!el) return;
   var textEl = document.getElementById("profileUserNameText") || el;
@@ -49,7 +49,7 @@ function updateProfileUserName() {
   textEl.textContent = isEmptyName ? "Добавьте имя" : name;
   el.classList.toggle("profile-hero-card__name--empty", isEmptyName);
   updateProfileUserMeta();
-  if (typeof refreshProfilePublicShowcase === "function") refreshProfilePublicShowcase();
+  if (!options?.skipShowcase && typeof refreshProfilePublicShowcase === "function") refreshProfilePublicShowcase();
   pokerScheduleProfileHeroTextFit();
 }
 
@@ -67,6 +67,7 @@ function pokerFitProfileTextOneLine(el, cssVarName, maxPx, minPx) {
 }
 
 function pokerFitProfileHeroText() {
+  if (document.body?.dataset.view !== "profile") return;
   var nameEl = document.getElementById("profileUserName");
   var nameTextEl = document.getElementById("profileUserNameText");
   var idEl = document.getElementById("profileUserId");
@@ -81,11 +82,17 @@ function pokerFitProfileHeroText() {
   if (idRow && !idRow.hidden) pokerFitProfileTextOneLine(idRow, "--profile-id-font-size", idMax, 10);
 }
 
+var profileHeroFitQueued = false;
 function pokerScheduleProfileHeroTextFit() {
+  if (profileHeroFitQueued || document.body?.dataset.view !== "profile") return;
+  profileHeroFitQueued = true;
   var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
   raf(function () {
     pokerFitProfileHeroText();
-    raf(pokerFitProfileHeroText);
+    raf(function () {
+      profileHeroFitQueued = false;
+      pokerFitProfileHeroText();
+    });
   });
 }
 

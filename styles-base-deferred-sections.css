@@ -1,0 +1,953 @@
+/* Compact personal summary: quick actions side by side, details full width on phones. */
+[data-view="my-summary"] .summary-heading{font-size:26px;margin:10px 0 3px}
+[data-view="my-summary"] .summary-subtitle{font-size:14px;margin-bottom:12px}
+[data-view="my-summary"] .summary-header .summary-link{padding:6px 0}
+[data-view="my-summary"] .summary-grid{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+[data-view="my-summary"] .summary-card{padding:12px 14px;border-radius:15px}
+[data-view="my-summary"] .summary-card h2{font-size:13px;margin:0 0 8px}
+[data-view="my-summary"] .summary-value{font-size:21px;line-height:1.2;overflow-wrap:anywhere}
+[data-view="my-summary"] .summary-card p{margin:5px 0;font-size:13px;line-height:1.35}
+[data-view="my-summary"] .summary-muted{font-size:12px!important}
+[data-view="my-summary"] .summary-link{font-size:13px;padding:7px 0 2px}
+[data-view="my-summary"] .summary-event{padding:8px 0}
+[data-view="my-summary"] .summary-event:first-child{border-top:0;padding-top:0}
+[data-view="my-summary"] .summary-kicker{margin-bottom:4px}
+@media(max-width:540px){
+ [data-view="my-summary"] .summary-card{grid-column:1/-1}
+ [data-view="my-summary"] .summary-card--spin,[data-view="my-summary"] .summary-card--bonus{grid-column:auto;align-self:stretch;padding:12px}
+ [data-view="my-summary"] .summary-card--spin .summary-value,[data-view="my-summary"] .summary-card--bonus .summary-value{font-size:19px}}
+[data-view="club-reviews"]{padding-bottom:28px}
+
+/* Summary priority: three quick cards, then friends and the remaining details. */
+[data-view="my-summary"] .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:calc(28px + var(--app-bottom-tabbar-pad,90px))}
+[data-view="my-summary"] .summary-card{grid-column:1/-1}
+[data-view="my-summary"] .summary-card--spin,[data-view="my-summary"] .summary-card--bonus,[data-view="my-summary"] .summary-card--raffles{grid-column:auto;align-self:stretch;padding:10px;overflow-wrap:anywhere}
+@media(max-width:420px){[data-view="my-summary"] .summary-grid{gap:7px}}
+
+/* Personal summary: charcoal cards, orange actions and responsive artwork. */
+[data-view="my-summary"]{--summary-accent:#ff8b35;--summary-ink:#f5f4f0;--summary-muted:#a8adb5;max-width:1080px;margin-inline:auto}
+[data-view="my-summary"] .summary-heading{font-size:clamp(26px,4vw,38px);font-weight:800;color:var(--summary-ink);letter-spacing:-.04em;margin:18px 0 28px;text-align:center;overflow-wrap:anywhere}
+[data-view="my-summary"] .summary-subtitle{color:var(--summary-muted);margin-bottom:28px}
+[data-view="my-summary"] .summary-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:stretch;isolation:isolate}
+[data-view="my-summary"] .summary-card{position:relative;grid-column:1/-1;min-width:0;padding:24px;border-radius:24px;border:1px solid #ffffff24;background:radial-gradient(ellipse at 0 0,#ffffff07,transparent 70%),linear-gradient(135deg,#1b1c1d,#0c1012);box-shadow:inset 0 1px 0 #ffffff08,0 12px 30px #0002;color:var(--summary-ink);overflow:visible}
+[data-view="my-summary"] .summary-card h2{position:relative;z-index:2;font-size:22px;line-height:1.15;font-weight:750;color:var(--summary-ink);letter-spacing:-.025em;margin:0 0 12px}
+[data-view="my-summary"] .summary-card p{font-size:15px;line-height:1.45;margin:9px 0}
+[data-view="my-summary"] .summary-muted{color:var(--summary-muted)!important;font-size:14px!important}
+[data-view="my-summary"] .summary-value{font-size:26px!important;color:var(--summary-ink);line-height:1.2;letter-spacing:-.03em}
+[data-view="my-summary"] .summary-link{position:relative;z-index:3;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:10px 18px!important;border:1px solid #ffffff25;border-radius:14px;color:var(--summary-accent);font-size:15px!important;font-weight:650;text-decoration:none;background:#080b0c40;transition:background .2s,border-color .2s}
+[data-view="my-summary"] .summary-link:hover{background:#ffffff0b;border-color:#ff8b3570}
+[data-view="my-summary"] .summary-link:focus-visible{outline:3px solid #ffad6b;outline-offset:4px}
+[data-view="my-summary"] .summary-header .summary-link{background:none;border-color:transparent;color:#b7bbc0;font-size:13px!important}
+[data-view="my-summary"] .summary-card--starting-hands{order:-5;min-height:225px;display:flex;flex-direction:column;justify-content:center;padding-right:48%;background:radial-gradient(ellipse at 85% 50%,#82401729,transparent 60%),linear-gradient(120deg,#232323,#0d1113)}
+[data-view="my-summary"] .summary-card--starting-hands h2{font-size:clamp(24px,3vw,36px)}
+[data-view="my-summary"] .summary-card--starting-hands .summary-muted{font-size:16px!important}
+[data-view="my-summary"] .summary-art{position:absolute;pointer-events:none;user-select:none;object-fit:contain;z-index:1;max-width:none}
+[data-view="my-summary"] .summary-art--starting-hands{width:49%;height:120%;right:-1%;bottom:-7%;filter:drop-shadow(0 18px 16px #0007);mask-image:linear-gradient(to bottom,#000 84%,transparent)}
+[data-view="my-summary"] .summary-card--starting-hands .summary-link,[data-view="my-summary"] .summary-card--spin .summary-link{background:linear-gradient(115deg,#ffab4b,#ff7b28);color:#17110a;border-color:#ffc07599;box-shadow:inset 0 1px 0 #ffe2b860,0 6px 24px #ee681224;font-weight:800;margin-top:12px;min-width:155px}
+[data-view="my-summary"] .summary-card--spin{order:-4;grid-column:1;grid-row:span 2;min-height:440px;padding:24px;background:radial-gradient(ellipse at 45% 65%,#a65a273c,transparent 68%),linear-gradient(145deg,#26221f,#0c1012);border-color:#ffac4e38}
+[data-view="my-summary"] .summary-card--spin h2{font-size:28px}
+[data-view="my-summary"] #summary-spin{position:relative;z-index:2;display:flex;flex-direction:column;height:calc(100% - 46px);min-height:342px}
+[data-view="my-summary"] #summary-spin .summary-value{font-size:17px!important;max-width:90%;color:#ddd9d1;text-shadow:0 2px 12px #000}
+[data-view="my-summary"] #summary-spin .summary-muted{margin-top:5px;text-shadow:0 2px 10px #000}
+[data-view="my-summary"] #summary-spin .summary-link{margin-top:auto;width:100%;min-width:0;min-height:52px;font-size:20px!important}
+[data-view="my-summary"] .summary-art--spin{width:94%;height:85%;right:-3%;bottom:29px;object-position:bottom;filter:drop-shadow(-8px 8px 16px #0005);mask-image:linear-gradient(to bottom,#000 88%,transparent)}
+[data-view="my-summary"] .summary-card--bonus{order:-3;grid-column:2;min-height:195px;padding:24px}
+[data-view="my-summary"] .summary-card--raffles{order:-2;grid-column:2;min-height:225px;padding:24px}
+[data-view="my-summary"] .summary-card-icon{position:absolute;top:19px;left:22px;width:48px;height:48px;display:grid;place-items:center;font-size:33px;color:#ffbd6c;background:linear-gradient(130deg,#ffbe661b,#121416);border:1px solid #ffcf7726;border-radius:14px;text-shadow:0 3px 0 #4c2811,0 0 16px #ff9a4533}
+[data-view="my-summary"] #summary-bonus .summary-value{font-size:38px!important;color:#ffb361}
+[data-view="my-summary"] #summary-bonus .summary-value small{font-size:13px;color:var(--summary-muted);font-weight:400}
+[data-view="my-summary"] #summary-raffles .summary-value{color:#ffb361;font-size:24px!important}
+[data-view="my-summary"] .summary-card--friends{order:-1;padding-left:88px}
+[data-view="my-summary"] .summary-card--friends h2{font-size:15px;font-weight:500;color:var(--summary-muted);margin-bottom:7px}
+[data-view="my-summary"] .summary-card--friends .summary-card-icon{top:30px}
+[data-view="my-summary"] #summary-friends .summary-link{position:absolute;right:24px;top:50%;transform:translateY(-50%);font-size:0!important;width:44px;padding:0!important;border:0}
+[data-view="my-summary"] #summary-friends .summary-link::after{content:'→';font-size:26px;color:#b9bdc3}
+[data-view="my-summary"] #summary-friends{padding-right:44px}
+[data-view="my-summary"] .summary-card--schedule h2{padding-left:62px;min-height:38px;padding-top:8px}
+[data-view="my-summary"] .summary-schedule-tabs{gap:4px;padding:4px;border:1px solid #ffffff20;border-radius:16px;background:#080b0c;margin-top:18px}
+[data-view="my-summary"] .summary-schedule-tabs [role="tab"]{min-height:44px;background:none;border-color:transparent;color:#adb2ba;border-radius:12px;font-size:15px}
+[data-view="my-summary"] .summary-schedule-tabs [aria-selected="true"]{background:linear-gradient(115deg,#ffab4b,#ff7b28);color:#17110a;font-weight:750;border-color:#ffc07570}
+[data-view="my-summary"] .summary-event{padding:16px;border:1px solid #ffffff13;border-radius:14px;margin:10px 0;background:#ffffff02}
+[data-view="my-summary"] .summary-event:first-child{padding:16px;border-top:1px solid #ffffff13}
+[data-view="my-summary"] .summary-event progress{accent-color:var(--summary-accent)}
+[data-view="my-summary"] #summary-hero{order:10;background:linear-gradient(135deg,#211c18,#0c1012)}
+@media(max-width:600px){
+ [data-view="my-summary"] .summary-grid{gap:12px}
+ [data-view="my-summary"] .summary-card{padding:18px;border-radius:19px}
+ [data-view="my-summary"] .summary-card--starting-hands{min-height:180px;padding-right:43%}
+ [data-view="my-summary"] .summary-card--starting-hands h2{font-size:24px}
+ [data-view="my-summary"] .summary-card--starting-hands .summary-muted{font-size:13px!important}
+ [data-view="my-summary"] .summary-card--starting-hands .summary-link{min-width:115px;padding-inline:12px!important}
+ [data-view="my-summary"] .summary-art--starting-hands{width:53%;height:105%;right:-3%;bottom:0}
+ [data-view="my-summary"] .summary-card--spin{min-height:425px;padding:16px 12px}
+ [data-view="my-summary"] .summary-card--spin h2{font-size:23px}
+ [data-view="my-summary"] #summary-spin{min-height:340px;height:calc(100% - 38px)}
+ [data-view="my-summary"] #summary-spin .summary-value{font-size:14px!important}
+ [data-view="my-summary"] .summary-art--spin{width:115%;height:70%;right:-9%;bottom:56px}
+ [data-view="my-summary"] #summary-spin .summary-link{font-size:17px!important;min-height:46px}
+ [data-view="my-summary"] #summary-bonus .summary-value{font-size:30px!important}
+ [data-view="my-summary"] #summary-raffles .summary-value{font-size:20px!important}
+ [data-view="my-summary"] .summary-muted{font-size:12px!important}
+ [data-view="my-summary"] .summary-card p{font-size:13px}
+ [data-view="my-summary"] .summary-card--friends{padding-left:66px}
+ [data-view="my-summary"] .summary-card-icon{left:14px;width:38px;height:40px;font-size:27px}
+ [data-view="my-summary"] .summary-card--friends .summary-value{font-size:21px!important}
+ [data-view="my-summary"] .summary-card--schedule h2{padding-left:44px;font-size:22px}}
+@media(max-width:350px){
+ [data-view="my-summary"] .summary-card--spin{grid-column:1/-1;grid-row:auto;min-height:330px}
+ [data-view="my-summary"] #summary-spin{min-height:240px;height:auto}
+ [data-view="my-summary"] .summary-art--spin{width:68%;height:108%;right:0;bottom:10px}
+ [data-view="my-summary"] #summary-spin .summary-value{max-width:48%}
+ [data-view="my-summary"] .summary-card--bonus{grid-column:1}
+ [data-view="my-summary"] .summary-card--raffles{grid-column:2}}
+
+body[data-view="my-summary"]{background:#080c0e}
+[data-view="my-summary"] .summary-card-icon svg{width:28px;height:28px;filter:drop-shadow(0 2px 2px #0005)}
+@media(max-width:350px){
+ [data-view="my-summary"] .summary-card--friends{padding-left:58px}
+ [data-view="my-summary"] #summary-friends{padding-right:0}
+ [data-view="my-summary"] .summary-card--friends .summary-value{font-size:18px!important;overflow-wrap:normal}
+ [data-view="my-summary"] #summary-friends .summary-link{top:24px;right:8px;width:30px}
+ [data-view="my-summary"] .summary-card--friends h2{padding-right:20px}}
+
+/* Native club player: Prushnik. Keep the complete character clear of the action. */
+[data-view="my-summary"] .summary-art--spin{width:90%;height:76%;right:0;bottom:68px;object-position:center bottom;mask-image:none}
+@media(max-width:600px){[data-view="my-summary"] .summary-art--spin{width:108%;height:67%;right:-4%;bottom:62px}}
+@media(max-width:350px){[data-view="my-summary"] .summary-art--spin{width:66%;height:85%;right:0;bottom:54px}}
+
+/* Task-oriented personal dashboard. */
+[data-view="my-summary"] .summary-navigation{display:flex;gap:4px;padding:4px;margin:0 0 18px;border:1px solid #ffffff20;border-radius:14px;background:#0d1113}
+[data-view="my-summary"] .summary-navigation button{flex:1;min-width:0;min-height:44px;border:0;border-radius:10px;background:none;color:#b7bbc0;font:inherit;cursor:pointer}
+[data-view="my-summary"] .summary-navigation button[aria-pressed="true"]{background:#ff9b47;color:#17110a;font-weight:700}
+[data-view="my-summary"] .summary-navigation button:focus-visible{outline:3px solid #ffbf82;outline-offset:2px}
+[data-view="my-summary"] .summary-card[hidden]{display:none!important}
+[data-view="my-summary"] .summary-card--starting-hands{min-height:150px;padding-right:35%}
+[data-view="my-summary"] .summary-art--starting-hands{width:35%;height:100%;right:0;bottom:0}
+[data-view="my-summary"] .summary-card--spin{grid-row:auto;min-height:0;padding:18px}
+[data-view="my-summary"] .summary-card--spin h2{font-size:20px}
+[data-view="my-summary"] .summary-art--spin{display:none}
+[data-view="my-summary"] #summary-spin{height:auto;min-height:0;gap:8px}
+[data-view="my-summary"] #summary-spin .summary-value{max-width:none;font-size:16px!important}
+[data-view="my-summary"] #summary-spin .summary-link{margin-top:8px;min-height:44px;font-size:15px!important}
+[data-view="my-summary"] .summary-card--bonus{min-height:0;padding:18px}
+[data-view="my-summary"] .summary-card--bonus h2{padding:0;min-height:0;font-size:20px}
+[data-view="my-summary"] .summary-card--bonus .summary-card-icon{display:none}
+[data-view="my-summary"] .summary-card--schedule .summary-event{padding:12px;margin:8px 0}
+@media(max-width:350px){[data-view="my-summary"] .summary-card--spin{grid-column:1}[data-view="my-summary"] .summary-card--bonus{grid-column:2}[data-view="my-summary"] .summary-card--starting-hands{padding-right:18px}[data-view="my-summary"] .summary-art--starting-hands{display:none}}
+
+/* Raffles follows the spin and bonus cards in the Play section. */
+[data-view="my-summary"] .summary-card--raffles{grid-column:1/-1;min-height:0;padding:18px}
+[data-view="my-summary"] .summary-card--raffles h2{padding:0;min-height:0;font-size:20px}
+[data-view="my-summary"] .summary-card--raffles .summary-card-icon{display:none}
+ [data-view="my-summary"] .summary-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ [data-view="my-summary"] .summary-card--spin{grid-column:1/3}
+ [data-view="my-summary"] .summary-card--bonus{grid-column:3/5}
+ [data-view="my-summary"] .summary-card--raffles{grid-column:5/7}
+
+/* Highlight the entry to the player's hand history. */
+[data-view="my-summary"] .summary-card--starting-hands{
+ border-color:#ffad4eaa;
+ background:radial-gradient(ellipse at 80% 50%,#ff982d26,transparent 65%),linear-gradient(120deg,#33271c,#111416);
+ box-shadow:inset 0 0 24px #ffab4514,0 0 20px #ff982d30,0 0 5px #ffb65c38;
+}
+
+/* Center the player name between the summary header actions. */
+[data-view="my-summary"] .summary-header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center;gap:8px}
+[data-view="my-summary"] .summary-header .summary-heading{margin:0;font-size:clamp(18px,4vw,30px);min-width:0;line-height:1.2}
+[data-view="my-summary"] .summary-header .summary-link{min-width:0;min-height:44px;padding:6px 0!important;white-space:nowrap}
+[data-view="my-summary"] .summary-header [data-summary-refresh]{text-align:right;justify-self:end}
+
+/* Keep all three action cards in the same row on phones too. */
+@media(max-width:1000px){
+ [data-view="my-summary"] .summary-grid{gap:8px}
+ [data-view="my-summary"] #summary-bonus .summary-value{font-size:20px!important}}
+
+/* The entire Play card is its primary action, with native keyboard support. */
+[data-view="my-summary"] .summary-card-action{position:absolute;inset:0;z-index:4;display:block;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;text-decoration:none}
+[data-view="my-summary"] .summary-card-action:focus-visible{outline:3px solid #ffbd73;outline-offset:3px}
+[data-view="my-summary"] .summary-card--actionable:hover{border-color:#ffad4eaa;box-shadow:inset 0 0 24px #ffab4514,0 0 16px #ff982d26}
+[data-view="my-summary"] .summary-card--actionable:active{filter:brightness(1.12)}
+[data-view="my-summary"] .summary-card--actionable [data-summary-review]{z-index:5}
+[data-view="my-summary"] .summary-card--friends.summary-card--actionable #summary-friends{padding-right:0}
+
+[data-view="my-summary"] .summary-card--starting-hands .summary-primary-actions{position:relative;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+[data-view="my-summary"] .summary-card--starting-hands .summary-primary-actions .summary-link{width:100%;min-width:0;margin:0;padding-inline:10px!important;white-space:nowrap;font-size:13px!important}
+[data-view="my-summary"] .summary-card--starting-hands .summary-primary-actions .summary-link:not(.summary-link--primary){background:#080b0c99;color:#ffae68;border-color:#ff9b4755;box-shadow:none}
+@media(max-width:420px){[data-view="my-summary"] .summary-card--starting-hands .summary-primary-actions{gap:6px}[data-view="my-summary"] .summary-card--starting-hands .summary-primary-actions .summary-link{padding-inline:6px!important;font-size:12px!important}}
+[data-view="my-summary"] .summary-card--reviews-entry{display:flex;flex-direction:column;justify-content:center;padding-right:35%;border-color:#ffad4e70;background:radial-gradient(ellipse at 90% 20%,#ff982d20,transparent 60%),linear-gradient(120deg,#251e19,#101315)}
+[data-view="my-summary"] .summary-card--reviews-entry h2{font-size:clamp(22px,3vw,34px)}
+[data-view="my-summary"] .summary-art--reviews-entry{width:35%;height:100%;right:0;bottom:0;filter:drop-shadow(0 12px 12px #0008)}
+[data-view="my-summary"] .summary-review-unread{position:absolute;z-index:2;top:16px;right:16px;display:grid;place-items:center;min-width:32px;height:32px;padding:0 8px;box-sizing:border-box;border:2px solid #ffe3a2;border-radius:999px;background:linear-gradient(145deg,#ffb13b,#ff632d);box-shadow:0 0 0 4px #ff8a2d24,0 5px 16px #ff702d66;color:#fff;font-size:16px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
+[data-view="my-summary"] .summary-review-unread[hidden]{display:none}
+
+/* Friend news precedes the restored full-size daily action cards. */
+[data-view="my-summary"] .summary-card--friends{order:-4}
+@media(max-width:1000px){
+ [data-view="my-summary"] #summary-bonus .summary-value{font-size:20px!important}}
+[data-view="my-summary"] .summary-raffle-prizes{display:grid;gap:6px;margin:10px 0 4px;padding:0;list-style:none;color:#e3e5e8;font-size:13px;line-height:1.25}
+[data-view="my-summary"] .summary-raffle-prizes li::before{content:'– ';color:#ffb15b;font-weight:800}
+[data-view="my-summary"] .summary-raffle-date{margin-top:7px!important}
+@media(max-width:1000px){
+ [data-view="my-summary"] #summary-bonus .summary-value{font-size:23px!important}
+ [data-view="my-summary"] .summary-raffle-prizes{gap:4px;margin:6px 0 2px;font-size:10.5px;line-height:1.18}}
+
+/* The personal summary uses its own navigation instead of the global header. */
+body[data-view="my-summary"] #app.app > .card > .card__header {
+  display: none !important;
+}
+#app.app:has(.view--active[data-view="my-summary"]) > .card > .card__header {
+  display: none !important;
+}
+html.app-view-my-summary-html-scroll body[data-view="my-summary"] #app.app .card .card__content > .view[data-view="my-summary"] {
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px), var(--tg-ui-top-clearance, 0px)) !important;
+}
+html.app--telegram-miniapp.app-view-my-summary-html-scroll body[data-view="my-summary"] #app.app .card .card__content > .view[data-view="my-summary"] {
+  padding-top: max(56px, var(--tg-ui-top-clearance, 0px)) !important;
+}
+body[data-view="club-reviews"] #app.app > .card {
+  width: 100% !important;
+  max-width: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body[data-view="club-reviews"] #app.app > .card > .card__header {
+  display: none !important;
+}
+#app.app:has(.view--active[data-view="club-reviews"]) > .card > .card__header {
+  display: none !important;
+}
+#app.app .card .card__content > .view--active[data-view="club-reviews"] {
+  padding-top: 0 !important;
+}
+#app.app .card .card__content > .view--active[data-view="club-reviews"] > .club-reviews-header {
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px), var(--tg-ui-top-clearance, 0px));
+}
+html.app--telegram-miniapp #app.app .card .card__content > .view--active[data-view="club-reviews"] > .club-reviews-header {
+  padding-top: 16px !important;
+}
+body[data-view="club-reviews"] #app.app > .card > .card__content,
+body[data-view="club-reviews"] #app.app > .card > .card__content > .view--active[data-view="club-reviews"] {
+  width: 100% !important;
+  max-width: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Review subscription belongs to the review title row, not the thread body. */
+[data-view="club-reviews"] .club-reviews-header__action {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+[data-view="club-reviews"] .club-reviews-header__action:empty { display: none; }
+[data-view="club-reviews"] .club-reviews-header__action .social-button { white-space: nowrap; }
+[data-view="club-reviews"] .review-list-filters{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:4px 0 8px;position:sticky;top:0;z-index:10;padding:8px 0;background:#090c10;box-shadow:0 6px 12px #0005}
+[data-view="club-reviews"] .review-list-filters>div{display:inline-flex;gap:6px;padding:5px;border:1px solid #58677c;border-radius:11px;background:#111a27}
+[data-view="club-reviews"] .review-list-filters button{padding:7px 10px;border:0;border-radius:8px;background:transparent;color:#aeb9ca;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+[data-view="club-reviews"] .review-list-filters button[aria-pressed="true"]{background:#f6c951;color:#211907;box-shadow:0 2px 10px #0005}
+[data-view="club-reviews"] .review-list-filters__mode button,[data-view="club-reviews"] .review-list-filters__mode-compact button{display:inline-flex;align-items:center;gap:6px}
+[data-view="club-reviews"] .review-list-filters__mode button::before,[data-view="club-reviews"] .review-list-filters__mode-compact button::before{content:"";display:grid;place-items:center;flex:0 0 13px;width:13px;height:13px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%;font-size:10px;line-height:1}
+[data-view="club-reviews"] .review-list-filters__mode button[aria-pressed="true"]::before,[data-view="club-reviews"] .review-list-filters__mode-compact button[aria-pressed="true"]::before{content:"✓";border-color:#38260a;background:#38260a;color:#ffda72}
+[data-view="club-reviews"] .review-pagination{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:20px 0 12px}
+[data-view="club-reviews"] .review-pagination button{min-width:38px;min-height:38px;padding:7px 11px;border:1px solid #a8884e70;border-radius:10px;background:#111820;color:#e9d6a4;font:inherit;font-weight:750;cursor:pointer}
+[data-view="club-reviews"] .review-pagination button[aria-current="page"]{background:#f6c951;border-color:#f6c951;color:#211907}
+[data-view="club-reviews"] .review-thread-nav {
+  justify-content: space-between;
+  margin: 8px 0 12px;
+}
+body.review-reply-input-active [data-view="club-reviews"] {
+  padding-bottom: max(32px, env(safe-area-inset-bottom, 0px)) !important;
+}
+body.review-reply-input-active [data-view="club-reviews"] #reviewReplyForm textarea {
+  min-height: 46px;
+  scroll-margin-top: 12px;
+  scroll-margin-bottom: 16px;
+}
+@media (max-width: 420px) {
+  [data-view="club-reviews"] .club-reviews-header { gap: 8px; }
+  [data-view="club-reviews"] .club-reviews-header__action .social-button { padding-inline: 9px; }}
+
+[data-view="club-reviews"] .review-thread-card {
+  position: relative;
+  padding: 20px 10px;
+  border: 0;
+  background: linear-gradient(145deg,#171817,#090c0e);
+  margin-bottom: 0;
+}
+[data-view="club-reviews"] .review-author-comment{margin:14px 0 0;padding:12px 14px;border:1px solid #e4bd715c;border-left:4px solid #f6c951;border-radius:11px;background:linear-gradient(110deg,#44351f75,#25231d7a)}
+[data-view="club-reviews"] .review-author-comment__label{display:block;margin-bottom:6px;color:#ffd77d;font-size:12px;font-weight:850}
+[data-view="club-reviews"] .review-author-comment .social-copy{margin:0;color:#f5f1e7}
+[data-view="club-reviews"] .review-reply{margin-top:8px;margin-bottom:0}
+[data-view="club-reviews"] .review-comment{position:relative;margin-top:7px;padding:9px 10px;border:1px solid #ffffff12;border-radius:11px;background:linear-gradient(145deg,#252827,#191e21);color:#dbe5f4}
+[data-view="club-reviews"] .review-comment--coach{border-color:#d4b56655;background:linear-gradient(140deg,#343126,#232c26)}
+[data-view="club-reviews"] .review-comment>header{display:flex;align-items:center;gap:8px;min-height:34px;padding-right:34px}
+[data-view="club-reviews"] .review-comment__author{display:inline-flex;align-items:center;min-width:0;gap:8px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+[data-view="club-reviews"] .review-comment__avatar{position:relative;display:grid;flex:0 0 44px;width:44px;height:44px;place-items:center;overflow:hidden;border:1px solid #ffc95b73;border-radius:50%;background:#101925;color:#ffd98b;font-size:15px;font-weight:950}
+[data-view="club-reviews"] .review-comment__avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[data-view="club-reviews"] .review-comment__avatar--personal-art img{object-position:50% 18%}
+[data-view="club-reviews"] .review-comment__avatar img[hidden]{display:none}
+[data-view="club-reviews"] .review-comment__identity{display:grid;min-width:0;gap:1px}
+[data-view="club-reviews"] .review-comment__identity strong{overflow:hidden;color:#ffd98b;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+[data-view="club-reviews"] .review-comment__identity small{color:#8ea0b8;font-size:10.5px;white-space:nowrap}
+[data-view="club-reviews"] .review-comment .review-coach{padding:3px 6px;font-size:9px}
+[data-view="club-reviews"] .review-comment__delete{position:absolute;top:8px;right:8px;width:28px;height:28px;padding:0;border:1px solid #ff6b6b8c;border-radius:50%;background:#491014b8;color:#ff9a9a;font:800 20px/24px Arial,sans-serif;cursor:pointer}
+[data-view="club-reviews"] .review-comment>p{margin:6px 30px 0 52px;color:#dbe5f4;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+[data-view="club-reviews"] .review-comment>blockquote{margin:7px 30px 4px 52px;padding:6px 8px;border-left:2px solid #8b9b7e;background:#ffffff08;color:#aebbd0;font-size:11px;line-height:1.3}
+[data-view="club-reviews"] .review-comment>footer{display:flex;align-items:center;gap:6px;margin:5px 0 0 48px}
+[data-view="club-reviews"] .review-comment__reply{min-height:24px;padding:0 7px;border:0;border-radius:8px;background:transparent;color:#9fb0c7;font:inherit;font-size:11px;font-weight:850;cursor:pointer}
+[data-view="club-reviews"] .review-comment__reply:hover,[data-view="club-reviews"] .review-comment__reply:focus-visible{background:#65c7ff1f;color:#dff4ff}
+[data-view="club-reviews"] .review-reply-form{gap:10px;margin:8px 0 0;padding:14px 0 2px;border-top:1px solid #d3ad6245}
+[data-view="club-reviews"] #reviewReplyTarget:empty{display:none}
+[data-view="club-reviews"] .review-reply-form__input-box{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 46px;align-items:end;gap:10px;min-width:0}
+[data-view="club-reviews"] .review-reply-form textarea{display:block;width:100%;min-width:0;height:46px;min-height:46px;max-height:220px;padding:10px 12px;line-height:24px;border-radius:18px;resize:none;background:#0b1016;border-color:#b9955570}
+[data-view="club-reviews"] .review-reply-form__actions{position:static;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding-bottom:2px}
+[data-view="club-reviews"] .review-emoji-wrap{position:relative}
+[data-view="club-reviews"] .review-emoji-toggle{font-size:22px}
+[data-view="club-reviews"] .review-reply-send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+[data-view="club-reviews"] .review-emoji-picker{position:absolute;z-index:20;right:0;bottom:54px;display:grid;grid-template-columns:repeat(6,36px);gap:4px;padding:7px;border:1px solid #d3ad6270;border-radius:13px;background:#111820;box-shadow:0 12px 28px #000b}
+[data-view="club-reviews"] .review-emoji-picker[hidden]{display:none}
+[data-view="club-reviews"] .review-emoji-picker button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:transparent;font-size:20px;cursor:pointer}
+[data-view="club-reviews"] .review-emoji-picker button:hover,[data-view="club-reviews"] .review-emoji-picker button:focus-visible{background:#ffffff14}
+@media(max-width:420px){[data-view="club-reviews"] .review-emoji-picker{grid-template-columns:repeat(4,36px)}}
+[data-view="club-reviews"] .review-thread-heading-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+[data-view="club-reviews"] .review-thread-heading-row>h2{display:flex;align-items:center;flex-wrap:wrap;min-width:0;margin:0;font-size:18px;line-height:1.25;color:#f5dda4}
+[data-view="club-reviews"] .review-thread-date{flex:0 0 auto;margin-left:auto;color:#aeb9ca;font-size:12px;line-height:1.3;white-space:nowrap}
+[data-view="club-reviews"] .review-thread-heading-meta{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-end;gap:5px;margin-left:auto}
+[data-view="club-reviews"] .review-thread-heading-meta .review-unit-toggle{margin:0}
+[data-view="club-reviews"] .review-thread-card .review-share-actions{flex:0 0 auto;flex-wrap:nowrap;margin:0;gap:7px}
+[data-view="club-reviews"] .review-share-actions .social-button{position:relative;min-height:42px;border:1px solid #e3b85b80;background:linear-gradient(145deg,#302510,#14100a);box-shadow:inset 0 1px 0 #ffe8a52b,0 7px 18px #0006;color:#ffe09a;overflow:hidden}
+[data-view="club-reviews"] .review-share-actions .social-button::after{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 20%,#fff2b817 48%,transparent 72%);pointer-events:none}
+[data-view="club-reviews"] .review-share-actions .social-button:hover{border-color:#ffd278cc;background:linear-gradient(145deg,#493819,#1b140b)}
+[data-view="club-reviews"] .review-share-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[data-view="club-reviews"] .review-share-actions .review-share-button{width:42px;padding:0;border-radius:13px;font-weight:800}
+[data-view="club-reviews"] .review-share-actions .review-copy-button{width:42px;padding:0;border-radius:13px}
+[data-view="club-reviews"] .review-hand-format{color:#f1c66c;font-size:.72em;font-weight:800;letter-spacing:.035em;white-space:nowrap}
+[data-view="club-reviews"] .review-thread-format{margin:6px 0 0;color:#f1c66c;font-size:14px;font-weight:850;letter-spacing:.025em}
+[data-view="club-reviews"] .review-thread-format__bank{display:block}
+[data-view="club-reviews"] .review-thread-format__mode{display:inline-block;margin-right:2px;padding:3px 9px;border:1px solid #ffe3a0;border-radius:8px;background:#f6c951;color:#211907;box-shadow:0 2px 12px #f6c95155;font-weight:950;letter-spacing:.04em}
+[data-view="club-reviews"] .playing-card {
+  display: inline-block;
+  margin: 0 3px;
+  padding: 2px 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #f8fafc;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+[data-view="club-reviews"] .playing-card.suit-s { color: #172033; }
+[data-view="club-reviews"] .playing-card.suit-c { color: #168447; }
+[data-view="club-reviews"] .review-thread-heading-row { flex-wrap: nowrap; }
+[data-view="club-reviews"] .review-thread-heading-row>h2 { gap: 5px; }
+[data-view="club-reviews"] .review-title-cards { display: inline-flex; flex-wrap: nowrap; gap: 3px; }
+[data-view="club-reviews"] .review-title-cards .playing-card { margin: 0; padding: 1px 3px; font-size: 12px; }
+@media (max-width: 420px) {
+  [data-view="club-reviews"] .club-reviews-header .summary-heading { font-size: 22px; }
+  [data-view="club-reviews"] .review-thread-heading-row{gap:8px}
+  [data-view="club-reviews"] .review-thread-heading-row>h2{font-size:16px}
+  [data-view="club-reviews"] .review-thread-card .review-share-actions{gap:5px}
+  [data-view="club-reviews"] .review-thread-card .review-share-actions .social-button { min-height:38px;padding-inline:8px;font-size:11px; }}
+
+/* Keep reviews visible and scrollable without changing the app shell geometry. */
+html:has(#app) body[data-view="club-reviews"] {
+  height:100dvh!important;min-height:0!important;overflow:hidden!important;padding:0!important;
+}
+html:has(#app) body[data-view="club-reviews"] #app.app {
+  height:calc(100dvh - var(--app-bottom-tabbar-pad,90px))!important;
+  min-height:0!important;max-height:calc(100dvh - var(--app-bottom-tabbar-pad,90px))!important;
+  padding-bottom:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;
+}
+html:has(#app) body[data-view="club-reviews"] #app.app > .card {
+  flex:1 1 0!important;min-height:0!important;max-height:100%!important;
+  overflow:hidden!important;display:flex!important;flex-direction:column!important;
+}
+html:has(#app) body[data-view="club-reviews"] #app.app .card__content {
+  flex:1 1 0!important;min-height:0!important;height:auto!important;
+  overflow:hidden!important;padding-bottom:0!important;display:flex!important;flex-direction:column!important;
+}
+body[data-view="club-reviews"] #app.app .view--active[data-view="club-reviews"] {
+  display: block !important;
+  flex: 1 1 0 !important;
+  height: auto !important;
+  max-height: 100% !important;
+  box-sizing:border-box;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-bottom: 40px;
+  padding-bottom: 40px !important;
+}
+
+body[data-view="club-reviews"].review-reply-input-active #app.app .view--active[data-view="club-reviews"] {
+  height: auto !important;
+  max-height: 100% !important;
+  padding-bottom: 24px !important;
+  scroll-padding-bottom: 24px;
+}
+body[data-view="club-reviews"].review-reply-input-active #app.app {
+  --app-bottom-tabbar-pad: 0px;
+  height: var(--review-visible-bottom, 100dvh) !important;
+  max-height: var(--review-visible-bottom, 100dvh) !important;
+}
+
+/* Render the hand history as native full-width text instead of an embedded screenshot. */
+[data-view="club-reviews"] .review-context {
+  width: 100%;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+[data-view="club-reviews"] .review-context > .social-copy { margin: 0; }
+[data-view="club-reviews"] .review-unit-toggle {
+  display: flex;
+  width: max-content;
+  margin: 0 0 12px auto;
+  padding: 3px;
+  border: 1px solid #58677c;
+  border-radius: 11px;
+  background: #111a27;
+}
+[data-view="club-reviews"] .review-unit-toggle button {
+  min-width: 48px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #aeb9ca;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+[data-view="club-reviews"] .review-unit-toggle button[aria-pressed="true"] {
+  background: #f6c951;
+  color: #211907;
+  box-shadow: 0 2px 10px #0005;
+}
+[data-view="club-reviews"] .review-hand-text {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  color: #dce3ee;
+  font-size: 14px;
+  line-height: 1.4;
+}
+[data-view="club-reviews"] .review-topic-push { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px; border:1px solid #d3ad6245; border-radius:14px; margin-bottom:12px; }
+[data-view="club-reviews"] .review-topic-push > div { flex:1; min-width:170px; }
+[data-view="club-reviews"] .review-topic-push small { display:block; color:#aeb9ca; font-size:12px; margin-top:4px; }
+[data-view="club-reviews"] .review-topic-push p { flex-basis:100%; margin:0; font-size:12px; color:#aeb9ca; }
+[data-view="club-reviews"] .review-topic-push p:empty { display:none; }
+[data-view="club-reviews"] .review-topic-push button[aria-pressed="true"] { background:#f6c951; color:#211907; }
+[data-view="club-reviews"] .review-topic-push button[data-push-state="needs-setup"],
+[data-view="club-reviews"] .review-topic-push button[data-push-state="unavailable"] { background:#413824; color:#ffe0a1; border-color:#b89a55; }
+[data-view="club-reviews"] .review-hand-text__space { height: 2px; }
+[data-view="club-reviews"] .review-hand-text__line--meta { color: #aeb9ca; }
+[data-view="club-reviews"] .review-hand-text__line--fold { color: #78828f; }
+[data-view="club-reviews"] .review-hand-text__hero { color: #d9ff96; font-weight: 850; text-shadow: 0 0 12px #9edc5552; }
+[data-view="club-reviews"] .review-hand-text__street,
+[data-view="club-reviews"] .review-hand-text__showdown {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 1px;
+  padding: 9px 12px;
+  border-left: 4px solid currentColor;
+  border-radius: 8px;
+  background: #1b293b;
+  font-weight: 700;
+}
+[data-view="club-reviews"] .review-hand-text__street { display: flex; align-items: center; justify-content: space-between; gap: 8px; container-type: inline-size; }
+[data-view="club-reviews"] .review-hand-text__board { white-space: nowrap; font-size: clamp(10px, 3.5cqi, 14px); }
+[data-view="club-reviews"] .review-hand-text__board .playing-card { margin: 0 1px; padding: 1px 3px; font-size: inherit; }
+[data-view="club-reviews"] .review-hand-text__pot { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; margin-left: auto; white-space: nowrap; color: currentColor; font-size: clamp(9px, 3.1cqi, 12.88px); line-height: 1.3; }
+[data-view="club-reviews"] .review-hand-text__street--preflop { color: #a8c5ff; }
+[data-view="club-reviews"] .review-hand-text__street--flop { color: #76ddbb; }
+[data-view="club-reviews"] .review-hand-text__street--turn { color: #f1c779; }
+[data-view="club-reviews"] .review-hand-text__street--river,
+[data-view="club-reviews"] .review-hand-text__showdown { color: #cfacff; }
+[data-view="club-reviews"] .review-hand-text__result {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #ffffff24;
+  color: #d9f5a6;
+  font-weight: 700;
+}
+[data-view="club-reviews"] .review-hand-text__final-pot { margin:5px 0 3px; color:#f0d590; font-weight:800; }
+[data-view="club-reviews"] .review-hand-text__line--raise{color:#ff7272}
+[data-view="club-reviews"] .review-hand-text__line--call{color:#72b7ff}
+[data-view="club-reviews"] .review-hand-text__line--reraise{color:#ffad57}
+[data-view="club-reviews"] .review-hand-text__line--bet{color:#ffa3a3}
+[data-view="club-reviews"] .review-hand-text__line--allin{color:#ff861f}
+[data-view="club-reviews"] .review-hand-spoiler{margin-top:14px;border:1px solid #d3ad6245;border-radius:12px;background:#0d1115;overflow:hidden}
+[data-view="club-reviews"] .review-hand-spoiler>summary{padding:13px 15px;color:#f0d590;font-weight:750;cursor:pointer;list-style:none}
+[data-view="club-reviews"] .review-hand-spoiler>summary::-webkit-details-marker{display:none}
+[data-view="club-reviews"] .review-hand-spoiler>summary::before{content:'▸';display:inline-block;margin-right:8px;transition:transform .18s ease}
+[data-view="club-reviews"] .review-hand-spoiler[open]>summary::before{transform:rotate(90deg)}
+[data-view="club-reviews"] .review-hand-spoiler__body{padding:2px 14px 14px;border-top:1px solid #ffffff14}
+
+/* Immediate summary placeholders shown before its lazy runtime and API data arrive. */
+[data-view="my-summary"] .summary-bootstrap-skeleton {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+[data-view="my-summary"] .summary-skeleton-card {
+  position: relative;
+  min-width: 0;
+  min-height: 150px;
+  overflow: hidden;
+  padding: 20px;
+  border: 1px solid #ffffff1f;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #1c2222, #0d1113);
+}
+[data-view="my-summary"] .summary-skeleton-card--feature { grid-column: span 3; }
+[data-view="my-summary"] .summary-skeleton-card--compact { grid-column: span 2; min-height: 238px; }
+[data-view="my-summary"] .summary-skeleton-card--wide { grid-column: 1 / -1; min-height: 130px; }
+[data-view="my-summary"] .summary-skeleton-card i { width: 38%; height: 17px; }
+[data-view="my-summary"] .summary-skeleton-card b { width: 68%; height: 25px; }
+[data-view="my-summary"] .summary-skeleton-card span { width: 52%; }
+[data-view="my-summary"] .summary-skeleton-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%);
+  background: linear-gradient(100deg, transparent 25%, #ffffff12 48%, transparent 72%);
+  animation: summary-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+[data-view="my-summary"] .summary-card-loading { position: relative; overflow: hidden; }
+[data-view="my-summary"] .summary-card-loading b { width: 48%; height: 18px; }
+[data-view="my-summary"] .summary-card-loading span { width: 62%; }
+[data-view="my-summary"] .summary-card-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-110%);
+  background: linear-gradient(100deg, transparent 20%, #ffffff14 50%, transparent 80%);
+  animation: summary-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+@media (max-width: 600px) {
+  [data-view="my-summary"] .summary-bootstrap-skeleton { gap: 8px; }
+  [data-view="my-summary"] .summary-skeleton-card { padding: 12px; border-radius: 16px; }
+  [data-view="my-summary"] .summary-skeleton-card--feature { min-height: 145px; }
+  [data-view="my-summary"] .summary-skeleton-card--compact { min-height: 205px; }}
+@media (max-width: 420px) { [data-view="club-reviews"] .club-reviews-header .summary-heading { font-size: 22px; }}
+[data-view="club-reviews"] .club-reviews-header { justify-content: flex-start; }
+[data-view="club-reviews"] .club-reviews-header--thread { flex-wrap:nowrap;gap:8px; }
+[data-view="club-reviews"] .club-reviews-header--thread .club-reviews-header__copy { flex:1 1 auto;overflow:hidden; }
+[data-view="club-reviews"] .club-reviews-header--thread .summary-heading { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+[data-view="club-reviews"] .club-reviews-header__action { margin-left: auto; }
+[data-view="club-reviews"] .club-reviews-header--thread .club-reviews-header__action .social-button { min-height:38px;padding:7px 10px;font-size:clamp(10.5px,2.8vw,13px); }
+[data-view="club-reviews"] .club-reviews-header__action .review-topic-push { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin: 0; padding: 4px 5px 4px 9px; border-radius: 11px; white-space: nowrap; }
+[data-view="club-reviews"] .club-reviews-header__action .review-topic-push strong { font-size: 11px; }
+[data-view="club-reviews"] .club-reviews-header__action .review-topic-push .social-button { min-height: 30px; padding: 4px 8px; border-radius: 8px; font-size: 11px; }
+[data-view="club-reviews"] .club-reviews-header__action .review-topic-push p { display: none; }
+[data-view="club-reviews"] .review-topic--unread { width: 100%; box-sizing: border-box; margin-inline: 0; padding-inline: 12px; border: 1px solid #52bbf4a6; border-radius: 12px; background: linear-gradient(90deg,#1479b16b,#1263995c); box-shadow: inset 4px 0 0 #73d3ff,0 0 18px #168fd824; }
+[data-view="club-reviews"] .review-topic--unread .review-topic__body { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+[data-view="club-reviews"] .review-topic--unread .review-topic__count { display: inline-flex; align-items: center; gap: 3px; padding: 4px 7px; border: 1px solid #ffd671; border-radius: 999px; color: #ffe4a0; background: #8d641d42; box-shadow: 0 0 0 1px #ffd6713b,0 0 10px #ffd67170; animation: review-comment-gold-pulse 1.8s ease-in-out infinite; }
+[data-view="club-reviews"] .review-topic__unread-badge { display: inline-flex; width: fit-content; margin-top: 5px; padding: 3px 7px; border: 1px solid #63cbff99; border-radius: 999px; background: #178fd83d; color: #a8e4ff; font-weight: 800; letter-spacing: .01em; animation: review-unread-pulse 1.7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { [data-view="club-reviews"] .review-topic__unread-badge { animation: none; }}
+@media (prefers-reduced-motion: reduce) { [data-view="club-reviews"] .review-topic--unread .review-topic__count { animation: none; }}
+/* Ticket layout for the hand list. Keep the club's dark, gold and blue palette. */
+[data-view="club-reviews"] .review-topic-list{display:grid;gap:18px;padding:18px 0 4px}
+[data-view="club-reviews"] .review-topic{position:relative;display:grid;grid-template-columns:120px minmax(0,1fr) minmax(170px,27%);align-items:center;gap:14px;min-height:190px;box-sizing:border-box;margin:0;padding:14px 20px;overflow:visible;border:1px solid #a986507a;border-radius:15px;background:linear-gradient(115deg,#30281f,#1a2026 70%,#1b1b20);box-shadow:inset 0 1px 0 #ffe0a312,0 8px 18px #0004}
+[data-view="club-reviews"] .review-topic:has(.review-topic__menu[open]){z-index:5}
+[data-view="club-reviews"] .review-topic::before,[data-view="club-reviews"] .review-topic::after{content:"";position:absolute;top:50%;width:14px;height:28px;border:1px solid #a986507a;background:#090c10;transform:translateY(-50%);pointer-events:none}
+[data-view="club-reviews"] .review-topic::before{display:none}
+[data-view="club-reviews"] .review-topic::after{right:-1px;border-right:0;border-radius:15px 0 0 15px}
+[data-view="club-reviews"] .review-topic__mode-stripe{position:absolute;z-index:1;top:19%;bottom:19%;left:12px;width:6px;border-radius:999px;pointer-events:none}
+[data-view="club-reviews"] .review-topic--mtt .review-topic__mode-stripe{background:#ff9b42;box-shadow:0 0 10px #ff9b4266}
+[data-view="club-reviews"] .review-topic--cash .review-topic__mode-stripe{background:#44b5f5;box-shadow:0 0 10px #44b5f566}
+[data-view="club-reviews"] .review-topic__avatar{width:104px;height:104px;border:1px solid #d8b46e87;background:#202a34;box-shadow:0 2px 9px #0006;font-size:22px}
+[data-view="club-reviews"] .review-topic__body{display:grid;grid-template-columns:minmax(150px,40%) minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:0;padding:0;border:0!important;background:transparent!important;box-shadow:none!important;text-align:left;color:#f4e8d4}
+[data-view="club-reviews"] .review-topic__identity{display:flex;min-width:0;flex-direction:column;align-items:center;gap:7px;text-align:center}
+[data-view="club-reviews"] .review-topic__name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:26px;font-weight:900;line-height:1.2}
+[data-view="club-reviews"] .review-topic__cards{display:flex;gap:5px;align-items:center}
+[data-view="club-reviews"] .review-topic__cards .playing-card{display:flex;flex-direction:column;align-items:center;justify-content:center;width:59px;height:80px;box-sizing:border-box;margin:0;padding:2px;border:1px solid #f3dfc5;border-radius:5px;background:#fff1df;color:#1b2230;box-shadow:0 2px 5px #0005;font-size:25px;font-weight:900;line-height:1}
+[data-view="club-reviews"] .review-topic__cards .playing-card__suit{font-size:35px;line-height:.9}
+[data-view="club-reviews"] .review-topic__cards .playing-card.suit-s{color:#172033}
+[data-view="club-reviews"] .review-topic__cards .playing-card.suit-c{color:#168447}
+[data-view="club-reviews"] .review-topic__title{font-size:13px;line-height:1.25;color:#d9c9a6}
+[data-view="club-reviews"] .review-topic__details{display:flex;min-width:0;flex-direction:column;align-items:flex-start;line-height:1.16}
+[data-view="club-reviews"] .review-topic__format{max-width:100%;font-size:clamp(18px,2vw,21px);font-weight:800;letter-spacing:.02em;line-height:1.25;overflow-wrap:anywhere}
+[data-view="club-reviews"] .review-topic--mtt .review-topic__format{color:#ff9b42}
+[data-view="club-reviews"] .review-topic--cash .review-topic__format{color:#44b5f5}
+[data-view="club-reviews"] .review-topic__bank-label{margin-top:6px;color:#e4dccf;font-size:clamp(17px,1.8vw,19px)}
+[data-view="club-reviews"] .review-topic__bank{max-width:100%;color:#ffd28a;font-size:clamp(26px,3vw,34px);font-weight:950;white-space:nowrap}
+[data-view="club-reviews"] .review-topic__date{margin-top:5px;color:#aeb9c8;font-size:clamp(15px,1.6vw,18px);white-space:nowrap}
+[data-view="club-reviews"] .review-topic__count,[data-view="club-reviews"] .review-topic--unread .review-topic__count{display:grid;grid-template-columns:32px auto;align-content:center;align-items:center;column-gap:5px;row-gap:0;min-width:0;align-self:stretch;padding:8px 0 6px 13px;border:0;border-left:1px dashed #bca26873;border-radius:0;background:transparent;box-shadow:none;white-space:normal;color:#e0b878;animation:none}
+[data-view="club-reviews"] .review-topic__count svg{grid-row:1;grid-column:1;width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+[data-view="club-reviews"] .review-topic__count-number{grid-row:1;grid-column:2;font-size:40px;font-weight:900;line-height:1}
+[data-view="club-reviews"] .review-topic__count small{grid-column:1/-1;margin-top:3px;color:#c7b59a;font-size:13px;text-align:center}
+[data-view="club-reviews"] .review-topic__menu{position:absolute;z-index:3;top:12px;right:15px}
+[data-view="club-reviews"] .review-topic__menu>summary{display:grid;place-items:center;width:28px;height:32px;list-style:none;cursor:pointer;color:#dec186}
+[data-view="club-reviews"] .review-topic__menu>summary::-webkit-details-marker{display:none}
+[data-view="club-reviews"] .review-topic__menu svg{width:20px;height:20px;fill:currentColor}
+[data-view="club-reviews"] .review-topic__menu-actions{position:absolute;top:32px;right:0;display:grid;gap:5px;min-width:110px;padding:6px;border:1px solid #bc985d;border-radius:10px;background:#131820;box-shadow:0 8px 18px #000a}
+[data-view="club-reviews"] .review-topic__menu-actions .social-button{min-height:34px;padding:5px 9px;white-space:nowrap}
+[data-view="club-reviews"] .review-topic--unread{border-color:#ff8d32;background:linear-gradient(110deg,#643820,#563020 55%,#392722);box-shadow:inset 0 1px 0 #ffc57b45,0 0 0 1px #ff8d323d,0 0 20px #ff782b55}
+[data-view="club-reviews"] .review-topic--unread::before,[data-view="club-reviews"] .review-topic--unread::after{border-color:#ff8d32}
+[data-view="club-reviews"] .review-topic--unread .review-topic__avatar{border-color:#ffa85d;box-shadow:0 0 12px #ff8d3255}
+[data-view="club-reviews"] .review-topic--unread .review-topic__count{color:#ff9b4b;animation:none}
+[data-view="club-reviews"] .review-topic--unread .review-topic__count svg{filter:drop-shadow(0 0 6px #ff914bb0);animation:review-icon-gold-pulse 1.8s ease-in-out infinite}
+[data-view="club-reviews"] .review-topic__unread-badge{display:grid;grid-template-columns:8px minmax(0,1fr);align-items:center;gap:5px;grid-column:1/-1;margin:7px 0 0;padding:0;border:0;border-radius:0;background:transparent;color:#ffb76f;font-size:10px;font-weight:850;line-height:1.2;text-align:left;animation:none}
+[data-view="club-reviews"] .review-topic__unread-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff994b;box-shadow:0 0 10px #ff8b42e0}
+[data-view="club-reviews"] .club-reviews-header--list{container:review-header / inline-size;position:sticky;top:0;z-index:20;gap:6px;box-sizing:border-box;width:100%;padding-right:6px;padding-bottom:7px;background:#090c10;box-shadow:0 7px 12px #0007}
+[data-view="club-reviews"] .club-reviews-header--list .review-back-button{width:36px;min-width:36px;min-height:38px}
+[data-view="club-reviews"] .club-reviews-header--list .club-reviews-header__copy{flex:0 0 auto}
+[data-view="club-reviews"] .club-reviews-header--list .summary-heading{font-size:18px;white-space:nowrap}
+[data-view="club-reviews"] .club-reviews-header--list .club-reviews-header__filters{display:flex;min-width:0;align-items:center;margin-left:auto}
+[data-view="club-reviews"] .club-reviews-header__filters:empty{display:none}
+[data-view="club-reviews"] .club-reviews-header__filters .review-list-filters{display:flex;align-items:center;flex-wrap:nowrap;justify-content:flex-start;gap:4px;margin:0;padding:0;background:transparent;box-shadow:none;position:static}
+[data-view="club-reviews"] .club-reviews-header__filters .review-list-filters>.review-list-filters__mode{display:inline-flex}
+[data-view="club-reviews"] .club-reviews-header__filters .review-list-filters>.review-list-filters__unit{display:none}
+[data-view="club-reviews"] .club-reviews-header__filters .review-list-filters__mode button{min-height:32px;padding:5px 8px;font-size:10px}
+[data-view="club-reviews"] .club-reviews-header__filters .review-list-filters>.review-list-filters__mine{min-height:34px;padding:5px 6px;border:1px solid #78889b;border-radius:9px;background:#17212d;font-size:10px;white-space:nowrap}
+[data-view="club-reviews"] .club-reviews-header__filters .review-list-filters>.review-list-filters__mine[aria-pressed="true"]{border-color:#f6c951;background:#f6c951;color:#211907}
+[data-view="club-reviews"] .review-list-filters__mode-compact{display:none}
+[data-view="club-reviews"] .review-list-filters__mode-compact{position:relative}
+[data-view="club-reviews"] .review-list-filters__mode-compact>summary{display:grid;place-items:center;width:38px;height:34px;box-sizing:border-box;border:1px solid #78889b;border-radius:9px;background:#17212d;color:#f6d17c;font-size:10px;font-weight:800;list-style:none;cursor:pointer}
+[data-view="club-reviews"] .review-list-filters__mode-compact>summary::-webkit-details-marker{display:none}
+[data-view="club-reviews"] .review-list-filters__mode-compact>div{position:absolute;z-index:30;top:38px;left:0;display:flex;gap:6px;padding:5px;border:1px solid #78889b;border-radius:9px;background:#121a25;box-shadow:0 8px 18px #000b}
+[data-view="club-reviews"] .review-list-filters__unit-compact{height:34px;box-sizing:border-box;border:1px solid #78889b;border-radius:9px;background:#17212d;color:#f6d17c;font:inherit;font-size:11px;font-weight:800;line-height:1;cursor:pointer}
+[data-view="club-reviews"] .club-reviews-header__filters .review-list-filters>.review-list-filters__unit-compact{width:44px;min-width:44px;padding:0 3px;white-space:nowrap;word-break:normal}
+[data-view="club-reviews"] .club-reviews-header--list .club-reviews-header__action{flex:0 0 auto;margin-left:0}
+[data-view="club-reviews"] .club-reviews-header--list .review-topic-push{gap:4px;padding:2px 4px;border-radius:9px}
+[data-view="club-reviews"] .club-reviews-header--list .review-topic-push strong{font-size:9px}
+[data-view="club-reviews"] .club-reviews-header--list .review-topic-push .social-button{min-height:30px;padding:3px 5px;font-size:10px}
+[data-view="club-reviews"] .review-topic-push__full{display:none}
+[data-view="club-reviews"] .review-topic-push__short{display:inline}
+@container review-header (max-width:370px){
+  [data-view="club-reviews"] .club-reviews-header__filters .review-list-filters>.review-list-filters__mode{display:none}
+  [data-view="club-reviews"] .review-list-filters__mode-compact{display:block}
+  [data-view="club-reviews"] .club-reviews-header--list .summary-heading{font-size:16px}}
+@container review-header (min-width:720px){
+  [data-view="club-reviews"] .club-reviews-header__filters .review-list-filters>.review-list-filters__unit{display:inline-flex}
+  [data-view="club-reviews"] .review-list-filters__unit-compact{display:none}
+  [data-view="club-reviews"] .club-reviews-header--list .summary-heading{font-size:22px}
+  [data-view="club-reviews"] .review-topic-push__full{display:inline}
+  [data-view="club-reviews"] .review-topic-push__short{display:none}}
+@media(min-width:601px) and (max-width:820px){
+  [data-view="club-reviews"] .review-topic{grid-template-columns:82px minmax(0,1fr) minmax(145px,25%);gap:10px;min-height:160px;padding-inline:14px}
+  [data-view="club-reviews"] .review-topic__avatar{width:74px;height:74px}
+  [data-view="club-reviews"] .review-topic__body{grid-template-columns:minmax(100px,43%) minmax(0,1fr);gap:8px}
+  [data-view="club-reviews"] .review-topic__name{font-size:18px}
+  [data-view="club-reviews"] .review-topic__cards .playing-card{width:43px;height:59px;font-size:19px}
+  [data-view="club-reviews"] .review-topic__cards .playing-card__suit{font-size:25px}
+  [data-view="club-reviews"] .review-topic__bank{font-size:22px;white-space:normal;overflow-wrap:anywhere}}
+@media(max-width:600px){
+  [data-view="club-reviews"] .review-topic__mode-stripe{left:5px;width:4px}
+  [data-view="club-reviews"] .review-topic{grid-template-columns:60px minmax(0,1fr) minmax(90px,25%);gap:7px;min-height:118px;padding:10px 12px}
+  [data-view="club-reviews"] .review-topic__avatar{width:58px;height:58px}
+  [data-view="club-reviews"] .review-topic__body{grid-template-columns:minmax(0,1fr) minmax(76px,45%);gap:5px}
+  [data-view="club-reviews"] .review-topic__identity{gap:4px}
+  [data-view="club-reviews"] .review-topic__name{font-size:15px}
+  [data-view="club-reviews"] .review-topic__cards .playing-card{width:28px;height:37px;font-size:14px}
+  [data-view="club-reviews"] .review-topic__cards .playing-card__suit{font-size:17px}
+  [data-view="club-reviews"] .review-topic__format{font-size:11px}
+  [data-view="club-reviews"] .review-topic__bank-label{display:block;margin-top:4px;font-size:9px}
+  [data-view="club-reviews"] .review-topic__bank{font-size:16px;white-space:normal;overflow-wrap:anywhere}
+  [data-view="club-reviews"] .review-topic__date{font-size:9px}
+  [data-view="club-reviews"] .review-topic__count,[data-view="club-reviews"] .review-topic--unread .review-topic__count{grid-template-columns:27px auto;column-gap:3px;padding-left:6px}
+  [data-view="club-reviews"] .review-topic__count svg{width:27px;height:27px}
+  [data-view="club-reviews"] .review-topic__count-number{font-size:25px}
+  [data-view="club-reviews"] .review-topic__count small{font-size:8px}
+  [data-view="club-reviews"] .review-topic__menu{top:5px;right:7px}
+  [data-view="club-reviews"] .review-topic__menu>summary{width:20px;height:24px}
+  [data-view="club-reviews"] .review-topic__menu svg{width:16px;height:16px}
+  [data-view="club-reviews"] .review-topic__unread-badge{font-size:9px}}
+@media(max-width:400px){
+  [data-view="club-reviews"] .review-topic{grid-template-columns:48px minmax(0,1fr) 82px;gap:5px;padding-inline:10px}
+  [data-view="club-reviews"] .review-topic__avatar{width:46px;height:46px}
+  [data-view="club-reviews"] .review-topic__body{grid-template-columns:minmax(0,1fr) minmax(68px,43%);gap:4px}
+  [data-view="club-reviews"] .review-topic__name{font-size:12px}
+  [data-view="club-reviews"] .review-topic__cards{gap:3px}
+  [data-view="club-reviews"] .review-topic__cards .playing-card{width:25px;height:34px;font-size:12px}
+  [data-view="club-reviews"] .review-topic__cards .playing-card__suit{font-size:15px}
+  [data-view="club-reviews"] .review-topic__format{font-size:10px}
+  [data-view="club-reviews"] .review-topic__bank{font-size:13px}
+  [data-view="club-reviews"] .review-topic__date{font-size:8px}}
+@media(prefers-reduced-motion:reduce){[data-view="club-reviews"] .review-topic--unread .review-topic__count svg{animation:none}}
+[data-view="club-reviews"] .review-thread-card > .review-share-actions { justify-content: flex-end; width: 100%; box-sizing: border-box; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid #ffffff18; }
+[data-view="club-reviews"] .review-thread-footer { display:flex;flex-direction:column;align-items:stretch;gap:12px;width:100%;margin-top:14px; }
+[data-view="club-reviews"] .review-thread-footer .review-hand-spoiler { width:100%;box-sizing:border-box;margin-top:0; }
+[data-view="club-reviews"] .review-thread-footer .review-share-actions { display:flex;justify-content:flex-end;flex-wrap:nowrap;width:100%;min-width:0;margin:0;padding:0;border:0; }
+[data-view="club-reviews"] .review-thread-loading { position: relative; display: grid; gap: 10px; margin-top: 18px; overflow: hidden; }
+[data-view="club-reviews"] .review-thread-loading span { color: #b9c5d2; font-size: 13px; }
+[data-view="club-reviews"] .review-thread-loading i { display: block; height: 12px; border-radius: 6px; background: #ffffff12; }
+[data-view="club-reviews"] .review-thread-loading i:nth-of-type(1) { width: 94%; }
+[data-view="club-reviews"] .review-thread-loading i:nth-of-type(2) { width: 76%; }
+[data-view="club-reviews"] .review-thread-loading i:nth-of-type(3) { width: 58%; }
+[data-view="club-reviews"] .review-thread-loading::after { content:""; position:absolute; inset:25px -45% 0; background:linear-gradient(90deg,transparent,#8fd6ff18,transparent); transform:translateX(-55%); animation:review-thread-loading 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { [data-view="club-reviews"] .review-thread-loading::after { animation:none; }}
+
+/* Summary: friend news and balance share a 3:1 row. */
+[data-view="my-summary"] .summary-grid{grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch}
+[data-view="my-summary"] .summary-skeleton-card--compact{order:0}
+[data-view="my-summary"] #summary-bonus .summary-value{font-size:clamp(18px,3vw,30px)!important;line-height:1.15;overflow-wrap:anywhere}
+[data-view="my-summary"] #summary-bonus .summary-spin-status{font-size:12px!important;line-height:1.35;color:var(--summary-muted);margin:8px 0 0}
+@media(max-width:600px){
+ [data-view="my-summary"] .summary-card--bonus h2{font-size:12px}
+ [data-view="my-summary"] #summary-bonus .summary-spin-status{font-size:10px!important}
+ [data-view="my-summary"] .summary-card--friends{padding-left:14px}
+ [data-view="my-summary"] .summary-card--friends .summary-card-icon{display:none}
+ [data-view="my-summary"] .summary-card--friends h2{padding-right:0}}
+
+/* Play: four equal dashboard cards fill the space below the section tabs. */
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-rows: repeat(2,minmax(220px,1fr));
+  min-height: max(460px,calc(100dvh - 250px - var(--app-bottom-tabbar-pad,90px)));
+  align-items: stretch;
+}
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) .summary-card--friends .summary-card-icon { display: none; }
+
+/* Three Play entries styled after the September poker dashboard reference. */
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])){
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:minmax(335px,auto) minmax(310px,auto) auto;
+  gap:18px;
+  min-height:0;
+}
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--starting-hands{grid-column:1/-1;grid-row:1}
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--reviews-entry{grid-column:1;grid-row:2}
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--bonus{grid-column:2;grid-row:2}
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--friends{grid-column:1/-1;grid-row:3;min-height:150px}
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--starting-hands{padding-top:60px;background:radial-gradient(ellipse at 60% 100%,#75401945,transparent 65%),linear-gradient(110deg,#2e241a,#17130f 75%)}
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--reviews-entry{background:radial-gradient(ellipse at 75% 100%,#6638174a,transparent 66%),linear-gradient(115deg,#30251b,#1d1713)}
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--bonus{background:radial-gradient(ellipse at 75% 100%,#5539603c,transparent 65%),linear-gradient(115deg,#261e2b,#15131c);border-color:#806e8545}
+[data-view="my-summary"] .summary-card--reviews-entry .summary-muted{max-width:52%}
+[data-view="my-summary"] .summary-card--starting-hands .summary-art{width:43%;height:100%;right:0;bottom:0;object-fit:cover;object-position:53% 50%;filter:none;mask-image:none}
+[data-view="my-summary"] .summary-card--reviews-entry .summary-art{width:62%;height:77%;right:-3%;bottom:-1%;object-fit:cover;object-position:50% 55%;filter:none;mask-image:linear-gradient(to right,transparent,#000 28%)}
+[data-view="my-summary"] .summary-card--bonus .summary-art{width:54%;height:96%;right:-2%;bottom:-1%;object-fit:contain;object-position:right bottom;filter:none;mask-image:none}
+[data-view="my-summary"] .summary-card--bonus .summary-card-icon{display:none}
+[data-view="my-summary"] .summary-chart-art{position:absolute;z-index:1;left:7%;bottom:8%;width:59%;height:64%;overflow:visible;pointer-events:none}
+[data-view="my-summary"] .summary-chart-grid{stroke:#9e672e55;stroke-width:1;stroke-dasharray:3 5}
+[data-view="my-summary"] .summary-chart-area{fill:url(#summary-chart-fill)}
+[data-view="my-summary"] .summary-chart-line{fill:none;stroke:url(#summary-chart-line);stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 4px #ff792c99)}
+[data-view="my-summary"] .summary-chart-points circle{fill:#ff9b37;stroke:#ffe5a3;stroke-width:2}
+[data-view="my-summary"] .summary-card--bonus #summary-bonus{max-width:60%}
+[data-view="my-summary"] .summary-card--bonus #summary-bonus .summary-value{margin-top:12px;color:#ffa94e;font-size:clamp(46px,6vw,68px)!important;white-space:nowrap;overflow-wrap:normal;letter-spacing:-.045em}
+[data-view="my-summary"] .summary-card--bonus #summary-bonus .summary-spin-status{color:#bfc0c6;font-size:clamp(16px,2vw,23px)!important;line-height:1.25;margin-top:10px}
+@media(max-width:620px){
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])){grid-template-columns:1fr;grid-template-rows:260px 240px 240px auto;gap:12px}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--reviews-entry{grid-column:1;grid-row:2}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--bonus{grid-column:1;grid-row:3}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--friends{grid-column:1;grid-row:4}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--starting-hands{padding-top:30px}
+ [data-view="my-summary"] .summary-card--reviews-entry .summary-muted{max-width:50%}
+ [data-view="my-summary"] .summary-card--starting-hands .summary-art{width:50%}
+ [data-view="my-summary"] .summary-card--reviews-entry .summary-art{width:55%}
+ [data-view="my-summary"] .summary-card--bonus .summary-art{width:52%}
+ [data-view="my-summary"] .summary-chart-art{left:8%;width:60%;height:55%;bottom:5%}
+ [data-view="my-summary"] .summary-card--bonus #summary-bonus .summary-value{font-size:48px!important}
+ [data-view="my-summary"] .summary-card--bonus #summary-bonus .summary-spin-status{font-size:16px!important}}
+
+/* The mini app can be phone-width inside a wide desktop window. */
+[data-view="my-summary"]{container:summary-play / inline-size}
+@container summary-play (max-width:620px){
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:170px 155px auto;gap:9px}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--starting-hands{grid-column:1/-1;grid-row:1}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--reviews-entry{grid-column:1;grid-row:2}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--bonus{grid-column:2;grid-row:2}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--friends{grid-column:1/-1;grid-row:3}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--starting-hands{padding:31px 18px 18px}
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--starting-hands h2{font-size:28px}
+ [data-view="my-summary"] .summary-card--reviews-entry .summary-muted{max-width:72%}
+ [data-view="my-summary"] .summary-card--starting-hands .summary-art{width:48%;mask-image:none}
+ [data-view="my-summary"] .summary-card--reviews-entry .summary-art{width:65%;height:75%;mask-image:linear-gradient(to right,transparent 0%,#000 34%)}
+ [data-view="my-summary"] .summary-card--bonus .summary-art{width:58%;height:96%;mask-image:none}
+ [data-view="my-summary"] .summary-chart-art{left:8%;width:57%;height:65%;bottom:5%}
+ [data-view="my-summary"] .summary-card--bonus #summary-bonus{max-width:75%}
+ [data-view="my-summary"] .summary-card--bonus #summary-bonus .summary-value{font-size:34px!important;margin-top:5px}
+ [data-view="my-summary"] .summary-card--bonus #summary-bonus .summary-spin-status{font-size:12px!important;margin-top:3px}}
+
+/* Friend news artwork: Waaar, Emil and Cooler in the reference's orange portrait rings. */
+[data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--friends{
+  position:relative;min-height:170px;padding:22px 24px;overflow:hidden;
+  border:2px solid #8f765442;border-radius:25px;
+  background:radial-gradient(ellipse at 75% 100%,#6d351b55,transparent 65%),linear-gradient(110deg,#28211b,#11151a);
+}
+[data-view="my-summary"] .summary-card--friends .summary-art--friends{
+  position:absolute;z-index:1;right:0;bottom:0;width:58%;height:100%;max-width:none;
+  object-fit:cover;object-position:center 43%;pointer-events:none;
+  mask-image:linear-gradient(to right,transparent,#000 23%);
+}
+[data-view="my-summary"] .summary-card--friends h2,[data-view="my-summary"] .summary-card--friends #summary-friends{position:relative;z-index:2;max-width:55%;padding:0}
+[data-view="my-summary"] .summary-card--friends h2{margin-bottom:9px;color:#ffebc6;font-size:22px;font-weight:900}
+[data-view="my-summary"] .summary-card--friends .summary-value{font-size:20px!important;line-height:1.15}
+[data-view="my-summary"] .summary-card--friends .summary-muted{font-size:12px!important;line-height:1.3}
+@container summary-play (max-width:620px){
+ [data-view="my-summary"] .summary-grid:has(.summary-card--starting-hands:not([hidden])) > .summary-card--friends{min-height:155px;padding:17px 18px;border-radius:20px}
+ [data-view="my-summary"] .summary-card--friends h2{font-size:18px}
+ [data-view="my-summary"] .summary-card--friends .summary-value{font-size:17px!important}
+ [data-view="my-summary"] .summary-card--friends .summary-art--friends{width:59%;object-position:center 39%}}
+@container summary-play (max-width:620px){
+ [data-view="my-summary"] .summary-card--friends #summary-friends{max-width:48%}}
+/* The review card shows the same Q♥ Q♣ hand and discussion cue as the hand list. */
+[data-view="my-summary"] .summary-card--reviews-entry .summary-art{object-fit:contain;object-position:center bottom;mask-image:linear-gradient(to right,transparent 0%,#000 22%)}
+@container summary-play (max-width:620px){
+ [data-view="my-summary"] .summary-card--reviews-entry .summary-art{width:66%;height:82%;right:-6%;bottom:-1%}}
+@container summary-play (max-width:620px){
+ [data-view="my-summary"] .summary-card--reviews-entry .summary-art{width:80%;height:92%;right:-8%;bottom:-4%}}
+
+/* Scale hand-list details to the card's available width, including a narrow app in a wide browser. */
+[data-view="club-reviews"]{container:review-list / inline-size}
+@container review-list (max-width:600px){
+ [data-view="club-reviews"] .review-topic__format{font-size:clamp(12px,2.8cqw,15px)}
+ [data-view="club-reviews"] .review-topic__bank-label{font-size:clamp(11px,2.5cqw,14px)}
+ [data-view="club-reviews"] .review-topic__bank{font-size:clamp(18px,4cqw,23px);white-space:normal;overflow-wrap:anywhere}
+ [data-view="club-reviews"] .review-topic__date{font-size:clamp(10px,2.3cqw,13px)}}
+@container review-list (max-width:400px){
+ [data-view="club-reviews"] .review-topic__format{font-size:clamp(11px,2.8cqw,12px)}
+ [data-view="club-reviews"] .review-topic__bank-label{font-size:clamp(10px,2.6cqw,11px)}
+ [data-view="club-reviews"] .review-topic__bank{font-size:clamp(16px,4.3cqw,18px)}
+ [data-view="club-reviews"] .review-topic__date{font-size:clamp(9px,2.3cqw,11px)}}
+/* Show established player character art in hand-list avatars, with a tighter portrait crop. */
+[data-view="club-reviews"] .review-topic__avatar--personal-art img{object-position:50% 18%;transform:scale(1.45);transform-origin:50% 25%}
+
+/* Tournament prizes nested in the personal tournament-results card. */
+[data-view="my-summary"] .summary-prizes{margin:20px 0 16px;padding:20px 22px;border:1px solid #d9a43e;border-radius:21px;background:repeating-linear-gradient(135deg,#ffffff06 0 22px,transparent 22px 44px),linear-gradient(125deg,#1b2029,#10151a);box-shadow:inset 0 1px 0 #ffffff16;color:#f8f7f3}
+[data-view="my-summary"] .summary-prizes__heading{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:clamp(20px,3vw,30px);font-weight:850;line-height:1.15;letter-spacing:-.035em}
+[data-view="my-summary"] .summary-prizes__heading span:last-child{font-size:clamp(29px,4vw,48px);line-height:1}
+[data-view="my-summary"] .summary-prizes__total{display:block;margin:5px 0 20px;color:#ffe49a;font-size:clamp(30px,5vw,48px);font-weight:900;line-height:1.08;letter-spacing:-.04em;overflow-wrap:anywhere}
+[data-view="my-summary"] .summary-prizes__best{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;border:1px solid #9d8e6c66;border-radius:17px;background:#1b2024e8;font-size:clamp(14px,2.5vw,21px);font-weight:750}
+[data-view="my-summary"] .summary-prizes__best strong{color:#ffe5a7;white-space:nowrap}
+[data-view="my-summary"] .summary-prizes__podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+[data-view="my-summary"] .summary-prizes__place{display:grid;grid-template-columns:1fr 1.5fr;gap:4px;align-content:start;min-width:0;min-height:96px;padding:12px 10px;border:1px solid #c28b36;border-radius:15px;background:linear-gradient(135deg,#63432266,#141b21)}
+[data-view="my-summary"] .summary-prizes__place:nth-child(2){border-color:#8f959e;background:linear-gradient(135deg,#62697455,#141b21)}
+[data-view="my-summary"] .summary-prizes__place:nth-child(3){border-color:#b87249;background:linear-gradient(135deg,#79482e66,#141b21)}
+[data-view="my-summary"] .summary-prizes__place>b{grid-column:1/-1;text-align:center;color:#ffe7b0;font-size:clamp(13px,2.4vw,19px)}
+[data-view="my-summary"] .summary-prizes__place>div{text-align:center;min-width:0}
+[data-view="my-summary"] .summary-prizes__place strong,[data-view="my-summary"] .summary-prizes__place small{display:block;white-space:nowrap}
+[data-view="my-summary"] .summary-prizes__place strong{font-size:clamp(13px,2.8vw,22px);font-weight:850}
+[data-view="my-summary"] .summary-prizes__place small{color:#bfc5cc;font-size:clamp(9px,1.5vw,12px)}
+[data-view="my-summary"] .summary-prizes>.summary-link{margin-top:18px;padding:0!important;min-height:0;border:0;background:none;color:#ffe17c;font-size:clamp(16px,2.5vw,21px)!important;font-weight:850;text-transform:uppercase}
+@media(max-width:540px){[data-view="my-summary"] .summary-prizes{padding:15px 12px;border-radius:17px}[data-view="my-summary"] .summary-prizes__best{padding:10px 12px}[data-view="my-summary"] .summary-prizes__podium{gap:6px}[data-view="my-summary"] .summary-prizes__place{grid-template-columns:minmax(0,1fr);gap:5px;padding:10px 4px;min-height:112px}[data-view="my-summary"] .summary-prizes__place>b{grid-column:1}[data-view="my-summary"] .summary-prizes__place strong{font-size:clamp(11px,3.4vw,16px)}[data-view="my-summary"] .summary-prizes__place small{font-size:9px}[data-view="my-summary"] .summary-prizes__place>div:first-of-type{display:flex;justify-content:center;align-items:baseline;gap:3px}}
+
+/* Hand review list: centered avatars, full character art, and overlapping hole cards. */
+[data-view="club-reviews"] .review-topic{grid-template-columns:150px minmax(0,1fr) minmax(170px,27%);min-height:150px;padding-block:4px}
+[data-view="club-reviews"] .review-topic__avatar{justify-self:center;align-self:center;width:118px;height:118px}
+[data-view="club-reviews"] .review-topic__avatar--personal-art{width:150px;height:150px;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
+[data-view="club-reviews"] .review-topic__avatar--personal-art img{inset:0;width:100%;height:190px;object-fit:contain;object-position:center bottom;transform:none;border-radius:0;filter:drop-shadow(0 8px 8px #0008)}
+[data-view="club-reviews"] .review-topic__avatar--personal-art img{translate:7% -22%}
+[data-view="club-reviews"] .review-topic__avatar--personal-art:has(img:not([hidden]))>span{display:none}
+[data-view="club-reviews"] .review-topic__body{grid-template-columns:minmax(170px,42%) minmax(0,1fr)}
+[data-view="club-reviews"] .review-topic__identity{gap:4px}
+[data-view="club-reviews"] .review-topic__name{font-size:clamp(29px,3vw,36px)}
+[data-view="club-reviews"] .review-topic__cards{gap:0;padding:3px 8px 4px;overflow:visible}
+[data-view="club-reviews"] .review-topic__cards .playing-card{position:relative;flex:0 0 auto;justify-content:flex-start;width:74px;height:105px;padding:8px 2px 4px;border-color:#f7e7d4;border-radius:8px;background:linear-gradient(145deg,#fff9ec,#fff1df);box-shadow:0 6px 10px #0006;font-size:35px;line-height:1;transform-origin:50% 75%}
+[data-view="club-reviews"] .review-topic__cards .playing-card:first-child{z-index:1;transform:rotate(-7deg) translateY(1px)}
+[data-view="club-reviews"] .review-topic__cards .playing-card+.playing-card{z-index:2;margin-left:-11px;transform:rotate(5deg) translateY(2px)}
+[data-view="club-reviews"] .review-topic__cards .playing-card__rank{font-size:35px;line-height:1}
+[data-view="club-reviews"] .review-topic__cards .playing-card__suit{margin-top:3px;font-size:49px;line-height:1}
+@container review-list (max-width:820px){
+ [data-view="club-reviews"] .review-topic{grid-template-columns:108px minmax(0,1fr) minmax(130px,25%);min-height:132px;gap:10px}
+ [data-view="club-reviews"] .review-topic__avatar{width:88px;height:88px}
+ [data-view="club-reviews"] .review-topic__avatar--personal-art{width:108px;height:130px}
+ [data-view="club-reviews"] .review-topic__avatar--personal-art img{height:164px}
+ [data-view="club-reviews"] .review-topic__body{grid-template-columns:minmax(125px,43%) minmax(0,1fr)}
+ [data-view="club-reviews"] .review-topic__name{font-size:clamp(21px,3.4cqw,29px)}
+ [data-view="club-reviews"] .review-topic__cards .playing-card{width:57px;height:82px;padding-top:6px}
+ [data-view="club-reviews"] .review-topic__cards .playing-card__rank{font-size:27px}
+ [data-view="club-reviews"] .review-topic__cards .playing-card__suit{font-size:38px}}
+@container review-list (max-width:600px){
+ [data-view="club-reviews"] .review-topic{grid-template-columns:96px minmax(0,1fr) minmax(86px,23%);min-height:118px;gap:6px;padding:4px 10px}
+ [data-view="club-reviews"] .review-topic__avatar{width:74px;height:74px}
+ [data-view="club-reviews"] .review-topic__avatar--personal-art{width:96px;height:114px}
+ [data-view="club-reviews"] .review-topic__avatar--personal-art img{height:145px}
+ [data-view="club-reviews"] .review-topic__body{grid-template-columns:minmax(0,1fr) minmax(72px,43%);gap:4px}
+ [data-view="club-reviews"] .review-topic__identity{gap:6px}
+ [data-view="club-reviews"] .review-topic__name{font-size:clamp(18px,4.4cqw,23px)}
+ [data-view="club-reviews"] .review-topic__cards{padding:2px 3px 3px}
+ [data-view="club-reviews"] .review-topic__cards .playing-card{width:44px;height:65px;padding-top:5px;border-radius:6px}
+ [data-view="club-reviews"] .review-topic__cards .playing-card+.playing-card{margin-left:-8px}
+ [data-view="club-reviews"] .review-topic__cards .playing-card__rank{font-size:21px}
+ [data-view="club-reviews"] .review-topic__cards .playing-card__suit{margin-top:1px;font-size:30px}}
+@container review-list (max-width:400px){
+ [data-view="club-reviews"] .review-topic{grid-template-columns:78px minmax(0,1fr) 78px;min-height:108px;gap:4px;padding-inline:8px}
+ [data-view="club-reviews"] .review-topic__avatar{width:62px;height:62px}
+ [data-view="club-reviews"] .review-topic__avatar--personal-art{width:80px;height:102px}
+ [data-view="club-reviews"] .review-topic__avatar--personal-art img{height:130px}
+ [data-view="club-reviews"] .review-topic__body{grid-template-columns:minmax(0,1fr) minmax(66px,42%)}
+ [data-view="club-reviews"] .review-topic__name{font-size:clamp(15px,4.4cqw,18px)}
+ [data-view="club-reviews"] .review-topic__cards .playing-card{width:38px;height:57px;padding-top:4px}
+ [data-view="club-reviews"] .review-topic__cards .playing-card+.playing-card{margin-left:-7px}
+ [data-view="club-reviews"] .review-topic__cards .playing-card__rank{font-size:18px}
+ [data-view="club-reviews"] .review-topic__cards .playing-card__suit{font-size:26px}}
+
+/* Warm MTT and cool cash surfaces for the hand review tickets. */
+[data-view="club-reviews"] .review-topic--mtt{border-color:#b8874e9c;background:radial-gradient(ellipse 37% 48% at 28% 0%,#cb854baa 0%,#95593165 48%,transparent 100%),radial-gradient(ellipse 40% 43% at 26% 100%,#bb78449c 0%,#89512f54 52%,transparent 100%),linear-gradient(100deg,#2d241d 0%,#25211f 47%,#191d20 78%,#151a1e 100%);box-shadow:inset 0 1px 0 #ffe0aa32,inset 0 -1px 0 #dc9a4b20,0 8px 18px #0004}
+[data-view="club-reviews"] .review-topic--cash{border-color:#9c7c57a6;background:radial-gradient(ellipse 37% 48% at 28% 0%,#5793b4a8 0%,#38617c61 48%,transparent 100%),radial-gradient(ellipse 40% 43% at 26% 100%,#5687a595 0%,#365b7350 52%,transparent 100%),linear-gradient(100deg,#202d36 0%,#1d2831 47%,#191e23 78%,#151a1e 100%);box-shadow:inset 0 1px 0 #c6e9ff2c,inset 0 -1px 0 #8dc4e01c,0 8px 18px #0004}
+[data-view="club-reviews"] .review-topic--unread.review-topic--mtt{border-color:#f7a85a;box-shadow:inset 0 1px 0 #ffe0aa32,0 0 0 1px #ff8d323d,0 0 20px #ff782b3b}
+[data-view="club-reviews"] .review-topic--unread.review-topic--cash{border-color:#7ac5ed;box-shadow:inset 0 1px 0 #d8f3ff30,0 0 0 1px #62bbee35,0 0 20px #52a9df31}
+[data-view="club-reviews"] .review-topic--unread.review-topic--mtt{border-color:#ffb25f;box-shadow:inset 0 0 0 1px #ffd29882,inset 0 1px 0 #ffe3b080,0 0 0 2px #ff9a4a55,0 0 30px #ff853c85,0 12px 24px #0008}
+[data-view="club-reviews"] .review-topic--unread.review-topic--cash{border-color:#8dd8ff;box-shadow:inset 0 0 0 1px #c8eeff80,inset 0 1px 0 #e2f6ff80,0 0 0 2px #69c7fb55,0 0 30px #42b7f580,0 12px 24px #0008}
+[data-view="club-reviews"] .review-topic--unread .review-topic__mode-stripe{width:8px;box-shadow:0 0 15px currentColor}
+[data-view="club-reviews"] .review-topic--unread.review-topic--mtt .review-topic__mode-stripe{color:#ff9b42}
+[data-view="club-reviews"] .review-topic--unread.review-topic--cash .review-topic__mode-stripe{color:#44b5f5}
+[data-view="club-reviews"] .review-topic--unread .review-topic__unread-badge{width:fit-content;max-width:100%;box-sizing:border-box;margin-top:9px;padding:6px 9px;border:1px solid #ffc17d9c;border-radius:9px;background:#b95a2380;color:#ffe0ae;box-shadow:inset 0 1px 0 #fff2d033,0 0 14px #ff81284d;font-size:clamp(10px,1.2vw,13px)}
+[data-view="club-reviews"] .review-topic--unread.review-topic--cash .review-topic__unread-badge{border-color:#9bdfff9c;background:#236a9280;color:#d9f4ff;box-shadow:inset 0 1px 0 #e6f8ff33,0 0 14px #35b3f54d}
+[data-view="club-reviews"] .review-topic__count{position:relative;isolation:isolate}
+[data-view="club-reviews"] .review-topic__watermark{position:absolute;inset:0;z-index:0;pointer-events:none}[data-view="club-reviews"] .review-topic__watermark::before{content:"";position:absolute;right:3%;top:50%;width:220px;height:220px;transform:translateY(-50%);background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20220%20220%22%3E%3Ctext%20x%3D%22110%22%20y%3D%22185%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%22220%22%20fill%3D%22white%22%3E%E2%99%A0%3C%2Ftext%3E%3C%2Fsvg%3E") center/contain no-repeat;opacity:.075}[data-view="club-reviews"] .review-topic__count> :not(.review-topic__watermark){position:relative;z-index:1}
+[data-view="club-reviews"] .review-topic--cash .review-topic__watermark::before{opacity:.065}
+[data-view="club-reviews"] .review-topic:nth-child(4n + 2) .review-topic__watermark::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20220%20220%22%3E%3Ctext%20x%3D%22110%22%20y%3D%22185%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%22220%22%20fill%3D%22white%22%3E%E2%99%A3%3C%2Ftext%3E%3C%2Fsvg%3E")}
+[data-view="club-reviews"] .review-topic:nth-child(4n + 3) .review-topic__watermark::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20220%20220%22%3E%3Ctext%20x%3D%22110%22%20y%3D%22185%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%22220%22%20fill%3D%22white%22%3E%E2%99%A5%3C%2Ftext%3E%3C%2Fsvg%3E")}
+[data-view="club-reviews"] .review-topic:nth-child(4n) .review-topic__watermark::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20220%20220%22%3E%3Ctext%20x%3D%22110%22%20y%3D%22185%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%22220%22%20fill%3D%22white%22%3E%E2%99%A6%3C%2Ftext%3E%3C%2Fsvg%3E")}
+@container review-list (max-width:600px){[data-view="club-reviews"] .review-topic__watermark::before{width:120px;height:120px;right:-5%}}
+
+/* Keep unread status inside the comment column at every card width. */
+[data-view="club-reviews"] .review-topic__count,[data-view="club-reviews"] .review-topic--unread .review-topic__count{grid-template-columns:max-content max-content;justify-content:center;column-gap:5px;padding:8px 6px 6px}
+[data-view="club-reviews"] .review-topic--unread .review-topic__unread-badge{display:block;justify-self:center;max-width:100%;margin-top:8px;padding:4px 9px;border-radius:999px;font-size:11px;line-height:1.15;text-align:center;white-space:nowrap}
+[data-view="club-reviews"] .review-topic--unread .review-topic__unread-badge::before{display:none}
+[data-view="club-reviews"] .review-topic--unread .review-topic__count svg{stroke:#ffad61;animation:review-unread-icon-glow 2s ease-in-out infinite}
+[data-view="club-reviews"] .review-topic--unread.review-topic--cash .review-topic__count svg{stroke:#78d0ff;animation-name:review-unread-icon-glow-blue}
+@container review-list (max-width:600px){[data-view="club-reviews"] .review-topic__count,[data-view="club-reviews"] .review-topic--unread .review-topic__count{column-gap:2px;padding-inline:3px}[data-view="club-reviews"] .review-topic--unread .review-topic__unread-badge{font-size:9px;padding:3px 6px}}
+@media (prefers-reduced-motion:reduce){[data-view="club-reviews"] .review-topic--unread .review-topic__count svg{animation:none;filter:drop-shadow(0 0 7px currentColor)}}
+[data-view="club-reviews"] .review-topic__name{overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+[data-view="club-reviews"] .review-topic__watermark::before{opacity:.055}
+[data-view="club-reviews"] .review-topic-push{padding:4px;gap:0}
+[data-view="club-reviews"] .review-topic-push button.social-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:5px 9px;border:0;border-radius:8px;background:transparent;color:#aeb9ca;font-weight:800}
+[data-view="club-reviews"] .review-topic-push button.social-button::before{content:"";display:grid;place-items:center;flex:0 0 13px;width:13px;height:13px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%;font-size:10px;line-height:1}
+[data-view="club-reviews"] .review-topic-push button.social-button[aria-pressed="true"]{background:#f6c951;color:#211907}
+[data-view="club-reviews"] .review-topic-push button.social-button[aria-pressed="true"]::before{content:"✓";border-color:#38260a;background:#38260a;color:#ffda72}
+[data-view="club-reviews"] .review-topic-push button.social-button[data-push-state="needs-setup"],[data-view="club-reviews"] .review-topic-push button.social-button[data-push-state="unavailable"]{background:#413824;color:#ffe0a1}
+[data-view="club-reviews"] .review-topic__read-badge{grid-column:1/-1;justify-self:center;margin-top:7px;color:#9bcbb2;font-size:11px;font-weight:750;line-height:1.15;white-space:nowrap}
+@container review-list (max-width:600px){[data-view="club-reviews"] .review-topic__read-badge{font-size:9px}}
+[data-view="club-reviews"] .review-thread-heading-row{align-items:flex-start}
+[data-view="club-reviews"] .review-thread-heading-main{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+[data-view="club-reviews"] .review-thread-heading-main>h2{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0;margin:0;color:#f5dda4;font-size:18px;line-height:1.25}
+[data-view="club-reviews"] .review-thread-heading-main .review-thread-format{margin:0}
+@media(max-width:420px){[data-view="club-reviews"] .review-thread-heading-main>h2{font-size:16px}}
+
+/* Dark felt and diagonal light for an opened hand. */
+[data-view="club-reviews"] .review-thread-card{
+  isolation:isolate;
+  background:
+    repeating-linear-gradient(18deg,#ffffff02 0 1px,transparent 1px 4px),
+    linear-gradient(128deg,transparent 32%,#00000030 32.2% 47%,transparent 47.2%),
+    linear-gradient(128deg,transparent 63%,#ffffff0a 63.2% 76%,transparent 76.2%),
+    radial-gradient(ellipse at 18% 6%,#36373866 0%,transparent 57%),
+    linear-gradient(145deg,#252627 0%,#1b1d1e 52%,#111315 100%);
+}
+[data-view="club-reviews"] .review-thread-card::before{
+  content:"♣";
+  position:absolute;
+  z-index:-1;
+  top:34%;
+  right:1%;
+  color:#080a0b;
+  font:220px/.8 Georgia,serif;
+  opacity:.4;
+  text-shadow:0 2px 2px #ffffff16,0 -3px 6px #000b;
+  pointer-events:none;
+}
+@media(max-width:600px){[data-view="club-reviews"] .review-thread-card::before{right:-2%;font-size:150px}}
+
+/* Old cached PokerManki portraits include a rectangular backdrop. */
+[data-view="club-reviews"] .review-topic__avatar--pokermanki,[data-view="club-reviews"] .review-topic__avatar--personal-art:has(img[src*="pokermanki"]){background:transparent!important;box-shadow:none}
+[data-view="club-reviews"] .review-topic__avatar--personal-art img[src*="pokermanki"]{content:url("./assets/summer-rating-player-pokermanki-v3.webp?v=2")}

@@ -162,6 +162,23 @@ function showHallOfFamePanel(section, opts) {
   opts = opts || {};
   var view = document.getElementById("hallOfFameView");
   if (!view) return;
+  if (section === "achievements") {
+    var startParam = window.__pendingHallAchievementStartParam || "";
+    window.__pendingHallAchievementStartParam = "";
+    showHallOfFamePanel("top2026");
+    var achievementKey = hallFishAchievementKeyFromStartParam(startParam);
+    if (achievementKey) {hallFishActiveAchievementTab = achievementKey;hallFishAchievementDetailsOpen=true;}
+    var sharedPeriod = String(startParam).match(/^hall_fame_achievements_period-(all|\d{6})$/);
+    if (sharedPeriod) {
+      var period = sharedPeriod[1];
+      if (period === "all" || /^(0[1-9]|1[0-2])\d{4}$/.test(period)) {
+        hallFishActiveDayHeroMonth = period === "all" ? "all" : period.slice(0, 2) + "." + period.slice(2);
+        hallFishAchievementDetailsOpen = false;
+      }
+    }
+    openHallFishAchievementTab();
+    return;
+  }
   var yBefore = getMainDocumentScrollY();
   var activePanel = view.querySelector(".hall-of-fame__panel.hall-of-fame__panel--active[data-hall-panel]");
   var prevSection = activePanel ? activePanel.getAttribute("data-hall-panel") : null;
@@ -368,6 +385,11 @@ function resolveHallFameSectionFromStartParam(startParam) {
  * Открыть зал славы на нужной вкладке (deep link + кнопки «Поделиться»).
  */
 function navigateToHallFameSection(section) {
+  if (section === "achievements") {
+    window.__pendingHallFameSection = section;
+    if (typeof setView === "function") setView("hall-of-fame");
+    return;
+  }
   if (typeof setView === "function") setView("hall-of-fame");
   setTimeout(function () {
     if (section === "achievements") {
@@ -494,6 +516,7 @@ var hallFishCurrentIdsPromise = null;
 var hallFishProfileLoadingObserver = null;
 var hallFishProfileLoadingTimer = null;
 var hallFishActiveTab = "levels";
+var hallFishCalendarEnabled = false;
 var hallFishActiveAchievementTab = "dayHero";
 var hallFishAchievementDetailsOpen=false;
 var hallFishAchievementOverviewScroll=0;
@@ -731,10 +754,10 @@ function hallFishEnsureModal() {
     '<div class="hall-fish-modal__backdrop" data-hall-fish-close></div>' +
     '<section class="hall-fish-modal__panel" role="dialog" aria-modal="true" aria-label="Рейтинги игроков">' +
       '<button type="button" class="hall-fish-modal__close" data-hall-fish-close aria-label="Закрыть">×</button>' +
-      '<div class="hall-fish-modal__tabs" role="tablist" aria-label="Рейтинги игроков">' +
-        '<button type="button" class="hall-fish-modal__tab hall-fish-modal__tab--active" data-hall-fish-tab="levels" role="tab" aria-selected="true">Игроки по уровню</button>' +
-        '<button type="button" class="hall-fish-modal__tab" data-hall-fish-tab="achievements" role="tab" aria-selected="false">Топы по ачивкам</button>' +
-        '<button type="button" class="hall-fish-modal__tab" data-hall-fish-tab="birthdays" role="tab" aria-selected="false">Клубный календарь</button>' +
+      '<div class="club-roster-head"><strong>Игроки клуба</strong><button type="button" aria-label="Поиск игрока" aria-expanded="false" data-roster-find><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="14" cy="10" r="8"/><path d="M8 16L2 22"/></svg></button><span data-roster-total></span></div>' +
+        '<div class="hall-fish-modal__tabs" role="tablist" aria-label="Рейтинги игроков">' +
+        '<button type="button" class="hall-fish-modal__tab hall-fish-modal__tab--active" data-hall-fish-tab="levels" role="tab" aria-selected="true">Уровень</button>' +
+        '<button type="button" class="hall-fish-modal__tab" data-hall-fish-tab="achievements" role="tab" aria-selected="false">Достижения</button>' +
       '</div>' +
       '<div class="hall-fish-modal__body" id="hallFishRatingBody"></div>' +
     '</section>';
@@ -826,6 +849,7 @@ function hallFishCalendarDateLabel(dateKey) {
 }
 
 function hallFishOpenCalendarDetail(dateKey, details) {
+  if (!hallFishCalendarEnabled) return;
   var rows = Array.isArray(details) ? details : [];
   if (!rows.length && hallFishCanManageCalendarEvents()) {
     hallFishAddCalendarEvent(dateKey);
@@ -1066,7 +1090,7 @@ function hallFishMyRankText(rows, currentIds) {
   return "Ваш рейтинг " + (rank ? String(rank) : "—") + "/" + String(total);
 }
 
-function hallFishLevelPlayerImage(row) {
+function hallFishLevelPlayerImage(row, fallbackImage) {
   var nick = String((row && (row.pokerPlusNickname || row.name || row.nick)) || "").trim();
   if (nick && typeof window.pokerGetSummerRatingPlayerArt === "function") {
     try {
@@ -1076,6 +1100,7 @@ function hallFishLevelPlayerImage(row) {
   }
   var avatar = hallFishResolveAvatarSrc(row && (row.avatarUrl || row.avatar || row.photoUrl || row.photo_url));
   if (avatar) return { src: avatar, kind: "avatar" };
+  if (fallbackImage) return fallbackImage;
   return {
     src: hallFishStableAvatarSrc(row && (row.accountId || row.p21Id || row.pokerPlusUserId || nick)),
     kind: "avatar",
@@ -1109,12 +1134,15 @@ function hallFishLevelRowHtml(row, rank, extraClass) {
   if (sticky) sub = [p21Id ? "ID " + p21Id : "", city].filter(Boolean).join(" · ");
   var garageMedia = levelDesign && userId && typeof window.pokerGarageHallMediaHtml === "function"
     ? window.pokerGarageHallMediaHtml(userId) : "";
+  if (garageMedia && !sticky) {
+    garageMedia = garageMedia.replace('<span class="hall-garage-stage">', '<img class="roster-fallback" loading="lazy" alt="" src="' + hallFishEsc(image.src) + '"><span class="hall-garage-stage">');
+  }
   var xp = row && row.levelXp;
   var xpTarget = row && row.levelXpTarget;
   var hasXp = levelDesign && xp != null && xpTarget != null && isFinite(xp) && isFinite(xpTarget) && xp >= 0 && xpTarget > 0;
   var xpHtml = hasXp ? '<span class="hall-fish-level-row__xp-track" role="meter" aria-label="Опыт до следующего уровня" aria-valuemin="0" aria-valuemax="' + xpTarget + '" aria-valuenow="' + Math.min(xp, xpTarget) + '"><span style="width:' + Math.min(100, 100 * xp / xpTarget) + '%"></span></span><span class="hall-fish-level-row__xp-label">' + Math.floor(xp).toLocaleString("ru-RU") + ' / ' + Math.floor(xpTarget).toLocaleString("ru-RU") + '</span>' : '';
   return '<button type="button" class="hall-fish-level-row hall-fish-level-row--player' + (extraClass ? " " + hallFishEsc(extraClass) : "") + (levelDesign ? " hall-fish-level-row--premium" : "") + podiumClass + '" data-user-id="' + hallFishEsc(userId) + '" data-user-name="' + hallFishEsc(name) + '" data-user-level="' + hallFishEsc(row && row.level) + '" aria-label="Открыть профиль ' + hallFishEsc(name) + '">' +
-    '<span class="hall-fish-level-row__rank">' + (podiumClass ? '<span class="hall-fish-level-row__crown" aria-hidden="true">♛</span>' : '') + hallFishEsc(rank) + '</span>' +
+    '<span class="hall-fish-level-row__rank" data-digits="' + String(rank).length + '">' + (podiumClass ? '<span class="hall-fish-level-row__crown" aria-hidden="true">♛</span>' : '') + hallFishEsc(rank) + '</span>' +
     (garageMedia || '<span class="hall-fish-level-row__media hall-fish-level-row__media--' + hallFishEsc(image.kind) + '"><img src="' + hallFishEsc(image.src) + '" alt="" loading="lazy" decoding="async"></span>' ) +
     '<span class="hall-fish-level-row__main"><span class="hall-fish-level-row__headline">' + (sticky ? '<span class="hall-fish-level-row__you">Вы</span>' : '') + '<span class="hall-fish-level-row__name">' + hallFishEsc(row && row.name || "—") + '</span>' +
     (rank === 1 && levelDesign && !sticky ? '<span class="hall-fish-level-row__leader">♛ Лидер клуба</span>' : '') + '</span>' +
@@ -1773,7 +1801,9 @@ function hallFishReferralsRows(data) {
 }
 
 function hallFishDayHeroPrize() {
-  return hallFishActiveDayHeroMonth === "11.2026" ? "30 000" : hallFishActiveDayHeroMonth === "10.2026" ? "35 000" : (hallFishActiveDayHeroMonth === "09.2026" || hallFishActiveDayHeroMonth === "11.2026" || hallFishActiveDayHeroMonth === "all" ? "25 000" : "15 000");
+  if (["11.2026", "12.2026", "all"].includes(hallFishActiveDayHeroMonth)) return "30 000";
+  if (hallFishActiveDayHeroMonth === "10.2026") return "35 000";
+  return hallFishActiveDayHeroMonth === "09.2026" ? "25 000" : "15 000";
 }
 
 function hallFishAchievementSpecs(data) {
@@ -1934,117 +1964,38 @@ function hallFishPlayerMonthSpec(data,monthKey) {
   return {key:'playerMonth',title:'Игрок месяца',sectionTitle:'Игрок месяца',description:'Одна итоговая награда за первое место в каждой категории ниже. Число побед внутри категории не увеличивает этот счёт. При равенстве количества наград выше игрок с большей суммой призовых за месяц. При равенстве обеих величин — совместное лидерство.',rows:rows};
 }
 
-function hallFishWeekdayEveningLeaders() {
-  var history = typeof HOME_TOURNAMENT_HISTORY_BY_WEEKDAY !== 'undefined' ? HOME_TOURNAMENT_HISTORY_BY_WEEKDAY : {};
-  var options = typeof window.pokerGetEveningTournamentOptions === 'function' ? window.pokerGetEveningTournamentOptions() : [];
-  return options.map(function(tournament) {
-    var scheduled = typeof pokerGetHomeTournamentItem === 'function' && pokerGetHomeTournamentItem(tournament.weekday);
-    var source = history[tournament.historyKey || scheduled?.historyKey || tournament.weekday];
-    var buyin = Number(String(tournament.buyin || '').replace(/\D/g,''));
-    var results = source?.buyin === buyin && Array.isArray(source.results) ? source.results : [];
-    var players = new Map();
-    results.forEach(function(entry) {
-      entry[1].forEach(function(player) {
-        if (player[0] !== 1) return;
-        var nick = player[1];
-        if (!players.has(nick)) players.set(nick,{nick:nick,wins:0,prize:0,fifth:Infinity});
-        var record = players.get(nick);
-        record.wins += 1;
-        record.prize += player[2];
-        if (record.wins === 5) record.fifth = hallFishDateStamp(entry[0]);
-      });
-    });
-    var leader = Array.from(players.values()).sort(function(a,b) {
-      return (a.fifth === b.fifth ? 0 : a.fifth - b.fifth) ||
-        b.wins - a.wins || b.prize - a.prize || a.nick.localeCompare(b.nick,'ru');
-    })[0];
-    return {label:tournament.day,leader:leader};
-  });
-}
-
-function hallFishRenderHomePlayerMonth(data) {
-  var root = document.getElementById('homePlayerMonth');
-  if (!root || !data) return;
-  var month = hallFishCurrentAchievementMonth();
-  var monthName = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(month.split('.')[0])-1];
-  var player = hallFishPlayerMonthSpec(data, month).rows[0];
-  var heroSpec = hallFishAchievementSpecs(data).find(function(spec){return spec.key === 'dayHero';});
-  var hero = heroSpec && hallFishAchievementRowsForMonth(heroSpec, month)[0];
-  var rewards = [
-    {key:'playerMonth',title:'Игрок месяца',bonus:'25 000',suit:'♠',leader:player,description:'Бонус за звание «Игрок месяца».'},
-    {key:'dayHero',title:'Герой дня',bonus:'30 000',suit:'♥',leader:hero,description:'Больше всего званий «Герой дня» за месяц.'},
-    {key:'threeRebuys',title:'Выиграть 3 турнира DV-ребай подряд',bonus:'25 000',suit:'♣',condition:'Три победы. Одна серия.',description:'Выиграть 3 турнира DV-ребай подряд. Бонус — 25 000 ₽.'},
-    {key:'pokermankiKnockout',title:'Выбить ПокерМанки',bonus:'5 000',suit:'♦',description:'Выбей ПокерМанки после окончания регистрации в турнире вечера в понедельник, среду, пятницу или субботу. Награда — билет за 5 000 ₽.'},
-    {key:'fiveWeekdayEvenings',title:'Выиграть 5 турниров вечера одного дня недели',bonus:'25 000',suit:'♠',standings:hallFishWeekdayEveningLeaders(),description:'Бонус 25 000 ₽ получит игрок, который первым займёт первое место в пяти главных турнирах вечера одного и того же дня недели. Например, первым выиграет пять вечерних турниров понедельника. Зачёт по всей сохранённой истории турнира. При равном числе побед выше игрок с большей суммой призовых за первые места. Прочерк означает, что для этого турнира нет сохранённого первого места.'}
-  ];
-  var monthLabel = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'][Number(month.split('.')[0])-1];
-  var heading = 'Награды клуба в ' + monthLabel;
-  root.innerHTML = '<section class="home-reward-table" aria-label="'+heading+'"><header class="home-reward-table__heading"><span>'+heading+'</span><small>Бонусы за достижения</small></header><div class="home-reward-table__cards" tabindex="0" aria-label="Карты наград, прокрутка по горизонтали">'+rewards.map(function(reward,index){
-    var knockout = reward.key === 'pokermankiKnockout';
-    var hasConditions = knockout || Boolean(reward.condition || reward.standings);
-    var heroSrc = reward.leader && window.pokerGetClubNewsPersonalArt?.(reward.leader.nick);
-    var image = heroSrc ? {src:heroSrc,kind:'art'} : reward.leader ? hallFishLevelPlayerImage(reward.leader) : null;
-    var art = knockout ? '<span class="reward-ace__knockout-art"><img src="./assets/home-reward-pokermanki-boxing-v1.webp" width="720" height="480" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+hallFishEsc(image.src)+'" alt="Голограмма '+hallFishEsc(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+(reward.key==='threeRebuys'?'<i>A♠</i><i>A♥</i><i>A♣</i>':reward.suit)+'</span>';
-    if (reward.standings) {
-      art = '<span class="reward-ace__standings"><small>Лидеры · победы</small>'+reward.standings.map(function(day) {
-        return '<span><span>'+hallFishEsc(day.label)+'</span><strong>'+(day.leader?hallFishEsc(day.leader.nick):'Нет данных')+'</strong><span>'+(day.leader?.wins ?? '—')+'</span></span>';
-      }).join('')+'</span>';
-    }
-    return '<button type="button" class="reward-ace'+(/[♥♦]/.test(reward.suit)?' reward-ace--red':'')+'" '+(hasConditions?'data-home-month-achievement="'+reward.key+'"':'data-home-reward-tab="'+reward.key+'"')+' title="'+hallFishEsc(reward.title)+'" data-description="'+hallFishEsc(reward.description)+'" aria-haspopup="dialog">'+
-      '<span class="reward-ace__corner" aria-hidden="true">A<b>'+reward.suit+'</b></span><h3>'+(reward.key === 'threeRebuys' ? 'Три победы' : reward.title)+'</h3><span class="reward-divider" aria-hidden="true">◇</span>'+
-      '<span class="reward-ace__bonus"><small>'+(knockout?'Билет':'Бонус')+'</small><strong>'+reward.bonus+' <span>₽</span></strong></span>'+art+
-      (knockout?'<span class="reward-ace__condition reward-ace__condition--knockout">После конца регистрации<br>Пн, ср, пт, сб · турнир вечера</span>':reward.condition?'':reward.standings?'':'<span class="reward-ace__leader"><small>Лидер '+hallFishEsc(monthName)+'</small><strong>'+(reward.leader?hallFishEsc(reward.leader.nick):'Пока не определён')+'</strong></span>')+
-      '<span class="reward-ace__action">'+(hasConditions?'Условия':'Смотреть')+' <span aria-hidden="true">↗</span></span><span class="reward-ace__corner reward-ace__corner--bottom" aria-hidden="true">A<b>'+reward.suit+'</b></span></button>';
-  }).join('')+'</div></section>'+
-    '<dialog class="home-month-award-dialog" aria-labelledby="homeMonthAwardTitle"><form method="dialog"><button aria-label="Закрыть" autofocus>×</button></form><div class="home-month-award-dialog__art"></div><h2 id="homeMonthAwardTitle"></h2><p></p></dialog>';
-}
-
-document.addEventListener('click', function(event) {
-  var button = event.target.closest?.('#homePlayerMonth :is(.home-player-month__watch,[data-home-month-achievement],[data-home-reward-tab])');
-  if (!button) return;
-  if (button.dataset.homeRewardTab === 'dayHero') {
-    window.pokerOpenClubNewsModal('wins');
-    return;
-  }
-  if (button.dataset.homeMonthAchievement) {
-    var dialog = document.querySelector('#homePlayerMonth .home-month-award-dialog');
-    var art = button.querySelector('.reward-ace__knockout-art, .hall-fish-trophy-art');
-    dialog.querySelector('.home-month-award-dialog__art').replaceChildren(...(art ? [art.cloneNode(true)] : []));
-    dialog.querySelector('h2').textContent = button.title;
-    dialog.querySelector('p').textContent = button.dataset.description;
-    dialog.showModal();
-    return;
-  }
-  hallFishActiveDayHeroMonth = hallFishCurrentAchievementMonth();
-  hallFishActiveAchievementTab = button.dataset.homeRewardTab || 'playerMonth';
-  hallFishAchievementDetailsOpen = false;
-  openHallFishAchievementTab();
-});
-function hallFishRefreshHomePlayerMonth() {
-  var root = document.getElementById('homePlayerMonth');
-  if (!root) return;
-  hallFishLoadAchievementRows().then(hallFishRenderHomePlayerMonth).catch(function() {
-    var status = root.querySelector('[role="status"] .hall-fish-player-month__status');
-    if (status) status.textContent = 'Лидер временно недоступен. Нажмите «Смотреть»';
-  });
-}
-setTimeout(hallFishRefreshHomePlayerMonth, 0);
-window.addEventListener('online', hallFishRefreshHomePlayerMonth);
-
-
-
 function hallFishPlayerMonthCardHtml(spec,active,data,showPrize) {
   var month=hallFishActiveDayHeroMonth,rows=spec.rows||[],leaders=rows.filter(function(row){return row.value===rows[0].value&&row.tie===rows[0].tie;});
   var period=month==='all'?'Выберите месяц':hallFishDayHeroMonthLabel(month)+' '+month.split('.')[1];
-  var status=month==='all'?'Главная награда по итогам каждого месяца':data&&data.pendingExtras?'Считаем итоговые награды…':!leaders.length?'В этом месяце пока нет итоговых наград':leaders.length>1?'Совместное лидерство':month===hallFishCurrentAchievementMonth()?'Текущий лидер '+['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(month.split('.')[0])-1]:'Главная награда клуба';
+  var monthName = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(month.split('.')[0])-1];
+  var status=month==='all'?'Главная награда по итогам каждого месяца':data&&data.pendingExtras?'Считаем итоговые награды…':!leaders.length?'В этом месяце пока нет итоговых наград':leaders.length>1?'Совместное лидерство':month===hallFishCurrentAchievementMonth()?'Текущий лидер '+monthName:'Главная награда клуба';
   var leaderPrefix = 'Текущий лидер ';
   var statusHtml = showPrize && status.startsWith(leaderPrefix)
     ? '<span>♛ Текущий лидер</span><strong>'+hallFishEsc(status.slice(leaderPrefix.length))+'</strong>'
     : hallFishEsc(status);
   var crown='<svg viewBox="0 0 64 48" aria-hidden="true"><path d="m7 12 13 10L32 5l12 17 13-10-6 27H13Z" fill="currentColor"/><path d="M15 44h34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="7" cy="9" r="4" fill="currentColor"/><circle cx="32" cy="4" r="4" fill="currentColor"/><circle cx="57" cy="9" r="4" fill="currentColor"/></svg>';
+  var hasDayHero = leaders.some(function (row) { return row.awardKeys.includes('dayHero'); });
+  var awardTotal = hallFishAchievementSpecs(data).length;
+  var results = leaders.length > 3 ? '<span class="hall-fish-player-month__results"><span>Наград у каждого<b>' + leaders[0].value + '</b></span><span>Призовые за месяц<b>' + hallFishFormatRub(leaders[0].tie) + '</b></span></span>' : leaders.map(function (row) {
+    var awards = row.detailRows.map(function (award, index) {
+      if (row.awardKeys[index] === 'monthChampion') return '';
+      return '<span>' + hallFishEsc(award.title) + '<b>' + hallFishEsc(award.note.replace(/^(\d+) раз$/, '× $1')) + '</b></span>';
+    }).join('');
+    return '<span class="hall-fish-player-month__results">' +
+      '<span class="hall-fish-player-month__identity"><strong>' + hallFishEsc(row.nick) + '</strong>' +
+      '<span><b>' + row.value + ' из ' + awardTotal + ' наград</b><span class="hall-fish-player-month__progress" aria-hidden="true">' +
+      Array.from({length:awardTotal}, function (_, index) {
+        return index < row.value ? '<i class="is-earned"></i>' : '<i></i>';
+      }).join('') + '</span></span></span>'  + awards +
+      '<span>Призовые за месяц<b>' + hallFishFormatRub(row.tie) + '</b></span></span>';
+  }).join('');
+  var prizes = showPrize ? '<span class="hall-fish-player-month__prizes">' +
+    '<span>Лидеру по итогам ' + (monthName || 'месяца') + '<strong>' + hallFishPlayerMonthPrize(month) + ' ₽</strong><small>турнирными деньгами</small></span>' +
+    (hasDayHero ? '<span>Лидеру «Герой дня»<strong>+' + hallFishDayHeroPrize() + ' ₽</strong><small>дополнительный бонус</small></span>' : '') +
+    '</span>' : '';
   return '<button type="button" aria-label="Выбрать награду: Игрок месяца" aria-pressed="'+(active==='playerMonth'?'true':'false')+'" data-hall-fish-achievement-tab="playerMonth" class="hall-fish-player-month'+(active==='playerMonth'?' hall-fish-player-month--active':'')+'">'+
-    '<span class="hall-fish-player-month__copy"><span class="hall-fish-player-month__eyebrow">'+crown+hallFishEsc(period)+'</span><span class="hall-fish-player-month__status">'+statusHtml+'</span><span class="hall-fish-player-month__rule">Больше всех итоговых<br>наград за месяц</span>'+(leaders.length?'<span class="hall-fish-player-month__awards">'+leaders[0].value+' из '+hallFishAchievementSpecs(data).length+' наград</span>':'')+(showPrize?'<span class="hall-fish-player-month__winner-prize">Победитель получает <strong>25 000 ₽</strong><span>турнирными деньгами</span></span>':'')+'</span>'+
-    '<span class="hall-fish-player-month__stage">'+(leaders.length>1?'<span class="hall-fish-player-month__joint">'+crown+'<span class="hall-fish-player-month__joint-names">'+leaders.map(function(row){return '<span title="'+hallFishEsc(row.nick)+'">'+hallFishEsc(row.nick)+'</span>';}).join('')+'</span></span>':leaders.length?hallFishAchievementLeaderHtml({rows:leaders,staticCharacter:true}):'<span class="hall-fish-player-month__vacant">'+crown+'</span>')+'</span></button>';
+    '<span class="hall-fish-player-month__copy"><span class="hall-fish-player-month__eyebrow">'+crown+hallFishEsc(period)+'</span><span class="hall-fish-player-month__status">'+statusHtml+'</span>' + results + '</span>'+
+    '<span class="hall-fish-player-month__stage">'+(leaders.length>1?'<span class="hall-fish-player-month__joint">'+crown+'<span class="hall-fish-player-month__joint-names">'+leaders.map(function(row){return '<span title="'+hallFishEsc(row.nick)+'">'+hallFishEsc(row.nick)+'</span>';}).join('')+'</span></span>':leaders.length?hallFishAchievementLeaderHtml({rows:leaders,staticCharacter:true}):'<span class="hall-fish-player-month__vacant">'+crown+'</span>')+'</span>'+prizes+'</button>';
 }
 
 function hallFishAchievementPending(data,key) {
@@ -2054,7 +2005,7 @@ function hallFishAchievementPending(data,key) {
 function hallFishAchievementPreviewHtml(spec,data) {
   var rows=spec.key==='playerMonth'||hallFishActiveDayHeroMonth==='all'?(spec.rows||[]):hallFishAchievementRowsForMonth(spec,hallFishActiveDayHeroMonth);
   var pending=hallFishAchievementPending(data,spec.key);
-  return '<div class="hall-fish-achievement-preview">'+(spec.key==='dayHero'&&hallFishActiveDayHeroMonth==='11.2026'?'<div class="hall-fish-achievement-prize-caption"><strong>+30 000 ₽</strong><span>лидеру ачивки</span></div>':'')+'<span class="hall-fish-achievement-preview__label">Топ-3</span>'+
+  return '<div class="hall-fish-achievement-preview">'+(spec.key==='dayHero'&&['11.2026','12.2026'].includes(hallFishActiveDayHeroMonth)?'<div class="hall-fish-achievement-prize-caption"><strong>+30 000 ₽</strong><span>лидеру ачивки</span></div>':'')+'<span class="hall-fish-achievement-preview__label">Топ-3</span>'+
     (pending?'<p class="hall-fish-achievement-preview__empty">Загружаем результаты…</p>':rows.length?'<ol>'+rows.slice(0,3).map(function(row,index){var amount=spec.key==='playerMonth'?Number(row.tie)||0:spec.key==='topWin'?Number(row.value)||0:(row.detailRows||[]).reduce(function(sum,detail){return sum+(Number(detail._reward)||0);},0);var amountText=amount>0?' ('+hallFishFormatRub(amount)+')':'';return '<li><b>'+(index+1)+'</b><span class="hall-fish-achievement-preview__player" title="'+hallFishEsc((row.nick||'Игрок')+amountText)+'"><span class="hall-fish-achievement-preview__nick">'+hallFishEsc(row.nick||'Игрок')+'</span>'+(amountText?'<small class="hall-fish-achievement-preview__amount">'+hallFishEsc(amountText)+'</small>':'')+'</span><strong>'+hallFishEsc(row.valueText||row.value)+'</strong></li>';}).join('')+'</ol>':'<p class="hall-fish-achievement-preview__empty">'+(spec.key==='playerMonth'&&hallFishActiveDayHeroMonth==='all'?'Выберите месяц':'Пока нет наград')+'</p>')+
     '<button type="button" class="hall-fish-achievement-preview__more" data-hall-fish-achievement-tab="'+hallFishEsc(spec.key)+'" aria-label="Подробнее: '+hallFishEsc(spec.sectionTitle||spec.title)+'">Подробнее <span aria-hidden="true">↗</span></button></div>';
 }
@@ -2074,18 +2025,49 @@ function hallFishWinTopListsHtml(data) {
   }).join('')+'</div><div class="hall-fish-win-summary"><span>Всего выиграно<strong>'+hallFishEsc(hallFishFormatRub(totalWins))+'</strong></span><span>Заносы 50–99 тыс. ₽<strong>'+count50+'</strong></span><span>Заносы 100 тыс. ₽+<strong>'+count100+'</strong></span></div>';
 }
 
-function hallFishRenderAchievementRows(data) {
-  var specs = hallFishAchievementSpecs(data);
+function hallFishAwardCabinet(specs, data) {
   var captions = {
-    dayHero: 'Герои дня',
+    dayHero: 'Герой дня',
     king: 'Победы МТТ',
     monthChampion: 'Сумма заносов',
     big50: 'Заносы 50–99к',
     big100: 'Заносы 100к+',
-    topWin: 'Крупнейший занос',
-    goldenBall: 'Точные суперудары',
+    topWin: 'Топ-занос',
+    goldenBall: 'Суперудары',
     nardsKing: 'Рейтинг нард'
   };
+  var shelves = '';
+  for (var i = 0; i < specs.length; i += 2) {
+    shelves += '<div class="club-award-shelf">' + specs.slice(i, i + 2).map(function (spec) {
+      var rows = hallFishActiveDayHeroMonth === 'all' ? spec.rows : hallFishAchievementRowsForMonth(spec, hallFishActiveDayHeroMonth);
+      var pending = hallFishAchievementPending(data, spec.key);
+      var leader = !pending && rows && rows[0];
+      var value = '';
+      if (leader) {
+        var count = Number(leader.value);
+        if (['dayHero', 'king', 'big50', 'big100'].includes(spec.key)) {
+          var forms = spec.key === 'king' ? ['победа','победы','побед'] : ['раз','раза','раз'];
+          var last = count % 10;
+          value = count + ' ' + forms[count % 100 >= 11 && count % 100 <= 14 ? 2 : last === 1 ? 0 : last >= 2 && last <= 4 ? 1 : 2];
+        } else {
+          value = String(leader.valueText || leader.value).replace(/\s*очк\.$/, '');
+        }
+      }
+      var nick = pending ? 'Загрузка…' : leader ? leader.nick || 'Игрок' : 'Нет лидера';
+      return '<button type="button" class="club-award" data-hall-fish-achievement-tab="' + hallFishEsc(spec.key) + '">' +
+        '<span class="club-award-art" aria-hidden="true">' + hallFishAchievementTrophyHtml(spec) + '</span>' +
+        '<span class="club-award-copy"><b>' + hallFishEsc(captions[spec.key] || spec.title) + '</b>' +
+        '<span>' + hallFishEsc(nick) + '</span><strong' + (value.length > 9 ? ' class="is-long"' : '') + '>' + hallFishEsc(value) + '</strong></span></button>';
+    }).join('') + '</div>';
+  }
+  return '<section class="club-awards"><h3>Награды клуба</h3>' + shelves + '<div class="club-award-base" aria-hidden="true"></div></section>' +
+    '<details class="club-award-tops"><summary>Топ-3 по наградам</summary><div>' + specs.map(function (spec) {
+      return '<article class="hall-fish-achievement-card"><b>' + hallFishEsc(captions[spec.key] || spec.title) + '</b>' + hallFishAchievementPreviewHtml(spec,data) + '</article>';
+    }).join('') + '</div></details>';
+}
+
+function hallFishRenderAchievementRows(data) {
+  var specs = hallFishAchievementSpecs(data);
   var trophyOrder = ["dayHero", "king", "monthChampion", "big50", "big100", "topWin", "goldenBall", "nardsKing"];
   specs.sort(function (a, b) { return trophyOrder.indexOf(a.key) - trophyOrder.indexOf(b.key); });
   specs.unshift(hallFishPlayerMonthSpec(data,hallFishActiveDayHeroMonth));
@@ -2104,11 +2086,8 @@ function hallFishRenderAchievementRows(data) {
   return '<div class="hall-fish-achievements">' + monthFilter +
     '<div class="hall-fish-achievement-tabs-shell" aria-label="Фильтры топов по ачивкам">' +
     '<div class="hall-fish-achievement-tabs hall-fish-achievement-tabs--trophies hall-fish-achievement-tabs--matrix" role="group" aria-label="Награды и топы по ачивкам">' +
-      specs.map(function (spec) {
-        if(spec.key==='playerMonth')return '<article class="hall-fish-achievement-card hall-fish-achievement-card--featured">'+hallFishPlayerMonthCardHtml(spec,active,data,true)+hallFishAchievementPreviewHtml(spec,data)+'</article>';
-        var isActive = spec.key === active;
-        return '<article class="hall-fish-achievement-card"><button type="button" class="hall-fish-achievement-tab' + (isActive ? " hall-fish-achievement-tab--active" : "") + '" data-hall-fish-achievement-tab="' + hallFishEsc(spec.key) + '" aria-pressed="' + (isActive ? "true" : "false") + '" aria-label="Выбрать награду: ' + hallFishEsc(spec.sectionTitle||spec.title) + '">' + '<span class="hall-fish-achievement-trophy">'+hallFishAchievementTrophyHtml(spec)+'</span>'+hallFishAchievementLeaderHtml(spec)+'</button><p class="hall-fish-achievement-caption">'+hallFishEsc(captions[spec.key])+'</p>'+hallFishAchievementPreviewHtml(spec,data)+'</article>';
-      }).join("") +
+      '<article class="hall-fish-achievement-card hall-fish-achievement-card--featured">'+hallFishPlayerMonthCardHtml(specs[0],active,data,true)+hallFishAchievementPreviewHtml(specs[0],data)+'</article>' +
+      hallFishAwardCabinet(specs.slice(1), data) +
     '</div>' +
     '</div>' + hallFishWinTopListsHtml(data) +
   '</div>';
@@ -2613,7 +2592,7 @@ function hallFishEnsureProfileModalReady() {
   if (typeof window.pokerEnsureLazyDomains !== "function" ||
       typeof window.pokerEnsureGlobalModalsHtml !== "function") return Promise.resolve(false);
   return Promise.all([
-    Promise.resolve(window.pokerEnsureLazyDomains(["chat"])),
+    Promise.resolve(window.pokerEnsureLazyDomains(["public-player"])),
     Promise.resolve(window.pokerEnsureGlobalModalsHtml()),
   ]).then(function () {
     return hallFishEnsureProfileModal();
@@ -2752,6 +2731,27 @@ function hallFishPrefetchTopProfiles(rows) {
   });
 }
 
+function hallFitRosterNames(root, settled) {
+  if (!root || !root.isConnected) return;
+  if (!settled) {
+    requestAnimationFrame(function () {
+      document.fonts.ready.then(function () { hallFitRosterNames(root, true); });
+    });
+  }
+  var names = root.querySelectorAll(".hall-fish-level-list .hall-fish-level-row--premium .hall-fish-level-row__name");
+  names.forEach(function (name) { name.style.removeProperty("--nick-fit"); });
+  var changes = [];
+  names.forEach(function (name) {
+    var width = name.clientWidth;
+    if (width && name.scrollWidth > width) {
+      changes.push([name, Math.max(0.62, (width - 2) / name.scrollWidth)]);
+    }
+  });
+  changes.forEach(function (pair) {
+    pair[0].style.setProperty("--nick-fit", pair[1]);
+  });
+}
+
 function hallFishSetModalState(message, rows, currentIds) {
   hallFishDetachEmbeddedVote();
   var modal = hallFishEnsureModal();
@@ -2766,10 +2766,30 @@ function hallFishSetModalState(message, rows, currentIds) {
     myRank.textContent = rows ? hallFishMyRankText(rows, currentIds) : "Ваш рейтинг —/—";
   }
   if (body) body.innerHTML = rows ? hallFishRenderRows(rows, currentIds) : hallFishRenderLevelSkeleton();
+  var find = modal.querySelector("[data-roster-find]");
+  if (find) {
+    modal.querySelector("[data-roster-total]").textContent = rows ? rows.length : "";
+    find.disabled = !rows;
+    find.setAttribute("aria-expanded", String(!!hallFishLevelSearchQuery));
+    find.onclick = function () {
+      var input = body.querySelector("[data-hall-fish-level-search]");
+      if (!input) return;
+      var open = find.getAttribute("aria-expanded") !== "true";
+      find.setAttribute("aria-expanded", String(open));
+      body.scrollTop = 0;
+      if (open) input.focus();
+      else if (input.value) {
+        input.value = "";
+        input.dispatchEvent(new Event("input", {bubbles:true}));
+      }
+    };
+  }
   if (rows) hallFishPrefetchTopProfiles(rows);
+  if (hallRosterMotion) hallRosterMotion.refresh();
   if (body && window.pokerHydrateGarageHall) window.pokerHydrateGarageHall(body);
     if (body && window.pokerHydrateLevelHonors) window.pokerHydrateLevelHonors(body);
   modal.hidden = false;
+  if (rows) hallFitRosterNames(body);
   if (document.body) document.body.classList.add("player-crm-dialog-modal-open");
 }
 
@@ -2804,6 +2824,7 @@ function hallFishSetAchievementState(message, data) {
 }
 
 function hallFishSetBirthdaysState(message, rows, events) {
+  if (!hallFishCalendarEnabled) return;
   hallFishDetachEmbeddedVote();
   var modal = hallFishEnsureModal();
   var subtitle = document.getElementById("hallFishRatingSubtitle");
@@ -2864,7 +2885,8 @@ function hallFishToggleUpcomingExpanded() {
 }
 
 function hallFishUpdateTabs(activeTab) {
-  hallFishActiveTab = ["achievements", "birthdays", "vote", "sng"].indexOf(activeTab) >= 0 ? activeTab : "levels";
+  if (activeTab !== "levels" && hallRosterMotion) hallRosterMotion.stop();
+  hallFishActiveTab = ["achievements", "vote", "sng"].indexOf(activeTab) >= 0 ? activeTab : "levels";
   var modal = hallFishEnsureModal();
   var panel = modal ? modal.querySelector(".hall-fish-modal__panel") : null;
   if (panel) {
@@ -2931,6 +2953,7 @@ function openHallFishSngFinalistsTab() {
 }
 
 function hallFishCloseModal() {
+  if (hallRosterMotion) hallRosterMotion.stop();
   hallFishAchievementDetailsOpen=false;
   hallFishDetachEmbeddedVote();
   hallFishClearProfileLoadingRows();
@@ -2964,6 +2987,7 @@ function hallFishLoadRows() {
 }
 
 function hallFishLoadBirthdayRows(forceRefresh) {
+  if (!hallFishCalendarEnabled) return Promise.resolve([]);
   if (!forceRefresh && hallFishBirthdayRowsCache) {
     var memoryRows = hallFishBirthdayRowsCache;
     hallFishLoadBirthdayRows(true)
@@ -2982,7 +3006,7 @@ function hallFishLoadBirthdayRows(forceRefresh) {
   }
   var base = hallFishGetApiBase();
   if (!base) return hallFishLoadRows();
-  hallFishBirthdayRowsPromise = hallFishFetch(base + "/api/player-crm?publicBirthdays=1&_t=" + Date.now(), { cache: "no-store" })
+  hallFishBirthdayRowsPromise = hallFishFetch(base + "/api/public-player-directory?publicBirthdays=1&_t=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.json(); })
     .then(function (data) {
       if (!data || !data.ok || !Array.isArray(data.birthdayRows)) throw new Error((data && data.error) || "bad-response");
@@ -3000,6 +3024,7 @@ function hallFishLoadBirthdayRows(forceRefresh) {
 }
 
 function hallFishLoadCalendarEvents() {
+  if (!hallFishCalendarEnabled) return Promise.resolve([]);
   if (hallFishCalendarEventsCache) return Promise.resolve(hallFishCalendarEventsCache);
   if (hallFishCalendarEventsPromise) return hallFishCalendarEventsPromise;
   var base = hallFishGetApiBase();
@@ -3026,6 +3051,7 @@ function hallFishLoadCalendarEvents() {
 }
 
 function hallFishSaveCalendarEvents(events) {
+  if (!hallFishCalendarEnabled) return Promise.resolve([]);
   var sanitized = hallFishSanitizeCalendarEvents(events);
   var base = hallFishGetApiBase();
   hallFishCalendarEventsCache = sanitized;
@@ -3059,16 +3085,7 @@ function hallFishLoadClubChoiceAchievementRows() {
 }
 
 function hallFishLoadSngChampionAchievementRows() {
-  var base = hallFishGetApiBase();
-  if (!base) return Promise.resolve([]);
-  return hallFishFetch(base + "/api/sng-champions?mode=achievements", { cache: "default" })
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      return data && data.ok && Array.isArray(data.rows) ? data.rows : [];
-    })
-    .catch(function () {
-      return Array.isArray(window.POKER_SNG_CHAMPIONS_ACHIEVEMENTS) ? window.POKER_SNG_CHAMPIONS_ACHIEVEMENTS : [];
-    });
+  return Promise.resolve(window.pokerSavedSngAchievementRows());
 }
 
 function hallFishLoadReferralRows() {
@@ -3085,14 +3102,14 @@ function hallFishLoadReferralRows() {
 
 function hallFishAchievementRatingDataReady() {
   return typeof WINTER_RATING_TOURNAMENTS_BY_DATE !== "undefined" &&
-    typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" &&
+    (typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" || !!window.pokerAchievementHistory) &&
     typeof SUMMER_RATING_TOURNAMENTS_BY_DATE !== "undefined";
 }
 
 function hallFishEnsureAchievementRatingData() {
   if (hallFishAchievementRatingDataReady()) return Promise.resolve(true);
   if (typeof window.pokerEnsureScriptDomains !== "function") return Promise.resolve(false);
-  return Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "rating-spring", "rating-summer"]))
+  return Promise.resolve(window.pokerEnsureScriptDomains(["rating-winter", "achievement-history", "rating-summer"]))
     .then(function () { return hallFishAchievementRatingDataReady(); })
     .catch(function () { return hallFishAchievementRatingDataReady(); });
 }
@@ -3141,7 +3158,7 @@ function hallFishLoadAchievementRows() {
       // Recover that cache, but never overwrite a newer load.
       if (hallFishAchievementRowsCache && hallFishAchievementRowsCache !== data) return;
       hallFishAchievementRowsCache = data;
-      try { hallFishRenderHomePlayerMonth(data); } catch (error) { console.error('[achievement-home]', error); }
+      try { if (typeof hallFishRenderHomePlayerMonth === "function") hallFishRenderHomePlayerMonth(data); } catch (error) { console.error('[achievement-home]', error); }
       var modal = document.getElementById("hallFishRatingModal");
       if (modal && !modal.hidden && hallFishActiveTab === "achievements") {
         try { hallFishSetAchievementState("", data); } catch (error) { console.error('[achievement-render]', error); }
@@ -3154,8 +3171,10 @@ function hallFishLoadAchievementRows() {
       data.pendingCategories.playerMonth = data.pendingExtras;
       repaint();
     }
-    billiardsReady.then(function(result){acceptCategory('goldenBall',result);},function(){acceptCategory('goldenBall',{});});
-    nardsReady.then(function(result){acceptCategory('nardsKing',result);},function(){acceptCategory('nardsKing',{});});
+    data.categoriesReady = Promise.all([
+      billiardsReady.then(function(result){acceptCategory('goldenBall',result);},function(){acceptCategory('goldenBall',{});}),
+      nardsReady.then(function(result){acceptCategory('nardsKing',result);},function(){acceptCategory('nardsKing',{});})
+    ]);
     repaint();
     return data;
   }).finally(function () {
@@ -3210,6 +3229,7 @@ function hallFishShareAchievementTop(key, text) {
 }
 
 function openHallFishBirthdaysTab() {
+  if (!hallFishCalendarEnabled) return;
   hallFishSetBirthdaysState("Загрузка…");
   Promise.all([hallFishLoadBirthdayRows(), hallFishLoadCalendarEvents()])
     .then(function (parts) {
@@ -3227,6 +3247,7 @@ function openHallFishBirthdaysTab() {
 }
 
 function hallFishAddCalendarEvent(dateKey) {
+  if (!hallFishCalendarEnabled) return;
   if (!hallFishCanManageCalendarEvents()) return;
   var parts = hallFishCalendarDateParts(dateKey);
   if (!parts) return;
@@ -3261,6 +3282,7 @@ function hallFishAddCalendarEvent(dateKey) {
 }
 
 function hallFishEditPlayerBirthday(accountId, playerName, currentValue) {
+  if (!hallFishCalendarEnabled) return;
   if (!hallFishCanManageCalendarEvents()) return;
   var targetId = String(accountId || "").trim();
   if (!targetId) return;
@@ -3304,6 +3326,78 @@ function hallFishEditPlayerBirthday(accountId, playerName, currentValue) {
 }
 
 var hallFishLevelOpenSequence = 0;
+// One observer and one occasional highlight for the entire open leaderboard.
+var hallRosterMotion;
+function hallStartRosterMotion(body) {
+  if (hallRosterMotion) hallRosterMotion.stop();
+  if (!body || !window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var seen = new Map(), lit = new Set(), visible = new Set(), idle, wave, scrolling = false, cursor = 0;
+  function reveal() {
+    visible.forEach(function (row) {
+      if (!row.isConnected) return;
+      var key = row.dataset.userId || row.dataset.userName;
+      var now = performance.now();
+      if (!seen.has(key)) seen.set(key, now);
+      var elapsed = now - seen.get(key);
+      if (elapsed < 800 && !row.classList.contains("roster-awake")) {
+        row.style.setProperty("--roster-delay", -elapsed + "ms");
+        row.classList.add("roster-awake");
+      }
+      if (!lit.has(key) && row.querySelector("[data-roster-vehicle][data-vehicle-renderer]")) {
+        lit.add(key);
+        row.classList.add("roster-lit");
+      }
+    });
+  }
+  function onVehicleReady() {
+    if (!scrolling) reveal();
+  }
+  function onScroll() {
+    scrolling = true;
+    clearTimeout(idle);
+    idle = setTimeout(function () { scrolling = false; reveal(); }, 180);
+  }
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.intersectionRatio >= .45) visible.add(entry.target);
+      else visible.delete(entry.target);
+    });
+    if (!scrolling) reveal();
+  }, {root:body, threshold:.45});
+  function refresh() {
+    observer.disconnect();
+    visible.clear();
+    body.querySelectorAll(".hall-fish-level-list .hall-fish-level-row--premium").forEach(function (row) {
+      observer.observe(row);
+    });
+  }
+  function highlight() {
+    if (!scrolling && !document.hidden && !document.querySelector("dialog[open]")) {
+      var bars = Array.from(visible).map(function (row) {
+        return row.querySelector(".hall-fish-level-row__xp-track > span");
+      }).filter(function (bar) { return bar && bar.offsetWidth > 24; });
+      if (bars.length) {
+        var bar = bars[cursor++ % bars.length];
+        bar.classList.add("roster-sheen");
+        setTimeout(function () { bar.classList.remove("roster-sheen"); }, 1350);
+      }
+    }
+    wave = setTimeout(highlight, 10500);
+  }
+  body.addEventListener("roster-vehicle-ready", onVehicleReady);
+  body.addEventListener("scroll", onScroll, {passive:true});
+  wave = setTimeout(highlight, 5200);
+  hallRosterMotion = {refresh:refresh, stop:function () {
+    observer.disconnect();
+    clearTimeout(idle);
+    clearTimeout(wave);
+    body.removeEventListener("roster-vehicle-ready", onVehicleReady);
+    body.removeEventListener("scroll", onScroll);
+    hallRosterMotion = null;
+  }};
+  refresh();
+}
+
 function openHallFishRatingModal() {
   if (typeof window.pokerRecordSectionViewOpen === "function") window.pokerRecordSectionViewOpen("club-players");
   var sequence = ++hallFishLevelOpenSequence;
@@ -3312,9 +3406,31 @@ function openHallFishRatingModal() {
   hallFishLevelSearchQuery = "";
   hallFishLevelVisibleCount = 20;
   hallFishSetModalState(visibleRows ? "" : "Загрузка…", visibleRows || undefined, currentIds);
+  hallStartRosterMotion(document.getElementById("hallFishRatingBody"));
   function stillVisible() {
     var modal = document.getElementById("hallFishRatingModal");
     return sequence === hallFishLevelOpenSequence && modal && !modal.hidden && hallFishActiveTab === "levels";
+  }
+  var auth = window.__pokerTelegramAuth;
+  if (auth && (auth.status === "verified" || auth.adminAccess) && window.pokerEnsureScriptDomains && (!window.pokerGarageHallMediaHtml || !window.PokerGarage)) {
+    window.pokerEnsureScriptDomains(["news-vehicles", "news-portraits"]).then(function () {
+      if (!stillVisible() || !window.pokerGarageHallMediaHtml) return;
+      var list = document.querySelector("#hallFishRatingBody .hall-fish-level-list");
+      if (!list) return;
+      list.querySelectorAll(".hall-fish-level-row[data-user-id]").forEach(function (row) {
+        var media = row.querySelector(".hall-fish-level-row__media:not([data-hall-showcase])");
+        var html = media && window.pokerGarageHallMediaHtml(row.dataset.userId);
+        if (!html) return;
+        var fallback = media.querySelector("img");
+        media.insertAdjacentHTML("afterend", html);
+        if (fallback) {
+          fallback.className = "roster-fallback";
+          media.nextElementSibling.prepend(fallback);
+        }
+        media.remove();
+      });
+      window.pokerHydrateGarageHall(list);
+    }).catch(function () {});
   }
   hallFishEnsureLevelPlayerArtData().then(function () {
     if (visibleRows && stillVisible()) hallFishRefreshVisibleRows(hallFishRatingRowsCache || visibleRows);
@@ -3361,6 +3477,8 @@ function initHallFishRatingModal() {
     hallFishLevelVisibleCount += 20;
     list.insertAdjacentHTML("beforeend", hallFishLevelBatchHtml(rows, hallFishLevelCurrentIds, start, hallFishLevelVisibleCount));
     more.outerHTML = hallFishLevelMoreHtml(rows.length);
+    hallFitRosterNames(list);
+    if (hallRosterMotion) hallRosterMotion.refresh();
     if (window.pokerHydrateGarageHall) window.pokerHydrateGarageHall(list);
     if (list && window.pokerHydrateLevelHonors) window.pokerHydrateLevelHonors(list);
   });
@@ -3375,6 +3493,8 @@ function initHallFishRatingModal() {
     var results = body && body.querySelector("[data-hall-fish-level-results]");
     var count = body && body.querySelector("[data-hall-fish-level-search-count]");
     if (results) results.innerHTML = hallFishRenderLevelResults(filteredRows, hallFishLevelCurrentIds, hallFishLevelSearchQuery);
+    if (hallRosterMotion) hallRosterMotion.refresh();
+    hallFitRosterNames(results);
     if (results && window.pokerHydrateGarageHall) window.pokerHydrateGarageHall(results);
     if (results && window.pokerHydrateLevelHonors) window.pokerHydrateLevelHonors(results);
     if (count) count.textContent = hallFishLevelSearchQuery ? "Найдено: " + filteredRows.length : "Игроков: " + rows.length;
@@ -3412,13 +3532,13 @@ function initHallFishRatingModal() {
     e.stopPropagation();
     var overviewBody=document.getElementById("hallFishRatingBody");
     if(!hallFishAchievementDetailsOpen)hallFishAchievementOverviewScroll=overviewBody?overviewBody.scrollTop:0;
-    hallFishAchievementDetailsOpen=tab.classList.contains('hall-fish-achievement-preview__more');
+    hallFishAchievementDetailsOpen=tab.matches('.club-award, .hall-fish-achievement-preview__more');
     hallFishActiveAchievementTab = String(tab.getAttribute("data-hall-fish-achievement-tab") || "dayHero").trim() || "dayHero";
     if (hallFishAchievementRowsCache) hallFishSetAchievementState("", hallFishAchievementRowsCache);
     else openHallFishAchievementTab();
     if(overviewBody){overviewBody.scrollTop=hallFishAchievementDetailsOpen?0:hallFishAchievementOverviewScroll;var focusTarget=hallFishAchievementDetailsOpen?overviewBody.querySelector('[data-hall-fish-achievement-back]'):overviewBody.querySelector('[data-hall-fish-achievement-tab="'+hallFishActiveAchievementTab+'"][aria-pressed]');focusTarget?.focus({preventScroll:true});}
   });
-  document.addEventListener('click',function(e){var back=e.target&&e.target.closest?e.target.closest('[data-hall-fish-achievement-back]'):null;if(!back)return;e.preventDefault();hallFishAchievementDetailsOpen=false;hallFishSetAchievementState('',hallFishAchievementRowsCache);var body=document.getElementById('hallFishRatingBody');if(body){body.scrollTop=hallFishAchievementOverviewScroll;body.querySelector('.hall-fish-achievement-preview__more[data-hall-fish-achievement-tab="'+hallFishActiveAchievementTab+'"]')?.focus({preventScroll:true});}});
+  document.addEventListener('click',function(e){var back=e.target&&e.target.closest?e.target.closest('[data-hall-fish-achievement-back]'):null;if(!back)return;e.preventDefault();hallFishAchievementDetailsOpen=false;hallFishSetAchievementState('',hallFishAchievementRowsCache);var body=document.getElementById('hallFishRatingBody');if(body){body.scrollTop=hallFishAchievementOverviewScroll;body.querySelector(':is(.club-award,.hall-fish-achievement-preview__more)[data-hall-fish-achievement-tab="'+hallFishActiveAchievementTab+'"]')?.focus({preventScroll:true});}});
   document.addEventListener('click', function(e) {
     var button = e.target.closest && e.target.closest('[data-hall-fish-period-copy]');
     if (!button) return;
@@ -3555,18 +3675,37 @@ function initHallFishRatingModal() {
     var rowLevel = hallFishLevelFromRow(row);
     e.preventDefault();
     e.stopPropagation();
-    hallFishSetProfileRowLoading(row);
-    hallFishEnsureProfileModalReady().then(function (ready) {
-      if (!ready || typeof window.openChatUserModalById !== "function") {
-        hallFishClearProfileLoadingRows();
+    function openProfile() {
+      hallFishSetProfileRowLoading(row);
+      hallFishEnsureProfileModalReady().then(function (ready) {
+        if (!ready || typeof window.openChatUserModalById !== "function") {
+          hallFishClearProfileLoadingRows();
+          return;
+        }
+        window.openChatUserModalById(userId, row.getAttribute("data-user-name") || "Игрок", null, {
+          level: rowLevel,
+          ratingNick: row.getAttribute("data-user-name") || "",
+        });
+        hallFishClearLoadingWhenProfileOpens();
+      });
+    }
+    if (!row.matches(".hall-fish-level-row--premium") || !window.pokerOpenRosterGarage) {
+      openProfile();
+      return;
+    }
+    if (row.dataset.openingGarage) return;
+    row.dataset.openingGarage = "1";
+    var delay = hallRosterMotion ? 170 : 0;
+    setTimeout(function () {
+      if (!row.isConnected || row.closest("[hidden]")) {
+        delete row.dataset.openingGarage;
         return;
       }
-      window.openChatUserModalById(userId, row.getAttribute("data-user-name") || "Игрок", null, {
-        level: rowLevel,
-        ratingNick: row.getAttribute("data-user-name") || "",
+      window.pokerOpenRosterGarage(row, openProfile).catch(function () { return false; }).then(function (opened) {
+        delete row.dataset.openingGarage;
+        if (!opened && row.isConnected && !row.closest("[hidden]")) openProfile();
       });
-      hallFishClearLoadingWhenProfileOpens();
-    });
+    }, delay);
   });
   document.addEventListener("keydown", function (e) {
     var detailModal = document.getElementById("hallFishAchievementDetailModal");
@@ -3583,8 +3722,6 @@ initHallFishRatingModal();
 
 window.pokerPrefetchHallFishRatingData = function () {
   hallFishLoadRows().catch(function () {});
-  hallFishLoadBirthdayRows().catch(function () {});
-  hallFishLoadCalendarEvents().catch(function () {});
   hallFishLoadCurrentIds().catch(function () {});
 };
 
@@ -3598,18 +3735,8 @@ function syncInitialHallFameSectionFromStartParam() {
         : qs.get("startapp") || "";
     if (typeof pokerNormalizeWebAppStartParam === "function") startParam = pokerNormalizeWebAppStartParam(startParam);
   } catch (eHallStartParam) {}
+  if (window.__pendingHallAchievementStartParam || resolveHallFameSectionFromStartParam(startParam) === "achievements") return;
   var section = resolveHallFameSectionFromStartParam(startParam) || window.__pendingHallFameSection || "";
-  var achievementKey = hallFishAchievementKeyFromStartParam(startParam) || String(window.__pendingHallFishAchievementTab || "").trim();
-  if (achievementKey) {hallFishActiveAchievementTab = achievementKey;hallFishAchievementDetailsOpen=true;}
-  var sharedPeriod = String(startParam).match(/^hall_fame_achievements_period-(all|\d{6})$/);
-  if (sharedPeriod) {
-    var period = sharedPeriod[1];
-    if (period === "all" || /^(0[1-9]|1[0-2])\d{4}$/.test(period)) {
-      hallFishActiveDayHeroMonth = period === "all" ? "all" : period.slice(0, 2) + "." + period.slice(2);
-      hallFishAchievementDetailsOpen = false;
-    }
-  }
-
   if (!section) return;
   var view = document.getElementById("hallOfFameView");
   if (!view || !view.classList.contains("view--active")) return;

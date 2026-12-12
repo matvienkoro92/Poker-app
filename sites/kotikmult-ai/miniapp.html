@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f6ff">
+  <title>KotikMult AI — курсы и наборы</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/miniapp.css">
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+  <script src="/catalog.js" defer></script>
+  <script src="/miniapp.js" defer></script>
+</head>
+<body>
+  <main class="shell" id="app">
+    <header class="brand"><img src="/assets/kotikmult-avatar.jpg" width="38" height="38" alt=""><span>KotikMult <strong>AI</strong></span><a href="https://www.instagram.com/kotikvpn/" target="_blank" rel="noopener" aria-label="KotikMult в Instagram">Instagram ↗</a></header>
+    <section id="home" class="screen">
+      <div class="hero">
+        <img src="/assets/kotikmult-welcome.jpg" width="1536" height="1024" alt="Хочешь создавать ИИ-мультики? Котёнок рисует мультфильм на планшете">
+      </div>
+      <div class="intro">
+        <h1>От идеи до своего мультфильма</h1>
+        <p>Оживите героя, соберите ролик или поручите производство видео KotikMult AI.</p>
+        <a class="primary" href="#courses">Выбрать курс <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="home-links">
+        <a href="#kits"><strong>Готовые наборы</strong><span>Сценарии и промпты для старта</span></a>
+        <a href="https://www.instagram.com/kotikvpn/" target="_blank" rel="noopener"><strong>Примеры работ ↗</strong><span>Мультфильмы и ролики в Instagram</span></a>
+      </div>
+    </section>
+    <section id="courses" class="screen" hidden>
+      <h1>Курсы и услуги</h1>
+      <p class="lede">Соберите первый ролик сами или закажите производство видео.</p>
+      <div id="course-list" class="listing"></div>
+    </section>
+    <section id="kits" class="screen" hidden>
+      <h1>Готовые наборы</h1>
+      <p class="lede">Сценарии, промпты и планы кадров для вашей задачи.</p>
+      <div id="kit-list" class="listing"></div>
+    </section>
+    <section id="help" class="screen" hidden>
+      <h1>Помощь</h1>
+      <p class="lede">Вопросы об оплате, доступе или выборе курса.</p>
+      <div class="paper">
+        <a class="primary" href="https://t.me/KotikMultClub_bot?start=support">Открыть поддержку в боте <span aria-hidden="true">→</span></a>
+        <ul class="link-list">
+          <li><a href="https://www.instagram.com/kotikvpn/" target="_blank" rel="noopener">Написать в Instagram <span>↗</span></a></li>
+          <li><a href="mailto:Matvienko.r2@yandex.ru">Написать на email <span>↗</span></a></li>
+          <li><a href="tel:+79538062293">+7 (953) 806-22-93 <span>↗</span></a></li>
+        </ul>
+      </div>
+      <details class="paper expenses">
+        <summary>Сопутствующие расходы</summary>
+        <p>Подписки на сторонние нейросети оплачиваются отдельно, если они понадобятся.</p>
+        <a href="https://t.me/syntxaibot">Открыть SYNTX ↗</a>
+      </details>
+      <div class="paper"><h2>Документы</h2><ul id="document-list" class="link-list"></ul></div>
+    </section>
+    <noscript><p>Каталог и поддержка доступны в <a href="https://t.me/KotikMultClub_bot">@KotikMultClub_bot</a>.</p></noscript>
+  </main>
+  <nav class="tabs" aria-label="Разделы мини-приложения">
+    <a href="#home" aria-current="page"><span aria-hidden="true">⌂</span>Главная</a>
+    <a href="#courses"><span aria-hidden="true">▤</span>Курсы</a>
+    <a href="#kits"><span aria-hidden="true">◇</span>Наборы</a>
+    <a href="#help"><span aria-hidden="true">?</span>Помощь</a>
+  </nav>
+</body>
+</html>

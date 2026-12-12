@@ -1162,6 +1162,16 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             23660
           ]
         ]
+      ],
+      [
+        "26.11.2026",
+        [
+          [
+            3,
+            "Ksuha🐉",
+            5220
+          ]
+        ]
       ]
     ]
   },
@@ -1726,6 +1736,56 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
       ]
     ]
   },
+  "saturdayKnockout1000": {
+    "buyin": 1000,
+    "results": [
+      [
+        "24.10.2026",
+        [
+          [
+            3,
+            "kriak",
+            11744.92
+          ]
+        ]
+      ],
+      [
+        "07.11.2026",
+        [
+          [
+            3,
+            "Luck_is_Suck",
+            5668.74
+          ]
+        ]
+      ],
+      [
+        "14.11.2026",
+        [
+          [
+            1,
+            "ПокерМанки",
+            40816.45
+          ],
+          [
+            2,
+            "cadillac",
+            14315.62
+          ]
+        ]
+      ],
+      [
+        "21.11.2026",
+        [
+          [
+            2,
+            "Waaar",
+            16358.01
+          ]
+        ]
+      ]
+    ]
+  },
   "monthly3000": {
     "buyin": 3000,
     "historyDays": "Турнир месяца",
@@ -1843,3 +1903,4 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
     ]
   }
 };
+var HOME_EVENING_CUP_WINNERS = [["FishKopcheny","FrankL","Luck_is_Suck","Rifa","Waaar"],["Adam1993","Aza32","Local","MaxVerstappen","Proxor","Prushnik","Stepchik","Tanechka","WiNifly","Y-gin","kriak","myhomor4ik","time2bass","Бабник","Дикий","ПСИХ","ПокерМанки","абыРвалГ"],["AliPetuhov","AliySvin","COBRA","GetHigh","KamepuHa","MaxVerstappen","Shkarubo","Stepchik","WiNifly","doss93","kriak","Виктор","Пряник"],["Coo1er91","Ksuha","RedRocket🚀","Rifa","Sergo$","Waaar","WildBoar","doss93","kriak","mamalena","ШАХиМАТ","игрунка"],["Coo1er91","FrankL","GUCCI","Luck_is_Suck","MissClick","Prushnik","Shkarubo","Twisted-fate_08","Waaar","Whenstarzz","WiNifly","YuraK700","Zeus","kriak","Бабник","ПашаACK","ПокерМанки"],["@Felix","BlackJackovich","CD_u_Dymau","Coo1er91","Damir86rus","FrankL","IIIIII","Ksuha🐉","Proxor","TonniHalf","WiNifly","Y-gin","Бабник","ПокерМанки","Рамиль01","😘ЛяЛя🤢"],["FishKopcheny","FrankL","ПокерМанки"]];

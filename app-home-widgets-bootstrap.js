@@ -14,13 +14,18 @@
     },
     tournamentBet: {
       selector: "[data-tournament-bet-open]",
-      domain: "tournament",
+      domain: "tournament-bet",
       opener: "openTournamentBetModal",
     },
     clubChoiceVote: {
       selector: "#clubChoiceVoteOpen",
       domain: "home-widget-club-choice",
       opener: "openClubChoiceVoteModal",
+    },
+    hallFishAchievements: {
+      selector: "[data-hall-fish-achievements-open]",
+      domain: "hall",
+      opener: "openHallFishAchievementsModal",
     },
     hallFishPlayers: {
       selector: "#headerPokerStatus, .header-greeting--status, [data-hall-fish-open]",
@@ -139,10 +144,10 @@
       '<div class="hall-fish-modal__backdrop" data-hall-fish-close></div>' +
       '<section class="hall-fish-modal__panel hall-fish-modal__panel--levels" role="dialog" aria-modal="true" aria-label="Рейтинги игроков">' +
         '<button type="button" class="hall-fish-modal__close" data-hall-fish-close aria-label="Закрыть">×</button>' +
+        '<div class="club-roster-head"><strong>Игроки клуба</strong><button type="button" aria-label="Поиск игрока" aria-expanded="false" data-roster-find><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="14" cy="10" r="8"/><path d="M8 16L2 22"/></svg></button><span data-roster-total></span></div>' +
         '<div class="hall-fish-modal__tabs" role="tablist" aria-label="Рейтинги игроков">' +
-          '<button type="button" class="hall-fish-modal__tab hall-fish-modal__tab--active" data-hall-fish-tab="levels" role="tab" aria-selected="true">Игроки по уровню</button>' +
-          '<button type="button" class="hall-fish-modal__tab" data-hall-fish-tab="achievements" role="tab" aria-selected="false">Топы по ачивкам</button>' +
-          '<button type="button" class="hall-fish-modal__tab" data-hall-fish-tab="birthdays" role="tab" aria-selected="false">Клубный календарь</button>' +
+          '<button type="button" class="hall-fish-modal__tab hall-fish-modal__tab--active" data-hall-fish-tab="levels" role="tab" aria-selected="true">Уровень</button>' +
+          '<button type="button" class="hall-fish-modal__tab" data-hall-fish-tab="achievements" role="tab" aria-selected="false">Достижения</button>' +
         '</div>' +
         '<div class="hall-fish-modal__body" id="hallFishRatingBody">' + hallFishSkeletonRows() + '</div>' +
       '</section>';
@@ -196,7 +201,11 @@
 
   function showLoadError() {
     var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg && typeof tg.showAlert === "function") tg.showAlert("Не удалось открыть раздел. Попробуйте ещё раз.");
+    var message = "Не удалось открыть раздел. Попробуйте ещё раз.";
+    if (tg && typeof tg.showAlert === "function" && tg.initData) {
+      try { tg.showAlert(message); return; } catch (_) {}
+    }
+    window.alert(message);
   }
 
   function openWidget(key, trigger) {
@@ -291,16 +300,6 @@
     }
   });
 
-  if (!window.__pokerSngHomeSummaryPromise) {
-    var sngBase = typeof getApiBase === "function" ? String(getApiBase() || "").replace(/\/$/, "") : "";
-    window.__pokerSngHomeSummaryPromise = fetch(sngBase + "/api/sng-champions?summary=1", { cache: "default" })
-      .then(function (response) { return response.json(); }).catch(function () { return null; });
-  }
-  // Load the renderer alongside the request so cached data can paint immediately.
-  // The home renderer needs JS, but closed SNG dialogs do not need their CSS.
-  if (typeof window.pokerEnsureScriptDomains === "function") {
-    Promise.resolve(window.pokerEnsureScriptDomains([WIDGETS.sngChampions.domain])).catch(function () {});
-  }
   refreshClubChoiceRoundBadge();
   document.addEventListener("visibilitychange", refreshClubChoiceRoundBadge);
   window.addEventListener("focus", refreshClubChoiceRoundBadge);

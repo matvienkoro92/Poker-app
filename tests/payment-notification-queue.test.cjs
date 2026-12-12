@@ -30,3 +30,21 @@ test('ledger conflicts never enqueue a phantom payment or remove a pending notif
   assert.equal((await save(JSON.stringify(state),{...p,notifiedAt:1}))[0].result,1);
   assert.deepEqual(await takeDue(redis,'ledger',p.providerId,70000),[]);
 });
+
+test('Robokassa imports older receipts even with a stale index and skips the journal on idle ticks',async()=>{
+  const redis=makeRedis();
+  redis.strings.set('poker21:robokassa:notification-queue:v1:initialized','1');
+  const raw=JSON.stringify({paymentFormPayments:[
+    {providerId:'robokassa',id:42,status:'confirmed',notifiedAt:1,incomeNotificationPending:true},
+    {providerId:'robokassa',id:'done',status:'confirmed',notifiedAt:1}
+  ]});
+  redis.strings.set('ledger',raw);
+  assert.deepEqual(await takeDue(redis,'ledger','robokassa',100),['42']);
+  redis.strings.set('ledger','invalid if read again');
+  assert.deepEqual(await takeDue(redis,'ledger','robokassa',101),[]);
+  const {clearStale}=require('../lib/payment-notification-queue');
+  await clearStale(redis,'ledger',raw,'robokassa','42');
+  assert.deepEqual(await takeDue(redis,'ledger','robokassa',70000),['42']);
+  await clearStale(redis,'ledger','invalid if read again','robokassa','42');
+  assert.deepEqual(await takeDue(redis,'ledger','robokassa',200000),[]);
+});

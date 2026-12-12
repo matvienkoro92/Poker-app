@@ -130,6 +130,13 @@ function pokerInitHomeDeepLinks(opts) {
       var refSplit = pokerSplitReferralStartParam(startParam);
       if (refSplit && refSplit.routeStartParam) startParam = refSplit.routeStartParam;
     }
+    if (window.pokerPlayerChatEnabled === false && /^club_chat(?:$|_dm)/.test(startParam)) return;
+    var statsGrant = /^link_stats_([a-f0-9]{64})(?:_([a-f0-9]{64}))?$/.exec(startParam);
+    if (statsGrant) {
+      var token = statsGrant[1] + (statsGrant[2] ? "." + statsGrant[2] : "");
+      window.location.replace("./link-stats.html#" + token);
+      return;
+    }
     var tableAlertsLink = /^table_alerts_(game|player)$/.exec(startParam);
     if (tableAlertsLink) {
       openHomeModalDeepLink(function () {
@@ -140,29 +147,29 @@ function pokerInitHomeDeepLinks(opts) {
       return;
     }
     var createGame=/^create_(billiards|chess|short|long)$/.exec(startParam);
-    if(createGame){openHomeModalDeepLink(function(){return createGame[1]==='billiards'?typeof window.pokerOpenBilliardsInvite==='function'&&window.pokerOpenBilliardsInvite('',false,true):typeof window.pokerOpenBoardGames==='function'&&window.pokerOpenBoardGames(createGame[1],null,false,null,false,true);},['profile']);return;}
+    if(createGame){openHomeModalDeepLink(function(){return createGame[1]==='billiards'?typeof window.pokerOpenBilliardsInvite==='function'&&window.pokerOpenBilliardsInvite('',false,true):typeof window.pokerOpenBoardGames==='function'&&window.pokerOpenBoardGames(createGame[1],null,false,null,false,true);},['villa']);return;}
     if(startParam==='games_chess'){openHomeModalDeepLink(function(){return typeof window.pokerOpenVillaGameRoom==='function'&&window.pokerOpenVillaGameRoom('chess');},['villa']);return;}
     if(startParam==='games_hall'){openHomeModalDeepLink(function(){return typeof window.pokerOpenVillaGameRoom==='function'&&window.pokerOpenVillaGameRoom('nards');},['villa']);return;}
     var nardsAppearance=/^nards_appearance_(outside|inside|pieces|dice)$/.exec(startParam);
-    if(nardsAppearance){openHomeModalDeepLink(function(){return typeof window.pokerOpenBoardGames==='function'&&window.pokerOpenBoardGames('long',null,false,nardsAppearance[1]);},['profile']);return;}
+    if(nardsAppearance){openHomeModalDeepLink(function(){return typeof window.pokerOpenBoardGames==='function'&&window.pokerOpenBoardGames('long',null,false,nardsAppearance[1]);},['villa']);return;}
     var dartsLink=/^darts_(watch_)?([A-HJ-NP-Z2-9]{10})$/.exec(startParam);
-    if(dartsLink){openHomeModalDeepLink(function(){return typeof window.pokerOpenDarts==='function'&&window.pokerOpenDarts(dartsLink[2],!!dartsLink[1]);},['profile']);return;}
+    if(dartsLink){openHomeModalDeepLink(function(){return typeof window.pokerOpenDarts==='function'&&window.pokerOpenDarts(dartsLink[2],!!dartsLink[1]);},['villa']);return;}
     var nardsTournament=/^nards_tour_([A-HJ-NP-Z2-9]{10})(?:_([A-HJ-NP-Z2-9]{10}))?$/.exec(startParam);
-    if(nardsTournament){openHomeModalDeepLink(function(){return typeof window.pokerOpenNardsTournaments==='function'&&window.pokerOpenNardsTournaments(nardsTournament[1],nardsTournament[2]);},['profile']);return;}
+    if(nardsTournament){openHomeModalDeepLink(function(){return typeof window.pokerOpenNardsTournaments==='function'&&window.pokerOpenNardsTournaments(nardsTournament[1],nardsTournament[2]);},['villa']);return;}
     var boardLink=/^board_(watch_)?([A-HJ-NP-Z2-9]{10})$/.exec(startParam);
-    if(boardLink){openHomeModalDeepLink(function(){return typeof window.pokerOpenBoardGames==='function'&&window.pokerOpenBoardGames('chess',boardLink[2],!!boardLink[1]);},['profile']);return;}
+    if(boardLink){openHomeModalDeepLink(function(){return typeof window.pokerOpenBoardGames==='function'&&window.pokerOpenBoardGames('chess',boardLink[2],!!boardLink[1]);},['villa']);return;}
     if(startParam==='nards'||startParam==='chess'){
-      openHomeModalDeepLink(function(){return typeof window.pokerOpenBoardGames==='function'&&window.pokerOpenBoardGames(startParam==='chess'?'chess':'long');},['profile']);
+      openHomeModalDeepLink(function(){return typeof window.pokerOpenBoardGames==='function'&&window.pokerOpenBoardGames(startParam==='chess'?'chess':'long');},['villa']);
       return;
     }
     if(startParam==='billiards'){
-      openHomeModalDeepLink(function(){return typeof window.pokerOpenBilliardsRoom==='function'&&window.pokerOpenBilliardsRoom();},['profile']);
+      openHomeModalDeepLink(function(){return typeof window.pokerOpenBilliardsRoom==='function'&&window.pokerOpenBilliardsRoom();},['villa']);
       return;
     }
     var billiardsWatch=/^billiards_watch_([A-HJ-NP-Z2-9]{10})$/.exec(startParam);
-    if(billiardsWatch){openHomeModalDeepLink(function(){return typeof window.pokerOpenBilliardsInvite==='function'&&window.pokerOpenBilliardsInvite(billiardsWatch[1],true);},['profile']);return;}
+    if(billiardsWatch){openHomeModalDeepLink(function(){return typeof window.pokerOpenBilliardsInvite==='function'&&window.pokerOpenBilliardsInvite(billiardsWatch[1],true);},['villa']);return;}
     var billiardsInvite=/^billiards_([A-HJ-NP-Z2-9]{10})$/.exec(startParam);
-    if(billiardsInvite){openHomeModalDeepLink(function(){return typeof window.pokerOpenBilliardsInvite==='function'&&window.pokerOpenBilliardsInvite(billiardsInvite[1]);},['profile']);return;}
+    if(billiardsInvite){openHomeModalDeepLink(function(){return typeof window.pokerOpenBilliardsInvite==='function'&&window.pokerOpenBilliardsInvite(billiardsInvite[1]);},['villa']);return;}
     if(startParam==='admin_deposits'){
       openHomeModalDeepLink(function(){return typeof window.pokerOpenDepositsDeepLink==='function'&&window.pokerOpenDepositsDeepLink();}, ['admin-deposits']);
       return;
@@ -182,7 +189,7 @@ function pokerInitHomeDeepLinks(opts) {
         if (typeof window.pokerOpenTournamentBetDeepLink !== "function") return false;
         window.pokerOpenTournamentBetDeepLink(tournamentBetMatch ? tournamentBetMatch[1] : "");
         return true;
-      });
+      }, ["tournament-bet"]);
       return;
     }
     if (startParam === "news" || startParam.indexOf("news_") === 0) {
@@ -198,6 +205,11 @@ function pokerInitHomeDeepLinks(opts) {
     }
     var clubNewsEventMatch = startParam.match(/^club_news_([a-z0-9]+)$/i);
     if (startParam === "club_news" || startParam === "club_feed" || clubNewsEventMatch) {
+      if (startParam === "club_feed" && opts.initial) {
+        if (window.pokerInitialClubFeedHandled) return;
+        window.pokerInitialClubFeedHandled = true;
+      }
+      if (startParam === "club_feed" && window.pokerLoadClubNewsArchive) window.pokerLoadClubNewsArchive().catch(function () {});
       window.pokerPendingClubNewsEventToken = clubNewsEventMatch ? clubNewsEventMatch[1].toLowerCase() : "";
       ensureHomeViewForDeepLink();
       retryDeepLinkAction(function () {
@@ -209,16 +221,12 @@ function pokerInitHomeDeepLinks(opts) {
       return;
     }
     if (startParam === "club_guestbook_reviews" || startParam === "club_guestbook_complaints" || startParam === "club_guestbook_suggestions") {
-      ensureHomeViewForDeepLink();
-      retryDeepLinkAction(function () {
-        var openGuestbook = document.getElementById("clubGuestbookOpenBtn");
-        if (!openGuestbook) return false;
-        openGuestbook.click();
+      openHomeModalDeepLink(function () {
+        if (typeof window.pokerOpenClubGuestbook !== "function") return false;
         var tabName = startParam === "club_guestbook_complaints" ? "complaint" : (startParam === "club_guestbook_suggestions" ? "suggestion" : "review");
-        var tab = document.querySelector('[data-guestbook-tab="' + tabName + '"]');
-        if (tab) tab.click();
+        window.pokerOpenClubGuestbook(tabName);
         return true;
-      }, 40);
+      });
       return;
     }
     var reviewMatch = /^review_([a-f0-9]{24})$/.exec(startParam);
@@ -288,7 +296,7 @@ function pokerInitHomeDeepLinks(opts) {
       setTimeout(function () {
         if (typeof setView === "function") setView("home");
         var ready = typeof window.pokerEnsureLazyDomains === "function"
-          ? window.pokerEnsureLazyDomains(["chat"], { styles: true, scripts: true })
+          ? window.pokerEnsureLazyDomains(["public-player"], { styles: true, scripts: true })
           : Promise.resolve();
         Promise.resolve(ready).catch(function () {}).then(function () {
           retryDeepLinkAction(function () {
@@ -404,8 +412,7 @@ function pokerInitHomeDeepLinks(opts) {
     if (hallSecStart) {
       window.__pendingHallFameSection = hallSecStart;
       if (hallSecStart === "achievements") {
-        var hallAchievementMatch = String(startParam || "").trim().match(/^hall_fame_achievements(?:_([A-Za-z0-9_-]+))?$/);
-        window.__pendingHallFishAchievementTab = hallAchievementMatch ? (hallAchievementMatch[1] || "big50") : "big50";
+        window.__pendingHallAchievementStartParam = startParam;
       }
       setTimeout(function () {
         if (typeof navigateToHallFameSection === "function") navigateToHallFameSection(hallSecStart);
@@ -1027,6 +1034,7 @@ function pokerInitHomeDeepLinks(opts) {
   }
   window.__pokerEnsureOpenPendingChatPersonalFromDeepLink = pokerEnsureOpenPendingChatPersonalFromDeepLink;
   function pokerOpenChatFromCurrentUrlIfAny() {
+    if (window.pokerPlayerChatEnabled === false) return false;
     try {
       if (typeof location === "undefined" || !location.search) return false;
       var sp = new URLSearchParams(String(location.search || ""));
@@ -1143,7 +1151,7 @@ function pokerInitHomeDeepLinks(opts) {
   var hadDeepLinkAtInit = !!deepLinkParam || !!pendingPushUrl;
   if (deepLinkParam) {
     var applyInitialDeepLink = function () {
-      pokerApplyStartAppDeepLink(deepLinkParam, { withPeer: qWithParam });
+      pokerApplyStartAppDeepLink(deepLinkParam, { withPeer: qWithParam, initial: true });
       if (qStartApp === "schedule") pokerConsumeScheduleStartAppQuery();
     };
     // This initializer can run while the shell-ready bootstrap is still

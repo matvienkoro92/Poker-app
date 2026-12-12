@@ -135,8 +135,7 @@ function initRafflesActiveViewRuntime(opts) {
     }
     currentRaffleEndDate = isActive && endDate ? endDate : null;
     if (currentRaffleEndDate) {
-      updateRaffleEndText();
-      raffleTimerInterval = setInterval(updateRaffleEndText, 1000);
+      syncActiveClocks();
     } else {
       var fallbackEndText = raffle.status === "drawn"
         ? "Завершён"

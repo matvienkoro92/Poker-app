@@ -2,3 +2,28 @@
 @import url("./styles-hall-rating-lightbox.css?v=4.002");
 @import url("./styles-rating-tables-modals.css?v=4.017");
 @import url("./styles-rating-chat-modals.css?v=4.020");
+
+.view--active[data-view="spring-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
+html.app-view-spring-rating .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
+body[data-view="spring-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
+.view--active[data-view="summer-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
+html.app-view-summer-rating .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active,
+body[data-view="summer-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active {
+  background: linear-gradient(180deg, #f8d98d 0%, #d89b2d 100%) !important;
+  border-color: rgba(255, 221, 143, 0.88) !important;
+  color: #11151c !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 219, 0.62),
+    inset 0 -4px 0 rgba(103, 58, 10, 0.26),
+    0 0 20px rgba(216, 155, 45, 0.3) !important;
+  text-shadow: none !important;
+}
+
+.view--active[data-view="spring-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
+html.app-view-spring-rating .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
+body[data-view="spring-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
+.view--active[data-view="summer-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
+html.app-view-summer-rating .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover,
+body[data-view="summer-rating"] .winter-rating__spring-main-tab.winter-rating__spring-main-tab--active:hover {
+  background: linear-gradient(180deg, #ffe7a9 0%, #e2aa42 100%) !important;
+}

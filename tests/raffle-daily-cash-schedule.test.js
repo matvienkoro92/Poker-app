@@ -4,7 +4,7 @@ const mod=new Module(filename,module);mod.filename=filename;mod.paths=Module._no
 mod._compile(fs.readFileSync(filename,'utf8')+'\nmodule.exports.testCash={DAILY_CASH_SERIES,dailyCashSeriesForDraw,dailyCashTemplateWithSeries,normalizeDailyCashRaffleInPlace,raffleAllResultBatchesDrawn,raffleDrawLifecycleNeedsSettlement};',filename);
 const {DAILY_CASH_SERIES:series,normalizeDailyCashRaffleInPlace:normalize}=mod.exports.testCash;
 function raffle(s){return {id:'test',status:'active',title:'old',totalWinners:10,groups:[{count:5,prize:'1000 ₽'},{count:5,prize:'1000 ₽'}],participants:[{accountId:'A'}],winners:[],endDate:'2026-09-07T17:15:00.000Z',resultBatches:[{time:'10:45'},{time:'17:45'}],recurrence:{type:'daily',seriesId:s.seriesId,startTime:'20:16',template:{prizeKind:'cash'}}};}
-test('cash draws have one prize group with requested amounts and times',()=>{assert.equal(series[0].resultTime,'11:45');assert.equal(series[0].totalWinners,15);assert.equal(series[0].groups[0].count,15);assert.equal(series[1].resultTime,'17:45');assert.equal(series[1].totalWinners,7);assert.equal(series[1].groups.length,1);assert.equal(series[1].groups[0].count,7);assert.equal(series[1].resultBatches,undefined);});
+test('cash draws have one prize group with requested amounts and times',()=>{assert.equal(series[0].resultTime,'11:45');assert.equal(series[0].totalWinners,15);assert.equal(series[0].groups[0].count,15);assert.equal(series[1].resultTime,'18:45');assert.equal(series[1].totalWinners,7);assert.equal(series[1].groups.length,1);assert.equal(series[1].groups[0].count,7);assert.equal(series[1].resultBatches,undefined);});
 test('pending raffle migrates once, retaining participants and replacing split draw',()=>{const r=raffle(series[1]);r.recurrence.startTime=series[1].startTime;r.endDate='2026-11-04T14:45:00Z';assert.equal(normalize(r),true);assert.equal(r.totalWinners,7);assert.equal(r.resultBatches,undefined);assert.equal(r.participants[0].accountId,'A');assert.equal(new Date(r.endDate).getUTCHours(),14);assert.equal(new Date(r.endDate).getUTCMinutes(),45);assert.equal(normalize(r),false);});
 test('completed or partly drawn raffles keep their existing prizes',()=>{for(const partial of [false,true]){const r=raffle(series[1]);if(partial)r.resultBatches[0].drawnAt='2026-09-06T07:45:00Z';else r.status='drawn';const before=JSON.stringify(r);assert.equal(normalize(r),false);assert.equal(JSON.stringify(r),before);}});
 
@@ -54,4 +54,14 @@ test('daily 5/10 draws and their recurrence templates use fifteen prizes',()=>{
  for(const count of [20,15]){const r=raffle(series[0]);r.prizesUpdatedAt='2026-10-14T10:00:00Z';r.recurrence.startTime=series[0].startTime;r.title=count+' байинов по 200р на кеш 5/10';r.totalWinners=count;r.groups=[{count,prize:'Беккинг-байин 200 ₽ на кеш 5/10',accessLevel:1}];r.recurrence.template.totalWinners=20;
  const deadline=r.endDate;assert.equal(normalize(r),true);assert.equal(r.totalWinners,15);assert.equal(r.groups[0].count,15);assert.equal(r.groups[0].count*200,3000);assert.equal(r.recurrence.template.totalWinners,15);assert.equal(r.recurrence.template.groups[0].count,15);assert.equal(r.endDate,deadline);assert.deepEqual(r.participants,[{accountId:'A'}]);assert.equal(normalize(r),false);
  }
+});
+
+test('evening schedule moves the next draw and preserves the current deadline',()=>{
+  const r=raffle(series[1]);
+  r.endDate='2026-12-11T14:45:00.000Z';
+  r.recurrence.startTime='17:46';
+  normalize(r);
+  assert.equal(r.endDate,'2026-12-11T14:45:00.000Z');
+  assert.equal(r.recurrence.nextStartAt,'2026-12-11T15:46:00.000Z');
+  assert.equal(new Date(Date.parse(r.recurrence.nextStartAt)+r.recurrence.durationMs).toISOString(),'2026-12-12T15:45:00.000Z');
 });

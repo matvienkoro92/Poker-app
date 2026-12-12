@@ -97,6 +97,7 @@
       "app-player-hall.js"
     ],
     "rating": [
+      "achievement-history.js",
       "app-rating-core.js",
       "app-rating-spring-season.js",
       "app-rating-summer-season.js",
@@ -132,6 +133,7 @@
       "app-tournament-day.js",
       "app-tournament-share.js",
       "app-tournament-bet.js",
+      "app-home-month.js",
       "app-hall-fame.js",
       "app-club-honors.js",
       "app-tournament-history-data.js",
@@ -146,6 +148,7 @@
       "app-profile-avatar-cache.js",
       "app-profile-avatar.js",
       "app-profile.js",
+      "app-profile-detail-modals.js",
       "app-profile-shows.js",
       "app-visitor-id.module.mjs",
       "app-cashout.js",
@@ -180,7 +183,8 @@
     ],
     "adminModules": {
       "visitors": [
-        "app-visitors-admin.js"
+        "app-visitors-admin.js",
+        "app-visitors-dialogs.js"
       ],
       "broadcasts": [
         "app-share-stats.js"
@@ -213,6 +217,7 @@
       "app-home-media.js",
       "app-home-planner-access.js",
       "app-home-planner-runtime.js",
+      "app-home-planner-editor.js",
       "app-home-planner.js",
       "app-home-tasks.js",
       "app-home-widgets-bootstrap.js",
@@ -223,6 +228,10 @@
       "app-home-gazette-tasks.js",
       "app-home-data.js",
       "app-home-friend-news.js",
+      "app-news-card-export.js",
+      "app-news-portrait-catalog.js",
+      "app-news-reaction-dialogs.js",
+      "app-news-archive-view.js",
       "app-club-choice-vote.js",
       "app-private-cash.js",
       "app-sng-champions.js",
@@ -314,6 +323,7 @@
       "app-bicycle-workshop.js",
       "app-city-access.js",
       "app-city-game.js",
+      "app-city-map-routes.js",
       "app-city-launch.js",
       "app-garage-3d.js",
       "app-garage-catalog.js",

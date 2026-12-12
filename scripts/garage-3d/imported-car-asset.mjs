@@ -3,14 +3,15 @@ import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
 
 const baseUrl=document.currentScript?.src||location.href;
 const assets={
- 'bmw-e60':{file:'./assets/garage/models/bmw-m5-e60-v5.glb?v=20261108-admin-e60',paint:'E60_00',glass:'Tinted windows',wheels:'Anthracite alloy'},
- 'mustang-gt500':{file:'./assets/garage/models/mustang-shelby-gt500-v1.glb',paint:'carpaint',glass:'tinted_glass',yaw:Math.PI/2,scale:4.812/4.850}
+ 'bmw-e60':{mobileFile:'./assets/garage/models/bmw-m5-e60-v5-mobile.glb',file:'./assets/garage/models/bmw-m5-e60-v5.glb?v=20261108-admin-e60',paint:'E60_00',glass:'Tinted windows',wheels:'Anthracite alloy'},
+ 'mustang-gt500':{mobileFile:'./assets/garage/models/mustang-shelby-gt500-v1-mobile.glb',file:'./assets/garage/models/mustang-shelby-gt500-v1.glb',paint:'carpaint',glass:'tinted_glass',yaw:Math.PI/2,scale:4.812/4.850}
 };
 
 export function prepareImportedCar(transport){
  const asset=assets[transport];
  if(!asset.pending){
-  const url=new URL(asset.file,baseUrl).href;
+  const mobile=typeof matchMedia==='function'&&matchMedia('(max-width: 768px), (pointer: coarse)').matches;
+  const url=new URL(mobile?asset.mobileFile:asset.file,baseUrl).href;
   asset.pending=new GLTFLoader().loadAsync(url).then(gltf=>{asset.template=gltf.scene;}).catch(error=>{asset.pending=null;throw error;});
  }
  return asset.pending;

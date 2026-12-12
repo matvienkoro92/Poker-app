@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-function context(){const c={console,URLSearchParams,URL,window:{addEventListener(){}},document:{getElementById(){return null;},querySelector(){return null;},querySelectorAll(){return [];},addEventListener(){}},setTimeout(){},clearTimeout(){},localStorage:{getItem(){return null;}},location:{search:''}};vm.createContext(c);vm.runInContext(fs.readFileSync('app-hall-fame.js','utf8'),c);return c;}
+function context(){const c={console,URLSearchParams,URL,window:{addEventListener(){}},document:{getElementById(){return null;},querySelector(){return null;},querySelectorAll(){return [];},addEventListener(){}},setTimeout(){},clearTimeout(){},localStorage:{getItem(){return null;}},location:{search:''}};vm.createContext(c);vm.runInContext(fs.readFileSync('app-home-month.js','utf8'),c);vm.runInContext(fs.readFileSync('app-hall-fame.js','utf8'),c);return c;}
 const row=(nick,count,month='10.2026')=>({nick,value:count,valueText:count+' побед',detailRows:Array.from({length:count},()=>({_monthKey:month,_reward:100}))});
 test('each category contributes one monthly award rather than underlying wins',()=>{
  const c=context(),data={dayHero:[row('ManyWins',100)],king:[row('Collector',1)],big50:[row('Collector',1)],big100:[row('Collector',1)]};

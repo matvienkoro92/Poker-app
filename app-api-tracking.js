@@ -1,4 +1,4 @@
-// API base, tracking-link events, share stats, and visitor counters.
+// Tracking-link events, share stats, and visitor counters.
 var POKER_VISITOR_STATS_TTL_MS = 5 * 60 * 1000;
 var pokerVisitorStatsCache = null;
 var pokerVisitorStatsCacheAt = 0;
@@ -12,14 +12,6 @@ function isLocalEnv() {
   if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "0.0.0.0") return true;
   if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) return true;
   return false;
-}
-
-function getApiBase() {
-  const app = document.getElementById("app");
-  const dataBase = app && app.getAttribute("data-api-base");
-  if (dataBase && dataBase.trim()) return dataBase.trim().replace(/\/$/, "");
-  if (typeof window !== "undefined" && window.location && window.location.origin) return window.location.origin;
-  return "";
 }
 
 /** Код ссылки вида ref_xxxxxxxx (8 hex) из Telegram start_param или ?startapp= / ?ref= */
