@@ -10,9 +10,11 @@ const { bundleStartup, bundleHome } = require("./bundle-startup");
 const output = path.join(__dirname, "..", "public");
 async function main() {
   // Classic entry scripts share globals. Without a module format esbuild
-  // shortens local bindings only. Leave optional scripts untouched.
+  // shortens local bindings only. Include the heavy navigation scripts.
   const entryHtml = fs.readFileSync(path.join(output, "index.html"), "utf8");
   const entryScripts = new Set(Array.from(entryHtml.matchAll(/<script defer src="\.\/(app[\w-]*\.js)(?:\?[^"]*)?"/g), m => m[1]));
+  const navigationScripts = new Set(["app-garage-catalog.js", "app-garage-workshop.js",
+    "app-player-hall.js", "app-player-lounge.js", "app-profile.js", "app-hall-fame.js"]);
   let before = 0, after = 0;
   for (const name of fs.readdirSync(output)) {
     if (!/^(?:app.*\.js|styles.*\.css)$/.test(name)) continue;
@@ -29,7 +31,7 @@ async function main() {
     const result = await transform(source, {
       loader: name.endsWith(".css") ? "css" : "js",
       minifyWhitespace: true,
-      minifyIdentifiers: entryScripts.has(name) || name === "app-home-friend-news.js",
+      minifyIdentifiers: entryScripts.has(name) || navigationScripts.has(name) || name === "app-home-friend-news.js",
       minifySyntax: false,
       legalComments: "inline", sourcefile: name,
     });

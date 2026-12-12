@@ -14,16 +14,24 @@
     shell.setAttribute('aria-labelledby','playerHallTitle');
     shell.innerHTML=window.pokerVillaLoadingMarkup();
     if(!shell.open)shell.showModal();
+    var mobile = window.innerWidth <= 600 && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
     // Start the same panorama that the room will display, alongside the Villa bundle.
     if(!shell._roomImage || (shell._roomImage.complete && !shell._roomImage.naturalWidth)){
       var image = new Image();
-      image.src = window.innerWidth <= 600 && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window)
+      if (mobile) {
+        var picture = document.createElement('picture');
+        var source = document.createElement('source');
+        source.type = 'image/avif';
+        source.srcset = './assets/player-hall/friends-hall-garage-panorama-v6-mobile.avif';
+        picture.append(source, image);
+      }
+      image.src = mobile
         ? './assets/player-hall/friends-hall-garage-panorama-v6-mobile.webp'
         : './assets/player-hall/friends-hall-garage-panorama-v5-hd.webp';
       shell._roomImage = image;
     }
     // The wardrobe renderer always uses this base, including for a guest.
-    if (window.innerWidth <= 600 && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) &&
+    if (mobile &&
         typeof window.pokerProfileLayerImage === 'function') window.pokerProfileLayerImage('bodyBaseSlim-v3');
     return shell;
   };
