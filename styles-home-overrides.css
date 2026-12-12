@@ -5532,3 +5532,11 @@ html[data-theme="gold"] #app.app--view-home .home-daily-shortcuts--lounge {
   3% { opacity: .86; transform: translateX(-1%); }
   6% { opacity: .28; transform: translateX(1%); }
 }
+
+#headerMoreMenu {
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+#headerMoreMenu #headerInviteFriendBtn {
+  grid-column: 1 / -1 !important;
+}

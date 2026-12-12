@@ -4,7 +4,6 @@ function initHomeClubInfoModals() {
   (function initClubCharterModal() {
     var CLUB_CHARTER_HASH = "#club-charter";
     var modal = document.getElementById("clubCharterModal");
-    var openBtn = document.getElementById("clubCharterOpenBtn");
     var closeBtn = document.getElementById("clubCharterModalClose");
     var backBtn = document.getElementById("clubCharterModalBack");
     var shareBtn = document.getElementById("clubCharterShareBtn");
@@ -52,7 +51,7 @@ function initHomeClubInfoModals() {
         window.scrollTo(0, charterScrollLockY);
       } catch (eUnlock) {}
     }
-    if (!modal || !openBtn) return;
+    if (!modal) return;
     function setCharterTab(which) {
       var isRaffle = which === "raffle";
       if (tabRaffle) {
@@ -154,10 +153,6 @@ function initHomeClubInfoModals() {
     }
     window.openClubCharterModal = openCharter;
     window.closeClubCharterModal = closeCharter;
-    openBtn.addEventListener("click", function (e) {
-      e.preventDefault();
-      openCharter();
-    });
     if (closeBtn) closeBtn.addEventListener("click", closeCharter);
     if (backBtn) {
       backBtn.addEventListener("click", function (e) {

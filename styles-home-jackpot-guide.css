@@ -1,22 +1,62 @@
-.home-jackpot-guide{display:block;min-width:0;margin:24px 0 30px;padding:0;background:none;border:0;isolation:isolate}
-.home-jackpot-guide button.home-jackpot-guide__monkey{display:block;width:100%;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;transform-origin:50% 65%;transition:transform .3s ease;box-shadow:none}
-.home-jackpot-guide__monkey img{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 10px 15px #0004);pointer-events:none}
-.home-jackpot-guide__monkey:hover{transform:translateY(-3px)}
-.home-jackpot-guide__copy{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 3% 0;text-align:left}
-.home-jackpot-guide__eyebrow{display:block;margin-bottom:5px;color:#b8a47c;font-size:9px;font-weight:650;letter-spacing:.16em}
-.home-jackpot-guide h2{margin:0;color:#f2ddb0;font-size:clamp(16px,3.8vw,26px);font-weight:700;line-height:1.2;letter-spacing:-.025em}
-.home-jackpot-guide__open{flex-shrink:0;display:inline-flex;align-items:center;gap:14px;min-height:40px;padding:8px 13px;background:#e1c3860a;color:#eddbb3;border:1px solid #d6b57966;border-radius:11px;font:inherit;font-size:12px;cursor:pointer}
-.home-jackpot-guide__open:hover{background:#e1c38620;border-color:#e1c386}
+.home-jackpot-guide {
+  container-type:inline-size;
+  min-width:0;
+  margin:24px 0 30px;
+  padding:0 2%;
+  color:#ffe6a5;
+  background:radial-gradient(ellipse 52% 25% at 50% 58%,#8c101a,transparent),#000;
+}
+.home-jackpot-guide h2 {
+  display:flex;
+  align-items:center;
+  gap:5%;
+  margin:0 2% 3%;
+  padding-top:1.6%;
+  color:inherit;
+  font-size:4.1cqw;
+  font-weight:800;
+  line-height:1.2;
+}
+.home-jackpot-guide h2::after {content:"";flex:1;height:1px;background:#dfb84c}
+.home-jackpot-guide .jackpot-art {
+  display:block;
+  width:100%;
+  border:0;
+  background:none;
+  padding:0;
+  color:inherit;
+  font-family:inherit;
+  font-size:3.85cqw;
+  font-weight:800;
+  line-height:1.65;
+  cursor:pointer;
+}
+.jackpot-art img {display:block;width:100%;height:auto}
+.jackpot-cases {display:block;position:relative;width:92%;margin:auto}
+.jackpot-footer {display:flex;align-items:center;margin:3% 1% 0;padding-bottom:2%;gap:2.5%}
+.jackpot-footer svg {width:5.5%;color:#eec067}
+.jackpot-footer p {border-left:1px solid #d5ab52;padding-left:2%;margin:0;font-size:2.85cqw;line-height:1.12}
+.jackpot-footer strong {display:block;font-size:3.42cqw;font-weight:800}
+.jackpot-footer button {
+  margin-left:auto;
+  padding:0;
+  width:31%;
+  min-height:max(34px,7.6cqw);
+  border:1px solid #d5ab52;
+  border-radius:2cqw;
+  color:inherit;
+  background:#0d0e12;
+  font:inherit;
+  font-size:2.95cqw;
+  font-weight:750;
+  cursor:pointer;
+}
 .home-jackpot-guide button:focus-visible,.jackpot-guide-dialog button:focus-visible{outline:2px solid #f4dfac;outline-offset:4px}
-.home-jackpot-guide__monkey.is-greeting{animation:jackpot-monkey-greeting .8s ease-in-out}
-@keyframes jackpot-monkey-greeting{0%,100%{transform:translateY(0)}45%{transform:translateY(-5px)}}
 .jackpot-guide-dialog{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:85dvh;padding:24px;border:1px solid #b99a5d80;border-radius:22px;background:#131b20;color:#eae2d1;font-family:inherit;overflow:auto;overscroll-behavior:contain}
 .jackpot-guide-dialog::backdrop{background:#05090dcc;backdrop-filter:blur(7px)}
 .jackpot-guide-dialog header{display:flex;gap:12px;align-items:start}.jackpot-guide-dialog header p{margin:0 0 7px;color:#bca97e;font-size:10px;letter-spacing:.12em}.jackpot-guide-dialog h2{margin:0;color:#f4dfac;font-size:24px;line-height:1.15}
 .jackpot-guide-dialog header button{flex-shrink:0;margin-left:auto;width:44px;height:44px;border:1px solid #d6b57955;border-radius:12px;background:none;color:#f4dfac;font:inherit;font-size:28px;cursor:pointer}
 .jackpot-guide-dialog__intro,.jackpot-guide-dialog dd,.jackpot-guide-dialog__note{color:#b4bbb9;font-size:14px;line-height:1.55}.jackpot-guide-dialog dl{margin:20px 0}.jackpot-guide-dialog dl>div{padding:16px 0;border-top:1px solid #d6b57926}.jackpot-guide-dialog dt{font-weight:700;color:#f4dfac}.jackpot-guide-dialog dt span{display:block;margin-top:7px;font-size:16px;letter-spacing:.04em;color:#d8e3da}.jackpot-guide-dialog dd{margin:8px 0 0}.jackpot-guide-dialog__note{padding:12px;border:1px solid #d6b57926;border-radius:10px;font-size:12px}
-@media(prefers-reduced-motion:reduce){.home-jackpot-guide__monkey{transition:none}.home-jackpot-guide__monkey.is-greeting{animation:none}.home-jackpot-guide__monkey:hover{transform:none}}
-@media(max-width:360px){.home-jackpot-guide__eyebrow{font-size:8px;letter-spacing:.09em}.home-jackpot-guide__copy{gap:8px}.home-jackpot-guide__open{gap:8px;font-size:11px;padding:7px 10px}.jackpot-guide-dialog{padding:18px}.jackpot-guide-dialog h2{font-size:21px}}
 .jackpot-guide-dialog--poster{display:flex;flex-direction:column;width:min(1000px,calc(100vw - 24px));height:min(90dvh,1200px);max-height:90dvh;padding:18px;overflow:hidden}
 .jackpot-guide-dialog--poster:not([open]){display:none}
 .jackpot-guide-dialog--poster header{flex-shrink:0;align-items:center;gap:12px;margin-bottom:14px}
@@ -27,22 +67,32 @@
 .jackpot-guide-dialog__poster{display:block;width:100%;height:auto;max-width:none}
 .jackpot-guide-dialog.is-zoomed .jackpot-guide-dialog__poster{width:max(100%,1000px)}
 @media(max-width:360px){.jackpot-guide-dialog--poster{padding:12px}.jackpot-guide-dialog--poster header{gap:6px}.jackpot-guide-dialog__tools{gap:5px}.jackpot-guide-dialog--poster header button{width:36px;height:40px}.jackpot-guide-dialog header .jackpot-guide-dialog__zoom{padding:0 7px;font-size:11px}}
-
-.home-jackpot-guide button.home-jackpot-guide__monkey{position:relative}
-.home-jackpot-guide__arcs{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
-.home-jackpot-guide__arcs text{fill:#e5c887;font:600 43px system-ui,sans-serif;paint-order:stroke;stroke:#0b1010;stroke-width:5px;stroke-linejoin:round;letter-spacing:.3px}
-.home-jackpot-guide__arcs .home-jackpot-guide__tournaments{fill:#fff0b8;font-weight:900;text-decoration:underline;text-decoration-color:#e8bd61;text-decoration-thickness:3px}
-.home-jackpot-guide__conditions{margin:8px 3% 0;text-align:center;color:#e7d6b3;font-size:clamp(11px,2.8vw,16px);line-height:1.55}
-.home-jackpot-guide__conditions p{margin:4px 0}
-.home-jackpot-guide__conditions strong{color:#f6dfa5;white-space:nowrap;font-weight:650}
-.home-jackpot-guide__conditions p+p{font-size:.9em;color:#bfb59f}
-/* Schedule and payouts share one compact row below the artwork. */
-.home-jackpot-guide__conditions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 14px;text-align:left}
-.home-jackpot-guide__conditions .home-jackpot-guide__schedule{margin:0;min-width:0}
-.home-jackpot-guide__conditions .home-jackpot-guide__open{grid-column:2;grid-row:1;gap:7px;white-space:nowrap;font-size:12px}
-.home-jackpot-guide__conditions .home-jackpot-guide__bank{grid-column:1/-1;margin:0;font-size:.9em;color:#bfb59f}
-@media(max-width:360px){.home-jackpot-guide__conditions{gap:5px 9px;margin-inline:1%}.home-jackpot-guide__conditions .home-jackpot-guide__open{padding:7px 9px;font-size:11px}}
-
-.home-jackpot-guide{container-type:inline-size}
-.home-jackpot-guide__conditions{font-size:clamp(10px,2.6cqw,12px);line-height:1.4;gap:5px 9px}
-.home-jackpot-guide__conditions .home-jackpot-guide__open{font-size:10px;gap:5px;padding:7px 9px}
+.jackpot-board {display:flex;justify-content:space-between}
+.jackpot-board img {width:11.7%}
+.jackpot-board img:is(:nth-child(2),:nth-child(5)) {margin-left:2%}
+.jackpot-board img:last-child {margin-left:1.2%}
+.home-jackpot-guide .jackpot-art {box-shadow:none}
+.jackpot-case-label {
+  position:absolute;
+  top:48%;
+  left:8%;
+  width:27.2%;
+  height:18.5%;
+  display:grid;
+  place-items:center;
+  transform:rotate(1deg);
+  border-radius:.6cqw;
+  background:linear-gradient(110deg,#b99a69,#fff0c8 35%,#dfb87b 80%,#b18c55);
+  box-shadow:inset 0 0 0 .25cqw #74502e,0 .3cqw .6cqw #23140880;
+  color:#24150c;
+  text-shadow:none;
+  font:900 italic 2.85cqw/1.04 Arial,sans-serif;
+  white-space:nowrap;
+  text-align:center;
+  letter-spacing:-.04em;
+}
+.jackpot-case-label:last-child {
+  left:auto;
+  right:8%;
+  transform:rotate(-1deg);
+}

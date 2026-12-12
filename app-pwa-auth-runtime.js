@@ -828,25 +828,27 @@
     });
   }
 
-  function syncHeaderMoreMenuOrder(isLogout) {
+  function syncHeaderMoreMenuOrder() {
     var menu = document.getElementById("headerMoreMenu");
     if (!menu) return;
     var adminItems = [
       "adminReportBtn",
       "headerCrmBtn",
       "romanTaskPlannerOpenBtn",
-      "siteHomePoker21BindBtn",
       "siteHomeInstructionBtn"
     ];
     var bottomItems = [
       "adminBonusBalancesHeaderBtn",
       "[data-gazette-open='1']",
-      "radioToggle",
-      "clubCharterOpenBtn"
+      "radioToggle"
     ];
-    var inviteItems = ["headerInviteFriendBtn", "clubReferralsOpenBtn", "headerCopyHomeLinkBtn"];
-    var loggedInItems = inviteItems.concat(adminItems, ["adminBonusBalancesHeaderBtn", "[data-gazette-open='1']", "radioToggle", "clubCharterOpenBtn", "clubGuestbookOpenBtn", "siteHomeAuthBtn"]);
-    appendHeaderMenuItems(menu, isLogout ? loggedInItems : inviteItems.concat(adminItems, bottomItems, ["clubGuestbookOpenBtn", "siteHomeAuthBtn"]));
+    var inviteItems = ["headerInviteFriendBtn", "headerCopyHomeLinkBtn"];
+    appendHeaderMenuItems(menu, inviteItems.concat(adminItems, bottomItems, ["clubGuestbookOpenBtn"]));
+    var head = menu.querySelector(".header-more-menu__head");
+    var auth = getHeaderMenuItem(menu, "siteHomeAuthBtn");
+    var bind = getHeaderMenuItem(menu, "siteHomePoker21BindBtn");
+    if (head && auth) head.after(auth);
+    if (auth && bind) auth.after(bind);
   }
 
   function closeHeaderMoreMenuFromAction(btn) {
@@ -876,7 +878,7 @@
       if (showBind) bindBtn.style.removeProperty("display");
       else bindBtn.style.display = "none";
     }
-    syncHeaderMoreMenuOrder(isLogout);
+    syncHeaderMoreMenuOrder();
     authBtn.hidden = false;
     authBtn.style.removeProperty("display");
     authBtn.dataset.headerAuthAction = action;

@@ -128,6 +128,40 @@
   var toggle = document.getElementById("headerMoreMenuBtn");
   var menu = document.getElementById("headerMoreMenu");
   if (!toggle || !menu) return;
+
+  var header = toggle.closest(".card__header") || toggle;
+  var nav = document.querySelector(".bottom-nav");
+  var viewport = window.visualViewport;
+  function fitMenu() {
+    if (menu.hidden) return;
+    var top = Math.max(header.getBoundingClientRect().bottom, viewport ? viewport.offsetTop : 0) + 6;
+    var limit = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    var bar = nav && nav.getBoundingClientRect();
+    if (bar && bar.height && bar.top > top) limit = Math.min(limit, bar.top);
+    // A filtered or transformed ancestor can set the fixed menu's local origin.
+    var origin = menu.getBoundingClientRect().top - parseFloat(getComputedStyle(menu).top);
+    menu.style.setProperty("top", (top - origin) + "px", "important");
+    menu.style.setProperty("max-height", Math.max(0, limit - top - 8) + "px", "important");
+  }
+  var sizes = window.ResizeObserver && new ResizeObserver(fitMenu);
+  // Some menu actions set hidden directly, outside setOpen.
+  function watchMenu() {
+    if (sizes) sizes.disconnect();
+    var listen = menu.hidden ? "removeEventListener" : "addEventListener";
+    window[listen]("resize", fitMenu);
+    if (viewport) {
+      viewport[listen]("resize", fitMenu);
+      viewport[listen]("scroll", fitMenu);
+    }
+    if (menu.hidden) return;
+    if (sizes) {
+      sizes.observe(header);
+      if (nav) sizes.observe(nav);
+    }
+    fitMenu();
+    menu.scrollTop = 0;
+  }
+  new MutationObserver(watchMenu).observe(menu, { attributes: true, attributeFilter: ["hidden"] });
   function setOpen(open) {
     menu.hidden = !open;
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
