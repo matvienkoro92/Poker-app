@@ -224,8 +224,11 @@
 .home-daily-poker .deal-ready::before {
   content:"";width:1.6cqw;height:1.6cqw;background:#8bffab;border-radius:50%;box-shadow:0 0 1.7cqw #41ff67
 }
+#homeDealStatus {flex-direction:column;gap:.65cqw;line-height:1.1}
+#homeDealBalance {font-size:3.15cqw;color:#fff0c8}
+#homeDealBalance b {color:#ffd367;font-weight:900}
 #homeDealStatus .deal-clock {font-size:2.9cqw;line-height:1.1;white-space:nowrap}
-#homeDealStatus strong {display:block;font-size:5.6cqw;font-variant-numeric:tabular-nums;color:#fff4d5}
+#homeDealStatus strong {display:inline;font-size:3.65cqw;font-variant-numeric:tabular-nums;color:#fff4d5}
 
 /* The portrait is a 336px square at (864,0) on the 1280px illustration. */
 .home-daily-poker .deal-scene::before {

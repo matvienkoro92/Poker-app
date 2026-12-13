@@ -727,6 +727,15 @@
     if (Object.prototype.hasOwnProperty.call(data, "dailyPokerReminderSubscribed")) {
       setReminderButtonState(!!data.dailyPokerReminderSubscribed, false);
     }
+    var homeBalance = $("homeDealBalance");
+    if (homeBalance) {
+      homeBalance.hidden = !Number.isFinite(data.bonusBalance);
+      if (!homeBalance.hidden) {
+        var amount = homeBalance.querySelector("b");
+        amount.textContent = data.bonusBalance.toLocaleString("ru-RU");
+        amount.nextSibling.textContent = " " + pluralRu(data.bonusBalance, "бонус", "бонуса", "бонусов");
+      }
+    }
     var balanceEl = $("dailyPokerBalance");
     var playBtn = $("dailyPokerPlayBtn");
     var extraBtn = $("dailyPokerExtraBtn");
