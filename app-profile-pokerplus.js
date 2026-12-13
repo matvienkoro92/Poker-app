@@ -1,4 +1,4 @@
-function initProfilePokerPlus() {
+function initProfilePokerPlus(options) {
   var escapeHtml = typeof window.escapeHtml === "function"
     ? window.escapeHtml
     : function (value) {
@@ -66,6 +66,7 @@ function initProfilePokerPlus() {
   // Reuse the controller whose handlers are already attached to these buttons.
   // Profile/tab entry can call this initializer several times while a request runs.
   if (typeof section.pokerPlusResume === "function") {
+    if (options?.refreshLevel) return section.pokerPlusRefreshLevel();
     section.pokerPlusResume();
     return;
   }
@@ -566,7 +567,7 @@ function initProfilePokerPlus() {
     if (statusSection && statusSection.classList) {
       statusSection.classList.toggle("profile-status--unlinked", !pokerPlusProfileLinked && !pokerPlusGameExperience);
     }
-    var canRenderUnlinkedStatus = !pokerPlusProfileLinked && !pokerPlusProfileLoading && typeof setProfileStatusUnlinked === "function";
+    var canRenderUnlinkedStatus = !(pokerPlusButtonRefreshPromise && section.dataset.bindingState !== "unlinked") && !pokerPlusProfileLinked && !pokerPlusProfileLoading && typeof setProfileStatusUnlinked === "function";
     if (canRenderUnlinkedStatus) { if(pokerPlusGameExperience>0&&typeof setProfileStatusFromProfile==="function")setProfileStatusFromProfile({gameExperience:pokerPlusGameExperience},false);else setProfileStatusUnlinked(); }
     if (profileStatusTitle) profileStatusTitle.hidden = !!pokerPlusProfileLoading;
     if (!pokerPlusProfileLinked && !canRenderUnlinkedStatus && profileStatusTitle) profileStatusTitle.textContent = "Привяжите аккаунт";
@@ -1712,10 +1713,10 @@ function initProfilePokerPlus() {
     renderPokerPlusStats(p);
   }
 
-  function syncVisibility() {
+  function syncVisibility(keepStatus) {
     var state = auth();
     section.hidden = !state.isVerified || !!state.isGuest;
-    if (state.isVerified && !state.isGuest && section.dataset.profilePokerPlusLoaded !== "1" && !section.classList.contains("profile-pokerplus-card--linked")) setPokerPlusLinkedMode(false);
+    if (!keepStatus && state.isVerified && !state.isGuest && section.dataset.profilePokerPlusLoaded !== "1" && !section.classList.contains("profile-pokerplus-card--linked")) setPokerPlusLinkedMode(false);
     bindBtn.disabled = !state.isVerified || !!state.isGuest;
     setPokerPlusRefreshButtonsDisabled(!state.isVerified || !!state.isGuest || !!pokerPlusButtonRefreshPromise);
     unbindBtn.disabled = !state.isVerified || !!state.isGuest;
@@ -1886,7 +1887,7 @@ function initProfilePokerPlus() {
         .then(function () { return loadProfile(true, options); });
     }
     var silentRefresh = !!options.silent;
-    var state = syncVisibility();
+    var state = syncVisibility(refresh);
     var base = typeof getApiBase === "function" ? getApiBase() : "";
     var body = pokerPlusAuthBody({});
     if (!state.isVerified || state.isGuest || !base || !pokerPlusAuthBodyHasCredential(body)) {
@@ -2304,6 +2305,8 @@ function initProfilePokerPlus() {
     });
   }
   section.pokerPlusResume = resumePokerPlus;
+  section.pokerPlusRefreshLevel = refreshPokerPlusFromButton;
+  if (options?.refreshLevel) return refreshPokerPlusFromButton();
   resumePokerPlus();
 
   function resumePokerPlus() {

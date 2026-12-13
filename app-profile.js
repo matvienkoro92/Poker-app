@@ -1227,7 +1227,32 @@ function profilePublicShowcaseApplyStatusContent(status) {
   if (actions) actions.hidden = !!(status && status.level != null);
   var tools = document.getElementById("clubLevelTools");
   var pointsHome = status && status.level != null ? tools || document.getElementById("profileStatusXpRow") : actions;
-  if (tools && refreshBtn && refreshBtn.parentNode !== tools) tools.appendChild(refreshBtn);
+  if (refreshBtn && !refreshBtn.dataset.levelRefresh) {
+    refreshBtn.dataset.levelRefresh = "1";
+    refreshBtn.setAttribute("aria-label", "Обновить уровень Poker21");
+    refreshBtn.addEventListener("click", async function () {
+      // After initialization the controller handles subsequent taps itself.
+      if (refreshBtn.dataset.bound === "1") return;
+      refreshBtn.disabled = true;
+      refreshBtn.setAttribute("aria-busy", "true");
+      refreshBtn.classList.add("profile-status__refresh-btn--loading");
+      try {
+        await window.pokerEnsureLazyDomains(["profile-pokerplus"]);
+        if (refreshBtn.isConnected) await initProfilePokerPlus({ refreshLevel: true });
+      } catch (error) {
+        var feedback = document.getElementById("profileStatusRefreshFeedback");
+        if (feedback) {
+          feedback.hidden = false;
+          feedback.dataset.state = "failed";
+          feedback.textContent = "Не удалось обновить уровень. Повторите ещё раз.";
+        }
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.setAttribute("aria-busy", "false");
+        refreshBtn.classList.remove("profile-status__refresh-btn--loading");
+      }
+    });
+  }
   scale.dataset.percent = Math.max(0, Math.min(100, Math.round(Number(status?.valuePercent) || 0))) + "%";
   if (pointsBtn && pointsHome && pointsBtn.parentNode !== pointsHome) pointsHome.appendChild(pointsBtn);
   if (refreshBtn) {
