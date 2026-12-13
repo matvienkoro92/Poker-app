@@ -2561,4 +2561,205 @@ var SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE = {
       ]
     }
   ]
+,
+  "12.12.2026": [
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Анубис",
+          "place": 1,
+          "reward": 6389.59,
+          "points": 135
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 2,
+          "reward": 2912.91,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Shkarubo",
+          "place": 2,
+          "reward": 2838.28,
+          "points": 110
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 3,
+          "reward": 1941.24,
+          "points": 90
+        },
+        {
+          "nick": "YuraK700",
+          "place": 4,
+          "reward": 912.5,
+          "points": 70
+        },
+        {
+          "nick": "This.Way",
+          "place": 10,
+          "reward": 161.25,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "ДжекПотный",
+          "place": 2,
+          "reward": 8450,
+          "points": 110
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 3,
+          "reward": 2100,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "MAIN LUCKY 1M",
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Бардюр",
+          "place": 14,
+          "reward": 5396,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Фаст-Трек",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "RS888",
+          "place": 1,
+          "reward": 45541.24,
+          "points": 135
+        },
+        {
+          "nick": "FrankL",
+          "place": 2,
+          "reward": 21263.08,
+          "points": 110
+        },
+        {
+          "nick": "MilkyWay77",
+          "place": 4,
+          "reward": 11627.73,
+          "points": 70
+        },
+        {
+          "nick": "Waaar",
+          "place": 3,
+          "reward": 9422.66,
+          "points": 90
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 5,
+          "reward": 8478.12,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "19:00",
+      "name": "Fenix 150K",
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Em13!!",
+          "place": 6,
+          "reward": 7789,
+          "points": 50
+        },
+        {
+          "nick": "Waaarr",
+          "place": 11,
+          "reward": 940,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "EnergetikTournament",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "RS888",
+          "place": 1,
+          "reward": 4850,
+          "points": 135
+        },
+        {
+          "nick": "Палач",
+          "place": 2,
+          "reward": 3250,
+          "points": 110
+        },
+        {
+          "nick": "WiNifly",
+          "place": 4,
+          "reward": 1100,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "BLACKOUT 220K",
+      "buyin": 1100,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 3,
+          "reward": 19230,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "51region",
+          "place": 3,
+          "reward": 559.99,
+          "points": 90
+        }
+      ]
+    }
+  ]
 };

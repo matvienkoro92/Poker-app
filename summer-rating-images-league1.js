@@ -1733,4 +1733,12 @@ var SUMMER_RATING_IMAGES_LEAGUE1 = {
     "rating-compressed-preview/rating-11-12-2026-league1-super-pyatihatka-20h.jpg",
     "rating-compressed-preview/rating-11-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
   ]
+,
+  "12.12.2026": [
+    "rating-compressed-preview/rating-12-12-2026-league1-main-lucky-1m-17h.jpg",
+    "rating-compressed-preview/rating-12-12-2026-league1-fast-trek-18h.jpg",
+    "rating-compressed-preview/rating-12-12-2026-league1-fenix-150k-19h.jpg",
+    "rating-compressed-preview/rating-12-12-2026-league1-blackout-220k-21h.jpg",
+    "rating-compressed-preview/rating-12-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
+  ]
 };

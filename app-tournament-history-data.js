@@ -1863,6 +1863,26 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             10512.49
           ]
         ]
+      ],
+      [
+        "12.12.2026",
+        [
+          [
+            1,
+            "RS888",
+            45541.24
+          ],
+          [
+            2,
+            "FrankL",
+            21263.08
+          ],
+          [
+            3,
+            "Waaar",
+            9422.66
+          ]
+        ]
       ]
     ]
   },
@@ -2008,4 +2028,4 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
     ]
   }
 };
-var HOME_EVENING_CUP_WINNERS = [["FishKopcheny","FrankL","Luck_is_Suck","Rifa","Waaar"],["Adam1993","Aza32","Local","MaxVerstappen","Proxor","Prushnik","Stepchik","Tanechka","WiNifly","Y-gin","kriak","myhomor4ik","time2bass","Бабник","Дикий","ПСИХ","ПокерМанки","абыРвалГ"],["AliPetuhov","AliySvin","COBRA","GetHigh","KamepuHa","MaxVerstappen","Pentagrammall","Shkarubo","Stepchik","WiNifly","doss93","kriak","Виктор","Пряник"],["Coo1er91","Ksuha","RedRocket🚀","Rifa","Sergo$","Waaar","WildBoar","doss93","kriak","mamalena","ШАХиМАТ","игрунка"],["Coo1er91","FrankL","GUCCI","Luck_is_Suck","MissClick","Prushnik","Shkarubo","Twisted-fate_08","Waaar","Whenstarzz","WiNifly","YuraK700","Zeus","kriak","Бабник","ПашаACK","ПокерМанки"],["51region","@Felix","BlackJackovich","CD_u_Dymau","Coo1er91","Damir86rus","FrankL","IIIIII","Ksuha🐉","Proxor","TonniHalf","Waaar","WiNifly","Y-gin","Бабник","ПокерМанки","Рамиль01","😘ЛяЛя🤢"],["Coo1er91","FishKopcheny","FrankL","ПокерМанки"]];
+var HOME_EVENING_CUP_WINNERS = [["FishKopcheny","FrankL","Luck_is_Suck","Rifa","Waaar"],["Adam1993","Aza32","Local","MaxVerstappen","Proxor","Prushnik","Stepchik","Tanechka","WiNifly","Y-gin","kriak","myhomor4ik","time2bass","Бабник","Дикий","ПСИХ","ПокерМанки","абыРвалГ"],["AliPetuhov","AliySvin","COBRA","GetHigh","KamepuHa","MaxVerstappen","Pentagrammall","Shkarubo","Stepchik","WiNifly","doss93","kriak","Виктор","Пряник"],["Coo1er91","Ksuha","RedRocket🚀","Rifa","Sergo$","Waaar","WildBoar","doss93","kriak","mamalena","ШАХиМАТ","игрунка"],["Coo1er91","FrankL","GUCCI","Luck_is_Suck","MissClick","Prushnik","Shkarubo","Twisted-fate_08","Waaar","Whenstarzz","WiNifly","YuraK700","Zeus","kriak","Бабник","ПашаACK","ПокерМанки"],["51region","@Felix","BlackJackovich","CD_u_Dymau","Coo1er91","Damir86rus","FrankL","IIIIII","Ksuha🐉","Proxor","TonniHalf","Waaar","WiNifly","Y-gin","Бабник","ПокерМанки","Рамиль01","😘ЛяЛя🤢"],["Coo1er91","FishKopcheny","FrankL","RS888","ПокерМанки"]];
