@@ -1888,25 +1888,30 @@ function hallFishDayHeroMonthFilterHtml(data) {
   if(hallFishActiveDayHeroMonth!=='all'&&keys.indexOf(hallFishActiveDayHeroMonth)===-1)keys.push(hallFishActiveDayHeroMonth);
   keys.sort(function(a,b){return hallFishDateStamp('01.'+b)-hallFishDateStamp('01.'+a);});
   var all=hallFishActiveDayHeroMonth==='all';
+  var position = keys.indexOf(hallFishActiveDayHeroMonth);
+  function arrow(offset, label, icon) {
+    var target = keys[position + offset];
+    return '<button type="button" aria-label="'+label+'" '+(target && !all ? 'data-hall-fish-day-hero-month="'+hallFishEsc(target)+'"' : 'disabled')+'>'+icon+'</button>';
+  }
   return '<div class="hall-fish-day-hero-months hall-fish-achievement-period" role="group" aria-label="Месяц для всех ачивок">'+
    '<button type="button" class="hall-fish-day-hero-month'+(all?' hall-fish-day-hero-month--active':'')+'" data-hall-fish-day-hero-month="all" aria-pressed="'+all+'">За всё время</button>'+
-   '<label class="hall-fish-achievement-month-picker'+(!all?' hall-fish-achievement-month-picker--active':'')+'"><span>Выбрать месяц</span><select data-hall-fish-achievement-month aria-label="Выбрать месяц ачивок">'+
-   (all?'<option value="" selected disabled>Выбрать месяц</option>':'')+keys.map(function(key){var label=hallFishDayHeroMonthLabel(key).replace(/\s+\d{4}$/,'')+' '+key.split('.')[1];return '<option value="'+hallFishEsc(key)+'"'+(key===hallFishActiveDayHeroMonth?' selected':'')+'>'+hallFishEsc(label)+'</option>';}).join('')+'</select></label><button type="button" class="hall-fish-period-copy" data-hall-fish-period-copy aria-label="Скопировать ссылку на выбранный месяц" title="Скопировать ссылку">⧉</button></div>';
+   '<div class="hall-fish-achievement-month-picker'+(!all?' hall-fish-achievement-month-picker--active':'')+'">'+arrow(1,'Предыдущий месяц','‹')+'<select data-hall-fish-achievement-month aria-label="Выбрать месяц ачивок">'+
+   (all?'<option value="" selected disabled>Выбрать месяц</option>':'')+keys.map(function(key){var label=hallFishDayHeroMonthLabel(key).replace(/\s+\d{4}$/,'')+' '+key.split('.')[1];return '<option value="'+hallFishEsc(key)+'"'+(key===hallFishActiveDayHeroMonth?' selected':'')+'>'+hallFishEsc(label)+'</option>';}).join('')+'</select>'+arrow(-1,'Следующий месяц','›')+'</div><button type="button" class="hall-fish-period-copy" data-hall-fish-period-copy aria-label="Скопировать ссылку на выбранный месяц" title="Скопировать ссылку">⧉</button></div>';
 
 }
 
-function hallFishAchievementTrophyHtml(spec, compact) {
+function hallFishAchievementTrophyHtml(spec, compact, shelf) {
   // Full asset paths are required by the static build's asset collector.
   var art = {
-    dayHero: "./assets/achievement-trophy-day-hero-v2.webp",
-    king: "./assets/achievement-trophy-king-v2.webp",
-    monthChampion: "./assets/achievement-trophy-month-v3.webp",
+    dayHero: shelf ? "./assets/achievement-trophy-day-hero-v2-240.webp" : "./assets/achievement-trophy-day-hero-v2.webp",
+    king: shelf ? "./assets/achievement-trophy-king-v2-240.webp" : "./assets/achievement-trophy-king-v2.webp",
+    monthChampion: shelf ? "./assets/achievement-trophy-month-v3-240.webp" : "./assets/achievement-trophy-month-v3.webp",
     viceChampion: "./assets/achievement-trophy-vice-month-v1.webp",
-    big50: "./assets/achievement-trophy-big50-v1.webp?v=20260908-2",
-    big100: "./assets/achievement-trophy-big100-v1.webp?v=20260908-2",
-    topWin: "./assets/achievement-trophy-top-win-v1.webp",
-    goldenBall: "./assets/achievement-trophy-golden-ball-v1.webp",
-    nardsKing: "./assets/achievement-trophy-nards-king-v1.webp",
+    big50: shelf ? "./assets/achievement-trophy-big50-v1-240.webp" : "./assets/achievement-trophy-big50-v1.webp?v=20260908-2",
+    big100: shelf ? "./assets/achievement-trophy-big100-v1-240.webp" : "./assets/achievement-trophy-big100-v1.webp?v=20260908-2",
+    topWin: shelf ? "./assets/achievement-trophy-top-win-v1-240.webp" : "./assets/achievement-trophy-top-win-v1.webp",
+    goldenBall: shelf ? "./assets/achievement-trophy-golden-ball-v1-240.webp" : "./assets/achievement-trophy-golden-ball-v1.webp",
+    nardsKing: shelf ? "./assets/achievement-trophy-nards-king-v1-240.webp" : "./assets/achievement-trophy-nards-king-v1.webp",
     clubChoice: "./assets/achievement-trophy-choice-v1.webp?v=20260908-2",
     sngChampion: "./assets/achievement-trophy-sng-v1.webp?v=20260908-2"
   }[spec.key];
@@ -1976,6 +1981,21 @@ function hallFishPlayerMonthCardHtml(spec,active,data,showPrize) {
   var crown='<svg viewBox="0 0 64 48" aria-hidden="true"><path d="m7 12 13 10L32 5l12 17 13-10-6 27H13Z" fill="currentColor"/><path d="M15 44h34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="7" cy="9" r="4" fill="currentColor"/><circle cx="32" cy="4" r="4" fill="currentColor"/><circle cx="57" cy="9" r="4" fill="currentColor"/></svg>';
   var hasDayHero = leaders.some(function (row) { return row.awardKeys.includes('dayHero'); });
   var awardTotal = hallFishAchievementSpecs(data).length;
+  if (showPrize && monthName && leaders.length === 1 && !(data && data.pendingExtras)) {
+    var winner = leaders[0];
+    var bars = Array.from({length:awardTotal}, function (_, i) {
+      return i < winner.value ? '<i class="is-earned"></i>' : '<i></i>';
+    }).join('');
+    return '<button type="button" class="month-podium" aria-pressed="false" data-hall-fish-achievement-tab="playerMonth" aria-label="Игрок месяца — '+hallFishEsc(winner.nick)+'. Показать подробности">' +
+      '<span class="month-podium__hero"><span class="month-podium__portrait" data-leader-id="'+hallFishEsc(winner.accountId || '')+'" data-leader-nick="'+hallFishEsc(winner.nick)+'"><img src="./assets/player-hall/standing-monkey-underwear-v1-384.webp" alt=""></span>' +
+      '<span class="month-podium__copy"><b>'+crown+' Лидер '+monthName+'</b>' +
+      '<strong>'+hallFishEsc(winner.nick)+'</strong><span>'+winner.value+' из '+awardTotal+' наград</span>' +
+      '<span class="hall-fish-player-month__progress" aria-hidden="true">'+bars+'</span>' +
+      '<span class="month-podium__total">Призовые <b>'+hallFishFormatRub(winner.tie)+'</b></span></span></span>' +
+      '<span class="month-podium__prizes"><span class="month-podium__prize" aria-label="Игрок месяца, турнирными деньгами">Игрок месяца<strong>'+hallFishPlayerMonthPrize(month)+' ₽</strong></span>' +
+      (hasDayHero ? '<span class="month-podium__prize">Герой дня<strong>+'+hallFishDayHeroPrize()+' ₽</strong></span>' : '') +
+      '</span></button>';
+  }
   var results = leaders.length > 3 ? '<span class="hall-fish-player-month__results"><span>Наград у каждого<b>' + leaders[0].value + '</b></span><span>Призовые за месяц<b>' + hallFishFormatRub(leaders[0].tie) + '</b></span></span>' : leaders.map(function (row) {
     var awards = row.detailRows.map(function (award, index) {
       if (row.awardKeys[index] === 'monthChampion') return '';
@@ -2025,7 +2045,7 @@ function hallFishWinTopListsHtml(data) {
   }).join('')+'</div><div class="hall-fish-win-summary"><span>Всего выиграно<strong>'+hallFishEsc(hallFishFormatRub(totalWins))+'</strong></span><span>Заносы 50–99 тыс. ₽<strong>'+count50+'</strong></span><span>Заносы 100 тыс. ₽+<strong>'+count100+'</strong></span></div>';
 }
 
-function hallFishAwardCabinet(specs, data) {
+function hallFishAwardCabinet(specs, data, monthly) {
   var captions = {
     dayHero: 'Герой дня',
     king: 'Победы МТТ',
@@ -2055,13 +2075,14 @@ function hallFishAwardCabinet(specs, data) {
       }
       var nick = pending ? 'Загрузка…' : leader ? leader.nick || 'Игрок' : 'Нет лидера';
       return '<button type="button" class="club-award" data-hall-fish-achievement-tab="' + hallFishEsc(spec.key) + '">' +
-        '<span class="club-award-art" aria-hidden="true">' + hallFishAchievementTrophyHtml(spec) + '</span>' +
+        '<span class="club-award-art" aria-hidden="true">' + hallFishAchievementTrophyHtml(spec, false, true) + '</span>' +
         '<span class="club-award-copy"><b>' + hallFishEsc(captions[spec.key] || spec.title) + '</b>' +
         '<span>' + hallFishEsc(nick) + '</span><strong' + (value.length > 9 ? ' class="is-long"' : '') + '>' + hallFishEsc(value) + '</strong></span></button>';
     }).join('') + '</div>';
   }
   return '<section class="club-awards"><h3>Награды клуба</h3>' + shelves + '<div class="club-award-base" aria-hidden="true"></div></section>' +
-    '<details class="club-award-tops"><summary>Топ-3 по наградам</summary><div>' + specs.map(function (spec) {
+    '<details class="club-award-tops"><summary>Топ-3 по наградам</summary><div>' +
+    '<article class="hall-fish-achievement-card"><b>Игрок месяца</b>' + hallFishAchievementPreviewHtml(monthly,data) + '</article>' + specs.map(function (spec) {
       return '<article class="hall-fish-achievement-card"><b>' + hallFishEsc(captions[spec.key] || spec.title) + '</b>' + hallFishAchievementPreviewHtml(spec,data) + '</article>';
     }).join('') + '</div></details>';
 }
@@ -2086,8 +2107,8 @@ function hallFishRenderAchievementRows(data) {
   return '<div class="hall-fish-achievements">' + monthFilter +
     '<div class="hall-fish-achievement-tabs-shell" aria-label="Фильтры топов по ачивкам">' +
     '<div class="hall-fish-achievement-tabs hall-fish-achievement-tabs--trophies hall-fish-achievement-tabs--matrix" role="group" aria-label="Награды и топы по ачивкам">' +
-      '<article class="hall-fish-achievement-card hall-fish-achievement-card--featured">'+hallFishPlayerMonthCardHtml(specs[0],active,data,true)+hallFishAchievementPreviewHtml(specs[0],data)+'</article>' +
-      hallFishAwardCabinet(specs.slice(1), data) +
+      '<article class="hall-fish-achievement-card hall-fish-achievement-card--featured">'+hallFishPlayerMonthCardHtml(specs[0],active,data,true)+'</article>' +
+      hallFishAwardCabinet(specs.slice(1), data, specs[0]) +
     '</div>' +
     '</div>' + hallFishWinTopListsHtml(data) +
   '</div>';
@@ -2793,6 +2814,28 @@ function hallFishSetModalState(message, rows, currentIds) {
   if (document.body) document.body.classList.add("player-crm-dialog-modal-open");
 }
 
+async function hallFishMountMonthlyCharacter(body) {
+  var slot = body.querySelector('.month-podium__portrait');
+  var auth = window.__pokerTelegramAuth;
+  if (!slot || !auth || !(auth.status === 'verified' || auth.adminAccess)) return;
+  try {
+    var id = slot.dataset.leaderId;
+    if (!id) {
+      var profile = await hallTop2026FindProfileByNick(slot.dataset.leaderNick);
+      id = profile && profile.userId;
+    }
+    if (!id || !slot.isConnected) return;
+    if (!window.pokerGarageHallMediaHtml) await window.pokerEnsureScriptDomains(['news-portraits']);
+    if (!slot.isConnected) return;
+    var media = window.pokerGarageHallMediaHtml(id, {characterOnly:true});
+    if (!media) return;
+    slot.insertAdjacentHTML('beforeend', media);
+    window.pokerHydrateGarageHall(slot);
+  } catch (_) {
+    // The standard Villa character stays visible if the profile cannot be loaded.
+  }
+}
+
 function hallFishSetAchievementState(message, data) {
   hallFishDetachEmbeddedVote();
   var modal = hallFishEnsureModal();
@@ -2810,6 +2853,7 @@ function hallFishSetAchievementState(message, data) {
       if (strip) scrollPositions.push({ selector: selector, left: strip.scrollLeft });
     });
     body.innerHTML = data ? hallFishRenderAchievementRows(data) : hallFishRenderAchievementSkeleton();
+    if (data) hallFishMountMonthlyCharacter(body);
     if(window.pokerHydrateGarageHall)window.pokerHydrateGarageHall(body);
   }
   modal.hidden = false;
@@ -3158,7 +3202,7 @@ function hallFishLoadAchievementRows() {
       // Recover that cache, but never overwrite a newer load.
       if (hallFishAchievementRowsCache && hallFishAchievementRowsCache !== data) return;
       hallFishAchievementRowsCache = data;
-      try { if (typeof hallFishRenderHomePlayerMonth === "function") hallFishRenderHomePlayerMonth(data); } catch (error) { console.error('[achievement-home]', error); }
+      try { if (typeof hallFishRenderHomePlayerMonth === "function" && window.homeRewardRailStarted) hallFishRenderHomePlayerMonth(data); } catch (error) { console.error('[achievement-home]', error); }
       var modal = document.getElementById("hallFishRatingModal");
       if (modal && !modal.hidden && hallFishActiveTab === "achievements") {
         try { hallFishSetAchievementState("", data); } catch (error) { console.error('[achievement-render]', error); }
@@ -3532,7 +3576,7 @@ function initHallFishRatingModal() {
     e.stopPropagation();
     var overviewBody=document.getElementById("hallFishRatingBody");
     if(!hallFishAchievementDetailsOpen)hallFishAchievementOverviewScroll=overviewBody?overviewBody.scrollTop:0;
-    hallFishAchievementDetailsOpen=tab.matches('.club-award, .hall-fish-achievement-preview__more');
+    hallFishAchievementDetailsOpen=tab.matches('.club-award, .month-podium, .hall-fish-player-month, .hall-fish-achievement-preview__more');
     hallFishActiveAchievementTab = String(tab.getAttribute("data-hall-fish-achievement-tab") || "dayHero").trim() || "dayHero";
     if (hallFishAchievementRowsCache) hallFishSetAchievementState("", hallFishAchievementRowsCache);
     else openHallFishAchievementTab();

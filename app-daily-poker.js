@@ -176,7 +176,12 @@
     return normalizeErrorText(err && err.message, fallback);
   }
 
+  var openingSpeech;
   function setResultText(text, isError) {
+    if (openingSpeech) {
+      openingSpeech.cancel();
+      openingSpeech = null;
+    }
     var resultEl = $("dailyPokerResult");
     if (resultEl) {
       var message = String(text || "");
@@ -620,6 +625,12 @@
     return Date.now() + (Number(dailyPokerState.serverDeltaMs) || 0);
   }
 
+  var outgoingReady;
+  function removeOutgoingReady() {
+    if (outgoingReady) outgoingReady.remove();
+    outgoingReady = null;
+  }
+
   function updateHomeDealStatus() {
     var badge = $("homeDealStatus");
     if (!badge) return;
@@ -794,6 +805,7 @@
       hole.classList.remove("is-dealing", "from-aces");
       hole.innerHTML = cardHtml(null, true) + cardHtml(null, true);
     }
+    if (board) board.classList.remove("deal-slide");
     if (board) board.innerHTML = [0, 1, 2, 3, 4].map(function () { return cardHtml(null, true); }).join("");
     setBoardActive(true);
   }
@@ -982,7 +994,358 @@
     };
   }
 
+  // Only select the cards to illuminate. The server decides the hand and payout.
+  function winningCardIndexes(result) {
+    var cards = result.holeCards.concat(result.boardCards);
+    var kind = result.handRank;
+    var ranks = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+    var order = cards.map(function (_, i) { return i; }).sort(function (a,b) {
+      return ranks.indexOf(cards[b].rank) - ranks.indexOf(cards[a].rank);
+    });
+    if (["flush","straight_flush","royal_flush"].includes(kind)) {
+      var suit = Object.keys(suitSymbols).find(function (s) {
+        return cards.filter(function (c) { return c.suit === s; }).length >= 5;
+      });
+      order = order.filter(function (i) { return cards[i].suit === suit; });
+      if (kind === "flush") return order.slice(0,5);
+    }
+    function same(rank) {
+      return order.filter(function (i) { return cards[i].rank === rank; });
+    }
+    if (["straight","straight_flush","royal_flush"].includes(kind)) {
+      var sequence = ["A"].concat(ranks);
+      for (var end = sequence.length; end >= 5; end--) {
+        var run = sequence.slice(end-5,end).map(function (r) { return same(r)[0]; });
+        if (!run.includes(undefined)) return run;
+      }
+    }
+    var groups = ranks.reverse().map(same);
+    if (kind === "four_of_a_kind") return groups.find(function (g) { return g.length === 4; }) || [];
+    var trips = groups.find(function (g) { return g.length === 3; });
+    if (trips && kind === "three_of_a_kind") return trips;
+    if (trips && kind === "full_house") {
+      var pair = groups.find(function (g) { return g !== trips && g.length >= 2; });
+      if (pair) return trips.concat(pair.slice(0,2));
+    }
+    return [];
+  }
+
+  // Two equal sprites. Source crops use the original 512px artwork coordinates.
+  function drawDragon(ctx, art, red, x, y, height) {
+    var half = art.naturalWidth / 2;
+    ctx.drawImage(art,red ? half : 0,0,half,art.naturalHeight*height/512,x,y,256,height);
+  }
+
+  var clearHandEffect;
+  function showHandEffect(result, hole, board) {
+    var hero = hole && hole.closest(".home-daily-poker");
+    var reward = result.reward;
+    if (!hero || !board || !result.handRank || !reward || reward.boardOnly ||
+        !(reward.ticketAmount || reward.bonusAmount || reward.grantsExtraAttempt)) return;
+    var kind = result.handRank;
+    var indexes = winningCardIndexes(result);
+    if (!indexes.length) return;
+    var cards = result.holeCards.concat(result.boardCards);
+    var nodes = Array.from(hole.children).concat(Array.from(board.children));
+    var chosen = indexes.map(function (i) { return nodes[i]; });
+    var frame, timer, canvas;
+    clearHandEffect = function () {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      if (canvas) canvas.remove();
+      chosen.forEach(function (el) { el.classList.remove("deal-lit"); });
+      clearHandEffect = null;
+    };
+    chosen.forEach(function (el) { el.classList.add("deal-lit"); });
+    timer = setTimeout(clearHandEffect,4200);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    canvas = document.createElement("canvas");
+    canvas.className = "deal-victory";
+    canvas.dataset.hand = kind;
+    canvas.setAttribute("aria-hidden","true");
+    var ctx = canvas.getContext("2d");
+    if (!ctx || !ctx.roundRect) return;
+    // Source clips are 1200 x 600, 40 fps. Keep the underlying seven cards intact.
+    canvas.width = 1200;
+    canvas.height = 600;
+    hero.appendChild(canvas);
+    var royal = kind === "royal_flush", dragon = kind === "straight_flush";
+    var set = kind === "three_of_a_kind", house = kind === "full_house";
+    var art = new Image();
+    if (dragon || royal) art.src = "./assets/home-ace-dragons.webp";
+    var gold = "#ffe096", white = "#fffbe6", red = "#c4081b";
+    var start = performance.now(), last = -1;
+    var cx = 280, cy = 273;
+    var ticketAt = {three_of_a_kind:1.88,straight:2.24,flush:2.25,full_house:2.22,
+      four_of_a_kind:2.19,straight_flush:2.55,royal_flush:3.06}[kind];
+
+    function clamp(v) { return Math.min(1,Math.max(0,v)); }
+    function ease(v) { v=clamp(v); return v*v*(3-2*v); }
+    function pulse(v) { return Math.sin(Math.PI*clamp(v)); }
+    function text(value,x,y,size,ink,width) {
+      ctx.fillStyle = ink;
+      ctx.font = "900 "+size+"px Arial,sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(value,x,y,width || 540);
+    }
+    function glint(x,y,r,color) {
+      if (r<1) return;
+      var glow=ctx.createRadialGradient(x,y,0,x,y,r);
+      glow.addColorStop(0,white);
+      glow.addColorStop(.24,color);
+      glow.addColorStop(1,"transparent");
+      ctx.fillStyle=glow;
+      ctx.fillRect(x-r,y-r,2*r,2*r);
+      ctx.fillStyle=white;
+      ctx.fillRect(x-1.6,y-r,3.2,2*r);
+      ctx.fillRect(x-r,y-1.6,2*r,3.2);
+    }
+    function burst(x,y,t,count) {
+      if (t<0 || t>=1) return;
+      ctx.save();
+      ctx.globalAlpha=1-t;
+      for (var i=0;i<count;i++) {
+        var a=i*2.4, r=(23+i%9*13)*t;
+        var px=x+Math.cos(a)*r, py=y+Math.sin(a)*r+37*t*t;
+        if (i%6===0) glint(px,py,12*(1-t),gold);
+        else {
+          ctx.fillStyle=i%3 ? "#ffbc25" : white;
+          ctx.fillRect(px,py,4,4);
+        }
+      }
+      ctx.restore();
+    }
+    function suit(card,x,y,size) {
+      text(suitSymbols[card.suit],x,y,size,["hearts","diamonds"].includes(card.suit)?red:"#10101a");
+    }
+    function face(card,x,y,scale,angle,light,alpha,flip) {
+      if (alpha<=0) return;
+      ctx.save();
+      ctx.globalAlpha=alpha;
+      ctx.translate(x,y);
+      ctx.rotate(angle);
+      ctx.scale(scale*(flip==null ? 1 : Math.max(.015,Math.abs(flip))),scale);
+      ctx.beginPath();
+      ctx.roundRect(-50,-70,100,140,11);
+      ctx.fillStyle=flip<0 ? "#670d21" : white;
+      ctx.strokeStyle=light ? "#ffcc44" : "#dfc285";
+      ctx.shadowColor="#ffba11";
+      ctx.shadowBlur=light*26;
+      ctx.lineWidth=3;
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur=0;
+      if (flip<0) {
+        ctx.strokeRect(-42,-61,84,122);
+        ctx.beginPath();
+        ctx.arc(0,0,29,0,Math.PI*2);
+        ctx.stroke();
+        text("♠",0,2,39,gold);
+      } else {
+        text(card.rank,0,-29,58,["hearts","diamonds"].includes(card.suit)?red:"#10101a",92);
+        suit(card,0,30,70);
+      }
+      ctx.restore();
+    }
+    function bolt(x,age) {
+      if (age<0 || age>.29) return;
+      ctx.save();
+      ctx.globalAlpha=clamp((.29-age)*7);
+      ctx.shadowColor="#3aaaff";
+      ctx.shadowBlur=22;
+      ctx.lineJoin="round";
+      ctx.beginPath();
+      ctx.moveTo(x,232);
+      for (var j=1;j<=23;j++) {
+        var dx=Math.sin(j*j+Math.floor(age*28))*16+Math.sin(j*.5)*10;
+        ctx.lineTo(x+dx,232-11*j);
+        if (j%6===0) {
+          ctx.lineTo(x+dx+23,242-11*j);
+          ctx.lineTo(x+dx+37,240-11*j);
+          ctx.moveTo(x+dx,232-11*j);
+        }
+      }
+      ctx.strokeStyle="#4ccaff";
+      ctx.lineWidth=9;
+      ctx.stroke();
+      ctx.strokeStyle="#fff";
+      ctx.lineWidth=3;
+      ctx.stroke();
+      glint(x,235,88,"#9befff");
+      ctx.restore();
+      burst(x,253,age*3,25);
+    }
+    // Sample the flight through the head positions in the reference clips.
+    var redFlight = [[500,290],[408,355],[269,363],[118,350],[64,289],[130,181],[278,142],[390,161],[502,249]];
+    var redRoyal = [[835,343],[779,285],[614,173],[322,146],[158,262],[284,335],[440,180],[340,115],[280,218]];
+    var goldRoyal = [[560,205],[602,301],[730,338],[698,200],[454,97],[209,130],[125,281],[274,344],[280,218]];
+    function fly(path,t,black) {
+      if (t<0 || t>1.15) return;
+      var ink=black ? "#ffd743" : "#fc3813";
+      ctx.save();
+      ctx.lineCap="round";
+      ctx.shadowColor=ink;
+      ctx.shadowBlur=10;
+      function at(u,k) {
+        var n=u*(path.length-1), i=Math.min(path.length-2,Math.floor(n)), f=n-i;
+        var a=path[Math.max(0,i-1)][k], b=path[i][k], c=path[i+1][k], d=path[Math.min(path.length-1,i+2)][k];
+        return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));
+      }
+      var prev;
+      for (var j=46;j>=0;j--) {
+        var u=t-j*(royal ? .006 : .005);
+        if (u<0 || u>1) continue;
+        var x=at(u,0), y=at(u,1);
+        var w=(1-j/47)*clamp((1.08-t)*9);
+        if (prev) {
+          ctx.beginPath();
+          ctx.moveTo(prev[0],prev[1]);
+          ctx.lineTo(x,y);
+          ctx.lineWidth=w*(royal?39:28);
+          ctx.strokeStyle=ink;
+          ctx.stroke();
+          ctx.lineWidth=2;
+          ctx.strokeStyle="#fff392";
+          ctx.stroke();
+          ctx.fillStyle=gold;
+          ctx.fillRect(x+Math.sin(j*71)*21,y+Math.cos(j*41)*22,3,3);
+        }
+        prev=[x,y];
+      }
+      if (t<=1 && art.naturalWidth) {
+        ctx.translate(at(t,0),Math.min(356,at(t,1)));
+        var right=at(Math.min(1,t+.01),0)>at(t,0);
+        var size=(royal ? .60 : .50)*clamp(t*14)*clamp((1-t)*12);
+        ctx.scale(right?-size:size,size);
+        ctx.beginPath();
+        ctx.ellipse(0,-29,148,174,0,0,Math.PI*2);
+        ctx.clip();
+        drawDragon(ctx,art,!black,-129,-183,340);
+      }
+      ctx.restore();
+    }
+
+    var extra = reward.grantsExtraAttempt;
+    var prize = reward.ticketAmount ? "Билет  "+formatRubles(reward.ticketAmount)
+      : reward.bonusAmount ? reward.bonusAmount+" бонусов" : "+1 попытка";
+    function ticket(t) {
+      var two = extra && reward.bonusAmount;
+      ctx.save();
+      ctx.translate(cx,119);
+      ctx.globalAlpha=ease(t/.24);
+      var shape=new Path2D("M-244 -46 H244 V-14 A14 14 0 0 0 244 14 V46 H-244 V14 A14 14 0 0 0 -244 -14Z");
+      var gradient=ctx.createLinearGradient(0,-46,0,46);
+      gradient.addColorStop(0,"#fff5b3");
+      gradient.addColorStop(.52,"#edb552");
+      gradient.addColorStop(1,"#fff2b3");
+      ctx.fillStyle=gradient;
+      ctx.shadowBlur=18;
+      ctx.shadowColor="#ffbc27";
+      ctx.fill(shape);
+      ctx.shadowBlur=0;
+      ctx.clip(shape);
+      ctx.strokeStyle="#ffe197";
+      ctx.lineWidth=5;
+      ctx.stroke(shape);
+      ctx.fillStyle="#795024";
+      for(var i=-44;i<46;i+=10) ctx.fillRect(-142,i,2,6);
+      text("♛",-193,0,49,"#623300");
+      text(prize,48,two?-16:0,two?34:41,"#321900",348);
+      if (two) text("+1 попытка",48,21,26,"#392100");
+      ctx.rotate(.3);
+      ctx.fillStyle="#ffffff66";
+      ctx.fillRect(-355+850*t,-180,41,360);
+      ctx.restore();
+    }
+
+    var win = indexes.slice();
+    if (kind==="flush" || set) win.sort(function(a,b){return (a+5)%7-(b+5)%7;});
+    if (kind==="four_of_a_kind") {
+      var suitOrder = ["hearts","spades","diamonds","clubs"];
+      win.sort(function(a,b){return suitOrder.indexOf(cards[a].suit)-suitOrder.indexOf(cards[b].suit);});
+    }
+    function combination(t) {
+      var gather=ease((t-.71)/.51);
+      var gap=house ? pulse((t-1.11)/.87) : 0;
+      var fan=set ? pulse((t-1.12)/.65) : 0;
+      var merge=house ? pulse((t-1.89)/.38) : 0;
+      // Fade only the unused board cards. Copies of the pocket cards leave the hand.
+      for (var k=2;k<7;k++) {
+        if (win.includes(k)) continue;
+        face(cards[k],64+(k-2)*108,cy,1,0,0,1-gather,k===6?Math.cos(Math.PI*ease((t-.29)/.32)+Math.PI):1);
+      }
+      win.forEach(function (index,i) {
+        var pos=i-(win.length-1)/2;
+        var fromX=index<2 ? 675+index*136 : 64+(index-2)*108;
+        var fromY=index<2 ? 266 : cy;
+        var wave=kind==="straight" ? pulse((t-1.18-i*.16)/.29) : 0;
+        var x=cx+pos*(set?139:108)+gap*(i<3?-6:24)+merge*(i<3?12:-12);
+        var y=cy-31*fan-35*wave-22*Math.sin(gather*Math.PI);
+        var angle=fan*pos*.21+gap*(i%3-1)*.09;
+        var flip=index===6 ? Math.cos(Math.PI*ease((t-.29)/.32)+Math.PI) : 1;
+        face(cards[index],fromX+(x-fromX)*gather,fromY+(y-fromY)*gather,
+          1+(set ? .24*gather : 0)+wave*.09+fan*.09,angle,
+          gather*(.56+wave+fan),index<2?clamp(gather*4):1,flip);
+        if (kind==="straight") {
+          glint(x,y+57,wave*58,gold);
+          burst(x,y+56,(t-1.34-i*.16)/.33,12);
+        }
+        if (set) {
+          glint(x,358,60*pulse((t-1.60)/.35),gold);
+          burst(x,353,(t-1.7)/.49,18);
+        }
+      });
+      glint(496,205,61*pulse((t-.28)/.34),white);
+      if (kind==="four_of_a_kind") {
+        for (var j=0;j<4;j++) bolt(118+108*j,t-1.23-j*.135);
+      } else if (house) {
+        burst(335,307,(t-1.96)/.57,58);
+      } else if (kind==="flush") {
+        var f=ease((t-1.15)/.55);
+        ctx.save();
+        ctx.shadowColor=["hearts","diamonds"].includes(cards[win[0]].suit)?"#ff1244":"#c0dfff";
+        ctx.shadowBlur=24;
+        ctx.globalAlpha=clamp((2.26-t)*5);
+        win.forEach(function(index,i){
+          var u=ease((t-1.13-i*.021)/.47);
+          if (u>0 && u<1) suit(cards[index],64+108*i+(cx-64-108*i)*u,290+78*u,58);
+        });
+        if(f>.74) suit(cards[win[0]],cx,371,99*pulse((t-1.49)/.72));
+        ctx.restore();
+        burst(cx,360,(t-1.9)/.44,42);
+      } else if (dragon) {
+        fly(redFlight,(t-1.15)/1.34,false);
+        burst(495,246,(t-2.42)/.51,42);
+      } else if (royal) {
+        var phase=(t-1.1)/1.65;
+        fly(redRoyal,phase,false);
+        fly(goldRoyal,phase,true);
+        burst(cx,218,(t-2.62)/.54,60);
+        if(t>2.65) text("♛",cx,378,54*ease((t-2.65)/.2),gold);
+      }
+    }
+    function paint(now) {
+      if (!hero.contains(hole) || !canvas.isConnected) return clearHandEffect();
+      var t=(now-start)/1000;
+      if (t>=4.2) return clearHandEffect();
+      frame=requestAnimationFrame(paint);
+      if (Math.floor(t*40)===last) return;
+      last=Math.floor(t*40);
+      ctx.clearRect(0,0,1200,600);
+      var rise=ease((t-ticketAt+.2)/.25);
+      var title=t<.71?"Ривер":DAILY_POKER_HAND_LABELS[kind];
+      if (!rise) text("Р А З Д А Ч А   Д Н Я",cx,43,22,gold);
+      text(title,cx,122-82*rise,59-16*rise,white,520);
+      combination(t);
+      if (t>ticketAt) ticket(t-ticketAt);
+    }
+    paint(start);
+  }
+
   function setDealReaction(result) {
+    if (clearHandEffect) clearHandEffect();
     var scene = document.querySelector(".home-daily-poker .deal-scene");
     if (!scene) return;
     if (result) scene.dataset.reaction = hasDailyPokerWin(result) ? "joy" : "anger";
@@ -1001,8 +1364,9 @@
     setDealReaction(result);
     addWinShareButton(result);
     resetManualDeal();
-    dailyPokerState.boardUntil = Date.now() + 4000;
+    dailyPokerState.boardUntil = Date.now() + (hasDailyPokerWin(result) ? 4300 : 4000);
     syncStatus(result);
+    showHandEffect(result, hole, board);
     dailyPokerWinnersCacheAt = 0;
     if (document.querySelector('[data-view="daily-poker"].view--active')) loadWinners({ force: true });
   }
@@ -1012,6 +1376,9 @@
     var result = dailyPokerState.stagedDealResult;
     if (!result || dailyPokerState.revealing) return;
     if (dailyPokerState.dealStage === "hole") {
+      removeOutgoingReady();
+      if (board) board.classList.remove("deal-slide");
+      if (stopDealFire) stopDealFire();
       if (board) board.innerHTML = boardHtml(result.boardCards || [], 3, [0, 1, 2]);
       dailyPokerState.dealStage = "flop";
       setResultText("Флоп открыт. Следующий ход — терн.", false);
@@ -1161,7 +1528,36 @@
     setBoardActive(true);
     if (hole) hole.innerHTML = (result.holeCards || []).map(function (card) { return cardHtml(card, false, true); }).join("");
     if (board) board.innerHTML = boardHtml(result.boardCards || [], 0);
-    setDealButtonLabel("Раздать флоп");
+    var animate = board && board.animate && hole && hole.closest(".home-daily-poker") &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setDealButtonLabel(animate ? "Раздаём…" : "Раздать флоп");
+    if (animate) {
+      var delay = Math.max(0,760-parseFloat(hole.style.getPropertyValue("--deal-wait") || 0));
+      // Match the first card and status travel exactly. Each following card enters
+      // from the same edge and brakes at its own slot.
+      var easing = "cubic-bezier(.27,.12,.27,1)";
+      var statusCopy = outgoingReady;
+      if (statusCopy) {
+        var slide = statusCopy.animate([{transform:"none"},{transform:"translateX(-45.8cqw)"}],
+          {delay:delay,duration:430,easing:easing,fill:"both"});
+        slide.onfinish = function () { if (statusCopy === outgoingReady) removeOutgoingReady(); };
+      }
+      board.classList.add("deal-slide");
+      Array.from(board.children).forEach(function (card,i) {
+        card.animate([
+          {transform:"translateX("+(45.8-9.15*i)+"cqw)",opacity:0},
+          {opacity:1,offset:.10},
+          {transform:"none",opacity:1}
+        ],{delay:delay+i*72,duration:430-i*55,easing:easing,fill:"backwards"});
+      });
+      var resultBox = $("dailyPokerResult");
+      setTimeout(function () {
+        if (dailyPokerState.stagedDealResult === result && dailyPokerState.dealStage === "hole") {
+          setDealButtonLabel("Раздать флоп");
+        }
+      },delay+520);
+      if (resultBox) openingSpeech = resultBox.animate([{opacity:0},{opacity:1}],{delay:delay+430,duration:180,fill:"backwards"});
+    }
   }
 
   function idempotencyKey() {
@@ -1460,6 +1856,12 @@
     if (!ctx) return;
     hero.appendChild(canvas);
     var start = performance.now(), frame;
+    var art = new Image();
+    art.src = "./assets/home-ace-dragons.webp";
+    var paths = [
+      [700,248,635,123,843,121,918,195, 1010,282,881,357,791,324, 722,299,712,242,668,201],
+      [817,231,852,354,684,389,614,309, 547,231,635,144,722,133, 792,114,868,136,922,167]
+    ];
     var aces = !!hand.querySelector(".daily-poker-card--back");
     function stop() {
       cancelAnimationFrame(frame);
@@ -1489,22 +1891,37 @@
         glow(700,248,35,"#ff9b08",eyes);
         glow(817,231,35,"#ff2600",eyes);
       }
-      // Opposite curls, with a bright core and sparks drifting off each tail.
+      // The dragons leave opposite aces and circle the hand in opposite directions.
       for (var side=0;side<2;side++) {
-        var color = side ? "#ff3206" : "#ffac0a";
-        var phase = age*.0078 + side*Math.PI;
-        for (var i=0;i<64;i++) {
-          var tail = i/64, angle = phase-tail*2.7;
-          var radius = Math.min(1,age/270) * (1-.32*flash);
-          var x = 773 + Math.cos(angle)*163*radius;
-          var y = 282 + Math.sin(angle)*82*radius - (x-773)*.27 + Math.sin(angle*3)*12;
-          var power = heat*(1-tail);
-          glow(x,y,22+10*Math.sin(i*.45+age*.02),color,.18*power);
-          glow(x,y,6+4*Math.cos(i*.32),color,.74*power);
-          var drift = tail*((i*43)%109);
-          ctx.globalAlpha = power;
-          ctx.fillStyle = i%3 ? color : "#fffbd4";
-          ctx.fillRect(x+drift*Math.cos(angle),y-drift,2+i%3,3+i%5);
+        var color = side ? "#f32a03" : "#ffb00a";
+        var elapsed = (age-175-side*55)/840;
+        if (elapsed<=0 || elapsed>1.18) continue;
+        var path = paths[side];
+        for (var i=24;i>=0;i--) {
+          var u=elapsed-i*.009;
+          if (u<0 || u>1) continue;
+          var segment=Math.min(2,Math.floor(u*3)), j=segment*6;
+          var f=u*3-segment, g=1-f;
+          var x=path[j]*g*g*g+3*path[j+2]*g*g*f+3*path[j+4]*g*f*f+path[j+6]*f*f*f;
+          var y=path[j+1]*g*g*g+3*path[j+3]*g*g*f+3*path[j+5]*g*f*f+path[j+7]*f*f*f;
+          var power=Math.min(1,u*7,(1-u)*7)*(1-i/25);
+          glow(x,y,28,color,power*.44);
+          glow(x,y,9,color,power*.9);
+          ctx.fillStyle = "#ffdc65";
+          ctx.fillRect(x+Math.sin(i*53)*i,y+Math.cos(i*23)*i,3,3);
+          if (!i && art.naturalWidth) {
+            var dx=(path[j+2]-path[j])*g*g+2*(path[j+4]-path[j+2])*g*f+(path[j+6]-path[j+4])*f*f;
+            ctx.save();
+            ctx.globalCompositeOperation="source-over";
+            ctx.globalAlpha=power;
+            ctx.translate(x,y);
+            ctx.rotate((side ? 1 : -1)*.28*Math.sin(u*7));
+            ctx.scale(dx>0 ? -.38 : .38,.38);
+            ctx.shadowColor=color;
+            ctx.shadowBlur=9;
+            drawDragon(ctx,art,side,-142,-199,320);
+            ctx.restore();
+          }
         }
       }
       // Reflections stay inside the lenses, away from the character's eyes.
@@ -1512,6 +1929,13 @@
         var cx=lens?1056:970, cy=lens?125:136;
         ctx.save();
         ctx.beginPath();
+        if (age<320) {
+          var shine=Math.sin(Math.PI*age/320);
+          glow(cx,cy,44,"#ffc33a",shine);
+          ctx.fillStyle="#fffbe1";
+          ctx.fillRect(cx-2,cy-33*shine,4,66*shine);
+          ctx.fillRect(cx-43*shine,cy-2,86*shine,4);
+        }
         ctx.ellipse(cx,cy,34,25,-.16,0,Math.PI*2);
         ctx.clip();
         glow(cx,cy,46,lens?"#ff5317":"#ffba18",heat*.32+flash*.38);
@@ -1543,8 +1967,17 @@
     setDealReaction(null);
     dailyPokerState.revealing = true;
     dailyPokerState.boardUntil = 0;
-    updateHomeDealStatus();
     var hand = $("dailyPokerHoleCards");
+    var hero = hand && hand.closest(".home-daily-poker");
+    var ready = hero && hero.querySelector("#homeDealStatus:not([hidden]) .deal-ready:not([hidden])");
+    removeOutgoingReady();
+    if (ready && ready.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // Keep only a visual copy while the live availability and timer continue updating.
+      outgoingReady = ready.cloneNode(true);
+      outgoingReady.setAttribute("aria-hidden","true");
+      hero.appendChild(outgoingReady);
+    }
+    updateHomeDealStatus();
     var startedAt = Date.now();
     if (hand) {
       hand.classList.remove("from-aces");
@@ -1553,7 +1986,12 @@
     }
     spendAttemptImmediately();
     setBusy(true);
-    showMessage("Начинаем раздачу", false);
+    var launchButton = hand && hand.closest(".home-daily-poker") && getDealButton();
+    var previousLabel = launchButton && launchButton.textContent;
+    if (launchButton) {
+      launchButton.textContent = "Раздаём…";
+      setResultText("",false);
+    } else showMessage("Начинаем раздачу", false);
     var playIdempotencyKey = idempotencyKey();
     fetch(authUrl("play"), {
       method: "POST",
@@ -1585,6 +2023,8 @@
       .catch(function (err) {
         if(epoch!==dailyPokerState.sessionEpoch)return;
         if (stopDealFire) stopDealFire();
+        removeOutgoingReady();
+        if (launchButton) launchButton.textContent = previousLabel;
         if (hand) hand.classList.remove("is-dealing");
         resetManualDeal();
         dailyPokerState.revealing = false;
@@ -1671,6 +2111,7 @@
     if(identity===dailyPokerState.identity)return;
     setDealReaction(null);
     if (stopDealFire) stopDealFire();
+    removeOutgoingReady();
     dailyPokerState.identity=identity;
     dailyPokerState.sessionEpoch++;dailyPokerState.statusRequest++;
     dailyPokerState.boardUntil=0;dailyPokerState.checkedDeadline=0;

@@ -5,14 +5,27 @@ const index=fs.readFileSync('index.html','utf8');
 const home=index.slice(index.indexOf('<section class="home-daily-poker"'),index.indexOf('<div class="home-daily-shortcuts--lounge"'));
 const table=fs.readFileSync('html-fragments/daily-poker.html','utf8');
 const card=(rank,suit)=>({rank,suit});
-async function check(browser,width){
+const {rewardForHandRank}=require('../lib/daily-poker.js');
+const wins = [
+  ['three_of_a_kind','7h 7s 7c 3c 9d Js Ah',3],
+  ['straight','As 5d 4h 2s 3d 9c Qh',5],
+  ['flush','Ah Qh 8h 2h 4h 6h Kd',5],
+  ['full_house','Kh Ks Kd 7s 7h 7c 4d',5],
+  ['four_of_a_kind','Qs Qd Qh 9s Qc 3s 7h',4],
+  ['straight_flush','6h 7h 3h 4h 5h 3d Kd',5],
+  ['royal_flush','As Ks Qs Js 10s 7h 3d',5]
+];
+async function check(browser,width,win){
+  const boardOnly=win && win[2]===0;
+  const cards=win && win[1].split(' ').map(c=>card(c.slice(0,-1),
+    {s:'spades',h:'hearts',c:'clubs',d:'diamonds'}[c.slice(-1)]));
   const page=await browser.newPage({viewport:{width,height:800}});
   page.setDefaultTimeout(5000);
   const reduced=width===440;
   await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
   let plays=0;
   const openDetails=width===390;
-  const extra=width===430;
+  const extra=width===430 || !!win;
   const requests=[];
   await page.clock.install();
   await page.route('http://daily.test/**',r=>{
@@ -24,7 +37,10 @@ async function check(browser,width){
       return r.fulfill({json:{ok:true,success:true,canPlay:extra || !plays || url.pathname.endsWith('/status'),serverTime:new Date().toISOString(),nextFreeAttemptAt:extra || url.pathname.endsWith('/play')?new Date(Date.now()+60000).toISOString():"",attemptsLeft:extra?118-plays:plays && url.pathname.endsWith("/play")?0:1,bonusBalance:420,
         reward:extra?{bonusAmount:300,message:'Вы выиграли 300 бонусов'}:null,
         holeCards:[card('K','clubs'),card('10','diamonds')],handName:'Пара',
-        boardCards:['K','2','J','7','5'].map(rank=>card(rank,'hearts'))}});
+        boardCards:['K','2','J','7','5'].map(rank=>card(rank,'hearts')),
+        ...(win && {handRank:win[0],holeCards:cards.slice(0,2),boardCards:cards.slice(2),
+          handName:['Сет','Стрит','Флеш','Фулл-хаус','Каре','Стрит-флеш','Роял-флеш'][wins.indexOf(win)],
+          reward:boardOnly?{boardOnly:true}:rewardForHandRank(win[0],{})})}});
     }
     const file=path.join(process.cwd(),url.pathname);
     return fs.existsSync(file)&&fs.statSync(file).isFile()?r.fulfill({path:file}):r.fulfill({status:404});
@@ -44,6 +60,57 @@ async function check(browser,width){
   assert.equal(await board.isVisible(),false);
   const badge=hero.locator("#homeDealStatus");
   assert.equal(await badge.innerText(),"Доступно");
+  if(win){
+    const errors=[];
+    page.on('pageerror',err=>errors.push(err.message));
+    await page.evaluate(()=>{
+      const draw=CanvasRenderingContext2D.prototype.fillText;
+      window.sceneLabels=[];
+      CanvasRenderingContext2D.prototype.fillText=function(value,...args){
+        if(this.canvas.classList.contains('deal-victory')) window.sceneLabels.push(value);
+        return draw.call(this,value,...args);
+      };
+    });
+    const play=hero.locator('#dailyPokerPlayBtn');
+    for(let i=0;i<4;i++) await play.click();
+    await page.clock.runFor(950);
+    const lit=hero.locator('.deal-lit');
+    assert.equal(await lit.count(),win[2],win[0]);
+    if(win[0]==='four_of_a_kind'){
+      assert.deepEqual(await lit.locator('.daily-poker-card__rank').allTextContents(),['Q','Q','Q','Q']);
+      assert.equal(await hero.locator('.deal-scene h2').isVisible(),false);
+      assert.equal(await play.isVisible(),true);
+    }
+    const layer=hero.locator('.deal-victory');
+    const animated=!boardOnly && !reduced;
+    assert.equal(await layer.count(),Number(animated));
+    if(animated) assert.ok(await layer.evaluate(el=>el.getContext('2d').getImageData(0,0,el.width,el.height).data.some(v=>v)));
+    if(process.env.DEAL_PREVIEW && !reduced && !boardOnly) await hero.screenshot({path:'tmp/'+win[0]+'.png'});
+    if(animated){
+      const position=await play.boundingBox();
+      await page.clock.fastForward(2450);
+      await page.clock.runFor(90);
+      const labels=await page.evaluate(()=>window.sceneLabels.map(s=>s.replace(/\s/g,'')));
+      const reward=rewardForHandRank(win[0],{});
+      if(reward.ticketAmount) assert.ok(labels.includes('Билет'+reward.ticketAmount+'₽'),win[0]);
+      if(reward.bonusAmount) assert.ok(labels.includes(reward.bonusAmount+'бонусов'));
+      assert.equal(labels.includes('+1попытка'),reward.grantsExtraAttempt);
+      if(win[0]==='straight') assert.deepEqual(labels.filter(v=>/^[A2-5]$/.test(v)).slice(-5),['A','2','3','4','5']);
+      assert.equal(await layer.isVisible(),true);
+      assert.deepEqual(await play.boundingBox(),position);
+      assert.equal(await play.isEnabled(),true);
+      if(win[0]==='royal_flush'){
+        await page.clock.fastForward(900);
+        assert.equal(await layer.count(),0);
+      }
+    }
+    await play.click();
+    assert.equal(await hero.locator('.deal-lit,.deal-victory').count(),0);
+    assert.equal(await hero.locator('.deal-scene h2').isVisible(),true);
+    assert.deepEqual(errors,[]);
+    await page.close();
+    return;
+  }
   for(const count of [0,3,4,5]){
     if(count===0){
       const start=await hero.locator('#dailyPokerPlayBtn').evaluate(button=>{
@@ -60,6 +127,25 @@ async function check(browser,width){
     await hero.locator('#dailyPokerHoleCards .daily-poker-card__rank').first().waitFor();
     if(count===0){
       assert.equal(await hero.locator('#dailyPokerResult').innerText(),'Масть Эмиля в моих руках!');
+      const play=hero.locator('#dailyPokerPlayBtn');
+      if(!reduced && width===430){
+        assert.equal(await play.innerText(),'Раздаём…');
+        const outgoing=hero.locator(':scope > .deal-ready');
+        assert.equal(await outgoing.innerText(),'Доступно');
+        const travel=await hero.evaluate(el=>{
+          const status=el.querySelector(':scope > .deal-ready');
+          const first=el.querySelector('#dailyPokerBoardCards > :first-child');
+          return [status,first].map(node=>{
+            const animation=node.getAnimations().find(a=>!a.animationName);
+            const {delay,duration,easing}=animation.effect.getTiming();
+            return [delay,duration,easing];
+          });
+        });
+        assert.deepEqual(travel[0],travel[1]);
+        assert.equal(await board.evaluate(b=>b.getAnimations({subtree:true}).filter(a=>a instanceof Animation && !a.animationName).length),5);
+        await page.clock.runFor(1450);
+        assert.equal(await play.innerText(),'Раздать флоп');
+      }
       const cards=hero.locator('#dailyPokerHoleCards .daily-poker-card');
       const styles=await cards.evaluateAll(nodes=>nodes.map(node=>({
         carrier:getComputedStyle(node).animationName,
@@ -71,6 +157,7 @@ async function check(browser,width){
       assert.deepEqual(styles.map(s=>s.angle),[-16,9]);
       assert.ok(styles.every(s=>s.face===(reduced?'deal-ink-in':'ace-appear') && s.dragon===(reduced?'deal-ink-out':'ace-vanish')));
     }
+    if(count>0 || reduced)assert.equal(await hero.locator(':scope > .deal-ready').count(),0);
     assert.equal(await badge.isVisible(),false);
     assert.deepEqual(await hero.locator('#dailyPokerHoleCards .daily-poker-card__rank').allTextContents(),['K','10']);
     assert.equal(await hero.locator('.deal-scene').getAttribute('data-reaction'),count===5?(extra?'joy':'anger'):null);
@@ -106,7 +193,12 @@ async function check(browser,width){
 (async()=>{
   for(const engine of [chromium,webkit]){
     const browser=await engine.launch();
-    try{for(const width of [320,390,430,440])await check(browser,width);}
+    try{
+      for(const win of wins)await check(browser,430,win);
+      await check(browser,440,wins[6]);
+      await check(browser,430,['royal_flush','2d 3h As Ks Qs Js 10s',0]);
+      for(const width of [320,390,430,440])await check(browser,width);
+    }
     finally{await browser.close();}
     console.log(engine.name(),'PASS');
   }

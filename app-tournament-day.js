@@ -2468,7 +2468,7 @@ function closePlayerStickersModal() {
 })();
 
 function playTournamentCupImage(weekday) {
-  return "./assets/play-card/evening-" + weekday + ".webp";
+  return "./assets/play-card/evening-" + weekday + ".webp?v=cups2";
 }
 
 function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
@@ -2621,9 +2621,29 @@ function setupPlayMonthCard(shelf, ring) {
   });
 }
 
+// Keep a shared URL for every copy of a trophy, including each retry.
+function retryPlayTrophy(event) {
+  var image = event.target;
+  if (image.tagName !== "IMG" || !image.closest('[data-view="download"]')) return;
+  var source = image.src;
+  var url = new URL(source);
+  if (!/\/play-card\/(?:evening-(?:[0-6]|gloves)|month-champion-ring)\.webp$/.test(url.pathname)) return;
+  var attempt = Number(url.searchParams.get("retry") || 0);
+  if (attempt >= 2) {
+    var icon = url.pathname.includes("ring") ? "💍" : url.pathname.includes("gloves") ? "🥊" : "🏆";
+    image.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="78" text-anchor="middle" font-size="75">' + icon + '</text></svg>');
+    return;
+  }
+  url.searchParams.set("retry", String(attempt + 1));
+  setTimeout(function () {
+    if (image.isConnected && image.src === source && !image.naturalWidth) image.src = url.href;
+  }, attempt ? 1100 : 200);
+}
+
 function renderPlayTrophyShelf(now, eveningWeekday, selectedWeekday) {
   var shelf = document.querySelector("[data-play-trophy-shelf]");
   if (!shelf) return;
+  document.addEventListener("error", retryPlayTrophy, true);
 
   if (!shelf.querySelector("[data-weekday]")) {
     var ring = shelf.firstElementChild;

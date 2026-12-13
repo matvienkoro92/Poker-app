@@ -5,7 +5,7 @@
   border-radius:18px; color:#fff1d2; background:#05120e; text-align:left;
 }
 .home-daily-poker .deal-scene {position:relative;aspect-ratio:1280/610}
-.deal-scene img {display:block;width:100%;height:100%;object-fit:fill}
+.deal-scene picture,.deal-scene img {display:block;width:100%;height:100%;object-fit:fill}
 #app .deal-scene h2,#app .deal-scene p {position:absolute;left:4%;margin:0;padding:0;line-height:1;letter-spacing:-.03em}
 #app .deal-scene h2 {top:6%;font-size:5.8cqw;font-weight:950}
 #app .deal-scene p {top:22%;font-size:3.4cqw;font-weight:750;color:#fff4db}
@@ -216,17 +216,17 @@
   100% {opacity:1;scale:1}
 }
 
-#homeDealStatus {
+#homeDealStatus,.home-daily-poker > .deal-ready {
   position:absolute;left:4%;top:22.6cqw;width:45%;height:11.4cqw;
   display:flex;align-items:center;justify-content:center;gap:1.4cqw;
   color:#ffe8a6;text-align:center;font-weight:750;
 }
 #homeDealStatus:not([hidden]) ~ [data-home-daily-mount] #dailyPokerBoardCards {visibility:hidden}
-#homeDealStatus .deal-ready {
+.home-daily-poker .deal-ready {
   display:flex;align-items:center;justify-content:center;gap:1.5cqw;
   color:#90f3b2;font-size:3.85cqw;text-shadow:0 1px 3px #001c0b;
 }
-#homeDealStatus .deal-ready::before {
+.home-daily-poker .deal-ready::before {
   content:"";width:1.6cqw;height:1.6cqw;background:#8bffab;border-radius:50%;box-shadow:0 0 1.7cqw #41ff67
 }
 #homeDealStatus .deal-clock {font-size:2.9cqw;line-height:1.1;white-space:nowrap}
@@ -236,6 +236,7 @@
 .home-daily-poker .deal-scene::before {
   content:"";position:absolute;pointer-events:none;top:0;left:67.5%;width:26.25%;aspect-ratio:1;
   background:url("./assets/home-deal-reactions.webp") 0 0/200% 100% no-repeat;
+  background-image:image-set(url("./assets/home-deal-reactions.avif") type("image/avif"),url("./assets/home-deal-reactions.webp") type("image/webp"));
   mask-image:radial-gradient(ellipse 36% 47% at 47% 50%,black 73%,transparent 100%);
   opacity:0;
 }
@@ -282,6 +283,7 @@
   /* Feather the original brow texture into the portrait just above the glasses. */
   .home-daily-poker:has(.deal-fire) .deal-scene::before {
     background:url("./assets/home-deal-aces.webp") left top/100% 100% no-repeat;
+    background-image:image-set(url("./assets/home-deal-aces.avif") type("image/avif"),url("./assets/home-deal-aces.webp") type("image/webp"));
     inset:0;width:100%;height:100%;aspect-ratio:auto;opacity:1;
     mask-image:radial-gradient(ellipse 4% 3.9% at 77.3% 15.6%,black 42%,transparent),
       radial-gradient(ellipse 4% 4% at 81.8% 14.5%,black 42%,transparent);
@@ -291,6 +293,16 @@
 @keyframes deal-brows {
   0%,100% {transform:translateY(0)}
   30%,55% {transform:translateY(-1.35%)}
+}
+
+.home-daily-poker .deal-victory {
+  position:absolute;top:0;left:0;width:100%;height:47.65625cqw;pointer-events:none;z-index:6;
+}
+#app .home-daily-poker:has(.deal-victory) :is(.deal-scene h2,.deal-scene p,#dailyPokerBoardCards,#dailyPokerResult) {
+  visibility:hidden;
+}
+@media (prefers-reduced-motion:reduce) {
+  #app .home-daily-poker .deal-lit {outline:.54cqw solid #ffcf39;outline-offset:-.52cqw;box-shadow:0 0 2cqw #ffc431}
 }
 
 /* Home prize sheet. The controls scroll with the prize art on short screens. */
@@ -318,3 +330,9 @@
 .home-daily-rules.has-prize-art [data-home-daily-close] {top:4.9%;right:7.9%;transform:translate(50%,-50%)}
 .home-daily-rules.has-prize-art [data-home-daily-details] {left:4%;width:92%;top:91.6%;transform:translateY(-50%);height:7.4%}
 .home-daily-rules.has-prize-art :focus-visible {outline:2px solid #fff3bb;outline-offset:-3px}
+
+.home-daily-poker #dailyPokerBoardCards.deal-slide {clip-path:inset(-2cqw 0 -2cqw -2cqw)}
+.home-daily-poker > .deal-ready {
+  pointer-events:none;border-radius:2cqw;
+  background:linear-gradient(180deg,#19ad70aa,#035535aa);
+}

@@ -39,17 +39,6 @@
         });
         window.pokerInitialNewsArchive = fetch("./club-news-archive.json", { cache: "no-cache" }).catch(function () { return null; });
       } else {
-        var heroPreload = document.createElement("link");
-        heroPreload.rel = "preload";
-        heroPreload.as = "image";
-        heroPreload.fetchPriority = "high";
-        heroPreload.href = "./assets/daily-poker-character-no-stacks-v2.webp";
-        if (matchMedia("(max-width: 480px)").matches) {
-          heroPreload.href = "./assets/daily-poker-character-no-stacks-v2-360.webp";
-        } else if (matchMedia("(max-width: 600px)").matches) {
-          heroPreload.href = "./assets/daily-poker-character-no-stacks-v2-720.webp";
-        }
-        document.head.appendChild(heroPreload);
         // Discover the two Play sheets before blocking CSS delays deferred JS.
         var playConnection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
         if (matchMedia("(max-width: 600px)").matches && !document.hidden &&
@@ -120,6 +109,10 @@
       document.addEventListener('DOMContentLoaded', function () {
         var images = document.querySelectorAll('img.home-lounge-art[data-src], img[data-hall-medal][data-src]');
         function load(img) {
+          if (document.getElementById('hallFishRatingModal')?.hidden === false) {
+            document.addEventListener('poker:hall-fish-close', function () { load(img); }, {once:true});
+            return;
+          }
           var connection = navigator.connection;
           var compact = img.classList.contains("home-lounge-art") && innerWidth <= 480 &&
             (performance.now() >= 2300 || (connection && (connection.saveData ||
@@ -565,7 +558,7 @@
     <link type="application/poker-lazy-style" data-poker-lazy-domain="hall" href="./styles-hall.css?v=4.002" />
     <link rel="stylesheet" href="./styles-tournament.css?v=4.002" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-news-modal home-news-feed" data-poker-lazy-position="source" href="./styles-home-feed-details.css?v=1" />
-    <link rel="stylesheet" href="./styles-home-daily-poker.css?v=20261213-embers">
+    <link rel="stylesheet" href="./styles-home-daily-poker.css?v=20261213-hd">
     <link rel="stylesheet" href="./styles-home-overrides.css?v=20261212-menu-wide" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="tournament-bet" data-poker-lazy-position="source" href="./styles-home-deferred-bet.css?v=1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-widget-sng daily-poker raffles" data-poker-lazy-position="source" href="./styles-home-deferred-sng.css?v=1" />
@@ -1085,7 +1078,10 @@
         -->
         <section class="home-daily-poker" aria-label="Собери фул-хаус">
           <div class="deal-scene">
-            <img src="./assets/home-deal-aces.webp" width="1280" height="610" alt="" fetchpriority="high">
+            <picture>
+              <source type="image/avif" srcset="./assets/home-deal-aces.avif">
+              <img src="./assets/home-deal-aces.webp" width="1280" height="610" alt="" fetchpriority="high">
+            </picture>
             <h2><a href="#daily-poker" data-view-target="daily-poker">Собери фул-хаус</a></h2>
             <p>Выиграй до<br><strong>10 000 ₽</strong><button type="button" data-home-daily-rules aria-label="Правила и призы" aria-haspopup="dialog">?</button></p>
           </div>
@@ -1427,150 +1423,99 @@
           <div class="view" data-view="download" data-html-fragment="./html-fragments/download.html?v=20261213-poker21-site" data-html-fragment-view="download"></div>
           <div class="view" data-view="bonus-game" data-html-fragment="./html-fragments/bonus-game.html" data-html-fragment-view="bonus-game"></div>
           <div class="view" data-view="daily-poker">
-        <section class="daily-poker" aria-labelledby="dailyPokerTitle">
-          <div class="daily-poker__feature">
-            <header class="daily-poker__header">
-              <button type="button" class="bonus-game-back daily-poker__back" data-view-target="home" aria-label="На главную">←</button>
-              <img class="daily-poker__hero-monkey" src="./assets/daily-poker-monkey-display-v1.webp?v=3.319" alt="" loading="lazy" decoding="async" fetchpriority="low" aria-hidden="true" />
-              <div class="daily-poker__heading">
-                <p class="daily-poker__eyebrow">Раздача дня</p>
-                <h2 class="daily-poker__title" id="dailyPokerTitle">Собери комбу и получи бонус</h2>
+            <section class="daily-poker" aria-labelledby="dailyPokerTitle">
+              <header class="daily-details-head">
+                <button type="button" data-view-target="home" aria-label="Вернуться к игре">←</button>
+                <h2 id="dailyPokerTitle">Раздача дня</h2>
+              </header>
+              <!-- Home moves the shared table out of this container and reads the prize labels for help. -->
+              <div hidden class="daily-game-source">
+                <ul class="daily-poker__prizes">
+                  <li aria-label="Роял-флеш, билет за 10 000 рублей"></li>
+                  <li aria-label="Стрит-флеш, билет за 3 000 рублей"></li>
+                  <li aria-label="Каре, билет за 800 рублей"></li>
+                  <li aria-label="Фулл-хаус, билет за 300 рублей"></li>
+                  <li aria-label="Флеш или стрит, 50 рублей бонус и дополнительная попытка"></li>
+                  <li aria-label="Сет, дополнительная попытка"></li>
+                </ul>
+                <div class="daily-poker__table" aria-live="polite">
+                  <div class="daily-poker__zone daily-poker__zone--hole">
+                    <div class="daily-poker__zone-label">Твои карты</div>
+                    <div class="daily-poker__cards daily-poker__cards--hole" id="dailyPokerHoleCards"></div>
+                  </div>
+                  <div class="daily-poker__table-deal">
+                    <button type="button" class="daily-poker__play-btn" id="dailyPokerPlayBtn" data-click-sound="off">Раздать</button>
+                    <button type="button" class="daily-poker__play-btn daily-poker__play-btn--extra" id="dailyPokerExtraBtn" data-click-sound="off" hidden>Раздать</button>
+                    <div class="daily-poker__spins"><span id="dailyPokerAttemptsLeft" aria-live="polite" aria-atomic="true">Круток осталось: —</span><button type="button" class="daily-poker__spins-info" data-daily-poker-spins-info aria-label="Как заработать крутки" title="Как заработать крутки">?</button></div>
+                    <div class="daily-poker__result" id="dailyPokerResult" aria-live="polite" hidden></div>
+                  </div>
+                  <div class="daily-poker__zone daily-poker__zone--board">
+                    <div class="daily-poker__zone-label">Борд</div>
+                    <div class="daily-poker__cards daily-poker__cards--board" id="dailyPokerBoardCards"></div>
+                  </div>
+                </div>
+                <div class="daily-poker__reward" id="dailyPokerReward" aria-live="off" aria-hidden="true" hidden></div>
               </div>
-            <div class="daily-poker__balance" id="dailyPokerBalance">
-                <span class="daily-poker__balance-label">Баланс Беккинг-бонусов</span>
-                <strong>—</strong>
-                <span class="daily-poker__balance-unit">бонусов</span>
-                <span class="daily-poker__balance-note">Поменяйте через менеджера на беккинг-билеты от 300 ₽. 1 бонус = 1 рубль</span>
+              <dl class="daily-poker__hero-stats daily-poker__stats-below" aria-label="Статистика раздачи дня">
+                        <div class="daily-poker__hero-stat">
+                          <dt>Игроков</dt>
+                          <dd id="dailyPokerTotalUniquePlayers">—</dd>
+                        </div>
+                        <div class="daily-poker__hero-stat">
+                          <dt>Раздач</dt>
+                          <dd id="dailyPokerTotalSpins">—</dd>
+                        </div>
+                        <div class="daily-poker__hero-stat">
+                          <dt>Выиграно</dt>
+                          <dd id="dailyPokerTotalPrize">—</dd>
+                        </div>
+                      </dl>
+              <div class="daily-poker__actions">
+                <div class="daily-poker__share-actions">
+                  <button type="button" class="daily-poker__notify-btn" id="dailyPokerNotifyBtn" aria-label="Получать уведомление об окончании таймера" title="Получать уведомление">
+                    <span class="daily-poker__notify-icon" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                      </svg>
+                    </span>
+                  </button>
+                  <button type="button" class="daily-poker__invite-btn" id="dailyPokerInviteBtn">
+                    <span class="daily-poker__invite-icon" aria-hidden="true">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M15 20.5c-.7-2.7-2.7-4.2-6-4.2s-5.3 1.5-6 4.2"></path>
+                        <circle cx="9" cy="8" r="4.2"></circle>
+                        <path d="M18.5 13.8v6"></path>
+                        <path d="M15.5 16.8h6"></path>
+                      </svg>
+                    </span>
+                    <span>Позвать друга</span>
+                  </button>
+                  <button type="button" class="daily-poker__copy-btn" id="dailyPokerCopyLinkBtn" aria-label="Скопировать личную пригласительную ссылку на Раздачу дня" title="Скопировать личную ссылку">
+                    <span class="daily-poker__copy-icon" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                    </span>
+                  </button>
+                </div>
+                <div class="daily-poker__subscribe-requirements" aria-label="Условия участия" hidden>
+                  <p class="daily-poker__subscribe-title">Чтобы участвовать, подпишитесь</p>
+                  <ul class="daily-poker__subscribe-list">
+                    <li>
+                      <span>на бот клуба <a href="https://t.me/Poker_dvatuza_bot" target="_blank" rel="noopener noreferrer">@Poker_dvatuza_bot</a></span>
+                      <small class="daily-poker__subscribe-note">зайдите в бота и отправьте /start или нажмите «Старт» и вернитесь сюда</small>
+                    </li>
+                    <li>на канал клуба <a href="https://t.me/dva_tuza_club" target="_blank" rel="noopener noreferrer">@dva_tuza_club</a></li>
+                  </ul>
+                </div>
               </div>
-            </header>
-
-            <dl class="daily-poker__hero-stats daily-poker__stats-spacer" aria-hidden="true">
-              <div class="daily-poker__hero-stat">
-                <dt>Уникальных игроков</dt>
-                <dd>—</dd>
-              </div>
-              <div class="daily-poker__hero-stat">
-                <dt>Всего круток</dt>
-                <dd>—</dd>
-              </div>
-              <div class="daily-poker__hero-stat">
-                <dt>Выиграно</dt>
-                <dd>—</dd>
-              </div>
-            </dl>
-
-            <div class="daily-poker__intro">
-
-              <ul class="daily-poker__prizes" aria-label="Призы за комбинации">
-                <li class="daily-poker__prize daily-poker__prize--royal" aria-label="Роял-флеш, билет за 10 000 рублей">
-                  <span class="daily-poker__compact-prize-title">Роял-флеш</span><span class="daily-poker__compact-prize-reward"><b>10 000 ₽</b>билет</span>
-                </li>
-                <li class="daily-poker__prize daily-poker__prize--straight-flush" aria-label="Стрит-флеш, билет за 3 000 рублей">
-                  <span class="daily-poker__compact-prize-title">Стрит-флеш</span><span class="daily-poker__compact-prize-reward"><b>3 000 ₽</b>билет</span>
-                </li>
-                <li class="daily-poker__prize daily-poker__prize--quads" aria-label="Каре, билет за 800 рублей">
-                  <span class="daily-poker__compact-prize-title">Каре</span><span class="daily-poker__compact-prize-reward"><b>800 ₽</b>билет</span>
-                </li>
-                <li class="daily-poker__prize" aria-label="Фулл-хаус, билет за 300 рублей">
-                  <span class="daily-poker__compact-prize-title">Фулл-хаус</span><span class="daily-poker__compact-prize-reward"><b>300 ₽</b>билет</span>
-                </li>
-<li class="daily-poker__prize daily-poker__prize--bonus-extra" aria-label="Флеш или стрит, 50 рублей бонус и дополнительная попытка">
-                  <span class="daily-poker__compact-prize-title">Флеш или стрит</span><span class="daily-poker__compact-prize-reward"><b>50 ₽</b>бонус + попытка</span>
-                </li>
-<li class="daily-poker__prize" aria-label="Сет, дополнительная попытка">
-                  <span class="daily-poker__compact-prize-title">Сет</span><span class="daily-poker__compact-prize-reward"><b>+1</b>попытка</span>
-                </li>
-              </ul>
-            <p class="daily-poker__hand-rule">Награда за комбинацию — только если карманная карта собрала или усилила её. Один кикер не считается.</p>
-            </div>
-          </div>
-
-          <div class="daily-poker__table" aria-live="polite">
-            <div class="daily-poker__zone daily-poker__zone--hole">
-              <div class="daily-poker__zone-label">Твои карты</div>
-              <div class="daily-poker__cards daily-poker__cards--hole" id="dailyPokerHoleCards"></div>
-            </div>
-            <div class="daily-poker__table-deal">
-              <button type="button" class="daily-poker__play-btn" id="dailyPokerPlayBtn" data-click-sound="off">Раздать</button>
-              <button type="button" class="daily-poker__play-btn daily-poker__play-btn--extra" id="dailyPokerExtraBtn" data-click-sound="off" hidden>Раздать</button>
-              <div class="daily-poker__spins"><span id="dailyPokerAttemptsLeft" aria-live="polite" aria-atomic="true">Круток осталось: —</span><button type="button" class="daily-poker__spins-info" data-daily-poker-spins-info aria-label="Как заработать крутки" title="Как заработать крутки">?</button></div>
-              <div class="daily-poker__result" id="dailyPokerResult" aria-live="polite" hidden></div>
-            </div>
-            <div class="daily-poker__zone daily-poker__zone--board">
-              <div class="daily-poker__zone-label">Борд</div>
-              <div class="daily-poker__cards daily-poker__cards--board" id="dailyPokerBoardCards"></div>
-            </div>
-          </div>
-
-          <div class="daily-poker__reward" id="dailyPokerReward" aria-live="off" aria-hidden="true" hidden></div>
-
-          <dl class="daily-poker__hero-stats daily-poker__stats-below" aria-label="Статистика раздачи дня">
-              <div class="daily-poker__hero-stat">
-                <dt>Уникальных игроков</dt>
-                <dd id="dailyPokerTotalUniquePlayers">—</dd>
-              </div>
-              <div class="daily-poker__hero-stat">
-                <dt>Всего круток</dt>
-                <dd id="dailyPokerTotalSpins">—</dd>
-              </div>
-              <div class="daily-poker__hero-stat">
-                <dt>Выиграно</dt>
-                <dd id="dailyPokerTotalPrize">—</dd>
-              </div>
-            </dl>
-<div class="daily-poker__actions">
-            <div class="daily-poker__share-actions">
-              <button type="button" class="daily-poker__notify-btn" id="dailyPokerNotifyBtn" aria-label="Получать уведомление об окончании таймера" title="Получать уведомление">
-                <span class="daily-poker__notify-icon" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"></path>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                  </svg>
-                </span>
-              </button>
-              <button type="button" class="daily-poker__invite-btn" id="dailyPokerInviteBtn">
-                <span class="daily-poker__invite-icon" aria-hidden="true">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M15 20.5c-.7-2.7-2.7-4.2-6-4.2s-5.3 1.5-6 4.2"></path>
-                    <circle cx="9" cy="8" r="4.2"></circle>
-                    <path d="M18.5 13.8v6"></path>
-                    <path d="M15.5 16.8h6"></path>
-                  </svg>
-                </span>
-                <span>Позвать друга</span>
-              </button>
-              <button type="button" class="daily-poker__copy-btn" id="dailyPokerCopyLinkBtn" aria-label="Скопировать личную пригласительную ссылку на Раздачу дня" title="Скопировать личную ссылку">
-                <span class="daily-poker__copy-icon" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                  </svg>
-                </span>
-              </button>
-            </div>
-
-
-            <p class="daily-poker__streak-note">
-              <span class="daily-poker__streak-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M19 7h-1.7c.3-.5.5-1.1.5-1.7A3.3 3.3 0 0 0 12 3.1 3.3 3.3 0 0 0 6.2 5.3c0 .6.2 1.2.5 1.7H5a2 2 0 0 0-2 2v2h18V9a2 2 0 0 0-2-2ZM9.5 6.8h-.1A1.5 1.5 0 0 1 8 5.3c0-.8.7-1.5 1.5-1.5 1.5 0 2 1.7 2.1 3H9.5Zm5.1 0h-2.2c.2-1.3.7-3 2.1-3 .8 0 1.5.7 1.5 1.5s-.6 1.5-1.4 1.5ZM4 13v6a2 2 0 0 0 2 2h5v-8H4Zm9 8h5a2 2 0 0 0 2-2v-6h-7v8Z"></path>
-                </svg>
-              </span>
-              <span>Для уровней <strong>10+</strong> за <strong>7 дней</strong> круток без бонусов — бонус <strong>300 ₽</strong></span>
-            </p>
-            <div class="daily-poker__subscribe-requirements" aria-label="Условия участия" hidden>
-              <p class="daily-poker__subscribe-title">Чтобы участвовать, подпишитесь</p>
-              <ul class="daily-poker__subscribe-list">
-                <li>
-                  <span>на бот клуба <a href="https://t.me/Poker_dvatuza_bot" target="_blank" rel="noopener noreferrer">@Poker_dvatuza_bot</a></span>
-                  <small class="daily-poker__subscribe-note">зайдите в бота и отправьте /start или нажмите «Старт» и вернитесь сюда</small>
-                </li>
-                <li>на канал клуба <a href="https://t.me/dva_tuza_club" target="_blank" rel="noopener noreferrer">@dva_tuza_club</a></li>
-              </ul>
-            </div>
-          </div>
-
-        </section>
+              <section class="daily-poker__winners" aria-labelledby="dailyWinnersTitle">
+                <h3 id="dailyWinnersTitle">Победители</h3>
+                <div class="daily-poker__winners-list" id="dailyPokerWinnersList" aria-live="polite">Загрузка…</div>
+              </section>
+            </section>
           </div>
           <div class="view" data-view="monkey-race" data-html-fragment="./html-fragments/monkey-race.html?v=6" data-html-fragment-view="monkey-race"></div>
           <div class="view is-hidden" data-view="cooler-game" data-html-fragment="./html-fragments/cooler-game.html" data-html-fragment-view="cooler-game"></div>
@@ -2026,7 +1971,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="monkey-race" src="./app-monkey-race-engine.js?v=5"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="monkey-race" src="./app-monkey-race.js?v=20261026-villa-idle-1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="learning" src="./app-games.js?v=20261015-predictions-2"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="daily-poker learning" src="./app-daily-poker.js?v=20261213-embers"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="daily-poker learning" src="./app-daily-poker.js?v=20261213-hands"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="admin-bonuses" src="./app-admin-bonuses.js?v=20261105-welcome-stats-moved"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="raffles" src="./app-raffles-subscribe.js?v=20261213-draw"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="raffles-broadcast" src="./app-raffles-broadcast.js?v=20261109-broadcast-metadata"></script>
@@ -2056,8 +2001,8 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-common" src="./app-rating-data-registry.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-common" src="./app-rating.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-common" src="./app-rating-week-tops.js?v=4.002"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="home-month hall" src="./app-home-month.js?v=4"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="hall" src="./app-hall-fame.js?v=20261213-awards"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="home-month hall" src="./app-home-month.js?v=5"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="hall" src="./app-hall-fame.js?v=20261213-awards-light"></script>
     <script defer src="./app-shell-layout.js?v=20261028-telegram-insets-1"></script>
     <script defer src="./app-navigation-scroll.js?v=20261004-game-return-2"></script>
     <script defer src="./app-html-fragments.js?v=20261002-coolershan-v2"></script>
@@ -2153,6 +2098,10 @@
     var root = document.getElementById('homePlayerMonth');
     if (!root) return;
     function load() {
+      if (document.getElementById('hallFishRatingModal')?.hidden === false) {
+        document.addEventListener('poker:hall-fish-close', load, {once:true});
+        return;
+      }
       if (typeof window.pokerEnsureScriptDomains !== 'function') return;
       Promise.resolve(window.pokerEnsureLazyDomains(['home-month'])).then(function () {
         return homeRewardStart();

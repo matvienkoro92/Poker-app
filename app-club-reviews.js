@@ -364,7 +364,7 @@
   document.addEventListener('click',function(e){var el=e.target.closest('[data-review-action]');if(!el||busy)return;var action=el.dataset.reviewAction,id=el.dataset.id;
     if(action==='emoji-toggle'){var picker=el.parentElement.querySelector('[data-review-emoji-picker]'),pickerOpening=picker.hidden;picker.hidden=!pickerOpening;el.setAttribute('aria-expanded',String(pickerOpening));return;}
     if(action==='emoji'){var textarea=document.querySelector('#reviewReplyForm textarea');if(!textarea)return;var start=Number.isInteger(textarea.selectionStart)?textarea.selectionStart:textarea.value.length,end=Number.isInteger(textarea.selectionEnd)?textarea.selectionEnd:start;textarea.setRangeText(id,start,end,'end');textarea.dispatchEvent(new Event('input',{bubbles:true}));textarea.focus();var picker=el.closest('[data-review-emoji-picker]');picker.hidden=true;picker.parentElement.querySelector('[data-review-action="emoji-toggle"]').setAttribute('aria-expanded','false');return;}
-    if(action==='activity-play'){setView('daily-poker');return;}
+    if(action==='activity-play'){setView('home');return;}
     if(action==='new-question'||action==='new-hand'){form(action==='new-hand'?'hand':'question');return;}
     if(action==='back'||action==='reload'){loadList(1);return;}
     if(action==='page'){var selectedPage=Number(id);if(Number.isInteger(selectedPage)&&selectedPage>=1&&selectedPage<=totalPages&&selectedPage!==page)loadList(selectedPage);return;}

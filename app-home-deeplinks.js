@@ -632,7 +632,7 @@ function pokerInitHomeDeepLinks(opts) {
       transfers: "transfers",
       profile: "profile",
       streams: "streams",
-      daily_poker: "daily-poker",
+      daily_poker: "home",
       summer_rating: "summer-rating",
       learn_play_hub: "learn-play-hub",
       bonus_game: "bonus-game",

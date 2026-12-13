@@ -97,10 +97,10 @@ async function main() {
       };
     });
     const dealArt = startup.resources.filter(resource =>
-      /\/daily-poker-character-no-stacks-v2(?:-480|-720)?\.webp(?:\?|$)/.test(resource.name)
+      /\/(?:home-deal-aces|daily-poker-character-no-stacks-v2(?:-\d+)?)\.(?:webp|avif)(?:\?|$)/.test(resource.name)
     );
     assert.deepEqual(dealArt.map(resource => resource.name.split("?")[0]), [
-      "/assets/daily-poker-character-no-stacks-v2-480.webp",
+      "/assets/home-deal-aces.avif",
     ], "The mobile home must download only the selected mobile deal illustration");
     assert.deepEqual(startup.resources.filter(resource =>
       /\/(?:app-club-reviews|hand-share|app-hero-builder)\.js(?:\?|$)/.test(resource.name)

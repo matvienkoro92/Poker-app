@@ -29,6 +29,18 @@ function homeRetryCupImage(event) {
 function hallFishRenderHomePlayerMonth(data, summary) {
   var root = document.getElementById('homePlayerMonth');
   if (!root || !data) return;
+  if (document.getElementById('hallFishRatingModal')?.hidden === false) {
+    // Only the latest update matters while the home rail is behind the hall.
+    if (!root.pendingMonthRender) {
+      document.addEventListener('poker:hall-fish-close', function () {
+        var render = root.pendingMonthRender;
+        delete root.pendingMonthRender;
+        if (root.isConnected) render();
+      }, {once:true});
+    }
+    root.pendingMonthRender = function () { hallFishRenderHomePlayerMonth(data, summary); };
+    return;
+  }
   root.addEventListener?.('error', homeRetryCupImage, true);
   var month = summary ? summary.month : hallFishCurrentAchievementMonth();
   var monthName = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][Number(month.split('.')[0])-1];
@@ -166,6 +178,7 @@ function hallFishRefreshHomePlayerMonth() {
   });
 }
 function homeRewardStart() {
+  window.homeRewardRailStarted = true;
   window.addEventListener('online', hallFishRefreshHomePlayerMonth);
   return hallFishRefreshHomePlayerMonth();
 }

@@ -56,7 +56,7 @@
         dialog.scrollTop=0;
       };
       sheet.prepend(image);
-      image.src='./assets/home-daily-prizes-velvet.webp';
+      image.src='./assets/home-daily-prizes-velvet-mobile.webp';
     }
     if(!dialog.open)dialog.showModal();
   }
