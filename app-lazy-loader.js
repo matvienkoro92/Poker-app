@@ -401,9 +401,14 @@
     return ensureDomainsMaybeAsync(domains, opts || { styles: true, scripts: true });
   };
   function prefetchRafflesData() {
+    if (window.__pendingRaffleCompletedId || window.__pokerRafflesOpenCompletedTab) return;
     if (typeof getApiBase !== "function" || typeof pokerRafflesApiQueryLeading !== "function") return;
     var base = getApiBase();
     var query = pokerRafflesApiQueryLeading();
+    if (typeof pokerApiHasCredential === "function" && !pokerApiHasCredential() &&
+        typeof pokerGetRaffleStableDeviceId === "function") {
+      query = "?guestDeviceId=" + encodeURIComponent(pokerGetRaffleStableDeviceId());
+    }
     if (!base || query === "?initData=" || /localhost|127\.0\.0\.1/.test(base)) return;
     var key = base + query;
     var previous = window.__pokerRafflesPrefetch;
@@ -411,7 +416,7 @@
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 15000);
     var entry = { key: key, at: Date.now() };
-    entry.promise = fetch(base + "/api/raffles" + query + "&scope=active&_t=" + entry.at, { signal: controller.signal })
+    entry.promise = fetch(base + "/api/raffles" + query + "&scope=active&results=deferred&_t=" + entry.at, { signal: controller.signal })
       .then(function (response) { entry.receivedAt = performance.now(); return response.ok ? response : null; })
       .catch(function () { return null; })
       .finally(function () { clearTimeout(timer); });

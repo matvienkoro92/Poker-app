@@ -3284,6 +3284,7 @@ function initRaffles() {
       switchToCompleted = !!loadOptions.switchToCompleted;
     }
     switchToCompleted = !!switchToCompleted;
+    var wantResults = !!(loadOptions.recentOnly || switchToCompleted || rafflesCurrentTab === "completed" || readPendingCompletedRaffleId());
     var loadSeq = ++rafflesLoadSeq;
     var accountingSeq = loadOptions.deadlineRefresh ? rafflesAccountingLoadSeq : ++rafflesAccountingLoadSeq;
     var hostname = typeof window !== "undefined" && window.location && window.location.hostname ? window.location.hostname : "";
@@ -3368,15 +3369,15 @@ function initRaffles() {
     var cacheUsable = !loadOptions.skipCache && !!(cache && cache.data && cache.data.ok);
     if (cacheUsable) {
       applyRafflesData(cache.data, switchToCompleted, loadOptions);
-      if (!loadOptions.includeArchive && raffleCacheIsFresh(cache) && !loadOptions.deadlineRefresh && !readPendingCompletedRaffleId() && !readPendingActiveRaffleId()) {
+      if (!wantResults && !loadOptions.includeArchive && raffleCacheIsFresh(cache) && !loadOptions.deadlineRefresh && !readPendingCompletedRaffleId() && !readPendingActiveRaffleId()) {
         return;
       }
     } else {
       showRafflesLoading();
     }
 
+    if (loadOptions.includeArchive || loadOptions.recentOnly) rafflesArchiveLoading = true;
     function startFetch() {
-      if (loadOptions.includeArchive || loadOptions.recentOnly) rafflesArchiveLoading = true;
       var bypassServerListCacheUntil = 0;
       try {
         bypassServerListCacheUntil = parseInt(window.__rafflesBypassServerListCacheUntil, 10) || 0;
@@ -3389,7 +3390,7 @@ function initRaffles() {
         qLead +
         "&_t=" +
         Date.now() +
-        "&scope=active" +
+        "&scope=active&results=" + (wantResults ? "recent" : "deferred") +
         (bypassActiveScopeCache ? "&bypassListCache=1" : "") +
         "";
       var pendingCompletedTarget = !loadOptions.includeArchive
@@ -3403,7 +3404,7 @@ function initRaffles() {
           }).catch(function () { return null; })
         : Promise.resolve(null);
       var prefetch = window.__pokerRafflesPrefetch;
-      var canUsePrefetch = !loadOptions.skipCache && !loadOptions.deadlineRefresh &&
+      var canUsePrefetch = !wantResults && !loadOptions.skipCache && !loadOptions.deadlineRefresh &&
         !bypassActiveScopeCache && prefetch && prefetch.key === base + qLead && Date.now() - prefetch.at < 30000;
       var listRequest;
       if (canUsePrefetch) {
@@ -3828,7 +3829,7 @@ function initRaffles() {
         updateRaffleBadge(activeCount, activeSumRub);
 
         if (switchToActive && typeof setRafflesTab === "function") setRafflesTab("active");
-        else if (switchToCompleted && typeof setRafflesTab === "function") setRafflesTab("completed");
+        else if (switchToCompleted && typeof setRafflesTab === "function") setRafflesTab("completed", true);
 
         // Вкладка «Завершённые»: счётчики обновляем сразу, а тяжёлую разметку списка
         // откладываем, чтобы активный розыгрыш появлялся без ожидания большого архива.
@@ -3966,7 +3967,7 @@ function initRaffles() {
     });
   });
 
-  function setRafflesTab(tab) {
+  function setRafflesTab(tab, resultsProvided) {
     if (tab === "create" && !rafflesIsAdmin) tab = "active";
     var isCreate = tab === "create";
     var isActive = tab === "active";
@@ -4016,7 +4017,7 @@ function initRaffles() {
     if (isCompleted) loadResultsRuntime();
     if (isCompleted && !rafflesArchiveLoaded) {
       renderCompletedRafflesPanel(rafflesLastCompleted || []);
-      requestRecentResults();
+      if (tabChanged && !resultsProvided) requestRecentResults();
       if (tabChanged) restoreRafflesTabScroll(yBefore, tabsTopBefore);
       return;
     }
@@ -4563,10 +4564,10 @@ function initRaffles() {
     else if (consumeRafflesOpenActiveTabRequest()) setRafflesTab("active");
   };
   initRaffles.__reload = function () {
-    loadRaffles();
+    if (!rafflesArchiveLoading) loadRaffles();
   };
   initRaffles.__openRequestedActiveTab();
-  loadRaffles();
+  if (!rafflesArchiveLoading) loadRaffles();
 }
 
 function syncRaffleClock(response, receivedAt) {
