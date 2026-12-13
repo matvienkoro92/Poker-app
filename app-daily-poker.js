@@ -158,6 +158,7 @@
     var payload = result || {};
     var hand = cleanSentencePart(payload.handName || "Комбинация определена");
     var reward = String(payload.reward && payload.reward.message ? payload.reward.message : "Сегодня без приза. Возвращайся завтра за новой раздачей.").trim();
+    if (hand && reward.startsWith(hand) && /^[!?.:]/.test(reward.slice(hand.length))) return reward;
     if (hand && reward) return hand + ". " + reward;
     return hand || reward;
   }
@@ -653,9 +654,9 @@
     badge.hidden = ready.hidden && clock.hidden;
   }
 
-  function syncDealClock(data) {
+  function syncDealClock(data, receivedAt) {
     var serverMs = Date.parse(data.serverTime || "");
-    if (Number.isFinite(serverMs)) dailyPokerState.serverDeltaMs = serverMs - Date.now();
+    if (Number.isFinite(serverMs)) dailyPokerState.serverDeltaMs = serverMs - (receivedAt || Date.now());
   }
 
   function updateTimer() {
@@ -712,8 +713,14 @@
     if (!dialog.open) dialog.showModal();
   }
 
+  function setDealLoading(active) {
+    var loading = $("homeDealLoading");
+    if (loading) loading.hidden = !active;
+  }
+
   function syncStatus(data) {
     if (!data) return;
+    setDealLoading(false);
     dailyPokerState.status = data;
     syncSpinsCounter(data);
     setSubscribeRequirementsVisible(!!(data.subscriptionRequired || isDailyPokerRequirementCode(data.code)));
@@ -1066,16 +1073,20 @@
     canvas.setAttribute("aria-hidden","true");
     var ctx = canvas.getContext("2d");
     if (!ctx || !ctx.roundRect) return;
-    // Source clips are 1200 x 600, 40 fps. Keep the underlying seven cards intact.
-    canvas.width = 1200;
-    canvas.height = 600;
+    // Use the original 1200 × 600 coordinates, with at most two pixels per CSS pixel.
+    var width = Math.min(1200, Math.ceil((hero.clientWidth || 600) * Math.min(window.devicePixelRatio || 1, 2)));
+    canvas.width = width;
+    canvas.height = Math.ceil(width / 2);
+    ctx.scale(width / 1200, canvas.height / 600);
     hero.appendChild(canvas);
     var royal = kind === "royal_flush", dragon = kind === "straight_flush";
     var set = kind === "three_of_a_kind", house = kind === "full_house";
+    var back = new Image();
+    back.src = "./assets/daily-poker-two-aces.svg";
     var art = new Image();
     if (dragon || royal) art.src = "./assets/home-ace-dragons.webp";
     var gold = "#ffe096", white = "#fffbe6", red = "#c4081b";
-    var start = performance.now(), last = -1;
+    var start = performance.now();
     var cx = 280, cy = 273;
     var ticketAt = {three_of_a_kind:1.88,straight:2.24,flush:2.25,full_house:2.22,
       four_of_a_kind:2.19,straight_flush:2.55,royal_flush:3.06}[kind];
@@ -1129,20 +1140,18 @@
       ctx.scale(scale*(flip==null ? 1 : Math.max(.015,Math.abs(flip))),scale);
       ctx.beginPath();
       ctx.roundRect(-50,-70,100,140,11);
-      ctx.fillStyle=flip<0 ? "#670d21" : white;
+      ctx.fillStyle=flip<0 ? "#121113" : white;
       ctx.strokeStyle=light ? "#ffcc44" : "#dfc285";
       ctx.shadowColor="#ffba11";
-      ctx.shadowBlur=light*26;
+      ctx.shadowBlur=light*26*width/1200;
       ctx.lineWidth=3;
       ctx.fill();
       ctx.stroke();
       ctx.shadowBlur=0;
       if (flip<0) {
-        ctx.strokeRect(-42,-61,84,122);
-        ctx.beginPath();
-        ctx.arc(0,0,29,0,Math.PI*2);
-        ctx.stroke();
-        text("♠",0,2,39,gold);
+        ctx.clip();
+        if (back.naturalWidth) ctx.drawImage(back,-50,-70,100,140);
+        else text("♠",0,2,39,gold);
       } else {
         text(card.rank,0,-29,58,["hearts","diamonds"].includes(card.suit)?red:"#10101a",92);
         suit(card,0,30,70);
@@ -1330,9 +1339,8 @@
       if (!hero.contains(hole) || !canvas.isConnected) return clearHandEffect();
       var t=(now-start)/1000;
       if (t>=4.2) return clearHandEffect();
-      frame=requestAnimationFrame(paint);
-      if (Math.floor(t*40)===last) return;
-      last=Math.floor(t*40);
+      // Keep the last frame until the original timer clears it after 4.2s.
+      if (t < ticketAt + .85) frame=requestAnimationFrame(paint);
       ctx.clearRect(0,0,1200,600);
       var rise=ease((t-ticketAt+.2)/.25);
       var title=t<.71?"Ривер":DAILY_POKER_HAND_LABELS[kind];
@@ -1818,19 +1826,24 @@
       syncStatus({ canPlay: false, attemptsLeft: 0, bonusBalance: 0, nextFreeAttemptAt: "", serverTime: new Date().toISOString() });
       return Promise.resolve(false);
     }
-    var promise = fetch(authUrl("status"), { cache: "no-store" })
+    if (!dailyPokerState.status) setDealLoading(true);
+    var url = authUrl("status");
+    var early = window.pokerTakeFirstDealStatus?.(url);
+    var promise = (early ? early.promise : fetch(url, { cache: "no-store" }))
       .then(readJson)
       .then(function (data) {
         if (!data || data.ok === false) throw new Error(data && data.error ? data.error : "status failed");
         if(request!==dailyPokerState.statusRequest||epoch!==dailyPokerState.sessionEpoch)return false;
-        syncDealClock(data);
+        syncDealClock(data, early?.receivedAt);
+        if ($("dailyPokerResult")?.querySelector("[data-daily-poker-status-retry]")) setResultText("", false);
         syncStatus(data);
         restoreDailyPokerHand(data);
         return true;
       })
       .catch(function (err) {
         if(request!==dailyPokerState.statusRequest||epoch!==dailyPokerState.sessionEpoch)return false;
-        showMessage(errorTextFrom(err, POKER_NET_ERR), true);
+        setDealLoading(false);
+        showMessage(errorTextFrom(err), true);
         var result=$("dailyPokerResult");
         if(result)result.insertAdjacentHTML('beforeend','<button type="button" class="daily-poker__login-btn" data-daily-poker-status-retry>Проверить ещё раз</button>');
         return false;
@@ -2043,7 +2056,7 @@
           showMessage(errorTextFrom(err, "Для игры нужно открыть бота и подписаться на канал."), true);
           openDailyPokerRequirementLink(err.data);
         } else {
-          showMessage(errorTextFrom(err, POKER_NET_ERR), true);
+          showMessage(errorTextFrom(err), true);
         }
       });
   }

@@ -154,18 +154,18 @@
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link::after { display: none !important; }
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-lounge-art {
   position: absolute !important;
-  inset: 2cqw 0 auto !important;
+  inset: 0 0 auto !important;
   width: 100% !important;
   height: auto !important;
   translate: none !important;
   transform: none !important;
   clip-path: none !important;
-  filter: brightness(.85) saturate(.85) !important;
+  filter: none !important;
   mix-blend-mode: normal;
   pointer-events: none;
 }
-#app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link:first-child .home-lounge-art { top: 8cqw !important; }
-#app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link--raffles .home-lounge-art { top: -6cqw !important; }
+
+
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-lounge-character-name {
   top: 106cqw !important; left: 0 !important; width: 100% !important; height: auto !important;
   border: 0 !important; background: none !important; box-shadow: none !important;
@@ -270,8 +270,8 @@
 #app.app.app--view-home .home-daily-shortcuts--lounge #raffleActiveAmountBadge,
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-achievement-bonus-badge { display: none !important; }
 #app.app.app--view-home .home-daily-shortcuts--lounge #raffleActiveBadge {
-  top: 20% !important; left: 61% !important;
-  width: 19% !important; height: 19cqw !important;
+  top: 30.8cqw !important; left: 60.3% !important;
+  width: 20% !important; height: 20cqw !important;
   font-size: 11cqw !important; border-width: 2px !important; z-index: 4 !important;
 }
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link:active .home-mini-icon__label {
@@ -280,7 +280,7 @@
 
 /* Larger action plaques; keep their full height in the shortcut row. */
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link {
-  aspect-ratio: 1 / 1.38 !important;
+  aspect-ratio: 1 / 1.46 !important;
 }
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-mini-icon__label {
   height: 20.4cqw !important;
@@ -294,7 +294,7 @@
 
 /* Warm glass plaques with a fine champagne rim and quieter typography. */
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link .home-mini-icon__label {
-  top: 108cqw !important;
+  top: 115cqw !important;
   left: 1% !important;
   width: 98% !important;
   height: 29cqw !important;
@@ -360,27 +360,22 @@
   opacity: 0;
 }
 .club-fx--phone {
-  left: 84cqw; top: 42cqw; width: 10cqw; height: 10cqw;
+  left: 20cqw; top: 24cqw; width: 10cqw; height: 10cqw;
   border-radius: 50%;
   background: radial-gradient(circle, #fff, #66daff88 45%, transparent 72%);
   box-shadow: 0 0 8cqw 2cqw #47bfff99;
 }
 .club-fx--gift {
-  left: 48cqw; top: 19cqw; width: 34cqw; height: 28cqw;
+  left: 51cqw; top: 35cqw; width: 34cqw; height: 28cqw;
   background: radial-gradient(ellipse at 50% 85%, #ffe497, #ffae2666 39%, transparent 70%);
   mask-image: linear-gradient(transparent, black 64%, black 85%, transparent);
   transform-origin: bottom;
 }
-.club-fx--smoke {
-  left: 16cqw; top: -1cqw; width: 18cqw; height: 32cqw;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 32'%3E%3Cpath fill='%23f8eee0' d='M13 32C16 22 0 21 9 14S4 7 11 0C9 6 22 8 12 16S18 23 13 32'/%3E%3C/svg%3E") center/contain no-repeat;
-  filter: blur(1.2px);
-  transform-origin: 70% bottom;
-}
+
 @media (prefers-reduced-motion: no-preference) {
   .app--view-home .home-motion .club-fx--phone { animation: club-phone 9s ease 1.6s infinite; }
   .app--view-home .home-motion .club-fx--gift { animation: club-gift 10s ease 3.4s infinite; }
-  .app--view-home .home-motion .club-fx--smoke { animation: club-smoke 5.6s ease-out infinite; }
+
   .app--view-home #headerNardsShortcut.home-motion svg { animation: club-roll 13s ease-in-out 5s infinite; }
 }
 @keyframes club-phone {
@@ -391,13 +386,26 @@
   0%, 22%, 100% { opacity: 0; transform: scaleY(.55); }
   8% { opacity: .85; transform: scaleY(1); }
 }
-@keyframes club-smoke {
-  0% { opacity: 0; transform: scale(.55); }
-  26% { opacity: .48; }
-  84%, 100% { opacity: 0; transform: translate(-22%,-54%) scale(1.32) rotate(-8deg); }
-}
 @keyframes club-roll {
   0% { transform: rotate(0); }
   3% { transform: rotate(185deg) scale(.85); }
   6.5%, 100% { transform: rotate(360deg); }
 }
+
+/* Live text over the engraved plates in the supplied 360 × 408 artwork. */
+.home-lounge-link .lounge-name, .home-lounge-link .lounge-seal {
+  position:absolute; pointer-events:none; z-index:2;
+  display:grid; place-items:center;
+  color:#221304; background:linear-gradient(#efb945,#ffda83 42%,#c88a29);
+  font:800 6.7cqw/1 Arial,sans-serif;
+  top:104.6cqw; left:33%; width:40%; height:7.3cqw; border-radius:1cqw;
+}
+.home-lounge-link--raffles .lounge-name { left:29%; }
+.home-lounge-link .lounge-seal {
+  top:30.8cqw; left:60.3%; width:20%; height:20cqw;
+  border-radius:50%; font-size:12cqw;
+  box-shadow:inset 0 0 0 1px #ffda7c;
+}
+.home-lounge-art:not([data-art-ready]) ~ :is(.lounge-name,.lounge-seal) { visibility:hidden; }
+#app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link--levels .home-lounge-art { top: 4cqw !important; }
+#app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link:first-child .home-lounge-art { top: 3cqw !important; }

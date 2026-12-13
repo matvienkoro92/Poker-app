@@ -3,11 +3,37 @@
   'use strict';
   var pending=null, ready=false, dialog=null;
   function activeHome(){return !!document.querySelector('[data-view="home"].view--active');}
+  // Start the first authenticated check while the table assets are still loading.
+  var firstStatus=null;
+  function startStatus(){
+    if(firstStatus || window.initDailyPoker || typeof pokerApiHasCredential!=='function' ||
+       !pokerApiHasCredential() || typeof getApiBase!=='function' ||
+       typeof pokerRafflesApiQueryLeading!=='function')return;
+    var base=getApiBase();
+    if(!base)return;
+    var url=base+'/api/promo/daily-poker/status'+pokerRafflesApiQueryLeading();
+    var entry={url:url,at:Date.now()};
+    entry.promise=fetch(url,{cache:'no-store'}).then(function(response){
+      entry.receivedAt=Date.now();
+      return response;
+    });
+    // The consumer attaches after lazy loading, possibly after a network error.
+    entry.promise.catch(function(){});
+    firstStatus=entry;
+  }
+  window.pokerTakeFirstDealStatus=function(url){
+    var entry=firstStatus;
+    firstStatus=null;
+    return entry && entry.url===url && Date.now()-entry.at<30000 ? entry : null;
+  };
   function mount(){
     var host=document.querySelector('[data-home-daily-mount]');
     if(!host||!activeHome())return Promise.resolve();
     if(pending)return pending;
     if(ready){host.setAttribute('aria-busy','false');window.pokerMountDailyPokerTable(host);window.initDailyPoker();return Promise.resolve();}
+    var loading=document.getElementById('homeDealLoading');
+    if(loading&&host.querySelector('[data-home-daily-retry]'))loading.hidden=false;
+    startStatus();
     pending=Promise.all([
       window.pokerEnsureViewHtml?window.pokerEnsureViewHtml('daily-poker'):Promise.resolve(),
       window.pokerEnsureViewStyles?window.pokerEnsureViewStyles('daily-poker'):Promise.resolve(),
@@ -20,6 +46,8 @@
       host.setAttribute('aria-busy','false');
       window.initDailyPoker();
     }).catch(function(){
+      firstStatus=null;
+      if(loading)loading.hidden=true;
       host.setAttribute('aria-busy','false');
       host.innerHTML='<p class="home-daily-poker__loading">Не удалось подготовить стол.</p><button type="button" data-home-daily-retry>Попробовать ещё раз</button>';
     }).finally(function(){pending=null;});

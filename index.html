@@ -22,7 +22,7 @@
       <link rel="preload" as="script" href="./app-network.js?v=4.002">
       <link rel="preload" as="script" href="./app-shared-helpers.js?v=4.002">
       <link rel="preload" as="script" href="./app-home-data.js?v=8">
-      <link rel="preload" as="script" href="./app-lazy-loader.js?v=20261002-coolershan-v2">
+      <link rel="preload" as="script" href="./app-lazy-loader.js?v=20261213-two-aces">
     </template>
     <script>
       // Start the feed deep link's archive request while the HTML is still parsing.
@@ -143,7 +143,7 @@
         var source = (img.dataset.src || img.getAttribute('src') || '').split('?')[0];
         if (!source) return;
         img.removeAttribute('srcset');
-        source = source.replace(/(?:-320|-560)?\.webp$/, '-560.webp');
+        if (img.dataset.srcset) source = source.replace(/(?:-320|-560)?\.webp$/, '-560.webp');
         img.src = source + '?retry=1';
       }, true);
     </script>
@@ -552,13 +552,13 @@
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat profile" href="./styles-rating-chat-modals.css?v=4.020" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="monkey-race" href="./styles-monkey-race.css?v=3" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="learning" href="./styles-learning-games.css?v=4.002" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="daily-poker learning admin admin-bonuses" href="./styles-daily-poker.css?v=4.023" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="daily-poker learning admin admin-bonuses" href="./styles-daily-poker.css?v=20261213-two-aces" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="raffles" href="./styles-raffles.css?v=20261213-glass" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="rating-common" href="./styles-rating.css?v=4.024" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="hall" href="./styles-hall.css?v=4.002" />
     <link rel="stylesheet" href="./styles-tournament.css?v=4.002" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-news-modal home-news-feed" data-poker-lazy-position="source" href="./styles-home-feed-details.css?v=1" />
-    <link rel="stylesheet" href="./styles-home-daily-poker.css?v=20261213-hd">
+    <link rel="stylesheet" href="./styles-home-daily-poker.css?v=20261213-loading">
     <link rel="stylesheet" href="./styles-home-overrides.css?v=20261212-menu-wide" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="tournament-bet" data-poker-lazy-position="source" href="./styles-home-deferred-bet.css?v=1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-widget-sng daily-poker raffles" data-poker-lazy-position="source" href="./styles-home-deferred-sng.css?v=1" />
@@ -566,7 +566,7 @@
     <link type="application/poker-lazy-style" data-poker-lazy-domain="admin-deposits" data-poker-lazy-position="source" href="./styles-admin-deposits.css?v=20261104-usdt-rate" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-news-modal" data-poker-lazy-position="source" href="./styles-home-news-modal.css?v=20261128-personal-award-details" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-lower" data-poker-lazy-position="source" href="./styles-home-jackpot-guide.css?v=10" />
-    <link rel="stylesheet" href="./styles-home-lounge-labels.css?v=20261212-home-motion" />
+    <link rel="stylesheet" href="./styles-home-lounge-labels.css?v=20261213-frankl" />
     <link rel="preload" as="image" href="./assets/home-tournament-pokermanki-magic-head-mask.svg" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="tournament-scene" data-poker-lazy-position="source" href="./styles-home-tournament-scene.css?v=20261118-history-nav" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-player-hall.css?v=20261121-nards-menu" />
@@ -1085,6 +1085,7 @@
             <h2><a href="#daily-poker" data-view-target="daily-poker">Собери фул-хаус</a></h2>
             <p>Выиграй до<br><strong>10 000 ₽</strong><button type="button" data-home-daily-rules aria-label="Правила и призы" aria-haspopup="dialog">?</button></p>
           </div>
+          <div id="homeDealLoading" role="status">Загружаем раздачу…</div>
           <div id="homeDealStatus" hidden>
             <span class="deal-ready" hidden>Доступно</span>
             <span class="deal-clock" hidden>До бесплатной <strong></strong></span>
@@ -1101,21 +1102,22 @@
             title="Тусовка клуба. Вступить в чат"
             aria-label="Тусовка клуба. Вступить в чат"
           >
-            <img class="home-lounge-art" fetchpriority="low" data-src="./assets/home-lounge-chat-flat-alpha-v2.webp" data-srcset="./assets/home-lounge-chat-flat-alpha-v2-320.webp 320w, ./assets/home-lounge-chat-flat-alpha-v2-560.webp 560w, ./assets/home-lounge-chat-flat-alpha-v2.webp 1122w" sizes="(max-width: 900px) 33vw, 374px" width="1122" height="1402" alt="" aria-hidden="true" decoding="async" />
+            <img class="home-lounge-art" fetchpriority="low" data-src="./assets/home-lounge-chat-brass.webp?v=frankl-chat" width="360" height="408" alt="" aria-hidden="true" decoding="async" />
             <span aria-hidden="true" class="club-fx club-fx--phone"></span>
             <span class="home-mini-icon__label" id="homeMiniChatLabel"><strong id="homeChatTitle">Тусовка клуба</strong><span id="homeChatAction">Вступить в чат</span></span>
           </a>
           <a href="#" class="home-lounge-link  home-lounge-link--raffles" data-view-target="raffles" title="Розыгрыши. Билеты и кеш" aria-label="Розыгрыши. Билеты и кеш">
             <span class="feature__badge feature__badge--hidden" id="raffleActiveBadge" aria-hidden="true">1</span>
             <span class="raffle-active-amount-badge raffle-active-amount-badge--hidden" id="raffleActiveAmountBadge" aria-hidden="true">Идут на 0 ₽</span>
-            <img class="home-lounge-art" fetchpriority="low" data-src="./assets/home-lounge-raffles-hand-gift-v3.webp" data-srcset="./assets/home-lounge-raffles-hand-gift-v3-320.webp 320w, ./assets/home-lounge-raffles-hand-gift-v3-560.webp 560w, ./assets/home-lounge-raffles-hand-gift-v3.webp 1122w" sizes="(max-width: 900px) 33vw, 374px" width="1122" height="1402" alt="" aria-hidden="true" decoding="async" />
+            <img class="home-lounge-art" fetchpriority="low" data-src="./assets/home-lounge-raffles-brass.webp" width="360" height="408" alt="" aria-hidden="true" decoding="async" />
+            <span class="lounge-name" aria-hidden="true">Аленка</span>
+            <span class="lounge-seal" aria-hidden="true">♠</span>
             <span aria-hidden="true" class="club-fx club-fx--gift"></span>
             <span class="home-mini-icon__label" id="homeMiniRafflesLabel"><strong id="homeRafflesTitle">Розыгрыши</strong><span id="homeRafflesSubtitle">Билеты и кеш</span></span>
           </a>
           <button type="button" class="home-lounge-link  home-lounge-link--levels" data-hall-fish-open="1" title="Наши игроки" aria-label="Наши игроки. Открыть список и достижения">
             <span class="raffle-active-amount-badge home-achievement-bonus-badge" aria-hidden="true">Бонус 30 000 ₽</span>
-            <img class="home-lounge-art" fetchpriority="low" data-src="./assets/home-lounge-players-flat-alpha-v2.webp" data-srcset="./assets/home-lounge-players-flat-alpha-v2-320.webp 320w, ./assets/home-lounge-players-flat-alpha-v2-560.webp 560w, ./assets/home-lounge-players-flat-alpha-v2.webp 1122w" sizes="(max-width: 900px) 33vw, 374px" width="1122" height="1402" alt="" aria-hidden="true" decoding="async" />
-            <span aria-hidden="true" class="club-fx club-fx--smoke"></span>
+            <img class="home-lounge-art" fetchpriority="low" data-src="./assets/home-lounge-players-brass.webp?v=twoaces" width="360" height="408" alt="" aria-hidden="true" decoding="async" />
             <span class="home-mini-icon__label home-mini-icon__label--levels" id="homeMiniLevelsLabel"><strong>Наши игроки</strong><span id="homeClubPlayerCount"></span></span>
           </button>
         </div>
@@ -1814,12 +1816,12 @@
     <script defer src="./app-network.js?v=4.002"></script>
     <script defer src="./app-shared-helpers.js?v=4.002"></script>
     <script defer src="./app-home-data.js?v=8"></script>
-    <script defer src="./app-lazy-loader.js?v=20261002-coolershan-v2"></script>
+    <script defer src="./app-lazy-loader.js?v=20261213-two-aces"></script>
     <script defer src="./updates-data.js?v=4.002"></script>
     <script defer src="./app-click-sound.js?v=4.030"></script>
     <script defer src="./app-home-init.js?v=20261212-menu-fit"></script>
     <script defer src="./app-home-daily-total.js?v=4.004"></script>
-    <script defer src="./app-home-daily-poker.js?v=20261213"></script>
+    <script defer src="./app-home-daily-poker.js?v=20261213-early"></script>
     <script src="./asset-runtime-config.js?v=4.002"></script>
     <script defer src="./app-home-jackpot-guide.js?v=2"></script>
     <script defer src="./app-home-media.js?v=4.002"></script>
@@ -1971,7 +1973,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="monkey-race" src="./app-monkey-race-engine.js?v=5"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="monkey-race" src="./app-monkey-race.js?v=20261026-villa-idle-1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="learning" src="./app-games.js?v=20261015-predictions-2"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="daily-poker learning" src="./app-daily-poker.js?v=20261213-hands"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="daily-poker learning" src="./app-daily-poker.js?v=20261213-early"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="admin-bonuses" src="./app-admin-bonuses.js?v=20261105-welcome-stats-moved"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="raffles" src="./app-raffles-subscribe.js?v=20261213-draw"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="raffles-broadcast" src="./app-raffles-broadcast.js?v=20261109-broadcast-metadata"></script>

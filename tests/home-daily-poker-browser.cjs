@@ -27,12 +27,16 @@ async function check(browser,width,win){
   const openDetails=width===390;
   const extra=width===430 || !!win;
   const requests=[];
+  let resume;
+  let delayed=!win && width===430;
+  const gate=new Promise(resolve=>{resume=resolve;});
   await page.clock.install();
   await page.route('http://daily.test/**',r=>{
     const url=new URL(r.request().url());
     if(url.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><div id="app"><div class="view view--active" data-view="home">'+home+'</div>'+table+'</div>'});
     if(url.pathname.includes('/daily-poker/')){
       requests.push(url.pathname.split('/').pop());
+      if(delayed && requests.length===1)return gate.then(()=>r.fulfill({json:{ok:false,error:'offline'}}));
       if(url.pathname.endsWith('/play'))plays++;
       return r.fulfill({json:{ok:true,success:true,canPlay:extra || !plays || url.pathname.endsWith('/status'),serverTime:new Date().toISOString(),nextFreeAttemptAt:extra || url.pathname.endsWith('/play')?new Date(Date.now()+60000).toISOString():"",attemptsLeft:extra?118-plays:plays && url.pathname.endsWith("/play")?0:1,bonusBalance:420,
         reward:extra?{bonusAmount:300,message:'Вы выиграли 300 бонусов'}:null,
@@ -52,8 +56,33 @@ async function check(browser,width,win){
     window.pokerApiHasCredential=()=>true;
     window.getPokerResolvedTelegramUser=()=>({id:123});
   });
-  for(const file of ['app-daily-poker.js','app-home-daily-poker.js'])await page.addScriptTag({path:file});
+  if(delayed){
+    await page.evaluate(()=>{
+      window.pokerRafflesApiQueryLeading=()=>'?initData=test';
+      window.pokerEnsureViewScripts=()=>new Promise(resolve=>{window.finishLoading=resolve;});
+    });
+    const started=page.waitForRequest(r=>r.url().includes('/daily-poker/status'));
+    await page.addScriptTag({path:'app-home-daily-poker.js'});
+    await started;
+    assert.equal(await page.locator('#homeDealLoading').isVisible(),true);
+    await page.addScriptTag({path:'app-daily-poker.js'});
+    await page.evaluate(()=>window.finishLoading());
+  } else for(const file of ['app-daily-poker.js','app-home-daily-poker.js'])await page.addScriptTag({path:file});
+  const loading=page.locator('#homeDealLoading');
+  if(delayed){
+    await loading.waitFor();
+    assert.equal(await page.locator('#dailyPokerPlayBtn').isDisabled(),true);
+    assert.equal(await page.locator('#dailyPokerAttemptsLeft').isVisible(),false);
+    delayed=false; resume();
+    const retry=page.locator('[data-daily-poker-status-retry]');
+    await retry.waitFor();
+    assert.equal(await loading.isVisible(),false);
+    assert.equal(requests.shift(),'status');
+    await retry.click();
+    await retry.waitFor({state:'hidden'});
+  }
   await page.waitForFunction(()=>document.querySelector('#dailyPokerAttemptsLeft').textContent.includes('попыт'));
+  assert.equal(await loading.isVisible(),false);
   const hero=page.locator('.home-daily-poker');
   assert.equal(await hero.locator('.deal-meta,.deal-summary').count(),0);
   const board=hero.locator('#dailyPokerBoardCards');
@@ -126,6 +155,8 @@ async function check(browser,width,win){
     }
     await hero.locator('#dailyPokerHoleCards .daily-poker-card__rank').first().waitFor();
     if(count===0){
+      assert.equal(await board.locator('.daily-poker-card--back').count(),5);
+      assert.ok(await board.evaluate(el=>Array.from(el.children).every(c=>getComputedStyle(c).backgroundImage.includes('daily-poker-two-aces.svg'))));
       assert.equal(await hero.locator('#dailyPokerResult').innerText(),'Масть Эмиля в моих руках!');
       const play=hero.locator('#dailyPokerPlayBtn');
       if(!reduced && width===430){

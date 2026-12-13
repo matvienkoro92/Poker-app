@@ -305,7 +305,7 @@
     if (shouldSkipIntentPrewarm()) return null;
     var sources = [
       "./assets/daily-poker-table-felt-v2-light-v1-fast.avif",
-      "./assets/daily-poker-card-back-red-fast.avif"
+      "./assets/daily-poker-two-aces.svg"
     ];
     dailyPokerArtPrewarm = sources.map(function (src) {
       var image = new Image();

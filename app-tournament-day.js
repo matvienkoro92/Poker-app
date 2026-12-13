@@ -2529,14 +2529,48 @@ function renderPlayPersonalCups() {
     });
   }
   host.innerHTML = pokerEveningCupsHtml("", "Коллекция кубков", true);
-  loadCurrentProfileUserInfo().then(function (profile) {
-    if (host.isConnected && profile && profile.ok) {
-      host.innerHTML = pokerEveningCupsHtml(profile.pokerPlusNickname || profile.poker21Nickname || profile.ratingNick, "Коллекция кубков", true);
-      return ensureAwards().then(function () {
-        if (host.isConnected) window.pokerHydrateEveningCupRings?.(host);
-      });
+  var collection = host.firstElementChild;
+  var status = collection.querySelector(".evening-cups__prize");
+  var prize = status.innerHTML;
+  status.setAttribute("role", "status");
+  status.textContent = "Загружаем коллекцию кубков…";
+  function current() {
+    return host.isConnected && host.firstElementChild === collection;
+  }
+  function failed(message) {
+    if (!current()) return;
+    var retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "evening-cups__retry";
+    retry.textContent = "Повторить";
+    retry.onclick = function () {
+      delete host.dataset.cupsReady;
+      renderPlayPersonalCups();
+    };
+    status.replaceChildren(message + " ", retry);
+  }
+  Promise.resolve().then(function () { return loadCurrentProfileUserInfo(); }).then(function (profile) {
+    if (!current()) return;
+    if (!profile || !profile.ok) return failed("Не удалось загрузить кубки.");
+    var nick = profile.pokerPlusNickname || profile.poker21Nickname || profile.ratingNick;
+    if (!nick) {
+      status.innerHTML = prize;
+      return;
     }
-  }).catch(function () {});
+    if (!window.HOME_TOURNAMENT_HISTORY_BY_WEEKDAY) return failed("Не удалось загрузить кубки.");
+    host.innerHTML = pokerEveningCupsHtml(nick, "Коллекция кубков", true);
+    collection = host.firstElementChild;
+    status = collection.querySelector(".evening-cups__prize");
+    status.setAttribute("role", "status");
+    status.textContent = "Загружаем перстни…";
+    return ensureAwards().then(function () {
+      if (current()) return window.pokerHydrateEveningCupRings(collection);
+    }).then(function (loaded) {
+      if (!current()) return;
+      if (loaded === false) return failed("Перстни не загрузились.");
+      status.innerHTML = prize;
+    }).catch(function () { failed("Перстни не загрузились."); });
+  }).catch(function () { failed("Не удалось загрузить кубки."); });
 }
 
 window.addEventListener("poker-telegram-auth", function () {

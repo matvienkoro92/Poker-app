@@ -92,6 +92,10 @@ body[data-view="download"] #app.app:not(#evening-unused) .play-flow__panel--tour
 .play-card-layout .evening-cups__item img {height:9cqw}
 .play-card-layout .evening-cups__item small {font-size:2.25cqw;margin-top:.5cqw}
 .play-card-layout .evening-cups__prize {background:linear-gradient(#30281f,#151311);font:inherit;font-size:3.05cqw;font-weight:600;padding:1.4cqw .2cqw}
+.play-card-layout .evening-cups__retry {
+  font: inherit; color: #ffda84; background: none; border: 0;
+  padding: 3px 6px; text-decoration: underline; cursor: pointer;
+}
 .play-card-layout #playOtherGamesTitle {
   display:flex;
   align-items:center;

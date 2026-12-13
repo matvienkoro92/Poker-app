@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="336" height="474" viewBox="0 0 112 158" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff3ac"/><stop offset=".34" stop-color="#efb741"/>
+      <stop offset=".56" stop-color="#ffe394"/><stop offset=".79" stop-color="#d99424"/><stop offset="1" stop-color="#f8c962"/>
+    </linearGradient>
+    <pattern id="silk" width="20" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 10Q10 -5 20 10M3 10Q10 0 17 10M6 10Q10 4 14 10" stroke="#fff1ba" opacity=".065" fill="none" stroke-width=".7"/>
+    </pattern>
+    <path id="corner" d="M7 23V7H23L18 9H11L9 11V18Z"/>
+    <g id="dragon">
+      <path d="M56 26C46 49 14 58 16 81Q18 104 45 100C20 89 43 68 51 84L54 81 51 78Q53 70 46 68Q47 64 42 58Q45 65 42 67L29 58 37 68 28 68 36 71Q23 73 25 86Q30 75 37 76Q27 81 30 93Q16 84 23 71C30 57 49 48 56 34Z"/>
+      <path fill="#161414" d="M43 72 49 74Q46 77 43 72"/>
+    </g>
+  </defs>
+  <rect x="1.5" y="1.5" width="109" height="155" rx="9" fill="#121113" stroke="url(#gold)" stroke-width="3"/>
+  <rect x="4" y="4" width="104" height="150" rx="7" fill="url(#silk)"/>
+  <g fill="#eac060">
+    <use xlink:href="#corner"/><use xlink:href="#corner" transform="translate(112) scale(-1 1)"/>
+    <use xlink:href="#corner" transform="translate(0 158) scale(1 -1)"/><use xlink:href="#corner" transform="translate(112 158) scale(-1)"/>
+  </g>
+  <g fill="url(#gold)">
+    <use xlink:href="#dragon"/><use xlink:href="#dragon" transform="translate(112) scale(-1 1)"/>
+    <path d="M56 90Q54 103 41 110H71Q58 103 56 90"/>
+    <text x="56" y="131" text-anchor="middle" font-family="Times New Roman,serif" font-weight="bold" font-size="16" textLength="89" lengthAdjust="spacingAndGlyphs">TWO ACES</text>
+  </g>
+</svg>

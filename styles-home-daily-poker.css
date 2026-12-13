@@ -49,13 +49,8 @@
 }
 #app .home-daily-poker .daily-poker-card .daily-poker-card__corner-suit {inset:10% 7% auto auto;width:26%}
 #app .home-daily-poker #dailyPokerBoardCards .daily-poker-card--back {
-  background:repeating-linear-gradient(45deg,#ffcc6433 0 .2cqw,transparent .2cqw 1.3cqw),
-    repeating-linear-gradient(-45deg,#ffcc6433 0 .2cqw,transparent .2cqw 1.3cqw),linear-gradient(#ae1523,#500919);
-  box-shadow:inset 0 0 0 .45cqw #72101c,inset 0 0 0 .65cqw #ffcf77,0 .35cqw .8cqw #000a;
-}
-#app .home-daily-poker #dailyPokerBoardCards .daily-poker-card--back::after {
-  content:"♠";position:absolute;inset:28% 18%;display:grid;place-items:center;
-  background:#61091b;color:#ffdd85;border:1px solid;border-radius:50%;font:3.5cqw/1 Georgia,serif
+  background:#121113 url("./assets/daily-poker-two-aces.svg") center/100% 100% no-repeat;
+  border:0;border-radius:.75cqw;box-shadow:0 .35cqw .8cqw #000a;
 }
 /* Follow the top edge of each card. Clip the ink along the upper finger. */
 #app .home-daily-poker #dailyPokerHoleCards {
@@ -216,7 +211,7 @@
   100% {opacity:1;scale:1}
 }
 
-#homeDealStatus,.home-daily-poker > .deal-ready {
+#homeDealLoading,#homeDealStatus,.home-daily-poker > .deal-ready {
   position:absolute;left:4%;top:22.6cqw;width:45%;height:11.4cqw;
   display:flex;align-items:center;justify-content:center;gap:1.4cqw;
   color:#ffe8a6;text-align:center;font-weight:750;
@@ -336,3 +331,14 @@
   pointer-events:none;border-radius:2cqw;
   background:linear-gradient(180deg,#19ad70aa,#035535aa);
 }
+
+#homeDealLoading {font-size:3.35cqw}
+#homeDealLoading::before {
+  content:"";width:3.4cqw;height:3.4cqw;border:.45cqw solid #ffdc713d;
+  border-top-color:#fff1b7;border-right-color:#ffbf35;border-radius:50%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #homeDealLoading::before {animation:deal-spin .8s linear infinite}
+}
+@keyframes deal-spin {to {transform:rotate(1turn)}}
+.home-daily-poker:has(#homeDealLoading:not([hidden])) :is(.daily-poker__spins,#dailyPokerResult) {visibility:hidden}

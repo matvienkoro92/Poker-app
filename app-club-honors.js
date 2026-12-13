@@ -163,8 +163,8 @@
  }
  window.pokerHydrateEveningCupRings=function(root){
   const buttons=root.querySelectorAll('[data-evening-ring]');
-  if(!buttons.length||typeof window.pokerSocialRequest!=='function')return;
-  loadPublic().then(d=>{
+  if(!buttons.length||typeof window.pokerSocialRequest!=='function')return Promise.resolve(false);
+  return loadPublic().then(d=>{
    for(const button of buttons){
     if(!button.isConnected)continue;
     const row=button.closest('[data-evening-cups-nick]');
@@ -182,7 +182,8 @@
      button.append(badge);
     }
    }
-  }).catch(()=>{});
+   return true;
+  }).catch(()=>false);
  };
  const weeklyCups=[
   [1,'Турнир Понедельника'],[2,'Турнир Вторника'],[3,'Счастливый Косарь'],
