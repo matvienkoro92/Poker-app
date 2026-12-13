@@ -8,14 +8,14 @@ var HOME_TOURNAMENT_MONTH_KNOCKOUT_1M_BANNER_FILE = "home-tournament-month-knock
 
 var TOURNAMENT_OF_DAY_BY_WEEKDAY = [
   {
-    name: "Прогрессив",
-    buyin: "5 000₽",
-    historyKey: "sundayMagic5000",
-    guarantee: "500 000₽",
-    banner: "home-tournament-sunday-progressive-poster.jpg",
-    bannerAlt: "Волшебный пятак KO Progressive — 18:00 МСК, вход 5 000 ₽, гарантия 500 000 ₽",
-    bannerWidth: 720,
-    bannerHeight: 1280
+    name: "Нокаут Прогрессив",
+    shortName: "PKO",
+    buyin: "2 000₽",
+    guarantee: "400 000₽",
+    banner: "home-tournament-sunday-pko-400k.jpg",
+    bannerAlt: "Нокаут Прогрессив — воскресенье, 18:00 МСК, вход 2 000 ₽, гарантия 400 000 ₽",
+    bannerWidth: 1080,
+    bannerHeight: 1920
   },
   {
     name: "Меджик",
@@ -256,10 +256,10 @@ var POKER_FULL_TOURNAMENT_SCHEDULE = [
   {
     "repeat": "weekly",
     "category": "Турнир дня",
-    "name": "Прогрессив",
-    "buyin": "5 000₽",
+    "name": "Нокаут Прогрессив",
+    "buyin": "2 000₽",
     "rebuy": "Не указано",
-    "guarantee": "500 000₽",
+    "guarantee": "400 000₽",
     "hour": 18,
     "minute": 0,
     "durationMinutes": 180,
@@ -2678,7 +2678,7 @@ function renderPlayTrophyShelf(now, eveningWeekday, selectedWeekday) {
     var weekday = Number(button.dataset.weekday);
     var tournament = pokerGetHomeTournamentItem(weekday, now);
     var caption = button.querySelector("strong");
-    var title = tournament.name.startsWith("Турнир месяца") ? "Месячный" : tournament.name;
+    var title = tournament.shortName || (tournament.name.startsWith("Турнир месяца") ? "Месячный" : tournament.name);
     if (caption.textContent !== title) caption.textContent = title;
     caption.toggleAttribute("data-compact", title !== tournament.name || title.length > 10);
     var isEvening = weekday === eveningWeekday;
@@ -2955,7 +2955,8 @@ function updateTournamentDayBlock() {
     }
     var cardArt = document.querySelector(".play-card__art");
     if (cardArt) {
-      var series = /нокаут/i.test(detailNameStr) ? "knockout" :
+      var series = /нокаут прогрессив/i.test(detailNameStr) ? "progressive" :
+        /нокаут/i.test(detailNameStr) ? "knockout" :
         /меджик|мэджик/i.test(detailNameStr) ? "magic" :
         /ребай/i.test(detailNameStr) ? "rebuy" :
         /прогрессив/i.test(detailNameStr) ? "progressive" : "default";

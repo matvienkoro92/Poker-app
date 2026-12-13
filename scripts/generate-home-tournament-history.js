@@ -21,7 +21,7 @@ const tournaments = {
   saturdayKnockout1000: { buyin: 1000, name: /^(?:Фаст[- ]Трек|Нокаут(?:\s+прогрессив)?)(?:\s*🚀)?$/iu, weekdays: [6] },
   monthly3000: { buyin: 3000, name: /^Турнир Месяца/iu, weekdays: [0, 1, 2, 3, 4, 5, 6], historyDays: "Турнир месяца" },
   sundayMagic5000: { buyin: 5000, name: /^(?:🏆\s*)?(?:М[еэ]джик|Волшебный\s+Пятак|Прогрессив)(?:\s*🏆)?$/iu, weekdays: [0] },
-  0: { buyin: 2000, name: /^Воскресн[ыи]й турнир(?:\s|$)/iu },
+  0: { buyin: 2000, name: /^(?:🏆\s*)?(?:Воскресн[ыи]й турнир(?:\s|$)|(?:Нокаут\s+)?Прогрессив(?:\s*🏆)?$)/iu },
   1: { buyin: 500, name: /^Турнир Понедельника(?:\s|$)/iu },
   2: { buyin: 300, name: /^Турнир Вторника(?:\s|$)/iu },
   3: { buyin: 1000, name: /^(?:Счастливый Косарь|Прогрессив)$/iu },
@@ -65,7 +65,8 @@ for (const [, variable] of sources) {
           && /^м[еэ]джик$/iu.test(name) && Number(entry.buyin) === eveningBuyins[weekday];
         const isProgressive = [0, 3].includes(weekday)
           && /^прогрессив$/iu.test(name) && Number(entry.buyin) === eveningBuyins[weekday];
-        if (isMagic || isProgressive || eveningCupNames[weekday].test(name)) {
+        if (isMagic || isProgressive || eveningCupNames[weekday].test(name) ||
+            (weekday === 0 && Number(entry.buyin) === tournaments[0].buyin && tournaments[0].name.test(name))) {
           for (const player of Array.isArray(entry.players) ? entry.players : []) {
             const nick = String(player?.nick || "").trim();
             if (nick && Number(player.place) === 1 && Number(player.reward) > 0) eveningCupWinners[weekday].add(nick);

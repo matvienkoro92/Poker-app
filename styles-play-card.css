@@ -59,6 +59,7 @@ body[data-view="download"] #app.app:not(#evening-unused) .play-flow__panel--tour
 }
 .play-card__session,.play-card__terms,.play-card-extras {margin-left:2%;width:70%}
 .play-card__session strong {display:block;font-size:7.8cqw;line-height:1.1;font-weight:850;letter-spacing:-.035em}
+.play-card[data-series="progressive"] .play-card__session strong {text-wrap:balance}
 .play-card__session time {display:block;font-size:3.9cqw;font-weight:700;line-height:1.45}
 .play-card__terms {display:flex;margin-block:2.1cqw 1cqw;align-items:stretch}
 .play-card__terms div:last-child {order:-1;padding-right:3.4cqw;margin-right:3.4cqw;border-right:1px solid #a68a5155}
