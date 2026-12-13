@@ -179,6 +179,7 @@ function initRaffles() {
   var rafflesAccountingLoadSeq = 0;
   var rafflesDeadlineRefreshInFlight = false;
   var rafflesPendingCompletedId = "";
+  var loadingWinnerLink = "";
   var rafflesArchiveLoaded = false;
   var rafflesArchiveLoading = false;
   var rafflesWinnerReadyOverrides = {};
@@ -3071,6 +3072,11 @@ function initRaffles() {
 
 
   function renderCompletedRafflesPanel(completed) {
+    if (loadingWinnerLink && rafflesCompleted) {
+      document.getElementById("rafflesCompletedEmpty")?.classList.add("raffle-empty--hidden");
+      rafflesCompleted.innerHTML = '<div class="raffles-loading-status" role="status"><span class="raffle-loading__spinner" aria-hidden="true"></span>Загружаем победителей…</div>';
+      return;
+    }
     if (rafflesCompletedRuntime && typeof rafflesCompletedRuntime.renderPanel === "function") {
       rafflesCompletedRuntime.renderPanel(completed || []);
     }
@@ -3423,12 +3429,18 @@ function initRaffles() {
     }
 
     function showRafflesError(data) {
+      if (winnerLink && winnerShown) {
+        rafflesRoot?.classList.remove("raffles--initial-loading");
+        return;
+      }
       if (rafflesRoot) rafflesRoot.classList.remove("raffles--initial-loading");
       if (!rafflesRoot || rafflesRoot.dataset.resultsLoaded !== "1") {
         [rafflesHeroDoneCount, rafflesHeroPrizeSum, rafflesHeroUniqueParticipants, rafflesHeroWinnersCount,
           rafflesTabCompletedCount, rafflesTabCompletedSum].forEach(function (node) { if (node) node.textContent = "—"; });
       }
-      if ((loadOptions.includeArchive || loadOptions.recentOnly) && rafflesCompleted) {
+      if (winnerLink) loadingWinnerLink = "";
+      if ((winnerLink || loadOptions.includeArchive || loadOptions.recentOnly) && rafflesCompleted) {
+        rafflesCompleted.querySelector(".raffles-loading-status")?.remove();
         rafflesCompleted.querySelectorAll("[data-raffles-list-retry]").forEach(function (button) { button.remove(); });
         rafflesCompleted.insertAdjacentHTML("afterbegin", '<button type="button" class="raffles-archive-retry" data-raffles-list-retry>Не удалось загрузить завершённые розыгрыши. Повторить</button>');
         return;
@@ -3453,7 +3465,14 @@ function initRaffles() {
     }
 
     var cache = typeof window !== "undefined" ? window._rafflesCache : null;
-    var cacheUsable = !loadOptions.skipCache && !!(cache && cache.data && cache.data.ok);
+    var winnerLink = readPendingCompletedRaffleId();
+    var winnerShown = false;
+    loadingWinnerLink = winnerLink;
+    if (winnerLink) {
+      setRafflesTab("completed", true);
+      renderCompletedRafflesPanel([]);
+    }
+    var cacheUsable = !winnerLink && !loadOptions.skipCache && !!(cache && cache.data && cache.data.ok);
     if (cacheUsable) {
       applyRafflesData(cache.data, switchToCompleted, loadOptions);
       if (!wantResults && !loadOptions.includeArchive && raffleCacheIsFresh(cache) && !loadOptions.deadlineRefresh && !readPendingCompletedRaffleId() && !readPendingActiveRaffleId()) {
@@ -3490,6 +3509,17 @@ function initRaffles() {
             return r.json().catch(function () { return null; });
           }).catch(function () { return null; })
         : Promise.resolve(null);
+      // The deep link is usable independently of the slower active list and totals.
+      if (winnerLink) pendingCompletedFetch.then(function (result) {
+        if (loadSeq !== rafflesLoadSeq || loadingWinnerLink !== winnerLink ||
+            rafflesCurrentTab !== "completed" || !result?.ok || !result.raffle) return;
+        loadingWinnerLink = "";
+        winnerShown = true;
+        rafflesIsAdmin = !!result.isAdmin;
+        rafflesPendingCompletedId = winnerLink;
+        rafflesLastCompleted = [result.raffle];
+        renderStoredCompletedRafflesPanel();
+      });
       var prefetch = window.__pokerRafflesPrefetch;
       var canUsePrefetch = !wantResults && !loadOptions.skipCache && !loadOptions.deadlineRefresh &&
         !bypassActiveScopeCache && prefetch && prefetch.key === base + qLead && Date.now() - prefetch.at < 30000;
@@ -3504,25 +3534,27 @@ function initRaffles() {
       var requestDeadline = new Promise(function (_, reject) {
         requestTimer = setTimeout(function () { reject(new Error("raffles_timeout")); }, 15000);
       });
-      Promise.race([Promise.all([listRequest, pendingCompletedFetch]), requestDeadline])
-        .then(function (responses) {
-          var r = responses[0];
-          var pendingData = responses[1];
-          return r.json().catch(function () {
-            return { ok: false, error: "bad_json" };
-          }).then(function (data) {
-            if (data && data.ok && pendingData && pendingData.ok && pendingData.raffle) {
-              var targetRaffle = pendingData.raffle;
-              var recent = Array.isArray(data.recentCompletedRaffles) ? data.recentCompletedRaffles.slice() : [];
-              if (!recent.some(function (raffle) { return raffle && raffle.id === targetRaffle.id; })) {
-                recent.unshift(targetRaffle);
-              }
-              data.recentCompletedRaffles = recent;
-              data.raffles = recent;
-            }
-            return { response: r, data: data };
-          });
-        })
+      var combined = listRequest.then(async function (r) {
+        var data = await r.json().catch(function () { return { ok: false, error: "bad_json" }; });
+        var recent = Array.isArray(data?.recentCompletedRaffles) ? data.recentCompletedRaffles.slice() : [];
+        var hasTarget = winnerLink && recent.some(function (item) {
+          return item.id === winnerLink || String(item.completedNumber) === winnerLink;
+        });
+        if (!hasTarget) {
+          var pendingData = await pendingCompletedFetch;
+          if (data?.ok && pendingData?.ok && pendingData.raffle) {
+            var targetRaffle = pendingData.raffle;
+            if (!recent.some(function (item) { return item.id === targetRaffle.id; })) recent.unshift(targetRaffle);
+            data.recentCompletedRaffles = recent;
+            data.raffles = recent;
+          }
+        }
+        return { response: r, data: data };
+      }).catch(async function (error) {
+        if (winnerLink) await pendingCompletedFetch;
+        throw error;
+      });
+      Promise.race([combined, requestDeadline])
         .then(function (result) {
           var data = result.data;
           if (data && typeof data === "object") data.__status = result.response.status;
@@ -3537,7 +3569,8 @@ function initRaffles() {
             return;
           }
           if (typeof window !== "undefined") window._rafflesCache = { data: data, time: Date.now() };
-          applyRafflesData(data, switchToCompleted, loadOptions);
+          loadingWinnerLink = "";
+          applyRafflesData(data, switchToCompleted, Object.assign({}, loadOptions, { winnerLink: winnerLink }));
           // Deadline polling updates winner cards, not the accounting summary.
           // Totals are fetched on opening and after explicit writes only.
           if (data.viewerDetailsDeferred && !loadOptions.deadlineRefresh) {
@@ -3799,6 +3832,16 @@ function initRaffles() {
           if (timeDiff) return timeDiff;
           return (parseInt(b && b.completedNumber, 10) || 0) - (parseInt(a && a.completedNumber, 10) || 0);
         });
+        // Keep older linked results inside the two-card strip after the list arrives.
+        if (loadOptions.winnerLink) {
+          var linkedIndex = completed.findIndex(function (r) {
+            return r.id === loadOptions.winnerLink || String(r.completedNumber) === loadOptions.winnerLink;
+          });
+          if (linkedIndex >= 0) {
+            var linked = completed.splice(linkedIndex, 1)[0];
+            completed.unshift(Object.assign({}, linked, { linkedWinnerResult: true }));
+          }
+        }
         if (pendingActiveId) {
           var pendingActiveFound = false;
           var pendingResolvedRaffleId = "";

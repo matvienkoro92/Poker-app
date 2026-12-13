@@ -1735,6 +1735,8 @@ function initRafflesCompletedRuntime(opts) {
         .join("|");
     });
     var activeIndex = recentKeys.indexOf(raffleCompletedActiveRecentKey);
+    var linkedIndex = recent.findIndex(function (r) { return r.linkedWinnerResult; });
+    if (linkedIndex >= 0) activeIndex = linkedIndex;
     if (activeIndex < 0) activeIndex = 0;
     var tabs = recent.map(function (raffle, index) {
       var kind = raffleRecentCompletedKindLabel(raffle);

@@ -9,6 +9,7 @@ test('profile renders cached identity before a delayed account response', async 
   const renders = [], loading = [];
   let reply;
   const ctx = vm.createContext({
+    document: { getElementById: () => null },
     pokerReadProfileUserInfoSessionCache: () => ({ok: true, userName: 'Saved'}),
     refreshProfilePublicShowcase: data => renders.push(data),
     setProfilePublicShowcaseLoading: value => loading.push(value),

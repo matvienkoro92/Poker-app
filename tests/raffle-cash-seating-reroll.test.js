@@ -78,9 +78,18 @@ test('ready deadline expires exactly at the boundary, with a fresh window for th
   const raffle = fixture('pending');
   Object.assign(raffle.winners[0], {winnerReady:false, winnerReadyState:'pending', winnerReadyDeadlineAt:now.toISOString()});
   delete raffle.winners[0].cashSeatingMonitor;
+  delete raffle.winners[0].poker21PayoutStatus;
+  delete raffle.winners[0].winnerStatus;
   assert.equal(settleRaffleReadyWindows(raffle, new Date(now.getTime()-1)).rerolled, false);
   const result = settleRaffleReadyWindows(raffle, now);
   assert.equal(result.rerolled, true);
   assert.equal(result.rerollWinners[0].winnerReadyDeadlineAt, '2026-10-10T10:15:00.000Z');
   assert.equal(settleRaffleReadyWindows(raffle, now).rerolled, false);
+});
+
+test('paid winner cannot reroll on a missing ready flag before confirmed return',()=>{
+  const raffle=fixture('pending');
+  Object.assign(raffle.winners[0],{winnerReady:false,winnerReadyDeadlineAt:now.toISOString()});
+  assert.equal(settleRaffleReadyWindows(raffle,now).rerolled,false);
+  assert.equal(raffle.winners.length,1);
 });
