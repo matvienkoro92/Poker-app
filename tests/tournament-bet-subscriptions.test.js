@@ -165,3 +165,43 @@ test("club photo uses the new participant only and keeps the task on a long capt
   assert.match(photo.text, /Полный список в событии\n\n✅ Задача/);
   assert.equal(messages.filter(m => m.photoBase64).length, 1);
 });
+
+test("club registration keeps the participant portrait if the vehicle render stalls", async () => {
+  const page = {
+    route: async () => {}, goto: async () => {}, addScriptTag: async () => {},
+    evaluate: async fn => fn.name === "drawGarage" ? "portrait-jpeg" : new Promise(() => {})
+  };
+  let closed = false;
+  const browser = { newPage: async () => page, close: async () => { closed = true; } };
+  const ctx = {module:{exports:{}}, process:{platform:"test"}, setTimeout, clearTimeout,
+    console:{warn(){}}, require: id => id === "playwright-core" ?
+      {chromium:{launch:async()=>browser}} : require(id)};
+  vm.runInNewContext(fs.readFileSync(require.resolve("../lib/tournament-bet-garage"),"utf8"),ctx);
+  const {api,messages,setGroup} = setup(() => ctx.module.exports.renderGarage({garage:{}},1));
+  setGroup("-100123");
+  const entrant = {accountId:"player",name:"Игрок"};
+  await api.notifyParticipantJoined({id:"tb_test",title:"MTT",entries:[entrant]}, entrant, 500, "token");
+  assert.equal(closed,true);
+  assert.equal(messages.length,1);
+  assert.equal(messages[0].notificationScope,"tournament-bet-joined");
+  assert.equal(messages[0].photoBase64,"portrait-jpeg");
+  assert.equal(messages[0].buttonText,"Открыть событие");
+  assert.match(messages[0].text,/Игрок/);
+});
+
+test("garage photo reuses only complete scenes with unchanged profile settings", async () => {
+  let renders=0;
+  const page={route:async()=>{},goto:async()=>{},addScriptTag:async()=>{},
+    evaluate:async fn=>fn.name==="drawGarage"?"portrait":"scene"+(++renders)};
+  const ctx={module:{exports:{}},process:{platform:"test"},setTimeout,clearTimeout,console,
+    require:id=>id==="playwright-core"?{chromium:{launch:async()=>({newPage:async()=>page,close:async()=>{}})}}:require(id)};
+  vm.runInNewContext(fs.readFileSync(require.resolve("../lib/tournament-bet-garage"),"utf8"),ctx);
+  const render=ctx.module.exports.renderGarage;
+  const data={selectedTransport:"kart",garage:{loadout:{paint:"mint"}}};
+  assert.equal(await render(data),"scene1");
+  assert.equal(await render(data),"scene1");
+  data.garage.loadout.paint="red";
+  assert.equal(await render(data),"scene2");
+  data.selectedTransport="bmw-e60";
+  assert.equal(await render(data),"scene3");
+});
