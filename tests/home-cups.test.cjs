@@ -7,3 +7,15 @@ test('cups read only the verified nickname and binding, without XP or level serv
  try{const data=await require('../lib/home-cups').read('ID100001');assert.equal(data.ok,true);assert.ok(data.items.length>0);assert.equal(commands.length,2);assert.ok(commands.every(c=>c[0]==='HGET'&&c[2]==='ID100001'));}
  finally{social.redis=old;social.memberProfile=oldProfile;}
 });
+test('verified Poker21 ID recovers trophies after a rename without overriding published players',async()=>{
+ const resolve=require('../lib/profile-rating-nick');
+ assert.equal(resolve('', 'Аскеза'),'Аскеза');
+ assert.equal(resolve('327409','ПокерМанки'),'ПокерМанки');
+ const social=require('../lib/club-social'),old=social.redis;
+ social.redis=async()=>[JSON.stringify({nickname:'Аскеза'}),'327409'];
+ try {
+  const {items}=await require('../lib/home-cups').read('ID100001');
+  const dates=items.map(i=>i.history.date.slice(0,10));
+  for(const date of ['2026-09-26','2026-10-15','2026-12-03'])assert.ok(dates.includes(date));
+ } finally {social.redis=old;}
+});

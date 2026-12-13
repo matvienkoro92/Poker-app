@@ -3963,6 +3963,50 @@ function initRaffles() {
         schedulePendingCompletedRaffleFocus();
   }
 
+  var broadcastTimer, trackedJob, broadcastErrors = 0;
+  function trackBroadcast(job) {
+    clearTimeout(broadcastTimer);
+    trackedJob = job.inProgress ? job.id : null;
+    var btn = rafflesNotifySubsBtn;
+    if (!btn) return;
+    if (!btn.dataset.idleLabel) btn.dataset.idleLabel = "Разослать подписчикам розыгрыша";
+    btn.disabled = job.inProgress;
+    if (rafflesRetryFailedBroadcastBtn) rafflesRetryFailedBroadcastBtn.disabled = job.inProgress;
+    btn.textContent = job.inProgress
+      ? (job.retry ? "Досылка " : "Рассылка ") + job.processed + " из " + job.total
+      : btn.dataset.idleLabel;
+    if (rafflesNotifySubsHint) {
+      rafflesNotifySubsHint.classList.remove("raffles-admin-hint--pre");
+      rafflesNotifySubsHint.textContent = (job.busy ? "Уже идёт другая рассылка. " : job.replay ? "Повторная отправка не запущена. " : "") +
+        (job.inProgress ? "Идёт в фоне. Можно закрыть приложение. " : job.retry ? "Досылка завершена. " : "Рассылка завершена. ") +
+        "Отправлено: " + job.sent + " из " + job.total + "." +
+        (job.failuresTotal ? " Не доставлено: " + job.failuresTotal + "." : "") +
+        (job.unknown ? " Без подтверждения: " + job.unknown + "." : "");
+    }
+    if (trackedJob) broadcastTimer = setTimeout(pollBroadcast, 3000);
+  }
+  async function pollBroadcast() {
+    var id = trackedJob;
+    if (!id || !rafflesIsAdmin || !rafflesNotifySubsBtn.isConnected) return;
+    if (document.hidden || document.body.dataset.view !== "raffles" || rafflesCurrentTab !== "active") {
+      broadcastTimer = setTimeout(pollBroadcast, 5000);
+      return;
+    }
+    try {
+      var response = await fetch(base + "/api/raffle-manual-subscribers?progress=1" +
+        pokerRafflesApiQueryLeading().replace("?", "&"), {cache:"no-store"});
+      var data = await response.json();
+      if (trackedJob !== id) return;
+      if (!data.ok || !data.job) throw new Error("status");
+      broadcastErrors = 0;
+      trackBroadcast(data.job);
+    } catch (error) {
+      if (trackedJob !== id) return;
+      if (rafflesNotifySubsHint) rafflesNotifySubsHint.textContent = "Нет связи. Проверяем состояние рассылки…";
+      broadcastTimer = setTimeout(pollBroadcast, Math.min(30000, ++broadcastErrors * 5000));
+    }
+  }
+
   window.updateRaffleSubsCount = function () {
     if (!rafflesNotifySubsBtn) return;
     if (!base || !pokerApiHasCredential()) return;
@@ -3975,10 +4019,10 @@ function initRaffles() {
         if (!data || !data.ok || typeof data.total !== "number") return;
         var total = data.total;
         var baseText = "Разослать подписчикам розыгрыша";
-        var current = rafflesNotifySubsBtn.textContent || baseText;
-        var idx = current.indexOf(" (");
-        if (idx !== -1) current = current.slice(0, idx);
-        rafflesNotifySubsBtn.textContent = current + " (" + total + ")";
+        rafflesNotifySubsBtn.dataset.idleLabel = baseText + " (" + total + ")";
+        if (window.__pokerRaffleSubsBroadcastInFlight) return;
+        if (data.job && data.job.inProgress && !trackedJob) trackBroadcast(data.job);
+        else if (!trackedJob) rafflesNotifySubsBtn.textContent = rafflesNotifySubsBtn.dataset.idleLabel;
       })
       .catch(function () {});
   };
@@ -3992,6 +4036,7 @@ function initRaffles() {
     Object.assign(rafflesBroadcastRuntimeDeps, {
       base: base,
       tg: tg,
+      trackBroadcast: trackBroadcast,
       rafflesNotifySubsBtn: rafflesNotifySubsBtn,
       rafflesNotifySubsHint: rafflesNotifySubsHint,
       rafflesLastBroadcastReportBtn: rafflesLastBroadcastReportBtn,

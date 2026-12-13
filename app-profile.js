@@ -1910,7 +1910,7 @@ function profileLoadMonthSummary() {
   return promise;
 }
 function profileAchievementRatingNickFromData(data) {
-  var raw = data && (data.pokerPlusNickname || data.poker21Nickname || data.ratingNick || data.nickname || data.nick);
+  var raw = data && (data.tournamentRatingNick || data.pokerPlusNickname || data.poker21Nickname || data.ratingNick || data.nickname || data.nick);
   var nick = String(raw || "").trim();
   if (nick) {
     profilePublicShowcaseLatestRatingNick = nick;

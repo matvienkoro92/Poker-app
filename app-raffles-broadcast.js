@@ -222,7 +222,7 @@ function initRafflesBroadcastRuntime(opts) {
         "\n\nЗаходи и участвуй."
       );
     }
-    var broadcastRaffleData = currentRaffleData || null;
+    var broadcastRaffleData = freshActiveRaffles?.length === 1 ? freshActiveRaffles[0] : currentRaffleData || null;
     var isCashPrize =
       typeof pokerRafflesIsCashPrize === "function" &&
       broadcastRaffleData &&
@@ -337,6 +337,28 @@ function initRafflesBroadcastRuntime(opts) {
   }
 
   // Админская рассылка подписчикам розыгрышей
+  async function submitBroadcast(extra, btn, originalText) {
+    var job;
+    try {
+      var key = typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID() : String(Date.now()) + "_" + Math.random().toString(36).slice(2);
+      var response = await fetch(base + "/api/raffle-manual-subscribers", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(Object.assign(pokerGuestOrAuthedPostBody({}),extra,{broadcastIdempotencyKey:key}))
+      });
+      var data = await raffleManualSubscribersParseResponse(response);
+      if (data.ok && data.job) job = data.job;
+      else if (rafflesNotifySubsHint) rafflesNotifySubsHint.textContent = data.error || "Проверьте отчёт последней рассылки.";
+    } catch (error) {
+      if (rafflesNotifySubsHint) rafflesNotifySubsHint.textContent = "Не удалось подтвердить запуск. Проверьте отчёт перед повтором.";
+      window.updateRaffleSubsCount?.();
+    } finally {
+      window.__pokerRaffleSubsBroadcastInFlight = false;
+      btn.disabled = false;
+      btn.textContent = originalText;
+      if (job) trackBroadcast(job);
+    }
+  }
   var actions = new Map();
   (function initRafflesSubscribersAdminNotify() {
     if (!rafflesNotifySubsBtn) return;
@@ -365,66 +387,7 @@ function initRafflesBroadcastRuntime(opts) {
         btn.textContent = originalText;
         return;
       }
-      var broadcastIdemKey =
-        typeof crypto !== "undefined" && crypto.randomUUID
-          ? crypto.randomUUID()
-          : String(Date.now()) + "_" + Math.random().toString(36).slice(2, 11);
-      fetch(base + "/api/raffle-manual-subscribers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          Object.assign(pokerGuestOrAuthedPostBody({}), extra, {
-            broadcastIdempotencyKey: broadcastIdemKey,
-          })
-        ),
-      })
-        .then(raffleManualSubscribersParseResponse)
-        .then(function (data) {
-          if (rafflesNotifySubsHint) {
-            rafflesNotifySubsHint.classList.remove("raffles-admin-hint--pre");
-          }
-          if (data && data.ok) {
-            var sent =
-              data && typeof data.sent === "number" && data.sent >= 0 ? data.sent : 0;
-            var total =
-              data && typeof data.total === "number" && data.total >= 0
-                ? data.total
-                : 0;
-            var failN =
-              data && typeof data.failuresTotal === "number" && data.failuresTotal > 0
-                ? data.failuresTotal
-                : 0;
-            if (rafflesNotifySubsHint) {
-              var warn =
-                data && data.warning
-                  ? " " + data.warning
-                  : "";
-              rafflesNotifySubsHint.textContent =
-                "Личные сообщения отправлены: " +
-                sent +
-                " из " +
-                total +
-                (data && data.retry ? " (досылка тем, кому не дошло)." : " подписчиков розыгрыша.") +
-                (failN
-                  ? " Не доставлено (ошибка Telegram): " + failN + ". Подробности — «Отчёт последней рассылки»."
-                  : "") +
-                warn;
-            }
-          } else if (rafflesNotifySubsHint) {
-            rafflesNotifySubsHint.textContent =
-              "Ошибка рассылки: " +
-              (data && data.error ? data.error : "не удалось отправить") +
-              " Если был таймаут — откройте «Отчёт последней рассылки».";
-          }
-        })
-        .catch(function () {
-          if (rafflesNotifySubsHint) rafflesNotifySubsHint.textContent = POKER_NET_ERR;
-        })
-        .finally(function () {
-          window.__pokerRaffleSubsBroadcastInFlight = false;
-          btn.disabled = false;
-          btn.textContent = originalText;
-        });
+      await submitBroadcast(extra,btn,originalText);
     });
   })();
 
@@ -439,7 +402,7 @@ function initRafflesBroadcastRuntime(opts) {
       lines.push("Время старта рассылки (UTC): " + (last.at || "—"));
       if (last.inProgress) {
         lines.push(
-          "⚠ Неполный отчёт (обрыв по таймауту или рассылка ещё шла): обработано " +
+          "Обработано " +
             (last.processed != null ? last.processed : "—") +
             " из " +
             (last.total != null ? last.total : "—")
@@ -451,6 +414,7 @@ function initRafflesBroadcastRuntime(opts) {
           " из " +
           (last.total != null ? last.total : "—")
       );
+      if (last.unknown?.length) lines.push("Доставка не подтверждена: " + last.unknown.length + ". Во избежание дублей повторно не отправляем.");
       var fails = last.failures || [];
       if (fails.length) {
         lines.push("Chat ID — причина (не доставлено):");
@@ -461,7 +425,7 @@ function initRafflesBroadcastRuntime(opts) {
         }
       } else {
         lines.push(
-          "Список сбоев пуст (всем ответил ok или подписчиков не было)."
+          "Явных отказов Telegram нет."
         );
       }
       if (last.failuresTruncated)
@@ -469,7 +433,7 @@ function initRafflesBroadcastRuntime(opts) {
       lines.push("");
       if (Array.isArray(last.successfulChatIds)) {
         lines.push(
-          "В отчёте сохранены успешные chat_id — досылка идёт всем текущим подписчикам, кроме них (заблокировавших бота не беспокоим)."
+          "Досылка исключает успешные и неподтверждённые отправки, заблокированные и удалённые аккаунты."
         );
       } else {
         lines.push(
@@ -541,69 +505,11 @@ function initRafflesBroadcastRuntime(opts) {
         rafflesNotifySubsHint.classList.remove("raffles-admin-hint--pre");
         rafflesNotifySubsHint.textContent = "";
       }
-      var extra = raffleManualBroadcastBodyFromCurrentRaffle();
-      var retryIdemKey =
-        typeof crypto !== "undefined" && crypto.randomUUID
-          ? crypto.randomUUID()
-          : String(Date.now()) + "_" + Math.random().toString(36).slice(2, 11);
-      var payload = Object.assign(pokerGuestOrAuthedPostBody({ retryFailedOnly: true }), extra, {
-        broadcastIdempotencyKey: retryIdemKey,
-      });
-      fetch(base + "/api/raffle-manual-subscribers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      })
-        .then(raffleManualSubscribersParseResponse)
-        .then(function (data) {
-          if (rafflesNotifySubsHint) {
-            rafflesNotifySubsHint.classList.remove("raffles-admin-hint--pre");
-          }
-          if (data && data.ok) {
-            var sent =
-              data && typeof data.sent === "number" && data.sent >= 0 ? data.sent : 0;
-            var total =
-              data && typeof data.total === "number" && data.total >= 0
-                ? data.total
-                : 0;
-            var failN =
-              data && typeof data.failuresTotal === "number" && data.failuresTotal > 0
-                ? data.failuresTotal
-                : 0;
-            if (rafflesNotifySubsHint) {
-              var warn =
-                data && data.warning
-                  ? " " + data.warning
-                  : "";
-              rafflesNotifySubsHint.textContent =
-                "Досылка (кому не дошло): отправлено " +
-                sent +
-                " из " +
-                total +
-                "." +
-                (failN
-                  ? " Снова не доставлено: " + failN + ". Смотрите «Отчёт последней рассылки»."
-                  : "") +
-                warn;
-            }
-          } else if (rafflesNotifySubsHint) {
-            rafflesNotifySubsHint.textContent =
-              "Повтор не выполнен: " +
-              (data && data.error ? data.error : "ошибка");
-          }
-        })
-        .catch(function () {
-          if (rafflesNotifySubsHint) rafflesNotifySubsHint.textContent = POKER_NET_ERR;
-        })
-        .finally(function () {
-          window.__pokerRaffleSubsBroadcastInFlight = false;
-          btn.disabled = false;
-          btn.textContent = originalText;
-        });
+      return submitBroadcast({retryFailedOnly:true},btn,originalText);
     }
     actions.set(rafflesRetryFailedBroadcastBtn, function () {
       var msg =
-        "Дослать тем же текстом всем из списка подписчиков, кому в прошлый раз не было успешной доставки (в т.ч. если оборвалось по таймауту)? Заблокировавших бота пропускаем.";
+        "Повторить отправку по подтверждённым ошибкам? Успешные и неподтверждённые отправки, заблокированные и удалённые аккаунты пропускаем.";
       confirmRaffleAdminAction(msg, function () {
         runRetryFailedBroadcast();
       });

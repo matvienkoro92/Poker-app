@@ -66,6 +66,7 @@ function isDateTime(text) {
 }
 
 function normalizeName(raw) {
+  if (/Black\s+Friday/i.test(raw) && /450K/i.test(raw)) return "Black Friday 450K";
   if (/BLACKOUT/i.test(raw) && /350K/i.test(raw)) return "BLACKOUT 350K";
   if (/Magic Hunt/i.test(raw) && /500K/i.test(raw)) return "Magic Hunt 500K";
   if (/Deep Freeze/i.test(raw) && /200K/i.test(raw)) return "Deep Freeze 200K";
@@ -876,6 +877,11 @@ async function parseOcrFile(file) {
     if (playerId === "4302724" && date === "01.10.2026" && time === "13:00") { place = 0; needsPlaceCheck = false; }
     if (date === "02.10.2026" && playerId === "173085" && time === "12:00") { place = 3; needsPlaceCheck = false; }
     if (date === "02.10.2026" && playerId === "679591" && time === "18:00") { place = 7; needsPlaceCheck = false; }
+    // IMG_3068 displays rank zero for a positive bounty result.
+    if (blue && date === "11.12.2026" && title === "Black Friday 450K" && playerId === "4314930") {
+      place = 0;
+      needsPlaceCheck = false;
+    }
     // Gold trophy often has no OCR text, but when the list starts from first place this is safe.
     const nextKnownPlace = ids.slice(index + 1).map((nextId) => {
       const nextCenter = nextId.y + nextId.height / 2;

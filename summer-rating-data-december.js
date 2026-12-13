@@ -2378,4 +2378,187 @@ var SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE = {
       ]
     }
   ]
+,
+  "11.12.2026": [
+    {
+      "time": "01:00",
+      "name": "20K* Afterparty 5",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 1,
+          "reward": 5060,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Local",
+          "place": 5,
+          "reward": 954.96,
+          "points": 60
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 3,
+          "reward": 306.65,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Ksuha🐉",
+          "place": 3,
+          "reward": 1540,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "CD_u_Dymau",
+          "place": 1,
+          "reward": 13690,
+          "points": 135
+        },
+        {
+          "nick": "Baldendi",
+          "place": 2,
+          "reward": 9410,
+          "points": 110
+        },
+        {
+          "nick": "Prushnik",
+          "place": 5,
+          "reward": 1357.5,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Пятница Прогрессив",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Neo777",
+          "place": 2,
+          "reward": 41940.28,
+          "points": 110
+        },
+        {
+          "nick": "Waaar",
+          "place": 1,
+          "reward": 41340.32,
+          "points": 135
+        },
+        {
+          "nick": "MilkyWay77",
+          "place": 5,
+          "reward": 7439.06,
+          "points": 60
+        },
+        {
+          "nick": "fomichga",
+          "place": 6,
+          "reward": 7428.59,
+          "points": 50
+        },
+        {
+          "nick": "BOTEZGAMBIT",
+          "place": 7,
+          "reward": 5332.5,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Black Friday 450K",
+      "buyin": 1500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "..ZOV..",
+          "place": 0,
+          "reward": 2882,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "AlenaSt",
+          "place": 2,
+          "reward": 5800,
+          "points": 110
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "EnergetikTournament",
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "tatarin_1",
+          "place": 1,
+          "reward": 4550,
+          "points": 135
+        },
+        {
+          "nick": "GUCCI",
+          "place": 3,
+          "reward": 1550,
+          "points": 90
+        },
+        {
+          "nick": "WiNifly",
+          "place": 6,
+          "reward": 500,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "KANIAN",
+          "place": 9,
+          "reward": 633.28,
+          "points": 0
+        }
+      ]
+    }
+  ]
 };
