@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 
-function setup() {
+function setup(participantPhoto = async () => null) {
   const members = new Set();
   const otherMembers = new Set();
   const messages = [];
@@ -17,6 +17,8 @@ function setup() {
     return { result: 1 };
   });
   const deps = {
+    "node:fs/promises": fs.promises,
+    "./tournament-bet-garage": { participantPhoto },
     "./telegram-group-policy": { eventChatId: async () => groupId },
     "./redis": { pipeline, sscanall: async (key) => [...(key === "poker_app:tournament_bet_subscribers" ? members : otherMembers)] },
     "./account-id": { getPreferredUserIdByDtId: async () => "tg_42" },
@@ -35,6 +37,9 @@ test("owner launch reaches all bot subscription categories once plus the group",
   members.add('123'); otherMembers.add('123'); otherMembers.add('456'); otherMembers.add('-999');
   setGroup('-1001227353220');
   await api.notify({ id: 'tb_owner', title: 'Magic', stakePrice: 500 }, 'token');
+  assert.match(messages[0].photoBase64, /^\/9j/);
+  assert.equal(messages[0].notificationScope, "tournament-bet-start");
+  assert.ok(messages.slice(1).every(m => !m.photoBase64));
   assert.deepEqual(messages.map(msg => msg.chat_id), ['-1001227353220', '123', '456']);
   assert.ok(messages.every(msg => msg.buttonUrl.includes('tournament_bet_tb_owner')));
 });
@@ -137,8 +142,26 @@ test("configured group receives creation and entrant announcements with event li
   const entrant={accountId:"ID123456",memberId:"tg_123",name:"Игрок",stake:500};event.entries.push(entrant);
   await api.notifyParticipantJoined(event,entrant,5500,"test");
   assert.equal(messages.length,2);
-  for(const message of messages){assert.equal(message.chat_id,"-1001227353220");assert.equal(message.notificationScope,"tournament-bet");assert.match(message.buttonUrl,/startapp=tournament_bet_tb_group_test/);}
+  for(const message of messages){assert.equal(message.chat_id,"-1001227353220");assert.equal(message.notificationScope,message === messages[0] ? "tournament-bet-start" : "tournament-bet");assert.match(message.buttonUrl,/startapp=tournament_bet_tb_group_test/);}
   assert.match(messages[0].text,/Новая/);assert.match(messages[1].text,/Игрок/);assert.match(messages[1].text,/5\s500/);
   assert.equal(messages[0].parseMode,"HTML");
   assert.match(messages[0].text,/Меджик\n\n<b>Банк на ставку: 5\s000 ₽<\/b>\n\n<b>Ставка на себя: 500 ₽<\/b>\n\nЗадача/);
+});
+
+test("club photo uses the new participant only and keeps the task on a long caption", async () => {
+  const ids = [];
+  const { api, messages, setGroup } = setup(async id => { ids.push(id); return "jpeg"; });
+  setGroup("-100123");
+  const newcomer = {accountId:"new", name:"Игрок"};
+  const entries = Array.from({length:60}, () => ({accountId:"old",memberId:"tg_123",name:"Длинное имя игрока"}));
+  entries.push(newcomer);
+  await api.notifyParticipantJoined({id:"tb_photo",title:"MTT",entries}, newcomer, 7000, "test");
+  assert.deepEqual(ids, ["new"]);
+  const photo = messages.find(m => m.chat_id === "-100123");
+  assert.equal(photo.notificationScope, "tournament-bet-joined");
+  assert.equal(photo.photoBase64, "jpeg");
+  assert.equal(photo.buttonText, "Открыть событие");
+  assert.ok(photo.text.length <= 1024);
+  assert.match(photo.text, /Полный список в событии\n\n✅ Задача/);
+  assert.equal(messages.filter(m => m.photoBase64).length, 1);
 });
