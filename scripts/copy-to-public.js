@@ -218,7 +218,7 @@ function collectAssetReferencesFromText(text) {
   return refs;
 }
 
-function collectReferencedAssets() {
+function collectReferencedAssets(requiredImages) {
   const refs = new Set();
   const scanFiles = new Set(toCopy);
   function addDirFiles(dir) {
@@ -241,6 +241,11 @@ function collectReferencedAssets() {
     collectAssetReferencesFromText(text).forEach((asset) => refs.add(asset));
     // Literal URLs (e.g. newspaper photos) do not pass through getAssetUrl().
     for (const match of text.matchAll(/assets\/([^"'`)\s?#<>]+)/g)) {
+      // Only complete literal image paths are mandatory. Templates and bare
+      // filenames in the broader candidate list can be partial or optional.
+      if (/^[\w@+./-]+\.(?:png|jpe?g|gif|webp|avif|svg|ico)$/i.test(match[1]) && !match[1].includes('..')) {
+        requiredImages.set(match[1], rel);
+      }
       if (/(?:^|\/)rating-\d{2}-0[1-8]-2026/i.test(match[1])) directArchiveReferences.add(match[1]);
     }
   }
@@ -251,7 +256,8 @@ function copyReferencedAssets() {
   const destRoot = path.join(publicDir, 'assets');
   fs.rmSync(destRoot, { recursive: true, force: true });
   fs.mkdirSync(destRoot, { recursive: true });
-  const refs = collectReferencedAssets();
+  const requiredImages = new Map();
+  const refs = collectReferencedAssets(requiredImages);
   // Play and raffle artwork paths are assembled from weekdays and themes at runtime.
   const dynamicCardAssets = [
     ...Array.from({ length: 7 }, (_, day) => `play-card/evening-${day}.webp`),
@@ -354,6 +360,14 @@ function copyReferencedAssets() {
     fs.copyFileSync(src, dest);
     copied += 1;
   }
+  const missing = [];
+  for (const [image, source] of requiredImages) {
+    const file = path.join(destRoot, image);
+    if (!fs.statSync(file, { throwIfNoEntry: false })?.size) {
+      missing.push(source + ': assets/' + image);
+    }
+  }
+  if (missing.length) throw new Error('Missing published images:\n' + missing.join('\n'));
   console.log('Copied referenced assets:', copied);
 }
 
