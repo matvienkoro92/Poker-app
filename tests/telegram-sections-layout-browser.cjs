@@ -1,7 +1,7 @@
 'use strict';
-const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),output=path.join(root,'output/telegram-layout');fs.mkdirSync(output,{recursive:true});
-(async()=>{const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});try{
+const {chromium,webkit}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),output=path.join(root,process.env.TG_WEBKIT?'output/telegram-layout-webkit':'output/telegram-layout');fs.mkdirSync(output,{recursive:true});
+(async()=>{const browser=process.env.TG_WEBKIT?await webkit.launch():await chromium.launch({args:['--enable-unsafe-swiftshader']});try{
  for(const platform of (process.env.TG_PLATFORM?[process.env.TG_PLATFORM]:['android','ios','macos'])){
  const context=await browser.newContext({viewport:platform==='macos'?{width:1000,height:800}:{width:390,height:844},isMobile:platform!=='macos',hasTouch:platform!=='macos',serviceWorkers:'block'});const page=await context.newPage(),failures=[],errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.hostname!=='tg-layout.test')return route.abort();
