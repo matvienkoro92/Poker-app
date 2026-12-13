@@ -677,7 +677,7 @@
       chameleon: "./assets/avatar-chameleon-display-v1.webp", panda: "./assets/avatar-panda-display-v1.webp", wolf: "./assets/avatar-wolf-display-v1.webp",
       owl: "./assets/avatar-owl-display-v1.webp", bat: "./assets/avatar-bat-display-v1.webp", gorilla: "./assets/avatar-gorilla-display-v1.webp",
     };
-    return value.indexOf("preset:") === 0 ? (presets[value.slice(7)] || "") : window.pokerPublicImageSrc(value);
+    return value.indexOf("preset:") === 0 ? (presets[value.slice(7)] || "") : (window.pokerPublicImageSrc?.(value) || "");
   }
 
   function clubNewsFallbackAvatar(value) {
@@ -1450,7 +1450,7 @@
       var title = String(event.title || "Турнир");
       return {
         id: "club-self-bet:" + event.id, type: "achievement", _eventKind: "self-bet-result",
-        at: day + "T12:00:00+03:00", actorId: "", actorNick: winner.name, actorAvatar: window.pokerPublicImageSrc(winner.avatar) || clubNewsFallbackAvatar(winner.name),
+        at: day + "T12:00:00+03:00", actorId: "", actorNick: winner.name, actorAvatar: window.pokerPublicImageSrc?.(winner.avatar) || clubNewsFallbackAvatar(winner.name),
         playerAccent: color.accent, playerRgb: color.rgb,
         newsTitle: winner.name,
         lastLongerTitle: title, lastLongerStake: stake, lastLongerPayout: amount,
@@ -3014,7 +3014,7 @@
     if (newsModalMode === "club" && clubNewsTab === "wins") loadDayHeroPush();
     var achievementPromo = newsModalMode === "club" && clubNewsTab === "wins"
       ? '<aside class="home-friend-news-modal__achievement-promo awards-header" aria-label="Награда за достижение Герой дня">' +
-          '<img class="home-friend-news-modal__achievement-promo-art" src="./assets/achievement-trophy-day-hero-v2.webp" alt="" aria-hidden="true" loading="lazy">' +
+          '<img class="home-friend-news-modal__achievement-promo-art" src="./assets/achievement-trophy-day-hero-v2.webp" alt="" aria-hidden="true" fetchpriority="high">' +
           '<span class="home-friend-news-modal__achievement-promo-content"><b>ГЕРОЙ ДНЯ В ' + esc(clubHeroMonthPrepositionLabel().toUpperCase()) + '</b>' +
           '<strong>' + ([11, 12].includes(clubCurrentHeroMonth().month) && clubCurrentHeroMonth().year === 2026 ? '30 000' : clubCurrentHeroMonth().month === 10 && clubCurrentHeroMonth().year === 2026 ? '35 000' : clubCurrentHeroMonth().month === 9 && clubCurrentHeroMonth().year === 2026 ? '25 000' : '15 000') + ' ₽</strong>' +
           '<small class="home-friend-news-modal__achievement-promo-leader">' + (heroStandings[0] ? 'Лидирует ' + clubHeroStandingHtml(heroStandings[0]) : 'Награда лидеру месяца') + '</small></span>' +
@@ -3302,17 +3302,19 @@
   }
 
 
-  function waitForNewsModalStyles(open) {
+  function waitForNewsModalStyles(open, club) {
     if (typeof window.pokerEnsureStyleDomains !== "function") return false;
-    var pending = typeof window.pokerEnsureLazyDomains === "function"
+    var pending = club && window.pokerPrepareNewsModal ? window.pokerPrepareNewsModal() : typeof window.pokerEnsureLazyDomains === "function"
       ? window.pokerEnsureLazyDomains(["home-news-modal"], { styles: true, scripts: true })
       : window.pokerEnsureStyleDomains(["home-news-modal"]);
     if (!pending || typeof pending.then !== "function") return false;
+    if (club) window.pokerNewsOpening?.(true);
     var sequence = ++newsModalOpenSequence;
     pending.then(function () {
-      if (sequence === newsModalOpenSequence) open();
+      if (sequence === newsModalOpenSequence) { window.pokerNewsOpening?.(false); open(); }
     }).catch(function () {
       if (sequence !== newsModalOpenSequence) return;
+      window.pokerNewsOpening?.(false);
       var message = "Не удалось загрузить оформление новостей. Попробуйте открыть новости ещё раз.";
       var tg = window.Telegram && window.Telegram.WebApp;
       if (tg && tg.initData && tg.showAlert) tg.showAlert(message);
@@ -3340,8 +3342,8 @@
     });
   }
 
-  function openClubModal(tab) {
-    if (waitForNewsModalStyles(function () { openClubModal(tab); })) return;
+  function openClubModal(tab, prepared) {
+    if (!prepared && waitForNewsModalStyles(function () { openClubModal(tab, true); }, true)) return;
     var modal = el("homeFriendNewsModal");
     if (!modal) return;
     var sequence = ++newsModalOpenSequence;

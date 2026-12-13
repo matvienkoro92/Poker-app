@@ -20,7 +20,7 @@
   const labels={mok:'МОК',addon:'Аддоник',rebuy:'Rebuy',monday:'Турнир Понедельника',tuesday:'Турнир Вторника',wednesday:'Турнир Среды',thursday:'Турнир Четверга',friday:'Турнир Пятницы',saturday:'Турнир Субботы',sunday:'Турнир Воскресенья',month:'Турнир Месяца',boss:'Big Boss',fantastic:'Fantastic Boss',crazy:'Crazy',fivehundred:'Пятихатка',classic:'Классический турнир',freeroll:'Фриролл'};
   const groups=new Map();
   items.forEach((item,index)=>{
-   const title=cupTitle(item),family=window.PokerHallTrophies.family(item.history.tournament);
+   const title=cupTitle(item),family=window.PokerHallTrophies.family(item.history.tournament,item.history.blue);
    const name=title==='Мистери за 1200р'?title:labels[family]||title;
    if(!groups.has(name))groups.set(name,[]);
    groups.get(name).push({item,index});
@@ -47,7 +47,7 @@
   if(!details||!window.PokerHallTrophies)return;
   const items=(rows||[]).filter(r=>Number(r.place)===1&&Number(r.reward)>0).map(r=>{
    const date=String(r.date||''),parts=date.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-   return {kind:'cups',history:{date:parts?parts[3]+'-'+parts[2]+'-'+parts[1]:date,tournament:r.tournamentLabel||r.tournament||'Турнир',results:[{place:1,reward:Number(r.reward)}]}};
+   return {kind:'cups',history:{blue:r.blue,date:parts?parts[3]+'-'+parts[2]+'-'+parts[1]:date,tournament:r.tournamentLabel||r.tournament||'Турнир',results:[{place:1,reward:Number(r.reward)}]}};
   }).sort((a,b)=>b.history.results[0].reward-a.history.results[0].reward||b.history.date.localeCompare(a.history.date));
   if(!items.length)return;
   const root=document.createElement('section');root.className='home-my-cups prize-cups';root.setAttribute('aria-label','Кубки игрока');

@@ -2038,7 +2038,7 @@ function hallFishAchievementPreviewHtml(spec,data) {
     '<button type="button" class="hall-fish-achievement-preview__more" data-hall-fish-achievement-tab="'+hallFishEsc(spec.key)+'" aria-label="Подробнее: '+hallFishEsc(spec.sectionTitle||spec.title)+'">Подробнее <span aria-hidden="true">↗</span></button></div>';
 }
 
-function hallFishWinTopListsHtml(data) {
+function hallFishWinTopListsHtml(data, awards) {
   var month=hallFishActiveDayHeroMonth,totalWins=0,count50=0,count100=0;
   var wins=[];
   var players=(data&&data.topWin||[]).map(function(row){
@@ -2047,14 +2047,15 @@ function hallFishWinTopListsHtml(data) {
     amounts.forEach(function(amount){wins.push({nick:row.nick,best:amount});totalWins+=amount;if(amount>=100000)count100++;else if(amount>=50000)count50++;});
     return {nick:row.nick,total:amounts.reduce(function(sum,value){return sum+value;},0)};
   });
-  return '<div class="hall-fish-win-tops">'+[{key:'best',title:'Топ-10 · Единичный занос'},{key:'total',title:'Топ-10 · Сумма заносов'}].map(function(spec){
+  var lists=[{key:'best',title:'Единичный занос'},{key:'total',title:'Сумма заносов'}].map(function(spec){
     var rows=(spec.key==='best'?wins:players).filter(function(row){return row[spec.key]>0;}).sort(function(a,b){return b[spec.key]-a[spec.key]||String(a.nick).localeCompare(String(b.nick),'ru');}).slice(0,10);
-    return '<details class="hall-fish-win-tops__column"><summary>'+spec.title+'</summary>'+(rows.length?'<ol>'+rows.map(function(row){return '<li><span>'+hallFishEsc(row.nick||'Игрок')+'</span><strong>'+hallFishEsc(hallFishFormatRub(row[spec.key]))+'</strong></li>';}).join('')+'</ol>':'<p>Пока нет заносов</p>')+'</details>';
-  }).join('')+'</div><div class="hall-fish-win-summary"><span>Всего выиграно<strong>'+hallFishEsc(hallFishFormatRub(totalWins))+'</strong></span><span>Заносы 50–99 тыс. ₽<strong>'+count50+'</strong></span><span>Заносы 100 тыс. ₽+<strong>'+count100+'</strong></span></div>';
+    return '<details name="club-ranks" class="hall-fish-win-tops__column"><summary><span><b>Топ-10</b>'+spec.title+'</span></summary>'+(rows.length?'<ol>'+rows.map(function(row){return '<li><span>'+hallFishEsc(row.nick||'Игрок')+'</span><strong>'+hallFishEsc(hallFishFormatRub(row[spec.key]))+'</strong></li>';}).join('')+'</ol>':'<p>Пока нет заносов</p>')+'</details>';
+  }).join('');
+  return '<section class="club-rankings"><div class="hall-fish-win-summary"><span>Всего выиграно<strong>'+hallFishEsc(hallFishFormatRub(totalWins))+'</strong></span><span>Заносы 50–99 тыс. ₽<strong>'+count50+'</strong></span><span>Заносы от 100 тыс. ₽<strong>'+count100+'</strong></span></div><div class="hall-fish-win-tops">'+awards+lists+'</div></section>';
 }
 
-function hallFishAwardCabinet(specs, data, monthly) {
-  var captions = {
+function hallFishAwardCaptions() {
+  return {
     dayHero: 'Герой дня',
     king: 'Победы МТТ',
     monthChampion: 'Сумма заносов',
@@ -2064,6 +2065,10 @@ function hallFishAwardCabinet(specs, data, monthly) {
     goldenBall: 'Суперудары',
     nardsKing: 'Рейтинг нард'
   };
+}
+
+function hallFishAwardCabinet(specs, data) {
+  var captions = hallFishAwardCaptions();
   var shelves = '';
   for (var i = 0; i < specs.length; i += 2) {
     shelves += '<div class="club-award-shelf">' + specs.slice(i, i + 2).map(function (spec) {
@@ -2088,11 +2093,15 @@ function hallFishAwardCabinet(specs, data, monthly) {
         '<span>' + hallFishEsc(nick) + '</span><strong' + (value.length > 9 ? ' class="is-long"' : '') + '>' + hallFishEsc(value) + '</strong></span></button>';
     }).join('') + '</div>';
   }
-  return '<section class="club-awards"><h3>Награды клуба</h3>' + shelves + '<div class="club-award-base" aria-hidden="true"></div></section>' +
-    '<details class="club-award-tops"><summary>Топ-3 по наградам</summary><div>' +
+  return '<section class="club-awards"><h3>Награды клуба</h3>' + shelves + '<div class="club-award-base" aria-hidden="true"></div></section>';
+}
+
+function hallFishAwardRankings(specs, data, monthly) {
+  var captions = hallFishAwardCaptions();
+  return hallFishWinTopListsHtml(data, '<details name="club-ranks" class="club-award-tops"><summary><span><b>Топ-3</b>По наградам</span></summary><div>' +
     '<article class="hall-fish-achievement-card"><b>Игрок месяца</b>' + hallFishAchievementPreviewHtml(monthly,data) + '</article>' + specs.map(function (spec) {
       return '<article class="hall-fish-achievement-card"><b>' + hallFishEsc(captions[spec.key] || spec.title) + '</b>' + hallFishAchievementPreviewHtml(spec,data) + '</article>';
-    }).join('') + '</div></details>';
+    }).join('') + '</div></details>');
 }
 
 function hallFishRenderAchievementRows(data) {
@@ -2116,9 +2125,8 @@ function hallFishRenderAchievementRows(data) {
     '<div class="hall-fish-achievement-tabs-shell" aria-label="Фильтры топов по ачивкам">' +
     '<div class="hall-fish-achievement-tabs hall-fish-achievement-tabs--trophies hall-fish-achievement-tabs--matrix" role="group" aria-label="Награды и топы по ачивкам">' +
       '<article class="hall-fish-achievement-card hall-fish-achievement-card--featured">'+hallFishPlayerMonthCardHtml(specs[0],active,data,true)+'</article>' +
-      hallFishAwardCabinet(specs.slice(1), data, specs[0]) +
-    '</div>' +
-    '</div>' + hallFishWinTopListsHtml(data) +
+      hallFishAwardCabinet(specs.slice(1), data) +
+    '</div></div>' + hallFishAwardRankings(specs.slice(1), data, specs[0]) +
   '</div>';
 }
 

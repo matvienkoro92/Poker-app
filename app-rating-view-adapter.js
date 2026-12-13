@@ -1222,6 +1222,7 @@ function getWinterRatingPlayerSummary(nick, options) {
           out.push({
             date: dateStr,
             time: t.time || "",
+            blue: t.blue,
             tournamentLabel: t.name || t.time || "",
             place: p.place,
             points: winterRatingTournamentPlayerPoints(p),
@@ -1330,6 +1331,7 @@ function pokerRatingAchievementTournamentRowsForSeason(seasonKey) {
             season: seasonKey,
             date: dateStr,
             time: tournament && tournament.time || "",
+            blue: tournament && tournament.blue,
             tournamentLabel: tournament && (tournament.name || tournament.time) || "",
             nick: normalizeWinterNick(player && player.nick),
             place: parseInt(player && player.place, 10) || 0,

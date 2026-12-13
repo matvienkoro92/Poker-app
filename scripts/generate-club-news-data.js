@@ -53,6 +53,7 @@ maps.forEach((map) => {
     (map[label] || []).forEach((tournament, tournamentIndex) => {
       (Array.isArray(tournament && tournament.players) ? tournament.players : []).forEach((player) => {
         dated.push({
+          ...(typeof tournament.blue === "boolean" ? {blue: tournament.blue} : {}),
           tournamentId: [label, String(tournament && tournament.time || ""), String(tournament && tournament.name || ""), tournamentIndex].join("|"),
           stamp: dateStamp(label),
           dateLabel: label,

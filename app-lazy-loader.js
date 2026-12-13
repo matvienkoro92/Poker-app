@@ -203,7 +203,7 @@
     if (domainPromises[promiseKey]) return domainPromises[promiseKey];
     var deps = normalizeDomains(DOMAIN_DEPS[domain]);
     var scripts = loadScripts && !loadedScriptDomains[domain] ? lazyScriptsForDomain(domain) : [];
-    var earlyStyles = (domain === "profile" || domain === "villa") && loadStyles ? lazyStylesForDomain(domain).map(loadLazyStyle) : [];
+    var earlyStyles = (domain === "profile" || domain === "villa" || domain === "home-news-modal" || domain === "news-portraits") && loadStyles ? lazyStylesForDomain(domain).map(loadLazyStyle) : [];
     var dependencies = Promise.all([ensureDomains(deps, opts)].concat(earlyStyles));
     preloadLazyScripts(scripts);
     domainPromises[promiseKey] = dependencies
@@ -435,14 +435,31 @@
   };
   // Keep the first screen ahead of secondary downloads. Explicit navigation can
   // start the same promise immediately, including while the hero is decoding.
+  var newsTrophy;
+  function warmNewsArt() {
+    if (!newsTrophy) {
+      newsTrophy = new Image();
+      newsTrophy.fetchPriority = "high";
+      newsTrophy.onerror = function () { newsTrophy = null; };
+      newsTrophy.src = "./assets/achievement-trophy-day-hero-v2.webp";
+    }
+    if (!window.PokerGarage && !window.PokerPortraitCatalog && window.__pokerTelegramAuth?.status === "verified") {
+      preloadLazyScripts(lazyScriptsForDomain("portrait-renderer"));
+    }
+  }
   function prepareNewsModal() {
-    // The modal stylesheet and portrait assets have independent network requests.
-    // Source-position links preserve the cascade regardless of completion order.
+    warmNewsArt();
     return Promise.all([
-      ensureDomain("home-news-modal"),
-      Promise.all(lazyStylesForDomain("home-news-modal").map(loadLazyStyle))
+      ensureDomain("home-news-modal", {scripts:false}),
+      ensureDomain("home-news-modal", {styles:false})
     ]);
   }
+  window.pokerPrepareNewsModal = prepareNewsModal;
+  document.addEventListener("pointerdown", function (event) {
+    if (!event.target.closest?.("[data-club-news-open]")) return;
+    preloadLazyScripts(lazyScriptsForDomain("home-news-feed"));
+    prepareNewsModal().catch(function () {});
+  }, true);
 
   function slowMobileStart() {
     return window.matchMedia("(max-width: 600px)").matches &&
@@ -523,7 +540,25 @@
 
   var newsIntent = 0;
   var pendingNewsButton = null;
+  function showNewsButton(target) {
+    if (!target || pendingNewsButton === target) return;
+    clearNewsButton();
+    pendingNewsButton = target;
+    target.classList.add("bottom-nav__item--opening");
+    target.setAttribute("aria-busy", "true");
+    var status = document.createElement("div");
+    status.id = "clubNewsOpening";
+    status.setAttribute("role","status");
+    status.textContent = "Загружаем победы клуба…";
+    status.style.cssText = "position:fixed;inset:0 0 calc(78px + env(safe-area-inset-bottom)) 0;z-index:9999;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at top,#4a0917,#130006 65%);color:#ffdb86;font:700 16px Arial";
+    document.body.appendChild(status);
+  }
+  window.pokerNewsOpening = function (active) {
+    if (active) showNewsButton(document.querySelector(".bottom-nav [data-club-news-open]"));
+    else clearNewsButton();
+  };
   function clearNewsButton() {
+    document.getElementById("clubNewsOpening")?.remove();
     if (!pendingNewsButton) return;
     pendingNewsButton.classList.remove("bottom-nav__item--opening");
     pendingNewsButton.removeAttribute("aria-busy");
@@ -663,11 +698,9 @@
     if (pendingNewsButton === target) return;
     clearNewsButton();
     if (target.hasAttribute("data-club-news-open")) {
-      pendingNewsButton = target;
-      target.classList.add("bottom-nav__item--opening");
-      target.setAttribute("aria-busy", "true");
+      showNewsButton(target);
     }
-    open().catch(function (error) { console.warn("Club news unavailable", error); });
+    open().catch(function (error) { console.warn("Club news unavailable", error); if (target.hasAttribute("data-club-news-open")) window.alert("Не удалось загрузить победы клуба. Попробуйте ещё раз."); });
   });
   window.pokerPrewarmLikelyViewAssets = function () {
     if (window.__pokerLikelyViewAssetsPrewarmed) return;

@@ -4,9 +4,12 @@ const GROUP='-100123456',OWNER=388008256,MANAGER=2144406710,OTHER=1897001087,LEA
 function fixture(options={}){
  const store=new Map(),calls=[],sorted=new Map(),sets=new Map();let thread=100,failMethod='',failCode=500,failDescription='',failOnce=false;
  const redis={isConfigured:()=>true,pipeline:async commands=>commands.map(([cmd,...a])=>{
+  if(cmd==='SSCAN')return {result:['0',[...(sets.get(a[0])||[])]]};
   if(cmd==='SADD'){const set=sets.get(a[0])||new Set();set.add(String(a[1]));sets.set(a[0],set);return {result:1};}
   if(cmd==='ZADD'){const set=sorted.get(a[0])||new Map(),nx=a[1]==='NX',member=String(a[nx?3:2]);if(!nx||!set.has(member))set.set(member,Number(a[nx?2:1]));sorted.set(a[0],set);return {result:1};}
   if(cmd==='ZREM'){sorted.get(a[0])?.delete(String(a[1]));return {result:1};}
+  if(cmd==='ZSCORE')return {result:sorted.get(a[0])?.get(String(a[1]))??null};
+  if(cmd==='ZRANGEBYSCORE')return {result:[...(sorted.get(a[0])||[])].filter(([,v])=>v<=a[2]).sort((x,y)=>x[1]-y[1]).slice(0,a[5]).map(([id])=>id)};
   if(cmd==='ZCARD')return {result:sorted.get(a[0])?.size||0};
   if(cmd==='ZRANGE'){const rows=[...(sorted.get(a[0])||new Map())].sort((x,y)=>x[1]-y[1]||x[0].localeCompare(y[0]));return {result:rows.slice(Number(a[1]),Number(a[2])+1).map(r=>r[0])};}
   if(cmd==='GET')return {result:store.get(a[0])||null};
@@ -28,7 +31,7 @@ function fixture(options={}){
  const groupMessage=(text='Ответ',message_id=5,id=MANAGER,tid=101)=>({message:{message_id,text,message_thread_id:tid,chat:{id:GROUP,type:'supergroup',is_forum:true},from:{id}}});
  const callback=(data='support:take',id=MANAGER,cbid='callback-1',tid=101)=>({callback_query:{id:cbid,data,from:{id},message:{message_id:500,message_thread_id:tid,chat:{id:GROUP,type:'supergroup'},from:{id:1,is_bot:true}}}});
  const setup=()=>handle({message:{message_id:1,text:'/support_setup',chat:{id:GROUP,type:'supergroup',is_forum:true},from:{id:OWNER}}});
- return {handle,setup,store,calls,pm,groupMessage,callback,policy,refreshResolveButton:()=>support.refreshResolveButton('fixture-token',GROUP,String(LEAD)),get board(){const b=JSON.parse(store.get(queue.boardKey(GROUP))||'null');return b?JSON.parse(b.snapshot):null;},clearAwaitingAmountNotice:(chatId,options)=>support.clearAwaitingAmountNotice('fixture-token',chatId,options),mirrorBotMessage:(chatId,messageId,user,options)=>support.mirrorBotMessage('fixture-token',chatId,messageId,user,options),fail(method,code=500,description='',once=false){failMethod=method;failCode=code;failDescription=description;failOnce=once;},get client(){return JSON.parse(store.get(support.PREFIX+'client:'+GROUP+':'+LEAD)||'null');}};
+ return {seed:now=>support.seedTopicIcons(GROUP,now),check:now=>support.sweepTopicIcons("fixture-token",GROUP,now),handle,setup,store,calls,pm,groupMessage,callback,policy,refreshResolveButton:()=>support.refreshResolveButton('fixture-token',GROUP,String(LEAD)),get board(){const b=JSON.parse(store.get(queue.boardKey(GROUP))||'null');return b?JSON.parse(b.snapshot):null;},clearAwaitingAmountNotice:(chatId,options)=>support.clearAwaitingAmountNotice('fixture-token',chatId,options),mirrorBotMessage:(chatId,messageId,user,options)=>support.mirrorBotMessage('fixture-token',chatId,messageId,user,options),fail(method,code=500,description='',once=false){failMethod=method;failCode=code;failDescription=description;failOnce=once;},get client(){return JSON.parse(store.get(support.PREFIX+'client:'+GROUP+':'+LEAD)||'null');}};
 }
 test('record wizard writes selected income internally and old transfer command does nothing',async()=>{
  const f=fixture();await f.setup();await f.handle(f.pm());const start=f.calls.length;
@@ -631,4 +634,35 @@ test('paused Cashera mirrors a queued 3000 RUB request without manager buttons',
  assert.equal(mirrored.body.message_thread_id,f.client.threadId);
  assert.equal(mirrored.body.reply_markup,undefined);
  assert.equal(f.client.depositChoiceMessageId,undefined);
+});
+
+test('delayed icon confirmation coalesces changes and only edits the current icon',async()=>{
+ const f=fixture();await f.setup();await f.handle(f.pm());await f.handle(f.groupMessage());
+ const start=f.calls.length;
+ assert.equal(await f.check(Date.now()),0);
+ f.fail('editForumTopic',400,'TOPIC_NOT_MODIFIED',true);
+ assert.equal(await f.check(Date.now()+200000),1);
+ assert.equal(await f.check(Date.now()+400000),0);
+ assert.equal(f.calls.length,start+1);
+ assert.equal(f.calls.at(-1).method,'editForumTopic');
+ assert.equal(f.calls.at(-1).body.icon_custom_emoji_id,'5237699328843200968');
+ assert.equal(f.calls.at(-1).body.name,undefined);
+});
+test('failed icon confirmation backs off without marking an unanswered topic answered',async()=>{
+ const f=fixture();await f.setup();await f.handle(f.pm());
+ const now=Date.now()+200000;
+ f.fail('editForumTopic',429,'Too many requests',true);
+ assert.equal(await f.check(now),0);
+ assert.equal(await f.check(now+1000),0);
+ assert.equal(await f.check(now+90000),1);
+ assert.equal(f.calls.at(-1).body.icon_custom_emoji_id,'5379748062124056162');
+});
+test('one-time icon sweep includes existing dialogs only once',async()=>{
+ const f=fixture();await f.setup();await f.handle(f.pm());
+ const now=Date.now()+200000;
+ assert.equal(await f.check(now),1);
+ await f.seed(now);
+ assert.equal(await f.check(now),1);
+ await f.seed(now);
+ assert.equal(await f.check(now),0);
 });

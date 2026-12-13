@@ -34,18 +34,32 @@ test('historical and current tournament names have explicit artwork and working 
  assert.equal(trophies.family('20:00'),'clock');
  assert.equal(trophies.family('Фаст-Трек'),'fast-track');
  assert.equal(trophies.family('DV 🏃 Bounty 🥊 100k'),trophies.family('DV Bounty 150k PKO'));
- assert.equal(new Set(['Tournament PLO4','PLO5 300','Tournament PLO6','Фаст-Трек','20:00'].map(trophies.family)).size,5);
+ assert.equal(new Set(['Tournament PLO4','PLO5 300','Tournament PLO6','Фаст-Трек','20:00'].map(name=>trophies.family(name))).size,5);
 });
 
-test('Prime Magic is distinct from Magic 500 regardless of guarantee',()=>{
- assert.equal(trophies.family('Prime Magic 500K'),'prime-magic');
- assert.equal(trophies.family('Magic 🎯500🎯120K'),'magic-five');
+test('blue Magic events share the X while HOK Magic keeps its glove',()=>{
+ assert.equal(trophies.family('HOK Magic MKO 7MAX'),'hok-magic');
+ assert.equal(trophies.family('Prime Magic 500K'),'x-poker');
+ assert.equal(trophies.family('Magic 🎯500🎯120K'),'x-poker');
 });
 
 test('all X-Poker formats use the blue X in both sizes',()=>{
- for(const name of ['X-Poker NLH','X-Poker PLO4','X-Poker PLO5','X-Poker PLO6','XPoker Classic','Х-Покер']){
+ for(const name of ['X-Poker NLH','X-Poker PLO4','X-Poker PLO5','X-Poker PLO6','XPoker Classic','Х-Покер','[C]hain 500K','Chain','DV Turbo','DV Bounty 150k','Monday 200K','Bali Yana 20K','First Blood 15K']){
   assert.equal(trophies.family(name),'x-poker');
   assert.match(trophies.thumbnailForTournament(name),/trophy-x-poker-v3-thumb-v2.webp/);
  }
  assert.equal(trophies.family('Tournament PLO6'),'plo6');
+});
+
+test('source colour overrides historical guesses and preserves red tournaments',()=>{
+ for(const name of ['DV Rebuy','Турбина 200с ПКО 2/3','Потяни 21','Фаст-Трек','Tournament PLO4','Субботний Фриролл']){
+  assert.notEqual(trophies.family(name),'x-poker',name);
+ }
+ const blue=item('Previously unknown series');
+ blue.history.blue=true;
+ assert.match(trophies.forItem(blue),/trophy-x-poker/);
+ assert.match(trophies.thumbnailForItem(blue),/trophy-x-poker/);
+ const red=item('DV Turbo');
+ red.history.blue=false;
+ assert.doesNotMatch(trophies.forItem(red),/trophy-x-poker/);
 });

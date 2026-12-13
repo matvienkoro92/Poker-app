@@ -459,6 +459,7 @@ function toStoredTournament(t) {
   return {
     time: String(t.time || ""),
     name: String(t.name || ""),
+    blue: Number(t.multiplier) === 100,
     buyin: Number(t.buyin) || 0,
     league: Number(t.league) || 1,
     players: (t.players || []).map((p) => {
@@ -481,6 +482,7 @@ function formatTournamentObject(t, indent) {
     `${spaces}{`,
     `${inner}"time": ${q(t.time)},`,
     `${inner}"name": ${q(t.name)},`,
+    ...(typeof t.blue === "boolean" ? [`${inner}"blue": ${t.blue},`] : []),
     `${inner}"buyin": ${formatNumber(t.buyin)},`,
     `${inner}"league": ${formatNumber(t.league)},`,
     `${inner}"players": [`,

@@ -3607,7 +3607,7 @@ body .home-friend-news-modal.home-friend-news-modal--club .home-friend-news-moda
 #homeFriendNewsList [data-day-rank] .home-friend-news-modal__icon:has([data-showcase-news]:not([hidden]):not(.garage-showcase--character-ready)) {
   .home-news-stock-character { display:none; }
   &::after {
-    content:"Загрузка…";position:absolute;inset:auto 0 25% 0;text-align:center;
+    content:"Загрузка…";position:absolute;inset:auto 0 25% 0;text-align:center;filter:none;background:none;opacity:1;z-index:2;height:auto;pointer-events:none;
     font:600 clamp(11px,8cqw,15px)/1.4 Arial,sans-serif;color:#f2cc91;
   }
 }
