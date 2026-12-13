@@ -3200,6 +3200,7 @@
     }
     if (state.tab === "broadcast") {
       renderBroadcastOptions();
+      restoreManagedBroadcast();
       renderCampaigns();
       renderBroadcastLinkTargetOptions();
       return;
@@ -4368,6 +4369,8 @@
     var status = String(progress && progress.status || "").trim();
     var progressId = String((progress && (progress.progressId || progress.jobId)) || state.broadcastProgressId || "").trim();
     var html = "<div>" + esc(text || "") + "</div>" + renderBroadcastFinalReport(progress);
+    var managed = progress && progress.serverManaged && !["done","failed","canceled"].includes(status);
+    if (managed && status !== "paused") html += "<div>Рассылка идёт в фоне. Приложение можно закрыть.</div>";
     if (progress && progress.asyncJob && progressId && status !== "done" && status !== "canceled" && status !== "failed") {
       html += "<div class=\"player-crm__send-result-actions\">";
       if (status === "paused") {
@@ -4377,10 +4380,10 @@
       }
       html += "<button type=\"button\" class=\"player-crm__danger-btn\" data-crm-cancel-job>Отменить</button></div>";
     }
-    if (allowResume && pendingIds.length) {
+    if (!managed && allowResume && pendingIds.length) {
       html += "<div class=\"player-crm__send-result-actions\"><button type=\"button\" class=\"player-crm__ghost-btn\" data-crm-resume-broadcast>Дослать оставшимся: " + esc(intFmt(pendingIds.length)) + "</button></div>";
     }
-    if (failedIds.length) {
+    if (!managed && failedIds.length) {
       html += "<div class=\"player-crm__send-result-actions\"><button type=\"button\" class=\"player-crm__ghost-btn\" data-crm-retry-failed-broadcast>Дослать ошибочные: " + esc(intFmt(failedIds.length)) + "</button></div>";
     }
     html += renderBroadcastDeliveryLog(progress);
@@ -4546,29 +4549,67 @@
     });
   }
 
+  function broadcastStorageKey() {
+    var user = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    return "crm.background." + (user?.id || "pwa");
+  }
+
+  function rememberBroadcast(id) {
+    try {
+      if (id) localStorage.setItem(broadcastStorageKey(), JSON.stringify({id:id, time:Date.now()}));
+      else localStorage.removeItem(broadcastStorageKey());
+    } catch (_) {}
+  }
+
+  function restoreManagedBroadcast() {
+    if (state.broadcastProgressId) return;
+    try {
+      var saved = JSON.parse(localStorage.getItem(broadcastStorageKey()));
+      if (!saved || Date.now() - saved.time > 7200000) return;
+      var out = document.getElementById("playerCrmBroadcastResult");
+      if (out) startBroadcastProgressPolling(getApiBaseSafe(), saved.id, 0, out);
+    } catch (_) {}
+  }
+
   function startBroadcastProgressPolling(base, progressId, totalFallback, out) {
     stopBroadcastProgressPolling();
     if (!base || !progressId) return function () {};
     state.broadcastProgressId = progressId;
-    var stopped = false;
-    function poll() {
-      if (stopped || state.broadcastProgressId !== progressId) return;
-      fetchBroadcastProgress(base, progressId)
-        .then(function (progress) {
-          if (stopped || state.broadcastProgressId !== progressId) return;
-          if (progress && out) {
-            state.lastBroadcastProgress = progress;
-            renderBroadcastProgressResult(formatBroadcastProgress(progress, totalFallback), progress, progress.status === "failed");
-          }
-        })
-        .catch(function () {});
+    var busy = false, started = Date.now();
+    function current() {
+      return state.broadcastProgressId === progressId && state.broadcastProgressTimer === timer;
     }
-    state.broadcastProgressTimer = setInterval(poll, 1000);
+    function stop() {
+      if (current()) stopBroadcastProgressPolling();
+    }
+    function poll() {
+      if (!current() || busy || document.hidden) return;
+      busy = true;
+      fetchBroadcastProgress(base, progressId).then(function (progress) {
+        busy = false;
+        if (!current()) return;
+        if (!progress) {
+          if (Date.now() - started > 60000) {
+            stop();
+            if (out) out.textContent = "Статус недоступен. Проверьте историю перед повторной отправкой.";
+          }
+          return;
+        }
+        started = Date.now();
+        state.lastBroadcastProgress = progress;
+        renderBroadcastProgressResult(formatBroadcastProgress(progress, totalFallback), progress, progress.status === "failed");
+        if (!progress.serverManaged) return;
+        if (progress.status === "paused") return stop();
+        if (["done","failed","canceled"].includes(progress.status)) {
+          stop();
+          rememberBroadcast("");
+          loadCrmData();
+        }
+      });
+    }
+    var timer = state.broadcastProgressTimer = setInterval(poll, 3500);
     setTimeout(poll, 350);
-    return function () {
-      stopped = true;
-      stopBroadcastProgressPolling();
-    };
+    return stop;
   }
 
   function processBroadcastJobStep(base, progressId) {
@@ -4606,13 +4647,14 @@
           state.lastBroadcastProgress = nextProgress;
           renderBroadcastProgressResult(formatBroadcastProgress(nextProgress, nextProgress.total), nextProgress, false);
         }
+        if (command === "cancel") rememberBroadcast("");
         if (command === "pause" || command === "cancel") {
           stopBroadcastProgressPolling();
           return;
         }
         if (command === "resume") {
           var stopProgress = startBroadcastProgressPolling(base, progressId, nextProgress && nextProgress.total, out);
-          driveBroadcastJob(base, progressId, nextProgress && nextProgress.total, out, stopProgress);
+          if (!nextProgress?.serverManaged) driveBroadcastJob(base, progressId, nextProgress && nextProgress.total, out, stopProgress);
         }
       })
       .catch(function () {
@@ -5034,6 +5076,7 @@
     });
     var stopProgress = function () {};
     if (action === "send_campaign") {
+      if (state.broadcastProgressId) return;
       payload.progressId = makeBroadcastProgressId();
       payload.asyncJob = true;
       stopProgress = startBroadcastProgressPolling(base, payload.progressId, targetCount, out);
@@ -5050,7 +5093,8 @@
             state.lastBroadcastProgress = data.progress;
             renderBroadcastProgressResult(formatBroadcastProgress(data.progress, targetCount), data.progress, false);
           }
-          driveBroadcastJob(base, payload.progressId, targetCount, out, stopProgress);
+          if (data.progress?.serverManaged) rememberBroadcast(payload.progressId);
+          else driveBroadcastJob(base, payload.progressId, targetCount, out, stopProgress);
           return;
         }
         stopProgress();
@@ -5094,6 +5138,10 @@
           fetchBroadcastProgress(base, payload.progressId).then(function (progress) {
             if (progress) {
               state.lastBroadcastProgress = progress;
+              if (progress.serverManaged) {
+                rememberBroadcast(payload.progressId);
+                startBroadcastProgressPolling(base, payload.progressId, targetCount, out);
+              }
               renderBroadcastProgressResult((typeof POKER_NET_ERR !== "undefined" ? POKER_NET_ERR : "Ошибка сети.") + " " + formatBroadcastProgress(progress, targetCount), progress, true);
             } else {
               out.textContent = typeof POKER_NET_ERR !== "undefined" ? POKER_NET_ERR : "Ошибка сети.";

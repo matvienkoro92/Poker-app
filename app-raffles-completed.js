@@ -277,11 +277,11 @@ function initRafflesCompletedRuntime(opts) {
 
   function completedTimersVisible() {
     return !document.hidden && document.body.dataset.view === "raffles" &&
-      Array.from(document.querySelectorAll("[data-raffle-ready-deadline]")).some(function (el) { return el.getClientRects().length > 0; });
+      Array.from(document.querySelectorAll("[data-raffle-ready-deadline], [data-raffle-draw-pending]")).some(function (el) { return el.getClientRects().length > 0; });
   }
 
   function updateRaffleCompletedTimers() {
-    var timers = document.querySelectorAll("[data-raffle-ready-deadline]");
+    var timers = document.querySelectorAll("[data-raffle-ready-deadline], [data-raffle-draw-pending]");
     if (!timers.length || !completedTimersVisible()) {
       if (raffleCompletedTimersInterval) {
         clearInterval(raffleCompletedTimersInterval);
@@ -291,6 +291,11 @@ function initRafflesCompletedRuntime(opts) {
     }
     var now = raffleServerNow();
     timers.forEach(function (el) {
+      var pendingId = el.getAttribute("data-raffle-draw-pending");
+      if (pendingId) {
+        if (el.getClientRects().length) requestRaffleTimerRefresh("draw:" + pendingId + ":expired");
+        return;
+      }
       var raw = el.getAttribute("data-raffle-ready-deadline") || "";
       var deadlineMs = new Date(raw).getTime();
       if (!isFinite(deadlineMs)) return;
@@ -1547,7 +1552,8 @@ function initRafflesCompletedRuntime(opts) {
     var end = completedAt ? completedAt.toLocaleString("ru-RU") : "";
     var batchLabel = String(raffle && raffle.resultBatchLabel || "").trim();
     var batchTime = String(raffle && raffle.resultBatchTime || "").trim();
-    var meta = (batchLabel || "Розыгрыш") + (batchTime ? " · " + batchTime + " МСК" : "") + (created ? " от " + created : "") + (end ? " · Завершён " + end : "");
+    var awaitingDraw = raffle.status === "active" && !raffle.drawnAt;
+    var meta = (batchLabel || "Розыгрыш") + (batchTime ? " · " + batchTime + " МСК" : "") + (created ? " от " + created : "") + (end ? (awaitingDraw ? " · Регистрация закрыта " : " · Завершён ") + end : "");
     var winners = raffle.winners || [];
     var originalWinners = [];
     var rerollWinners = [];
@@ -1577,6 +1583,8 @@ function initRafflesCompletedRuntime(opts) {
       : "";
     return "<div class=\"raffle-completed-card\" data-raffle-id=\"" + escapeHtml(raffle.id || "") + "\" data-raffle-number=\"" + escapeHtml(raffle.completedNumber || "") + "\"><p class=\"raffle-completed-card__meta\">" + escapeHtml(meta) + "</p>" +
       (raffle.accessLevel || raffle.groups?.some(g => g?.accessLevel) ? raffleLevelBadgeHtml(raffle) : "") +
+      (awaitingDraw ? '<p class="raffle-completed-card__timer" role="status" data-raffle-draw-pending="' + escapeHtml(raffle.id) + '">Определяем победителей…</p>' :
+        (!winners.length && raffle.status === "drawn" ? '<p role="status">Нет победителей</p>' : "")) +
       rerollTimerHtml +
       adminActionsHtml +
       (winHtml ? "<p class=\"raffle-completed-card__winners-title\">Победители</p><ul class=\"raffle-completed-card__winners\">" + winHtml + "</ul>" : "") +

@@ -101,6 +101,7 @@ const handlers = {
   "send-to-user": () => require(path.join(handlersDir, "send-to-user.js")),
   "send-bulk": () => require(path.join(handlersDir, "send-bulk.js")),
   "cron-reminder-10min": () => require(path.join(handlersDir, "cron-reminder-10min.js")),
+  "cron-crm-campaigns": () => require(path.join(handlersDir, "cron-crm-campaigns.js")),
   "cron-raffle-notifications": () => require(path.join(handlersDir, "cron-raffle-notifications.js")),
   "cron-club-menu-idle": () => require(path.join(handlersDir, "cron-club-menu-idle.js")),
   "cron-raffles-cash20": () => require(path.join(handlersDir, "cron-raffles.js")).cash20,

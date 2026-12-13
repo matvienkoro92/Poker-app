@@ -132,6 +132,7 @@
     { "path": "/api/cron-prodamus-shifts", "schedule": "0 15,23 * * *" },
     { "path": "/api/cron-table-subscriptions", "schedule": "*/3 * * * *" },
     { "path": "/api/cron-club-menu-idle", "schedule": "* * * * *" },
+    { "path": "/api/cron-crm-campaigns", "schedule": "* * * * *" },
     { "path": "/api/cron-raffle-notifications", "schedule": "* * * * *" },
     { "path": "/api/cron-friend-news", "schedule": "23 * * * *" },
     {

@@ -368,6 +368,15 @@ class MemoryRedis {
         if (keys[1]) this.kv.set(keys[1], args[2]);
         return this.result(1);
       }
+      if (String(command[1]).includes("crm_schedule_v1")) {
+        const [job, progress, queue, mode, payload, cursor, due, id] = command.slice(3);
+        if (mode === "new" && this.kv.has(job)) return this.result(0);
+        this.kv.set(job,payload);
+        this.kv.set(progress,cursor);
+        if (due === "") this.z(queue).delete(id);
+        else this.z(queue).set(id,Number(due));
+        return this.result(1);
+      }
       if (String(command[1]).includes("crm_delivery_finish_v1")) {
         if (this.kv.get(keys[0]) !== args[0]) return this.result(0);
         if (args[1]) this.kv.set(keys[0], args[1]); else this.kv.delete(keys[0]);
@@ -7274,6 +7283,72 @@ async function testSectionRatingPwa(redis) {
   assert.equal((await call(h,req("POST",{},{pwaSession:s.user}))).statusCode,403);
   assert.equal((await call(h,req("POST",{},{pwaSession:s.admin}))).statusCode,200);
 }
+async function testServerCampaign(redis) {
+  const h = loadHandler("player-crm"), sent = [], s = sessions();
+  installRecordingFetch(redis,sent);
+  const token = require(path.join(root,"lib/admin-menu-access-token")).signAccessToken("crm","tg_388008256",BOT_TOKEN);
+  const queue = redis.z("poker_app:crm_campaign_due");
+  const prefix = "poker_app:crm_campaign_progress:";
+  const seed = id => {
+    redis.kv.set("poker_app:crm_campaign_job:"+id, JSON.stringify({
+      serverManaged:true, campaign:{id,text:"test"}, channel:"bot", text:"test",
+      audience:[{accountId:"ID2",telegramIds:["1002"]}]
+    }));
+    redis.kv.set(prefix+id, JSON.stringify({serverManaged:true,status:"queued",allIds:["ID2"]}));
+    queue.set(id,0);
+  };
+  const id = "background_job_123";
+  seed(id);
+  const post = (action, command) => call(h,req("POST",{},{pwaSession:s.admin,menuAccessToken:token,action,command,jobId:id}));
+  assert.equal((await post("process_campaign_job")).statusCode,200);
+  assert.equal(sent.length,0);
+  for (const command of ["pause","cancel"]) {
+    assert.equal((await post("control_campaign_job",command)).statusCode,200);
+    assert.equal(queue.has(id),false);
+    await h.drainCampaigns();
+    assert.equal(sent.length,0);
+  }
+  assert.equal((await post("control_campaign_job","resume")).statusCode,400);
+  const active = "background_job_456";
+  seed(active);
+  const jobKey = "poker_app:crm_campaign_job:"+active;
+  const job = JSON.parse(redis.kv.get(jobKey));
+  job.audience = Array.from({length:35}, (_,i)=>({accountId:"ID"+(2+i),telegramIds:[String(1002+i)]}));
+  redis.kv.set(jobKey,JSON.stringify(job));
+  redis.kv.set(prefix+active,JSON.stringify({serverManaged:true,status:"queued",allIds:job.audience.map(row=>row.accountId)}));
+  queue.set(active, Date.now()+60000);
+  await h.drainCampaigns();
+  assert.equal(sent.length,0);
+  queue.set(active,0);
+  await h.drainCampaigns(500);
+  assert.equal(queue.has(active),true);
+  assert.equal(sent.length,32);
+  // The contract runner freezes Date.now. Simulate the next scheduled tick.
+  assert(queue.get(active)>Date.now());
+  queue.set(active,0);
+  redis.kv.set(jobKey,JSON.stringify({...JSON.parse(redis.kv.get(jobKey)),nextBatchAt:0}));
+  await Promise.all([h.drainCampaigns(),h.drainCampaigns()]);
+  assert.equal(new Set(sent.map(row=>row.body.chat_id)).size,35);
+  assert.equal(sent.length,35);
+  assert.equal(sent.filter(row=>String(row.body.chat_id)==="1002").length,1);
+  assert.equal(JSON.parse(redis.kv.get(prefix+active)).status,"done");
+  assert.equal(queue.size,0);
+
+  redis.h("poker_app:visitor_dt_ids").set("tg_1001", "ID100001");
+  redis.h("poker_app:id_to_user").set("ID100001", "tg_1001");
+  redis.s("poker_app:visitors").add("tg_1001");
+  const progressId = "background_from_form";
+  const launch = () => call(h,req("POST",{},{pwaSession:s.admin,menuAccessToken:token,
+    action:"send_campaign",segment:"all",text:"background",channel:"bot",
+    asyncJob:true,progressId,audienceIds:["ID100001"]}));
+  const queued = await launch();
+  assert.equal(queued.statusCode,200,JSON.stringify(queued.body));
+  assert.equal((await launch()).statusCode,409);
+  for (let i=0; i<50 && queue.has(progressId); i++) await new Promise(resolve=>setTimeout(resolve,10));
+  assert.equal(JSON.parse(redis.kv.get(prefix+progressId)).status,"done");
+  assert.equal(sent.filter(row=>String(row.body.chat_id)==="1001").length,1);
+}
+
 async function testSectionCampaignConcurrency(redis) {
   const h=loadHandler("player-crm"),s=sessions(),sent=[];installRecordingFetch(redis,sent);
   const jobId="section_job12345";
@@ -7295,6 +7370,7 @@ async function main() {
     ["section chat retained history",testSectionChatHistory],
     ["paused player chat preserves history",testPausedPlayerChat],
     ["section rating PWA admin",testSectionRatingPwa],
+    ["section CRM server delivery",testServerCampaign],
     ["section CRM concurrent delivery",testSectionCampaignConcurrency],
     ["concurrent private cash booking", testAuditConcurrentPrivateCash],
     ["blocked transfer creation", testAuditBlockedTransfer],
