@@ -1198,7 +1198,7 @@ function profileRenderLevelRewards(status) {
     categoriesHtml +
     '<p class="profile-level-rewards__note">Вещи открываются при достижении указанного уровня. Розыгрыши показаны из текущего списка. Участие требует выполнения условий на карточке розыгрыша.</p>';
   block.innerHTML = '<button type="button" class="profile-level-rewards__strip" data-level-rewards-open>' +
-    '<span>Следующий уровень <strong>' + (level + 1) + '</strong></span><span>Награды и доступы <b aria-hidden="true">→</b></span></button>' +
+    '<span>Уровень <strong>' + (level + 1) + '</strong></span><span>Награды и доступы <b aria-hidden="true">→</b></span></button>' +
     '<dialog class="profile-level-rewards__dialog" aria-label="Награды и доступы по уровням">' +
     '<button type="button" class="profile-level-rewards__close" data-level-rewards-close aria-label="Закрыть">×</button>' +
     detailsHtml + '</dialog>';
@@ -1225,7 +1225,10 @@ function profilePublicShowcaseApplyStatusContent(status) {
   var nextCard = document.getElementById("profilePublicStatusCardNext");
   if (!scale || !levelText) return;
   if (actions) actions.hidden = !!(status && status.level != null);
-  var pointsHome = status && status.level != null ? document.getElementById("profileStatusXpRow") : actions;
+  var tools = document.getElementById("clubLevelTools");
+  var pointsHome = status && status.level != null ? tools || document.getElementById("profileStatusXpRow") : actions;
+  if (tools && refreshBtn && refreshBtn.parentNode !== tools) tools.appendChild(refreshBtn);
+  scale.dataset.percent = Math.max(0, Math.min(100, Math.round(Number(status?.valuePercent) || 0))) + "%";
   if (pointsBtn && pointsHome && pointsBtn.parentNode !== pointsHome) pointsHome.appendChild(pointsBtn);
   if (refreshBtn) {
     refreshBtn.hidden = false;
@@ -1559,8 +1562,8 @@ async function profileLoadPrizeDetails() {
       if (place >= 1 && place <= 3) { podium[place - 1].count++; podium[place - 1].reward += reward; }
     });
     var money = function (n) { return Math.round(n).toLocaleString("ru-RU"); };
-    var html = '<span class="profile-prize-best">Топ призовых за 1 турнир <b>' + money(top) + ' ₽</b></span><span class="profile-prize-podium">' + podium.map(function (r, i) {
-      return '<span class="profile-prize-place"><b>' + (i + 1) + ' место</b><span><strong>' + r.count + '</strong><small>раз</small></span><span><strong>' + money(r.reward) + '</strong><small>призовые, ₽</small></span></span>';
+    var html = '<span class="profile-prize-best">Лучший результат <b>' + money(top) + ' ₽</b></span><span class="profile-prize-podium">' + podium.map(function (r, i) {
+      return '<span class="profile-prize-place"><b>' + (i + 1) + '</b><span><strong>' + r.count + '</strong> <small>раз</small></span><span><strong>' + money(r.reward) + '</strong> <small>₽</small></span></span>';
     }).join('') + '</span>';
     document.querySelectorAll('[data-profile-prize-details]').forEach(function (el) { el.innerHTML = html; });
   } catch (error) {
@@ -1677,7 +1680,7 @@ function renderProfileRatingTotalCards(text) {
           safeText +
         '</span></span>' +
         '<span class="profile-prize-details" data-profile-prize-details>Загружаем статистику мест…</span>' +
-        '<span class="profile-prize-actions"><button type="button" class="chat-user-modal__rating-tab-more" data-profile-rating-total="1">Подробнее &gt;&gt;</button>' +
+        '<span class="profile-prize-actions"><button type="button" class="chat-user-modal__rating-tab-more" data-profile-rating-total="1">Подробнее →</button>' +
         '<button type="button" class="profile-prize-share" data-profile-prize-share aria-label="Поделиться карточкой" title="Поделиться"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg></button></span>' +
       '</div>' +
     '</div>'
@@ -3303,13 +3306,14 @@ function initProfileRespectVotersButton() {
       var available = row.clientWidth;
       var gap = parseFloat(getComputedStyle(row).columnGap) || 0;
       Array.prototype.forEach.call(row.children, function (child) {
-        if (child !== title && child.getBoundingClientRect().width) available -= child.getBoundingClientRect().width + gap;
+        if (child !== title && !child.hasAttribute("data-profile-appearance-open") && child.getBoundingClientRect().width) available -= child.getBoundingClientRect().width + gap;
       });
-      var low = 1, high = maximum;
+      available -= 2;
+      var low = 12, high = maximum;
       for (var i = 0; i < 12; i++) {
         var size = (low + high) / 2;
         title.style.setProperty("font-size", size + "px", "important");
-        if (title.scrollWidth <= Math.max(1, available)) low = size; else high = size;
+        if (title.scrollWidth <= Math.max(1, available) && title.scrollWidth <= title.clientWidth) low = size; else high = size;
       }
       title.style.setProperty("font-size", low + "px", "important");
     }

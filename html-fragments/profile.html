@@ -4,22 +4,26 @@
               <h1 class="title" id="profileTitle">Профиль</h1>
               <div class="profile-header-controls">
                 <div class="profile-header-tools" aria-label="Быстрые настройки профиля">
-                  <span class="profile-lang-switch" id="profileLangSwitch" aria-label="Выбор языка">
-                    <button type="button" class="profile-lang-switch__btn profile-lang-switch__btn--active" id="profileLangRuBtn">RU</button>
-                    <button type="button" class="profile-lang-switch__btn" id="profileLangEnBtn">EN</button>
-                  </span>
+
                   <button type="button" class="profile-avatar-block__respect-btn profile-header-respect-btn" id="profileRespectOpenVotersBtn" aria-label="Кто поднял или уменьшил уважение от игроков" title="Уважение">
                     <span class="profile-avatar-block__respect-icon" aria-hidden="true">★</span>
                     <span id="profileRespectValue" class="profile-avatar-block__respect-val">—</span>
                   </button>
+                <details id="clubTools"><summary aria-label="Настройки профиля">⚙︎</summary><div>
+                  <span class="profile-lang-switch" id="profileLangSwitch" aria-label="Выбор языка">
+                    <button type="button" class="profile-lang-switch__btn profile-lang-switch__btn--active" id="profileLangRuBtn">RU</button>
+                    <button type="button" class="profile-lang-switch__btn" id="profileLangEnBtn">EN</button>
+                  </span>
+                  <div id="clubLevelTools"></div>
+                  <button type="button" class="profile-exit-btn profile-exit-btn--hidden" id="profileExitBtn" hidden>Войти в аккаунт</button>
+                </div></details>
                 </div>
-                <button type="button" class="profile-exit-btn profile-exit-btn--hidden" id="profileExitBtn" hidden>Войти в аккаунт</button>
               </div>
             </div>
             <div class="profile-tabs" id="profileTabs" role="tablist" aria-label="Меню профиля">
-              <button type="button" class="profile-tabs__btn profile-tabs__btn--active" id="profileClubTabBtn" data-profile-tab="club" role="tab" aria-selected="true">Профиль в клубе</button>
+              <button type="button" class="profile-tabs__btn profile-tabs__btn--active" id="profileClubTabBtn" data-profile-tab="club" role="tab" aria-selected="true">В клубе</button>
               <button type="button" class="profile-tabs__btn" id="profileFriendsTabBtn" data-profile-tab="friends" role="tab" aria-selected="false">Друзья</button>
-              <button type="button" class="profile-tabs__btn" id="profilePoker21TabBtn" data-profile-tab="poker21" role="tab" aria-selected="false">Профиль Poker21</button>
+              <button type="button" class="profile-tabs__btn" id="profilePoker21TabBtn" data-profile-tab="poker21" role="tab" aria-selected="false">Poker21</button>
             </div>
             <section id="profileSngTournaments" data-profile-club-panel aria-label="Текущие СНГ-баттлы" hidden></section>
             <div id="profileAppearanceIdentityHome" hidden>
@@ -118,7 +122,7 @@
                       <button type="button" class="social-button profile-public-showcase__appearance" data-profile-appearance-open>О себе</button>
                   </div>
                   <section class="chat-user-modal__status" aria-labelledby="profilePublicStatusTitle" id="profilePublicStatusSection">
-                    <div class="profile-status__title-row"><h4 class="chat-user-modal__status-title" id="profilePublicStatusTitle">Текущий уровень</h4><button type="button" class="profile-visible-to-others__p21-save profile-status__refresh-btn" id="profileStatusRefreshBtn" hidden>Обновить</button></div>
+                    <div class="profile-status__title-row"><h4 class="chat-user-modal__status-title" id="profilePublicStatusTitle">Уровень</h4><button type="button" class="profile-visible-to-others__p21-save profile-status__refresh-btn" id="profileStatusRefreshBtn" hidden>Обновить</button></div>
                     <p class="profile-status__refresh-feedback" id="profileStatusRefreshFeedback" role="status" aria-live="polite" aria-atomic="true" hidden></p>
                     <p class="chat-user-modal__level-text" id="profilePublicLevelText"></p>
                     <div class="chat-user-modal__status-scale" id="profilePublicStatusScale" style="--status-value: 0;">

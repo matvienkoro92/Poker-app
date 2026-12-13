@@ -126,8 +126,8 @@ var POKER_PWA_AUTH_I18N = {
   profile: {
       ru: {
         profileTitle: "Профиль",
-        profileClubTab: "Профиль в клубе",
-        profilePoker21Tab: "Профиль Poker21",
+        profileClubTab: "В клубе",
+        profilePoker21Tab: "Poker21",
         loginAccount: "Войти в аккаунт",
         nameCaption: "Введите ваше имя",
         save: "Сохранить",

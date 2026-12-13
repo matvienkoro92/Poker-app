@@ -42,11 +42,15 @@ function paintBasicTransport(canvas,id){const key='basic-transport:'+id;if(canva
 function paintSavedVehicle(canvas,look,options){
  if(!canvas)return;const transport=options?.transport;if(G.adminTransport(transport))look={...look,transport};if(transport==='bicycle')look={...look,transport,bicycle:options?.bicycle||look.bicycle||window.PokerBicycle.defaults};if(transport==='scooter')look={...look,transport,scooter:options?.scooter||look.scooter||window.PokerScooter.defaults};if(transport==='hoverboard')look={...look,transport};delete canvas.dataset.transport;const parking=canvas.classList.contains('player-hall__parked-kart'),side=options?.side===true,trim=side||options?.trim===true,night=options?.night??(canvas.closest('.player-hall__room')?.dataset.theme==='midnight');
  const characterKeys=new Set(['suit','pants','shoes','helmet','visor','patch','patchText','hair','body','hat','glasses','watch','necklace','ring','bracelet','gloves','belt','target']);
- const roster=!!canvas.closest('#hallFishRatingBody .hall-fish-level-list')&&!side;
+ const profileCar=!side&&!!canvas.closest('#profilePublicShowcase .garage-showcase--compact')&&G.adminTransport(transport);
+ const roster=!!canvas.closest('#hallFishRatingBody .hall-fish-level-list, #profilePublicShowcase .garage-showcase--compact')&&!side;
+ // Fill more of the snapshot with the BMW before trimming. Keep the roster cache small.
+ const profileHD=!!profileCar && (window.devicePixelRatio||1)>1;
+ const previewScale=profileHD&&transport==='bmw-e60'?1.35:1;
  if(roster)canvas.dataset.rosterVehicle=look.transport||'kart';
  const neon = roster ? 0.06 : (window.pokerGarageNeonBrightness?.() ?? 1.5);
  const yaw = side ? 0 : roster ? 0.81 : 0.9, pitch = side ? 0 : roster ? 0.055 : 0.30;
- const vehicle=Object.fromEntries(Object.keys(look).sort().filter(k=>!characterKeys.has(k)).map(k=>[k,look[k]]));const geometryKey='vehicle:'+garageRendererRevision+':'+JSON.stringify(vehicle)+(roster?':roster-low-v2':'')+(side?':side':'')+(trim?':trim':'')+(parking?':parking':''),lightingOnly=canvas.dataset.vehicleRenderer==='3d'&&canvas.dataset.vehicleGeometry===geometryKey;const key=geometryKey+(night?':night':'')+':neon:'+neon;
+ const vehicle=Object.fromEntries(Object.keys(look).sort().filter(k=>!characterKeys.has(k)).map(k=>[k,look[k]]));const geometryKey='vehicle:'+garageRendererRevision+':'+JSON.stringify(vehicle)+(profileHD?':profile-hd-v1':roster?':roster-low-v2':'')+(side?':side':'')+(trim?':trim':'')+(parking?':parking':''),lightingOnly=canvas.dataset.vehicleRenderer==='3d'&&canvas.dataset.vehicleGeometry===geometryKey;const key=geometryKey+(night?':night':'')+':neon:'+neon;
  if(canvas.dataset.vehicleRenderer==='3d'&&canvas.dataset.vehicleLoadout===key)return;
  const revision=(canvas._vehicleRevision||0)+1;canvas._vehicleRevision=revision;
  clearTimeout(canvas._vehicleTimer);
@@ -74,8 +78,8 @@ function paintSavedVehicle(canvas,look,options){
     if(savedVehicleCache.has(key)){apply(savedVehicleCache.get(key));return;}
     clearTimeout(savedVehicleIdle);
     try{
-     if(savedVehicleViewer&&(savedVehicleViewer.state.roster!==roster||savedVehicleViewer._transport!==(look.transport||'kart')))releaseSavedVehicleViewer();
-     if(!savedVehicleViewer){savedVehicleHost=document.createElement('div');savedVehicleHost.style.cssText='position:fixed;left:-10000px;top:0;width:900px;height:600px;pointer-events:none';document.body.append(savedVehicleHost);savedVehicleViewer=window.pokerCreateGarage3D(savedVehicleHost,look,{yaw,pitch,manual:true,snapshotOnly:true,parking,night,neon,roster});if(!savedVehicleViewer)throw Error('3D-просмотр недоступен');}
+     if(savedVehicleViewer&&(savedVehicleViewer.state.roster!==roster||savedVehicleViewer.state.profileHD!==profileHD||savedVehicleViewer._transport!==(look.transport||'kart')))releaseSavedVehicleViewer();
+     if(!savedVehicleViewer){savedVehicleHost=document.createElement('div');savedVehicleHost.style.cssText='position:fixed;left:-10000px;top:0;width:900px;height:600px;pointer-events:none';if(profileHD){savedVehicleHost.style.width=previewScale>1?'1080px':'1350px';savedVehicleHost.style.height=previewScale>1?'720px':'900px';}document.body.append(savedVehicleHost);savedVehicleViewer=window.pokerCreateGarage3D(savedVehicleHost,look,{yaw,pitch,manual:true,snapshotOnly:true,parking,night,neon,roster,profileHD,previewScale});if(!savedVehicleViewer)throw Error('3D-просмотр недоступен');}
      else{if(savedVehicleViewer._vehicleGeometry!==geometryKey)savedVehicleViewer.update(look);savedVehicleViewer.state.yaw=yaw;savedVehicleViewer.state.pitch=pitch;savedVehicleViewer.state.neon=neon;savedVehicleViewer.state.parking=parking;savedVehicleViewer.setNight(night);}
      savedVehicleViewer._transport=look.transport||'kart';savedVehicleViewer._vehicleGeometry=geometryKey;const image=savedVehicleViewer.snapshot();if(trim)trimShelfArt(image);remember(image);apply(image);if(!lightingOnly)window.pokerGaragePreviewCache.write(key,image);
     }catch(error){releaseSavedVehicleViewer();failed();console.warn('Saved vehicle render failed',error);}

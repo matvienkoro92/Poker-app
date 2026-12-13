@@ -582,6 +582,8 @@ function updateProfileExitBtnVisibility() {
     btn.textContent = "Войти в аккаунт";
   }
   var guestView = document.getElementById("profileView");
+  var exitHost = guestView?.querySelector(authState.hasAccountSession ? "#clubTools > div" : ".profile-header-controls");
+  if (exitHost && btn.parentNode !== exitHost) exitHost.appendChild(btn);
   if (guestView) guestView.classList.toggle("profile-view--login-only", !authState.hasAccountSession);
   try {
     if (typeof window.__pokerSyncHeaderAuthMenuButton === "function") window.__pokerSyncHeaderAuthMenuButton();
