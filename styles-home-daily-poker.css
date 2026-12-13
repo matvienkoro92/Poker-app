@@ -292,3 +292,29 @@
   0%,100% {transform:translateY(0)}
   30%,55% {transform:translateY(-1.35%)}
 }
+
+/* Home prize sheet. The controls scroll with the prize art on short screens. */
+.home-daily-rules {
+  --prize-top:max(8px,var(--tg-ui-top-clearance,0px));
+  --prize-bottom:max(8px,var(--tg-safe-area-inset-bottom,0px));
+  inset:var(--prize-top) 0 var(--prize-bottom);
+  width:min(440px,calc(100vw - 16px));
+  max-height:calc(100dvh - var(--prize-top) - var(--prize-bottom));
+  background:#030b07;
+  border-color:#ecc678;
+  overscroll-behavior:contain;
+  scrollbar-width:none;
+}
+.daily-prize-sheet {position:relative}
+.daily-prize-sheet h2 {margin-right:44px;color:#ffe29d;font-family:Georgia,serif}
+.home-daily-rules [data-home-daily-close] {position:absolute;top:-10px;right:-10px;width:44px;border-radius:50%;font-size:23px;padding:0}
+.home-daily-rules [data-home-daily-details] {display:block;text-align:center;padding:12px;border:1px solid #efc776;border-radius:14px;text-decoration:none}
+.home-daily-rules.has-prize-art {padding:0;border:0;border-radius:5% / 3%;background:transparent}
+.has-prize-art .daily-prize-sheet>img {display:block;width:100%;height:auto;border-radius:5% / 3%}
+.has-prize-art .daily-prize-copy {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home-daily-rules.has-prize-art :is([data-home-daily-close],[data-home-daily-details]) {
+  position:absolute;background:transparent;color:transparent;border:0;padding:0;min-height:44px;cursor:pointer;
+}
+.home-daily-rules.has-prize-art [data-home-daily-close] {top:4.9%;right:7.9%;transform:translate(50%,-50%)}
+.home-daily-rules.has-prize-art [data-home-daily-details] {left:4%;width:92%;top:91.6%;transform:translateY(-50%);height:7.4%}
+.home-daily-rules.has-prize-art :focus-visible {outline:2px solid #fff3bb;outline-offset:-3px}
