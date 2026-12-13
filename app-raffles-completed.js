@@ -1576,6 +1576,7 @@ function initRafflesCompletedRuntime(opts) {
         "\">Обновить</button>" + deleteHtml + "</div>"
       : "";
     return "<div class=\"raffle-completed-card\" data-raffle-id=\"" + escapeHtml(raffle.id || "") + "\" data-raffle-number=\"" + escapeHtml(raffle.completedNumber || "") + "\"><p class=\"raffle-completed-card__meta\">" + escapeHtml(meta) + "</p>" +
+      (raffle.accessLevel || raffle.groups?.some(g => g?.accessLevel) ? raffleLevelBadgeHtml(raffle) : "") +
       rerollTimerHtml +
       adminActionsHtml +
       (winHtml ? "<p class=\"raffle-completed-card__winners-title\">Победители</p><ul class=\"raffle-completed-card__winners\">" + winHtml + "</ul>" : "") +

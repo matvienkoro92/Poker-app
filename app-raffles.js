@@ -1120,6 +1120,21 @@ function initRaffles() {
     }).join(" · ");
   }
 
+  function raffleLevelBadgeHtml(raffle) {
+    var seen = new Set();
+    var labels = raffleLevelRules(raffle).map(function (rule) {
+      if (seen.has(rule.text)) return "";
+      seen.add(rule.text);
+      var color = rule.min >= 20 ? "gold" : rule.min >= 10 ? "mint" : "sky";
+      var label = rule.max != null && rule.max !== rule.min ? "Уровни" : "Уровень";
+      var value = rule.min === rule.max ? rule.min : rule.text;
+      return rule.min ? '<span class="draw-band draw-band--' + color + '">' + label +
+        ' <b>' + escapeHtml(String(value)) + '</b></span>' : '<span>Для всех</span>';
+    });
+    return '<div class="draw-level' + (seen.size === 1 && seen.has("ВСЕ") ? '' : ' draw-level--bands') +
+      '">' + labels.join("") + '</div>';
+  }
+
   function raffleAccessLevelCompactLines(raffle) {
     var levels = Array.from(new Set(raffleLevelRules(raffle).map(function (rule) { return rule.text; })));
     return [levels.slice(0, 2).join("/") + (levels.length > 2 ? "…" : "")];
@@ -2497,7 +2512,6 @@ function initRaffles() {
         var endMs = end && end.getTime() || 0;
         var amount = getRaffleTotalPrize(raffle);
         var count = activeRaffleParticipantsCount(raffle);
-        var level = raffleAccessLevelCompactLines(raffle)[0];
         var title = activeRaffleShortTitle(raffle);
         var detail = "";
         var groups = Array.isArray(raffle.groups) ? raffle.groups : [];
@@ -2511,7 +2525,6 @@ function initRaffles() {
           }
         }
         if (training) title = "Тренировка с Николаем";
-        var access = level === "ВСЕ" ? "Для всех" : "Уровень " + level;
         var ticket = !cash && !training;
         var theme = ticket ? "sapphire" : index % 2 ? "violet" : "emerald";
         var info = ' data-raffle-active-info-id="' + escapeHtml(id) + '" aria-haspopup="dialog" aria-controls="raffleActiveInfoModal"';
@@ -2530,7 +2543,7 @@ function initRaffles() {
           '<h3>' + escapeHtml(title) + '</h3>' +
           (amount ? '<span class="draw-caption">' + (training ? 'Стоимость' : 'Призовой фонд') + '</span><strong class="draw-sum' + (amount >= 100000 ? ' draw-sum--long' : '') + '">' + escapeHtml(formatRaffleSum(amount)) + '</strong>' : '') +
           (detail ? '<b class="draw-detail">' + escapeHtml(detail) + '</b>' : '') +
-          '<span class="draw-level">' + escapeHtml(access) + '</span>' +
+          raffleLevelBadgeHtml(raffle) +
           '<button class="draw-people" type="button"' + info + ' data-raffle-participants-open>' +
           '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M1 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2zM16 4a4 4 0 0 1 0 7m2 3q5 1 5 7h-3"/></svg>' +
           '<span>' + escapeHtml(count + ' ' + activeRaffleParticipantWord(count)) +
@@ -3225,6 +3238,7 @@ function initRaffles() {
       collectRaffleIdentityIds: collectRaffleIdentityIds,
       escapeHtml: escapeHtml,
       raffleParticipantDisplayLine: raffleParticipantDisplayLine,
+      raffleLevelBadgeHtml: raffleLevelBadgeHtml,
       raffleDisplayPrizeText: raffleDisplayPrizeText,
       formatRaffleSum: formatRaffleSum
     });
