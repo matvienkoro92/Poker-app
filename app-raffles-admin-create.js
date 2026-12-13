@@ -205,6 +205,7 @@ function initRafflesAdminCreateRuntime(opts) {
       raffleAccessLevel.appendChild(opt);
     }
     raffleAccessLevel.value = "0";
+    setupRaffleLevelLimit(raffleAccessLevel);
   }
 
   function getRaffleCreateAccessLevel() {
@@ -226,6 +227,7 @@ function initRafflesAdminCreateRuntime(opts) {
     select.dataset.ready = "1";
     select.innerHTML = raffleGroupAccessOptionsHtml(true);
     select.value = current != null ? String(current) : "";
+    setupRaffleLevelLimit(select);
   }
 
   function setupRaffleGroupAccessSelects(root) {
@@ -243,6 +245,7 @@ function initRafflesAdminCreateRuntime(opts) {
   function applyRaffleGroupAccess(group, select) {
     var level = getRaffleGroupAccessLevel(select);
     if (level != null) group.accessLevel = level;
+    if (raffleSelectedLimit(select)) group.maxAccessLevel = raffleSelectedLimit(select);
     return group;
   }
 
@@ -266,7 +269,10 @@ function initRafflesAdminCreateRuntime(opts) {
     });
     raffleGlobalAccessWrap.hidden = hasPersonalAccess;
     raffleGlobalAccessWrap.setAttribute("aria-hidden", hasPersonalAccess ? "true" : "false");
-    if (hasPersonalAccess && raffleAccessLevel) raffleAccessLevel.value = "0";
+    if (hasPersonalAccess && raffleAccessLevel && raffleAccessLevel.value !== "0") {
+      raffleAccessLevel.value = "0";
+      raffleAccessLevel.dispatchEvent(new Event("change"));
+    }
   }
 
   function textLooksLikePrivateCash(value) {
@@ -509,6 +515,7 @@ function initRafflesAdminCreateRuntime(opts) {
     }
     if (enabled && raffleAccessLevel && getRaffleCreateAccessLevel() < 1) {
       raffleAccessLevel.value = "1";
+      raffleAccessLevel.dispatchEvent(new Event("change"));
     }
   }
 
@@ -721,7 +728,7 @@ function initRafflesAdminCreateRuntime(opts) {
     if (!groups.length) return "Группы: —";
     return groups.map(function (g, i) {
       var access = g && g.accessLevel != null && String(g.accessLevel) !== ""
-        ? " · доступ: уровень " + normalizeRaffleCreateAccessLevel(g.accessLevel) + "+"
+        ? " · доступ: уровень " + normalizeRaffleCreateAccessLevel(g.accessLevel) + (g.maxAccessLevel ? "–" + g.maxAccessLevel : "+")
         : "";
       return "Группа " + (i + 1) + ": " + (parseInt(g.count, 10) || 0) + " мест — " + (g.prize || "Приз") + access;
     }).join("\n");
@@ -1095,6 +1102,11 @@ function initRafflesAdminCreateRuntime(opts) {
         if (tg && tg.showAlert) tg.showAlert("Ежедневный розыгрыш сейчас доступен только на кеш.");
         return;
       }
+      if (dailyEnabled && (raffleSelectedLimit(raffleAccessLevel) || groups.some(function (g) { return g.maxAccessLevel; }))) {
+        var message = "У ежедневной серии фиксированные уровни. Для диапазона отключите ежедневный повтор.";
+        if (tg && tg.showAlert) tg.showAlert(message); else window.alert(message);
+        return;
+      }
       var dailyStartTime = dailyEnabled ? "17:31" : "";
       if (dailyEnabled && !dailyStartTime) {
         if (tg && tg.showAlert) tg.showAlert("Укажите время ежедневного старта");
@@ -1126,6 +1138,7 @@ function initRafflesAdminCreateRuntime(opts) {
             prizeKind: prizeKind,
             prizeAction: prizeAction || undefined,
             accessLevel: dailyEnabled ? Math.max(3, getRaffleCreateAccessLevel()) : getRaffleCreateAccessLevel(),
+            maxAccessLevel: raffleSelectedLimit(raffleAccessLevel),
             daily: dailyEnabled,
             dailyStartTime: dailyStartTime || undefined,
             createIdempotencyKey: idemKey,

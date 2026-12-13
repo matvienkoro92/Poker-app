@@ -11,6 +11,7 @@ async function run(action, overrides = {}, admin = true, bodyExtra = {}) {
   const context = { action, admin, body: { raffleId: 'cash', groups: [{ count: 5, prize: 'Беккинг-байин 2000 ₽ на видеостол' }], ...bodyExtra }, myId: 'admin',
     RAFFLE_PREFIX: 'raffle:', RAFFLE_PUBLIC_LIST_CACHE_KEY: 'public', RAFFLE_ADMIN_ACTIVE_LIST_CACHE_KEY: 'admin', RAFFLE_SUMMARY_CACHE_KEY: 'summary', RAFFLE_ARCHIVE_INDEX_CACHE_KEY: 'archive',
     redisPipeline: async commands => { if (commands[0][0] === 'GET') return [{ result: JSON.stringify(original) }]; saved = JSON.parse(commands[0][2]); return [{ result: 'OK' }]; },
+    validRaffleRange: require('../lib/raffle-core').validRaffleRange,
     sanitizeRaffleGroupsToAppend: groups => groups.filter(g => g.count > 0 && g.prize),
     raffleGroupsTotalWinners: groups => groups.reduce((sum, g) => sum + g.count, 0),
     normalizeRafflePrizeKind: kind => kind, inferRafflePrizeKind: () => 'tournament_ticket', sanitizeRaffleForViewer: value => value,

@@ -1,3 +1,34 @@
+function setupRaffleLevelLimit(select) {
+  if (!select || select.levelLimit) return;
+  var limit = document.createElement("select");
+  select.levelLimit = limit;
+  limit.className = "randomizer-input raffle-level-limit";
+  limit.setAttribute("aria-label", "До уровня включительно");
+  limit.add(new Option("Без лимита", ""));
+  for (var n = 1; n <= 55; n++) limit.add(new Option("До " + n + " вкл.", String(n)));
+  select.after(limit);
+  function sync() {
+    var min = Number(select.value);
+    limit.hidden = !(min > 0);
+    limit.style.display = limit.hidden ? "none" : "";
+    if (!min) limit.value = "";
+    else if (limit.value && Number(limit.value) < min) limit.value = String(min);
+    Array.from(limit.options).forEach(function (option) {
+      option.disabled = !!option.value && Number(option.value) < min;
+    });
+    Array.from(select.options).forEach(function (option) {
+      if (Number(option.value) > 0) option.textContent = limit.value ? "От " + option.value : "Уровень " + option.value + "+";
+    });
+  }
+  select.addEventListener("change", sync);
+  limit.addEventListener("change", sync);
+  sync();
+}
+
+function raffleSelectedLimit(select) {
+  return Number(select?.value) > 0 && select.levelLimit?.value ? Number(select.levelLimit.value) : undefined;
+}
+
 function initRaffles() {
   if (initRaffles.__listenersBound === true) {
     var currentRoot = document.querySelector('.view[data-view="raffles"]');
@@ -478,7 +509,7 @@ function initRaffles() {
     var min = raffleLowestAccessLevelForViewer(raffle);
     raffleAccessLevelNote.innerHTML = '<h3>Условия участия</h3>' +
       (min ? '<div><i>' + (level > 0 ? '✓' : '–') + '</i>Профиль Poker21 ' + (level > 0 ? 'привязан' : 'не подтверждён') + '</div>' : '') +
-      '<div><i>' + (level >= min ? '✓' : '–') + '</i>' + escapeHtml(raffleHasGroupAccessLevels(raffle) ? raffleAccessLevelText(raffle) : min ? 'Нужен уровень ' + min + '+' : 'Для всех') +
+      '<div><i>' + (raffleViewerLevelAllowed(raffle, level) ? '✓' : '–') + '</i>' + escapeHtml(raffleAccessLevelText(raffle)) +
       '<span>Ваш уровень ' + level + '</span></div>';
     raffleParticipantsCount.textContent = "· " + count;
     var ids = collectRaffleIdentityIds();
@@ -1062,34 +1093,36 @@ function initRaffles() {
     });
   }
 
-  function raffleAccessLevelText(raffle) {
-    var level = raffleAccessLevel(raffle);
-    var groups = Array.isArray(raffle && raffle.groups) ? raffle.groups : [];
-    var groupParts = [];
-    groups.forEach(function (group, index) {
-      if (!group || group.accessLevel == null || String(group.accessLevel) === "") return;
-      var groupLevel = normalizeRaffleAccessLevel(group.accessLevel);
-      var prize = String(group.prize || "").trim();
-      var label = prize ? raffleDisplayPrizeText(prize) : "Группа " + (index + 1);
-      if (label.length > 34) label = "Группа " + (index + 1);
-      groupParts.push(label + ": " + (groupLevel > 0 ? "уровень " + groupLevel + "+" : "для всех"));
+  function raffleLevelRules(raffle) {
+    var groups = raffleHasGroupAccessLevels(raffle) ? raffle.groups : [null];
+    return groups.map(function (group) {
+      var rule = group && group.accessLevel != null && group.accessLevel !== "" ? group : raffle;
+      var min = raffleAccessLevel(rule);
+      var max = rule?.maxAccessLevel;
+      return { min: min, max: max, text: max != null ? min + "–" + max : min ? min + "+" : "ВСЕ" };
     });
-    if (groupParts.length) return groupParts.join(" · ");
-    return level > 0 ? "Уровень " + level + "+" : "для всех";
+  }
+
+  function raffleViewerLevelAllowed(raffle, level) {
+    return raffleLevelRules(raffle).some(function (rule) {
+      return level >= rule.min && (rule.max == null || level <= rule.max);
+    });
+  }
+
+  function raffleAccessLevelText(raffle) {
+    var grouped = raffleHasGroupAccessLevels(raffle);
+    return raffleLevelRules(raffle).map(function (rule, index) {
+      var access = rule.min ? "Уровень " + rule.text : "для всех";
+      if (!grouped) return access;
+      var prize = String(raffle.groups[index]?.prize || "").trim();
+      var label = prize && raffleDisplayPrizeText(prize);
+      return (label && label.length <= 34 ? label : "Группа " + (index + 1)) + ": " + access;
+    }).join(" · ");
   }
 
   function raffleAccessLevelCompactLines(raffle) {
-    var level = raffleAccessLevel(raffle);
-    var groups = Array.isArray(raffle && raffle.groups) ? raffle.groups : [];
-    var groupLevels = [];
-    groups.forEach(function (group, index) {
-      if (!group || group.accessLevel == null || String(group.accessLevel) === "") return;
-      var groupLevel = normalizeRaffleAccessLevel(group.accessLevel);
-      var compactLevel = groupLevel > 0 ? groupLevel + "+" : "ВСЕ";
-      if (groupLevels.indexOf(compactLevel) === -1) groupLevels.push(compactLevel);
-    });
-    if (groupLevels.length) return [groupLevels.slice(0, 2).join("/") + (groupLevels.length > 2 ? "+" : "")];
-    return [level > 0 ? level + "+" : "ВСЕ"];
+    var levels = Array.from(new Set(raffleLevelRules(raffle).map(function (rule) { return rule.text; })));
+    return [levels.slice(0, 2).join("/") + (levels.length > 2 ? "…" : "")];
   }
 
   function raffleLowestAccessLevelForViewer(raffle) {
@@ -1132,14 +1165,14 @@ function initRaffles() {
   }
 
   setupRaffleAccessSelect(raffleAddPrizeAccess);
+  setupRaffleLevelLimit(raffleAddPrizeAccess);
 
   function activeRaffleAccessLevelHtml(raffle) {
     var accessLabel = raffleAccessLevelText(raffle);
     var accessLines = raffleAccessLevelCompactLines(raffle);
     var accessValue = String(accessLines[0] || "").trim();
     var accessDisplay = !accessValue || accessValue.toUpperCase() === "ВСЕ" ? "для всех" : "Уровень " + accessValue;
-    var requiredLevel = raffleLowestAccessLevelForViewer(raffle);
-    var accessStateClass = rafflesViewerPokerPlusStatusLevel >= requiredLevel
+    var accessStateClass = raffleViewerLevelAllowed(raffle, rafflesViewerPokerPlusStatusLevel)
       ? " raffles-active-chooser__access--allowed"
       : " raffles-active-chooser__access--denied";
     var accessHtml =
@@ -2293,7 +2326,7 @@ function initRaffles() {
         data.code === "TELEGRAM_REQUIRED");
     var isJoinInlineError =
       data &&
-      (data.code === "P21_REQUIRED" || data.code === "RAFFLE_LEVEL_REQUIRED");
+      (data.code === "P21_REQUIRED" || data.code === "RAFFLE_LEVEL_REQUIRED" || data.code === "RAFFLE_LEVEL_RANGE");
     if (isRequirementError) {
       showRaffleFeedback(err, "err", {
         botUrl: data.botUrl,
@@ -4291,6 +4324,7 @@ function initRaffles() {
         var newGroup = { count: count, prize: prize };
         var accessRaw = raffleAddPrizeAccess ? String(raffleAddPrizeAccess.value == null ? "" : raffleAddPrizeAccess.value).trim() : "";
         if (accessRaw !== "") newGroup.accessLevel = normalizeRaffleAccessLevel(accessRaw);
+        newGroup.maxAccessLevel = raffleSelectedLimit(raffleAddPrizeAccess);
         addPayload.groups = [newGroup];
       }
       fetch(base + "/api/raffles", {
