@@ -5540,3 +5540,7 @@ html[data-theme="gold"] #app.app--view-home .home-daily-shortcuts--lounge {
 #headerMoreMenu #headerInviteFriendBtn {
   grid-column: 1 / -1 !important;
 }
+.home-last-longer-strip__terms { display:flex; flex-wrap:wrap; align-items:center; gap:3px 12px; }
+.home-last-longer-strip__terms [data-last-longer-countdown] {
+  margin-left:auto; white-space:nowrap; font-variant-numeric:tabular-nums; color:#ffda7c;
+}

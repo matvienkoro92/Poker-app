@@ -15,8 +15,29 @@ test('all nonwinner rewards keep their existing art',()=>{
  for(const place of [2,3,4,7,10])assert.equal(trophies.forItem(item('Big Boss',place)),'');
  assert.equal(trophies.forItem({kind:'achievements',id:'millionaire'}),'');
 });
-test('historic external tournaments receive stable individual engraved awards',()=>{
+test('historic external tournaments receive stable individual generated awards',()=>{
  const a=trophies.forItem(item('Historical Omaha')),b=trophies.forItem(item('Tournament PLO6'));
- assert.ok(a.startsWith('data:image/svg+xml'));assert.notEqual(a,b);assert.equal(a,trophies.forItem(item('Historical Omaha')));
+ assert.ok(a.includes('.webp?'));assert.notEqual(a,b);assert.equal(a,trophies.forItem(item('Historical Omaha')));
  assert.ok(!decodeURIComponent(trophies.forItem(item('<script> & unusual'))).includes('<script>')); 
+});
+
+test('historical and current tournament names have explicit artwork and working thumbnails',()=>{
+ const fs=require('node:fs'),path=require('node:path'),root=path.resolve(__dirname,'..');
+ for(const file of fs.readdirSync(root).filter(f=>/^(spring|summer|winter)-rating-data.*\.js$/.test(f))){
+  const source=fs.readFileSync(path.join(root,file),'utf8');
+  for(const [,name] of source.matchAll(/\bname"?\s*:\s*"([^"]+)"/g)) assert.ok(trophies.family(name),name);
+ }
+ for(const asset of Object.values(trophies.assets)){
+  assert.match(asset,/\.webp$/);
+  for(const f of [asset,asset.replace('.webp','-thumb-v2.webp')])assert.ok(fs.existsSync(path.join(root,f)),f);
+ }
+ assert.equal(trophies.family('20:00'),'clock');
+ assert.equal(trophies.family('Фаст-Трек'),'fast-track');
+ assert.equal(trophies.family('DV 🏃 Bounty 🥊 100k'),trophies.family('DV Bounty 150k PKO'));
+ assert.equal(new Set(['Tournament PLO4','PLO5 300','Tournament PLO6','Фаст-Трек','20:00'].map(trophies.family)).size,5);
+});
+
+test('Prime Magic is distinct from Magic 500 regardless of guarantee',()=>{
+ assert.equal(trophies.family('Prime Magic 500K'),'prime-magic');
+ assert.equal(trophies.family('Magic 🎯500🎯120K'),'magic-five');
 });

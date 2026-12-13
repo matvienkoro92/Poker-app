@@ -91,6 +91,7 @@ window.pokerHydrateGarageNews=function(root){if(!root||!allowed()||!root.querySe
  },{rootMargin:'160px'});
  for(const node of nodes){if(!node.classList.contains('garage-showcase--inline')&&chosen.get(node.dataset.showcaseNews)!==node){node.dataset.showcaseSuppressed='1';node.hidden=true;observer.unobserve(node);continue;}delete node.dataset.showcaseSuppressed;if(node.dataset.observed)continue;node.dataset.observed='1';node.hidden=false;observer.observe(node);}};
 function unavailableNewsPortrait(node) {
+ node.removeAttribute('aria-busy');
  node.hidden=true;
  const avatar=node.parentElement?.querySelector('[data-profile-avatar]');
  if(avatar && !avatar.hasAttribute('src')){
@@ -107,14 +108,68 @@ function retryNewsPortrait(node,stamp){
  node.dataset.portraitRetried='1';
  setTimeout(()=>{if(node.isConnected && stamp===epoch && allowed())hydrateNews(node);},1200);
 }
-async function hydrateNews(node){let id=node.dataset.showcaseNews;const stamp=epoch;try{if(!id&&node.dataset.showcaseNick){const base=typeof getApiBase==='function'?getApiBase():'';const auth=typeof pokerApiAuthQuery==='function'?pokerApiAuthQuery('?'):'?';const response=await fetch(base+'/api/users'+(auth||'?')+((auth||'?').length>1?'&':'')+'ratingNick='+encodeURIComponent(node.dataset.showcaseNick));if(response.status===404){unavailableNewsPortrait(node);return;}if(!response.ok)throw Error("Ошибка загрузки профиля");const player=await response.json();id=player.ok?String(player.userId||player.chatUserId||player.dtId||player.id||''):'';if(!id){unavailableNewsPortrait(node);return;}node.dataset.showcaseNews=id;}const [d]=await Promise.all([load(id),ensurePortraitRenderer()]);if(stamp!==epoch||!allowed()||!node.isConnected)return;if(!d.customized&&!node.classList.contains('garage-showcase--inline')){node.hidden=true;return;}node._showcase=d;node.innerHTML='<button type="button" class="garage-showcase__news-open" data-showcase-view="'+esc(d.accountId)+'" aria-label="Рассмотреть образ '+esc(d.nick||d.name||'игрока')+'"><span class="garage-showcase__news-stage"><canvas class="garage-showcase__news-art" role="img" aria-label="'+esc(transportName(d))+' '+esc(d.nick||d.name||'игрока')+'"></canvas><canvas class="garage-showcase__news-character" role="img" aria-label="Персонаж '+esc(d.nick||d.name||'игрока')+'"></canvas></span><span class="garage-showcase__news-copy"><small>'+ (node.classList.contains('garage-showcase--day-hero')?'СОБРАНО ИГРОКОМ':'СОБРАНО ИГРОКОМ') +'</small><strong>'+esc(transportName(d))+' и экипировка</strong><span class="garage-showcase__badges">'+badgeMarkup(d.garage.loadout)+'</span><b>Рассмотреть <span aria-hidden="true">↗</span></b></span></button>';paintBadges(node);const media=await Promise.allSettled([
+// A player can appear in several results before the public level list arrives.
+const newsIdentities=new Map();
+function newsIdentity(nick){
+ const hit=newsIdentities.get(nick);
+ if(hit && Date.now()-hit.at<60000)return hit.promise;
+ const base=typeof getApiBase==='function'?getApiBase():'';
+ const auth=typeof pokerApiAuthQuery==='function'?pokerApiAuthQuery('?'):'?';
+ const url=base+'/api/users'+(auth||'?')+((auth||'?').length>1?'&':'')+'ratingNick='+encodeURIComponent(nick);
+ const request=typeof pokerFetchWithTimeout==='function'?pokerFetchWithTimeout(url,{},6000):fetch(url);
+ const promise=request.then(async response=>{
+  if(response.status===404)return '';
+  if(!response.ok)throw Error('Ошибка загрузки профиля');
+  const player=await response.json();
+  return player.ok?String(player.userId||player.chatUserId||player.dtId||player.id||''):'';
+ });
+ newsIdentities.set(nick,{promise,at:Date.now()});
+ if(newsIdentities.size>200)newsIdentities.delete(newsIdentities.keys().next().value);
+ promise.catch(()=>{if(newsIdentities.get(nick)?.promise===promise)newsIdentities.delete(nick);});
+ return promise;
+}
+async function hydrateNews(node){
+ const stamp=epoch;
+ const current=()=>stamp===epoch&&node.isConnected&&allowed()&&!node.dataset.showcaseSuppressed;
+ if(!current())return;
+ node.setAttribute('aria-busy','true');
+ try{
+  // Resolve the identity and load the drawing code concurrently.
+  const identity=node.dataset.showcaseNews || (node.dataset.showcaseNick?newsIdentity(node.dataset.showcaseNick):'');
+  const profile=Promise.resolve(identity).then(id=>{
+   if(!current()||!id)return null;
+   node.dataset.showcaseNews=id;
+   return load(id);
+  });
+  const [d]=await Promise.all([profile,ensurePortraitRenderer()]);
+  if(!current())return;
+  if(!d||(!d.customized&&!node.classList.contains('garage-showcase--inline'))){
+   unavailableNewsPortrait(node);return;
+  }
+  node._showcase=d;
+  node.innerHTML='<button type="button" class="garage-showcase__news-open" data-showcase-view="'+esc(d.accountId)+'" aria-label="Рассмотреть образ '+esc(d.nick||d.name||'игрока')+'"><span class="garage-showcase__news-stage"><canvas class="garage-showcase__news-art" role="img" aria-label="'+esc(transportName(d))+' '+esc(d.nick||d.name||'игрока')+'"></canvas><canvas class="garage-showcase__news-character" role="img" aria-label="Персонаж '+esc(d.nick||d.name||'игрока')+'"></canvas></span><span class="garage-showcase__news-copy"><small>'+ (node.classList.contains('garage-showcase--day-hero')?'СОБРАНО ИГРОКОМ':'СОБРАНО ИГРОКОМ') +'</small><strong>'+esc(transportName(d))+' и экипировка</strong><span class="garage-showcase__badges">'+badgeMarkup(d.garage.loadout)+'</span><b>Рассмотреть <span aria-hidden="true">↗</span></b></span></button>';paintBadges(node);const media=await Promise.allSettled([
  characterCanvas(node.querySelector('.garage-showcase__news-character'),d.garage.loadout).then(()=>{
-  if(stamp===epoch&&node.isConnected)node.classList.add('garage-showcase--character-ready');
+  if(current()){node.classList.add('garage-showcase--character-ready');node.removeAttribute('aria-busy');}
  }),
- carCanvas(node.querySelector('.garage-showcase__news-art'),d.garage.loadout)
+ paintNewsVehicle(node,d.garage.loadout,current)
 ]);if(stamp!==epoch||!node.isConnected)return;
  const hasCharacter=media[0].status==='fulfilled';
  if(!hasCharacter&&(node.parentElement?.classList.contains('home-friend-news-modal__icon--showcase')||media[1].status==='rejected'))retryNewsPortrait(node,stamp);}catch(_){retryNewsPortrait(node,stamp);}}
+async function paintNewsVehicle(node,look,current){
+ const canvas=node.querySelector('.garage-showcase__news-art');
+ const failed=()=>canvas.dataset.newsVehicle='failed';
+ const retry=()=>setTimeout(()=>{
+  if(!current()||!canvas.isConnected)return;
+  canvas.addEventListener('news-vehicle-error',failed,{once:true});
+  carCanvas(canvas,look).catch(failed);
+ },1200);
+ canvas.addEventListener('news-vehicle-error',retry,{once:true});
+ try{await carCanvas(canvas,look);}catch(error){
+  canvas.removeEventListener('news-vehicle-error',retry);
+  retry();
+  throw error;
+ }
+}
 // Passive player media: the enclosing leaderboard row remains the profile button.
 window.pokerGarageHallMediaHtml=function(id,options={}){if(!allowed()||!id)return '';return '<span class="hall-fish-level-row__media hall-fish-level-row__media--garage" data-hall-showcase="'+esc(id)+'"><span class="hall-garage-stage">'+(options.characterOnly?'':'<canvas class="hall-garage-car" aria-label="Машина игрока" role="img"></canvas>')+'<canvas class="hall-garage-character" aria-label="Персонаж игрока" role="img"></canvas></span></span>';};
 let hallObserver;
@@ -159,9 +214,14 @@ window.pokerOpenRosterGarage=async function(row,openProfile){
  return true;
 };
 document.addEventListener('click',async e=>{const detail=e.target.closest('[data-showcase-detail]');if(detail){e.preventDefault();e.stopImmediatePropagation();const root=detail.closest('.garage-showcase');if(root?._showcase)openLook(root._showcase,detail.dataset.showcaseDetail);return;}const view=e.target.closest('[data-showcase-view]');if(view){e.preventDefault();e.stopImmediatePropagation();const root=view.closest('[data-showcase-news]');if(root?._showcase)openLook(root._showcase);return;}const tab=e.target.closest('[data-showcase-tab]');if(tab){e.stopImmediatePropagation();const root=tab.closest('.garage-showcase');if(root?._showcase)profileRender(root,root._showcase,tab.dataset.showcaseTab);return;}const b=e.target.closest('[data-showcase-open]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(!allowed()||b.disabled)return;b.disabled=true;try{const visitHall=b.hasAttribute('data-showcase-hall'),api=visitHall?'pokerOpenPlayerHall':'pokerOpenPlayerGarage';if(!window[api]&&window.pokerEnsureLazyDomains)await window.pokerEnsureLazyDomains(['villa'],{styles:true,scripts:true});if(!window[api])throw Error(visitHall?'Зал пока недоступен':'Гараж пока недоступен');b.closest('.garage-showcase-dialog')?.close();await window[api](b.dataset.showcaseOpen,visitHall?undefined:b.dataset.showcaseFocus);}catch(err){const root=b.closest('.garage-showcase');let status=root.querySelector('[role="status"]');if(!status){status=document.createElement('span');status.setAttribute('role','status');root.appendChild(status);}status.textContent=err.message;}finally{b.disabled=false;}},true);
-function clear(){document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle').forEach(n=>n.remove());epoch++;cache.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n._showcase;});}
-window.addEventListener('poker-telegram-auth',clear);
-window.addEventListener('poker-auth-changed',clear);
+function clear(){document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle').forEach(n=>n.remove());epoch++;cache.clear();newsIdentities.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n.dataset.portraitRetried;n.removeAttribute('aria-busy');delete n._showcase;});}
+function refreshNewsAccess(){
+ clear();
+ const list=document.getElementById('homeFriendNewsList');
+ if(list && allowed())window.pokerHydrateGarageNews(list);
+}
+window.addEventListener('poker-telegram-auth',refreshNewsAccess);
+window.addEventListener('poker-auth-changed',refreshNewsAccess);
 window.addEventListener('poker-admin-access',()=>{if(!allowed()){clear();return;}window.pokerMountGarageShowcase(document.getElementById('profilePublicShowcase'),'');window.pokerHydrateGarageNews(document.getElementById('homeFriendNewsList'));});
-window.addEventListener('poker-garage-saved',()=>{epoch++;cache.clear();document.querySelectorAll('[data-hall-showcase]').forEach(node=>{delete node.dataset.hallObserved;});window.pokerHydrateGarageHall(document.getElementById('hallFishRatingBody'));document.querySelectorAll('.garage-showcase--profile').forEach(node=>{const root=node.parentElement,id=node.dataset.target;restoreProfileActions(node);node.remove();window.pokerMountGarageShowcase(root,id);});document.querySelectorAll('[data-showcase-news]').forEach(node=>{if(node.dataset.showcaseSuppressed)return;node.innerHTML='';node.hidden=false;hydrateNews(node);});});
+window.addEventListener('poker-garage-saved',()=>{epoch++;cache.clear();newsIdentities.clear();document.querySelectorAll('[data-hall-showcase]').forEach(node=>{delete node.dataset.hallObserved;});window.pokerHydrateGarageHall(document.getElementById('hallFishRatingBody'));document.querySelectorAll('.garage-showcase--profile').forEach(node=>{const root=node.parentElement,id=node.dataset.target;restoreProfileActions(node);node.remove();window.pokerMountGarageShowcase(root,id);});document.querySelectorAll('[data-showcase-news]').forEach(node=>{if(node.dataset.showcaseSuppressed)return;node.innerHTML='';node.classList.remove('garage-showcase--character-ready');delete node.dataset.observed;delete node.dataset.portraitRetried;});window.pokerHydrateGarageNews(document.getElementById('homeFriendNewsList'));});
 })();

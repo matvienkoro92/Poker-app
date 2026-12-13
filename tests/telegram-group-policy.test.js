@@ -174,3 +174,24 @@ test('Mandarin payment scope permits only text in the approved withdrawals group
  assert.equal((await send('-100123')).ok,true);assert.equal((await send('-999')).ok,false);assert.equal((await send('-100123','sendPhoto')).ok,false);
  process.env.MANDARIN_WITHDRAWALS_CHAT_ID='-222';assert.equal((await send('-100123')).ok,false);assert.equal((await send('-222')).ok,true);assert.equal(sends,2);
 });
+
+test('subscription command replies only in the players chat with a private menu link',async t=>{
+ process.env.TELEGRAM_BOT_WEBHOOK_SECRET='policy-test';process.env.TELEGRAM_BOT_TOKEN='test';
+ const old=process.env.TELEGRAM_PLAYERS_CHAT_ID;
+ process.env.TELEGRAM_PLAYERS_CHAT_ID='-100456';
+ t.after(()=>{if(old===undefined)delete process.env.TELEGRAM_PLAYERS_CHAT_ID;else process.env.TELEGRAM_PLAYERS_CHAT_ID=old;});
+ const calls=[];
+ t.mock.method(global,'fetch',async(url,{body})=>{calls.push(JSON.parse(body));return {ok:true,json:async()=>({ok:true})};});
+ const message={message_id:101,text:'/подписаться',chat:{id:-100456,type:'supergroup'},from:{id:42},is_topic_message:true,message_thread_id:55};
+ const handler=require('../lib/api-handlers/telegram-bot-webhook');
+ const res={setHeader(){},status(){return this},json(v){this.body=v;return this}};
+ await handler({method:'POST',headers:{'x-telegram-bot-api-secret-token':'policy-test'},body:{message}},res);
+ assert.equal(res.body.replied,true);
+ for(const patch of [{text:'/подписаться@other_bot'},{text:'подписаться'},{from:{is_bot:true}},{chat:{id:-222,type:'group'}}]){
+   await policy.replyToSubscriptionCommand({...message,...patch},'test');
+ }
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].reply_parameters.message_id,101);
+ assert.equal(calls[0].message_thread_id,55);
+ assert.equal(calls[0].reply_markup.inline_keyboard[0][0].url,'https://t.me/Poker_dvatuza_bot?start=tablesub');
+});

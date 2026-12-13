@@ -4,6 +4,7 @@ process.env.TELEGRAM_BOT_TOKEN='bet-auth-test';
 const token=process.env.TELEGRAM_BOT_TOKEN;
 const {signPwaSession}=require('../lib/poker-pwa-session');
 const redis=require('../lib/redis'),account=require('../lib/account-id'),poker=require('../lib/pokerplus'),chips=require('../lib/api-handlers/pokerplus-chips'),subs=require('../lib/tournament-bet-subscriptions');
+let archiveRows=[],archiveReads=[];
 let state,charges=0,balanceGate=null;const locks=new Map();
 redis.isConfigured=()=>true;
 redis.pipeline=async commands=>commands.map(([cmd,key,...args])=>{
@@ -12,7 +13,8 @@ redis.pipeline=async commands=>commands.map(([cmd,key,...args])=>{
  else if(cmd==='SET') {if(key==='poker_app:tournament_bet:current'){state=JSON.parse(args[0]);result='OK';}else if(!args.includes('NX')||!locks.has(key)){locks.set(key,args[0]);result='OK';}}
  else if(cmd==='DEL')result=Number(locks.delete(key));
  else if(cmd==='HGET'&&key==='poker_app:pokerplus_user_ids') result=['ID111111','ID222222','tg_123','mail_ID111111'].includes(args[0])?'777':'888';
- else if(cmd==='LRANGE'||cmd==='HVALS')result=[];
+ else if(cmd==='LRANGE'){archiveReads.push(args);result=archiveRows.slice(+args[0],+args[1]+1).map(row=>JSON.stringify(row));}
+ else if(cmd==='HVALS')result=[];
  return {result};
 });
 account.ensureDtIdForUserId=async id=>id==='mail_ID111111'?'ID111111':'ID222222';
@@ -70,4 +72,21 @@ test('ownership never matches nickname or empty identifiers',()=>{
  assert.equal(handler.entryBelongsTo({accountId:'A',poker21Id:''},{accountId:'B',poker21Id:''}),false);
  assert.equal(handler.entryBelongsTo({accountId:'A',poker21Id:'777'},{accountId:'B',poker21Id:'888'}),false);
  assert.equal(handler.entryBelongsTo({memberId:'tg_123'},{memberId:'tg_123'}),true);
+});
+
+test('event opens with two unique past cards and fetches remaining summaries on demand',async()=>{
+ reset();
+ archiveRows=['tb_shared','one','one','two','three','four'].map(id=>({id,status:'settled',entries:[]}));
+ archiveReads=[];
+ try {
+  const first=(await call('GET',{})).body;
+  assert.deepEqual(first.archiveEvents.map(e=>e.id),['one','two']);
+  assert.equal(first.archiveHasMore,true);
+  assert.deepEqual(archiveReads,[['0','3'],['4','7']]);
+  const rest=(await call('GET',{},{mode:'archive',skip:'tb_shared,one,two'})).body;
+  assert.deepEqual(rest.archiveEvents.map(e=>e.id),['three','four']);
+  assert.ok(rest.archiveEvents.every(e=>!e.entries));
+  archiveRows=archiveRows.slice(0,4);
+  assert.equal((await call('GET',{})).body.archiveHasMore,false);
+ }finally{archiveRows=[];}
 });

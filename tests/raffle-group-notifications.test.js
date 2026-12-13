@@ -247,3 +247,50 @@ test('start caption highlights inherited access and identifies each prize group 
  assert.match(mixed,/Уровень доступа: 10–19 · 20\+/);
  assert.match(mixed,/доступ: 10–19<\/b>\n•.*доступ: 20\+/);
 });
+
+test('old return timers retire without Telegram requests, fresh rounds and seating still update', async () => {
+  const {refreshGroupTimers} = require('../lib/raffle-group-notifications');
+  const removed = [], updated = [];
+  const winners = [{cashSeatingMonitor:{status:'returning'}},
+    {winnerReadyDeadlineAt:new Date(Date.now()+60000).toISOString()},
+    {cashSeatingMonitor:{status:'pending',issuedAt:new Date().toISOString()}}];
+  await refreshGroupTimers({
+    pipeline:async commands=>commands.map(([cmd,key,id])=>{
+      if(cmd==='SMEMBERS') return {result:['old','reroll','seat']};
+      if(cmd==='MGET') return {result:winners.map(w=>JSON.stringify({
+        status:'drawn',endDate:'2020-01-01T10:00:00Z',winners:[w]
+      }))};
+      if(cmd==='SREM') removed.push(id);
+      return {result:1};
+    }),
+    notify:async r=>updated.push(r.id),
+  });
+  assert.deepEqual(removed,['old']);
+  assert.deepEqual(updated,['reroll','seat']);
+});
+
+test('missing Telegram post is retired without reposting, other errors remain retryable', async () => {
+  const raffle={id:'missing',status:'drawn',prizeKind:'cash',winners:[{winnerReadyDeadlineAt:new Date(Date.now()+60000).toISOString()}]};
+  let saved=JSON.stringify({chatId:'-1001',messageId:12,text:'original'}), queued=false, edits=0, code;
+  const notify=createRaffleCompletedGroupNotifier({
+    botToken:'test',eventChatId:async()=>'-1001',
+    pipeline:async commands=>commands.map(([cmd,key,value])=>{
+      if(cmd==='GET') return {result:saved};
+      if(cmd==='SET') saved=value;
+      if(cmd==='SADD'||cmd==='SREM') queued=cmd==='SADD';
+      return {result:1};
+    }),
+    editTelegramMessage:async()=>{edits++;return {ok:false,code}},
+    sendTelegramMessage:async()=>assert.fail('duplicate post'),
+  });
+  for(code of ['telegram_edit_400','telegram_edit_429','telegram_edit_transport']){
+    await assert.rejects(notify(raffle),/update failed/);
+    assert.equal(queued,true);
+  }
+  code='telegram_edit_unavailable';
+  await notify(raffle);
+  await notify(raffle);
+  assert.equal(queued,false);
+  assert.equal(edits,4);
+  assert.equal(JSON.parse(saved).text,'original');
+});

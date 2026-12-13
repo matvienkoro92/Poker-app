@@ -28,7 +28,7 @@ const root=path.resolve(__dirname,'..');
   await mini.getByRole('button',{name:'Закрыть'}).click();
  }
  const tournaments=fs.readFileSync(path.join(root,'app-tournament-day.js'),'utf8');
- await page.addScriptTag({content: tournaments.slice(tournaments.indexOf('var PLAY_TROPHY_ART'),tournaments.indexOf('function renderPlayPersonalCups'))});
+ await page.addScriptTag({content: tournaments.slice(tournaments.indexOf('function playTournamentCupImage'),tournaments.indexOf('function renderPlayPersonalCups'))});
  await page.evaluate(()=>{
    window.HOME_TOURNAMENT_WEEK_ORDER=[1,2,3,4,5,6,0];
    window.HOME_TOURNAMENT_WEEK_DAY_LABELS=['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'];

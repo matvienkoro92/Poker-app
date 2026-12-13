@@ -39,3 +39,25 @@ test('archive requests only the opened event, shares pending requests and caches
  assert.equal(calls.length, 1);
  assert.equal(context.window.archiveTest.cached('past2'), undefined);
 });
+
+test('more button waits for a click, retries failures and prevents duplicate requests',async()=>{
+ const calls=[], section={};
+ const context={URLSearchParams,window:{location:{},setInterval(){},addEventListener(){}},document:{readyState:'loading',addEventListener(){}},
+  fetch:async url=>{calls.push(url);if(calls.length===1)throw Error('offline');
+    return {ok:true,json:async()=>({ok:true,archiveEvents:[{id:'three',status:'settled',title:'Third'}]})};}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../app-tournament-bet.js'),'utf8').replace('  window.openTournamentBetModal = open;',
+   'window.init=d=>completedEventsHtml(state=d);window.more=loadMoreArchive;'),context);
+ const html=context.window.init({id:'current',archiveEvents:['one','two'].map(id=>({id,status:'settled',title:id})),archiveHasMore:true});
+ assert.match(html,/Загрузить ещё/);
+ assert.equal(calls.length,0);
+ const button={isConnected:true,closest:()=>section};
+ await context.window.more(button);
+ assert.match(button.textContent,/Повторить/);
+ const request=context.window.more(button);
+ context.window.more(button);
+ assert.equal(calls.length,2);
+ assert.match(calls[1],/mode=archive/);
+ await request;
+ assert.match(section.outerHTML,/Third/);
+ assert.doesNotMatch(section.outerHTML,/Загрузить ещё/);
+});

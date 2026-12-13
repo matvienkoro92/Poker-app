@@ -325,3 +325,12 @@ test('overlapping game limits and many changed players use bounded index unions'
   const thresholds = f.commandsLog.filter(([op]) => op === 'ZRANGEBYSCORE');
   assert.deepEqual(thresholds, [['ZRANGEBYSCORE','poker21:table-subscriptions:test:index:game:NLH:from','-inf',50]]);
 });
+
+test('Russian subscribe command and club deep link open the same private menu',async()=>{
+  for(const text of ['/подписаться','/подписаться@Poker_dvatuza_bot','/start tablesub']){
+    const f=fixture();
+    await f.message(text);
+    assert.match(f.calls.at(-1).body.text,/Подписки · Анти-Рег/);
+    assert.equal(f.calls.at(-1).body.chat_id,'42');
+  }
+});

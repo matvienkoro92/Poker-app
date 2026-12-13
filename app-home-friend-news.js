@@ -1097,7 +1097,7 @@
     if (!standing) return "";
     var winsWord = standing.wins === 1 ? "раз" : standing.wins >= 2 && standing.wins <= 4 ? "раза" : "раз";
     var reward = Number(standing.reward).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
-    return '<em>' + esc(standing.nick) + '</em><span>Герой дня ' + standing.wins + ' ' + winsWord + ' — ' + esc(reward) + '</span>';
+    return '<em>' + esc(standing.nick) + '</em><span>' + standing.wins + ' ' + winsWord + ' · ' + esc(reward) + '</span>';
   }
 
   function clubCurrentMonthHeroEvents(rows) {
@@ -1153,14 +1153,14 @@
   function clubWinsDayTabsHtml() {
     if (newsModalMode !== "club" || clubNewsTab !== "wins") return "";
     var keys = clubAvailableWinDayKeys(clubEvents);
-    return '<div class="home-friend-news-modal__day-tabs" role="tablist" aria-label="День выигрышей">' +
-      '<button type="button" data-club-wins-day="latest" class="home-friend-news-modal__day-tab' +
-        (clubWinsDayTab === "latest" ? ' home-friend-news-modal__day-tab--active' : '') + '">Вчера</button>' +
-      '<button type="button" data-club-wins-day="previous" class="home-friend-news-modal__day-tab' +
-        (clubWinsDayTab === "previous" ? ' home-friend-news-modal__day-tab--active' : '') + '"' +
-        (keys.length < 2 ? ' disabled' : '') + '>Позавчера</button>' +
-      '<button type="button" data-club-wins-day="heroes" class="home-friend-news-modal__day-tab home-friend-news-modal__day-tab--heroes' +
-        (clubWinsDayTab === "heroes" ? ' home-friend-news-modal__day-tab--active' : '') + '">Герои ' + esc(clubHeroMonthLabel()) + '</button></div>';
+    var previous = clubWinsDayTab === "previous";
+    var date = keys[previous ? 1 : 0] || keys[0];
+    var label = date ? eventDateLabel(date + "T12:00:00", false) : "Вчера";
+    return '<div class="home-friend-news-modal__day-tabs awards-nav">' +
+      '<div><button type="button" aria-label="Предыдущий день" data-club-wins-day="previous"' + (previous || !keys[1] ? ' disabled' : '') + '>‹</button>' +
+      '<button type="button" data-club-wins-day="' + (previous ? 'previous' : 'latest') + '">' + esc(label) + '</button>' +
+      '<button type="button" aria-label="Последний день" data-club-wins-day="latest"' + (clubWinsDayTab === "latest" ? ' disabled' : '') + '>›</button></div>' +
+      '<button type="button" aria-pressed="' + (clubWinsDayTab === "heroes") + '" data-club-wins-day="heroes">Герои ' + esc(clubHeroMonthLabel()) + ' <b>›</b></button></div>';
   }
 
   function clubCashCardsHtml(value) {
@@ -2615,7 +2615,7 @@
       (place ? " за " + place + "-е место" : "");
   }
 
-  function eventHtml(row, ticker, isDayHero, clubTicker, artOccurrence) {
+  function eventHtml(row, ticker, isDayHero, clubTicker, artOccurrence, dayRank) {
     var isLastLonger = row && row._eventKind === "self-bet-result";
     var disqualifiedDay = eventDayKey(row && row.at).split("-").reverse().join(".");
     var disqualifiedNames = (window.POKER_CLUB_NEWS_DATA || {}).disqualifications || {};
@@ -2717,6 +2717,8 @@
       (heroHeader ? " home-friend-news-event--featured-hero" : "") +
       (isLastLonger ? " home-friend-news-event--last-longer" : "") +
       (!ticker && eventCommentsOpen[feedbackId] ? " home-friend-news-modal__item--comments-open" : "") +
+      (dayRank >= 10 ? " awards-double-rank" : "") +
+      (dayRank && rewardTools ? '" data-day-rank="' + dayRank : "") +
       '" data-home-news-target="' + esc(!ticker && (eventPlayerId || canResolveClubPlayer) ? "" : row.target || "") + '"' +
       (ticker ? "" : ' data-home-news-event-id="' + esc(feedbackEventId(row)) + '"') +
       (shareToken ? ' data-home-news-share-token="' + esc(shareToken) + '"' : "") + playerAttrs + playerStyle + ">" +
@@ -2756,12 +2758,17 @@
       }).sort(function (a, b) {
         return (Number(b && b.prizeAmount) || 0) - (Number(a && a.prizeAmount) || 0);
       })[0];
+      var ranked = newsModalMode === "club" && clubNewsTab === "wins" && clubWinsDayTab !== "heroes";
+      var prizeRows = ranked ? group.rows.filter(function (row) {
+        return row.prizeAmount > 0 && row.newsTitle && row.newsLines?.length && row.type !== "birthday" && row !== dayHero;
+      }).sort(function (a,b) { return b.prizeAmount - a.prizeAmount; }) : [];
+      if (ranked && dayHero) prizeRows.unshift(dayHero);
       var artOccurrenceBySlug = {};
       var dayEventsHtml = group.rows.map(function (row) {
         var artSlug = CLUB_NEWS_CARD_ART_BY_NICK[matchKey(row && row.actorNick)] || "";
         var artOccurrence = artSlug ? (artOccurrenceBySlug[artSlug] || 0) : 0;
         if (artSlug) artOccurrenceBySlug[artSlug] = artOccurrence + 1;
-        return eventHtml(row, false, row === dayHero, false, artOccurrence);
+        return eventHtml(row, false, row === dayHero, false, artOccurrence, prizeRows.indexOf(row) + 1);
       }).join("");
       var dayTotalHtml = "";
       if (newsModalMode === "club" && clubNewsTab === "wins") {
@@ -2776,8 +2783,8 @@
       }
       return '<section class="home-friend-news-modal__day-group">' +
         (newsModalMode === "club" && groupIndex === 0 ? clubWinsDayTabsHtml() : "") +
-        '<div class="home-friend-news-modal__date"><span>' + esc(eventDateLabel(group.at, true)) +
-          ' <small>(' + count + ' ' + countWord + ')</small>' + dayTotalHtml + '</span></div>' +
+        '<div class="home-friend-news-modal__date"><span>' + (ranked ? '<small>' + count + ' ' + countWord + '</small>' :
+          esc(eventDateLabel(group.at, true)) + ' <small>(' + count + ' ' + countWord + ')</small>') + dayTotalHtml + '</span></div>' +
         '<div class="home-friend-news-modal__day-events">' +
           dayEventsHtml +
         "</div>" +
@@ -2927,7 +2934,10 @@
   // profile/feedback responses update the same feed. Replacing innerHTML on
   // each response used to restart image rendering and discard comment drafts.
   function patchNewsList(list, html) {
-    if (list.__newsMarkup === html) return;
+    if (list.__newsMarkup === html) {
+      if (typeof window.pokerHydrateGarageNews === "function") window.pokerHydrateGarageNews(list);
+      return;
+    }
     var template = document.createElement("template");
     template.innerHTML = html;
     function key(node) {
@@ -3003,17 +3013,17 @@
     var heroStandings = clubCurrentMonthHeroStandings();
     if (newsModalMode === "club" && clubNewsTab === "wins") loadDayHeroPush();
     var achievementPromo = newsModalMode === "club" && clubNewsTab === "wins"
-      ? '<aside class="home-friend-news-modal__achievement-promo" aria-label="Награда за достижение Герой дня">' +
+      ? '<aside class="home-friend-news-modal__achievement-promo awards-header" aria-label="Награда за достижение Герой дня">' +
           '<img class="home-friend-news-modal__achievement-promo-art" src="./assets/achievement-trophy-day-hero-v2.webp" alt="" aria-hidden="true" loading="lazy">' +
           '<span class="home-friend-news-modal__achievement-promo-content"><b>ГЕРОЙ ДНЯ В ' + esc(clubHeroMonthPrepositionLabel().toUpperCase()) + '</b>' +
           '<strong>' + ([11, 12].includes(clubCurrentHeroMonth().month) && clubCurrentHeroMonth().year === 2026 ? '30 000' : clubCurrentHeroMonth().month === 10 && clubCurrentHeroMonth().year === 2026 ? '35 000' : clubCurrentHeroMonth().month === 9 && clubCurrentHeroMonth().year === 2026 ? '25 000' : '15 000') + ' ₽</strong>' +
           '<small class="home-friend-news-modal__achievement-promo-leader">' + (heroStandings[0] ? 'Лидирует ' + clubHeroStandingHtml(heroStandings[0]) : 'Награда лидеру месяца') + '</small></span>' +
           '<span class="home-friend-news-modal__achievement-promo-side">' +
-          (heroStandings[1] ? '<small class="home-friend-news-modal__achievement-promo-runner">2-е место: ' + clubHeroStandingHtml(heroStandings[1]) + '</small>' : '') +
-          '<button type="button" class="home-friend-news-modal__achievement-promo-action" data-home-news-achievements-open>К ПОБЕДАМ <span aria-hidden="true">→</span></button></span>' +
-        '</aside>'+ '<div class="home-news-day-hero-push"><label><span>Пуши о героях дня</span><input type="checkbox" role="switch" data-day-hero-push aria-label="Пуши о героях дня"' +
+          (heroStandings[1] ? '<small class="home-friend-news-modal__achievement-promo-runner">2-е место ' + clubHeroStandingHtml(heroStandings[1]) + '</small>' : '') +
+          '<button type="button" class="home-friend-news-modal__achievement-promo-action" data-home-news-achievements-open aria-label="К победам"></button></span>' +
+        '<div class="awards-bell"><label><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0q5 1 5 9l2 3v2H3v-2l2-3q0-8 5-9M9 19h6a3 3 0 0 1-6 0"/></svg><input type="checkbox" role="switch" data-day-hero-push aria-label="Пуши о героях дня"' +
           (dayHeroPushEnabled === true ? ' checked' : '') + (dayHeroPushBusy || dayHeroPushEnabled === null ? ' disabled' : '') + '></label>' +
-          '<small role="status">' + esc(dayHeroPushError || (dayHeroPushBusy ? 'Загрузка…' : dayHeroPushEnabled ? 'Включены' : 'Отключены')) + '</small></div>'
+          '</div></aside>' + (dayHeroPushError ? '<small role="status">' + esc(dayHeroPushError) + '</small>' : '')
       : "";
     var hasRealRows = Array.isArray(rows) && rows.some(function (row) { return row && row.id !== "empty"; });
     var activeClubLoading = newsModalMode === "club" &&
@@ -3355,7 +3365,7 @@
       Promise.resolve(window.pokerNewsStartupReady).then(function () {
         if (sequence === newsModalOpenSequence && !modal.hidden) return loadClubNews();
       }).then(function () {
-        if (sequence === newsModalOpenSequence && newsModalMode === "club" && !modal.hidden) loadActiveModalFeedback(clubEvents);
+        if (sequence === newsModalOpenSequence && newsModalMode === "club" && !modal.hidden) loadActiveModalFeedback(activeModalEvents());
       });
     },0); });
   }
@@ -4293,7 +4303,10 @@
     if (clubNewsSourcePromise) return clubNewsSourcePromise;
     if (!force && Date.now() - clubNewsSourceCheckedAt < 5 * 60000) return loadClubNewsContent(force);
     var previous = JSON.stringify(window.POKER_CLUB_NEWS_DATA || {});
-    clubNewsSourcePromise = fetch(new URL("./club-news-recent.js", document.baseURI).href, { cache: "no-cache" })
+    var sourceUrl = new URL("./club-news-recent.js", document.baseURI).href;
+    clubNewsSourcePromise = (typeof pokerFetchWithTimeout === "function"
+      ? pokerFetchWithTimeout(sourceUrl, { cache: "no-cache" }, 6000)
+      : fetch(sourceUrl, { cache: "no-cache" }))
       .then(function (response) {
         if (!response.ok) throw new Error("Club news refresh failed");
         return response.text();

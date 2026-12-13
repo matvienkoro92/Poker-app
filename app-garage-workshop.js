@@ -43,7 +43,7 @@ function paintSavedVehicle(canvas,look,options){
  if(!canvas)return;const transport=options?.transport;if(G.adminTransport(transport))look={...look,transport};if(transport==='bicycle')look={...look,transport,bicycle:options?.bicycle||look.bicycle||window.PokerBicycle.defaults};if(transport==='scooter')look={...look,transport,scooter:options?.scooter||look.scooter||window.PokerScooter.defaults};if(transport==='hoverboard')look={...look,transport};delete canvas.dataset.transport;const parking=canvas.classList.contains('player-hall__parked-kart'),side=options?.side===true,trim=side||options?.trim===true,night=options?.night??(canvas.closest('.player-hall__room')?.dataset.theme==='midnight');
  const characterKeys=new Set(['suit','pants','shoes','helmet','visor','patch','patchText','hair','body','hat','glasses','watch','necklace','ring','bracelet','gloves','belt','target']);
  const profileCar=!side&&!!canvas.closest('#profilePublicShowcase .garage-showcase--compact')&&G.adminTransport(transport);
- const roster=!!canvas.closest('#hallFishRatingBody .hall-fish-level-list, #profilePublicShowcase .garage-showcase--compact')&&!side;
+ const roster=!!canvas.closest('#hallFishRatingBody .hall-fish-level-list, #profilePublicShowcase .garage-showcase--compact, #homeFriendNewsList [data-day-rank]')&&!side;
  // Fill more of the snapshot with the BMW before trimming. Keep the roster cache small.
  const profileHD=!!profileCar && (window.devicePixelRatio||1)>1;
  const previewScale=profileHD&&transport==='bmw-e60'?1.35:1;
@@ -62,17 +62,19 @@ function paintSavedVehicle(canvas,look,options){
   if(!loading){loading=document.createElement('button');loading.type='button';loading.className='garage-vehicle-loading';loading.setAttribute('role','status');loadingHost.appendChild(loading);}
   loading.hidden=false;loading.disabled=true;loading.textContent='Загружаем машину…';loading.dataset.state='loading';canvas.setAttribute('aria-busy','true');
  }
- const failed=()=>{if(!current())return;canvas.setAttribute('aria-busy','false');if(loading){loading.disabled=false;loading.textContent='Не удалось загрузить · Повторить';loading.dataset.state='error';loading.onclick=()=>paintSavedVehicle(canvas,look,options);}};
+ const failed=()=>{if(!current())return;if(canvas.matches('.garage-showcase__news-art'))canvas.dispatchEvent(new Event('news-vehicle-error'));canvas.setAttribute('aria-busy','false');if(loading){loading.disabled=false;loading.textContent='Не удалось загрузить · Повторить';loading.dataset.state='error';loading.onclick=()=>paintSavedVehicle(canvas,look,options);}};
  const apply=image=>{if(!current())return;if(canvas.width!==image.width)canvas.width=image.width;if(canvas.height!==image.height)canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);canvas.dataset.vehicleRenderer='3d';canvas.dataset.vehicleLoadout=key;canvas.dataset.vehicleGeometry=geometryKey;
  if(canvas.dataset.rosterVehicle)canvas.dispatchEvent(new Event('roster-vehicle-ready',{bubbles:true}));
  canvas.setAttribute('aria-busy','false');if(loading)loading.hidden=true;};
  if(savedVehicleCache.has(key)){apply(savedVehicleCache.get(key));return;}
  const remember=image=>{savedVehicleCache.set(key,image);while(savedVehicleCache.size>24)savedVehicleCache.delete(savedVehicleCache.keys().next().value);};
- // Fetch the renderer while checking persistent cache instead of waiting for storage first.
- const viewerReady=loadViewer().then(()=>window.pokerPrepareGarageVehicle?.(look));viewerReady.catch(()=>{});
+ // News lists often contain cached vehicles. Avoid loading WebGL and GLBs on a cache hit.
+ const prepare=()=>loadViewer().then(()=>window.pokerPrepareGarageVehicle?.(look));
+ const viewerReady=canvas.closest('#homeFriendNewsList')?null:prepare();
+ viewerReady?.catch(()=>{});
  window.pokerGaragePreviewCache.read(key).then(cached=>{
   if(!current())return;if(cached){remember(cached);apply(cached);return;}
-  return viewerReady.then(()=>{
+  return (viewerReady||prepare()).then(()=>{
    if(!current())return;
    const render=()=>{if(!current())return;const world=canvas.closest('.player-hall__spaces');if(world&&world.getAnimations().some(a=>a.playState==='running')){canvas._vehicleTimer=setTimeout(()=>{savedVehicleJobs.push(render);scheduleSavedVehicle();},150);return;}
     if(savedVehicleCache.has(key)){apply(savedVehicleCache.get(key));return;}

@@ -251,7 +251,7 @@
 
   function subscriptionButtonHtml() {
     return '<button type="button" data-tournament-bet-subscribe aria-pressed="' + subscribed + '">' +
-      (subscribed ? 'Отписаться от раздела' : 'Подписаться на раздел') + '</button>';
+      'Уведомления о новых событиях<span aria-hidden="true"></span>' + '</button>';
   }
 
   function eventDateHtml(data) {
@@ -302,6 +302,27 @@
   var archiveOpen = Object.create(null);
   var archivePending = Object.create(null);
   var archiveErrors = Object.create(null);
+  function loadMoreArchive(button) {
+    if (!state || button.disabled) return;
+    var current = state;
+    var skip = [current.id].concat(current.archiveEvents.map(function (item) { return item.id; }));
+    button.disabled = true;
+    button.textContent = "Загружаем события…";
+    return fetch(baseUrl() + API_PATH + authQuery("?mode=archive&skip=" + encodeURIComponent(skip.join(",")) + "&"), { cache: "no-store" })
+      .then(function (response) { return response.json().then(function (data) {
+        if (!response.ok || !data.ok || !Array.isArray(data.archiveEvents)) throw new Error("archive");
+        if (!button.isConnected) return;
+        if (state !== current) throw new Error("archive changed");
+        current.archiveEvents = current.archiveEvents.concat(data.archiveEvents);
+        current.archiveHasMore = false;
+        button.closest(".tournament-bet-modal__history").outerHTML = completedEventsHtml(current);
+      }); })
+      .catch(function () {
+        button.disabled = false;
+        button.textContent = "Не удалось загрузить. Повторить";
+      });
+  }
+
   function completedEventsHtml(data) {
     var seen = {};
     var events = (Array.isArray(data.archiveEvents) ? data.archiveEvents : []).filter(function (item) {
@@ -327,7 +348,7 @@
           (detail ? '<div class="tournament-bet-modal__participants-grid">' + entries.map(function (entry, index) { return participantHtml(entry, index, detail); }).join("") + '</div>' :
             archiveErrors[id] ? '<p role="alert">' + esc(archiveErrors[id]) + '</p><button type="button" data-tournament-bet-archive-retry="' + esc(id) + '">Повторить</button>' : '<p role="status">Загружаем участников…</p>') +
           '</div>' : '') + '</section>';
-    }).join("") + '</section>';
+    }).join("") + (data.archiveHasMore ? '<button type="button" class="tournament-bet-modal__more" data-tournament-bet-more>Загрузить ещё</button>' : '') + '</section>';
   }
 
   function loadArchiveEvent(id) {
@@ -407,12 +428,13 @@
     var cancelButton = '<button type="button" data-tournament-bet-action="cancel">' + (data.status === "cancelling" ? 'Продолжить возврат ставок' : 'Отменить событие и вернуть ставки') + '</button>';
     if (data.status === "cancelling") return '<section class="tournament-bet-modal__admin"><h3>Отмена события</h3>' + cancelButton + '</section>';
     var closeButton = data.status === "open" ? '<button type="button" data-tournament-bet-action="close">Закрыть приём ставок</button>' : "";
-    var startingBankForm = data.status !== "settled" ? '<form data-tournament-bet-starting-bank><label><span>Стартовый банк</span><input name="startingBank" type="text" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" value="' + esc(data.startingBank || 0) + '" required></label><button type="submit">Изменить стартовый банк</button></form>' : "";
+    var startingBankForm = data.status !== "settled" ? '<form data-tournament-bet-starting-bank><label><span>Стартовый банк</span><input name="startingBank" type="text" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" value="' + esc(data.startingBank || 0) + '" required></label><button type="submit" aria-label="Изменить стартовый банк">Сохранить</button></form>' : "";
     var settle = data.entries && data.entries.length && data.status !== "settled"
       ? '<form data-tournament-bet-settle><label><span>Кто прошёл дальше всех</span><select name="winnerAccountId" required><option value="">Выберите победителя</option>' + data.entries.map(function (entry) {
           return '<option value="' + esc(entry.accountId) + '">' + esc(entry.name) + '</option>';
-        }).join("") + '</select></label><button type="submit">Начислить победителю весь банк</button></form>' : "";
-    return '<section class="tournament-bet-modal__admin"><h3>Управление событием</h3>' + startingBankForm + closeButton + settle + cancelButton + '</section>';
+        }).join("") + '</select></label><button type="submit">Выплатить весь банк · ' + rub(data.bank) + '</button></form>' : "";
+    return '<details class="tournament-bet-modal__manage"><summary>Управление событием</summary>' +
+      '<section class="tournament-bet-modal__admin">' + startingBankForm + closeButton + settle + cancelButton + '</section></details>';
   }
 
   function render() {
@@ -426,9 +448,36 @@
       updateHomeButton(data);
       return;
     }
+    var keepOpen = bodyEl.querySelector(".tournament-bet-modal__manage[open]") && bodyEl.dataset?.eventId === String(data.id);
     var panel = activeTab === "admin-create" ? adminHtml(data, true) : activeTab === "rating" ? ratingHtml(data) : activeTab === "create" ? (data.createdByPlayer ? eventHtml(data) : createBetHtml(data)) : eventHtml(data) + completedEventsHtml(data);
     bodyEl.innerHTML = tabs + '<div class="tournament-bet-modal__tab-panel">' + panel + '</div>';
+    if (bodyEl.dataset) bodyEl.dataset.eventId = String(data.id);
+    var management = keepOpen && bodyEl.querySelector(".tournament-bet-modal__manage");
+    if (management) management.open = true;
     updateHomeButton(data);
+  }
+
+  var stripTimer = 0;
+  function startStripTimer(strip, data) {
+    if (stripTimer) window.clearInterval(stripTimer);
+    stripTimer = 0;
+    var label = strip.querySelector("[data-last-longer-countdown]");
+    if (!label) return;
+    label.hidden = true;
+    if (strip.hidden || !Number.isFinite(data?.registrationEndsAt)) return;
+    function tick() {
+      var seconds = Math.ceil((data.registrationEndsAt - Date.now()) / 1000);
+      if (seconds <= 0) {
+        updateHomeButton(Object.assign({}, data, { status: "closed", active: false }), true);
+        return;
+      }
+      var time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+        .map(function (n) { return String(n).padStart(2, "0"); }).join(":");
+      label.textContent = "До конца реги " + time;
+      label.hidden = false;
+    }
+    stripTimer = window.setInterval(tick, 1000);
+    tick();
   }
 
   var homePlaqueData = null;
@@ -438,7 +487,7 @@
     homePlaqueData = data;
     var amount = document.querySelector("[data-tournament-bet-home-bank]");
     var button = document.querySelector("[data-tournament-bet-open]");
-    var hasEvent = typeof window.pokerTournamentBetMatchesHome === "function" && window.pokerTournamentBetMatchesHome(data);
+    var hasEvent = typeof window.pokerTournamentBetMatchesHome === "function" && window.pokerTournamentBetMatchesHome(data) && (!Number.isFinite(data?.registrationEndsAt) || data.registrationEndsAt > Date.now());
     homePlaqueHasActiveEvent = hasEvent;
     var strip = document.querySelector("[data-last-longer-strip]");
     if (strip && !(data && data.createdByPlayer)) {
@@ -457,6 +506,7 @@
         strip.setAttribute("aria-label", "Ласт-лонгер к турниру вечера. Банк " + rub(data.bank) + ", " + stripCount + " " + stripWord + (stakeLabel ? ". " + stakeLabel : "") + ". Открыть регистрацию");
       }
     }
+    if (strip && !(data && data.createdByPlayer)) startStripTimer(strip, data);
     if (!selectionOnly) homePlaqueLastRefreshAt = Date.now();
     if (button) {
       button.classList.toggle("home-last-longer-dock--unannounced", !hasEvent);
@@ -504,6 +554,11 @@
         if (requestAuthGeneration !== authGeneration) return null;
         if (!response.ok || !data.ok) throw new Error(data.error || "Не удалось загрузить событие");
         var activeField = modal && document.activeElement && modal.contains(document.activeElement) && document.activeElement.matches("input, select, textarea");
+        if (silent && state && state.id === data.id && state.archiveHasMore === false &&
+            state.archiveEvents?.length > 2 && state.archiveEvents[0].id === data.archiveEvents?.[0]?.id) {
+          data.archiveEvents = state.archiveEvents;
+          data.archiveHasMore = false;
+        }
         if (typeof data.subscribed === "boolean") subscribed = data.subscribed;
         state = data;
         if (deepLinkEventId && data && data.id === deepLinkEventId) { activeTab = data.createdByPlayer ? "create" : "event"; deepLinkEventId = ""; }
@@ -569,6 +624,10 @@
           render();
           setStatus(subscribed ? "Подписка включена. Новые события будут приходить в бот." : "Подписка отключена.", "success");
           return data;
+        }
+        if (state && data.id === state.id && state.archiveEvents) {
+          data.archiveEvents = state.archiveEvents;
+          data.archiveHasMore = state.archiveHasMore;
         }
         state = data;
         if (data && data.id && payload.action === "create_player") {
@@ -665,6 +724,8 @@
   }
 
   function onClick(event) {
+    var more = event.target.closest("[data-tournament-bet-more]");
+    if (more) { loadMoreArchive(more); return; }
     var dismiss = event.target.closest("[data-tournament-bet-dismiss], [data-tournament-bet-restore]");
     if (dismiss) {
       event.preventDefault(); event.stopPropagation();

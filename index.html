@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
     <style id="chat-user-modal-critical">#chatUserModal:not(.chat-user-modal--open){display:none!important}</style>
     <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./club-news-recent.js?v=4.002"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./app-home-friend-news.js?v=20261203-month-prizes"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./app-home-friend-news.js?v=20261213-day-podium-v4"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="news-archive-view" src="./app-news-archive-view.js?v=1"></script>
     <template id="playStyleHints">
       <link rel="preload" as="style" fetchpriority="low" href="./styles-download.css?v=20261213-safe-top">
@@ -14,10 +14,10 @@
     </template>
     <template id="clubFeedPreloads">
       <link rel="preload" as="style" href="./styles.css?v=20261212-player-header">
-      <link rel="preload" as="style" href="./styles-home-news-modal.css?v=20261128-personal-award-details">
+      <link rel="preload" as="style" href="./styles-home-news-modal.css?v=20261213-day-podium-v7">
       <link rel="preload" as="style" href="./styles-club-honors.css?v=20261111-ring-shelf-v3">
       <link rel="preload" as="style" href="./styles-garage-showcase.css?v=20261013-portrait-no-flash-1">
-      <link rel="preload" as="script" href="./app-garage-showcase.js?v=club-garage-2">
+      <link rel="preload" as="script" href="./app-garage-showcase.js?v=club-garage-news-v4">
       <link rel="preload" as="script" href="./app-auth.js?v=4.002">
       <link rel="preload" as="script" href="./app-network.js?v=4.002">
       <link rel="preload" as="script" href="./app-shared-helpers.js?v=4.002">
@@ -563,7 +563,7 @@
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-widget-sng daily-poker raffles" data-poker-lazy-position="source" href="./styles-home-deferred-sng.css?v=1" />
     <link rel="stylesheet" href="./styles-header-admin.css?v=20261118-transparent-header" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="admin-deposits" data-poker-lazy-position="source" href="./styles-admin-deposits.css?v=20261104-usdt-rate" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-news-modal" data-poker-lazy-position="source" href="./styles-home-news-modal.css?v=20261128-personal-award-details" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="home-news-modal" data-poker-lazy-position="source" href="./styles-home-news-modal.css?v=20261213-day-podium-v7" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-lower" data-poker-lazy-position="source" href="./styles-home-jackpot-guide.css?v=10" />
     <link rel="stylesheet" href="./styles-home-lounge-labels.css?v=20261213-frankl" />
     <link rel="preload" as="image" href="./assets/home-tournament-pokermanki-magic-head-mask.svg" />
@@ -1168,7 +1168,7 @@
         </section>
         <button type="button" class="home-last-longer-strip" data-last-longer-strip hidden>
           <img data-src="./assets/last-longer-chip-transparent-v1-132.webp" alt="" aria-hidden="true" width="44" height="44" decoding="async">
-          <span class="home-last-longer-strip__copy"><strong>Ласт-лонгер к турниру вечера</strong><span><b data-last-longer-strip-bank></b><span aria-hidden="true"> · </span><span data-last-longer-strip-players></span></span><span data-last-longer-strip-stake></span></span>
+          <span class="home-last-longer-strip__copy"><strong>Ласт-лонгер к турниру вечера</strong><span><b data-last-longer-strip-bank></b><span aria-hidden="true"> · </span><span data-last-longer-strip-players></span></span><span class="home-last-longer-strip__terms"><span data-last-longer-strip-stake></span><b data-last-longer-countdown role="timer" hidden></b></span></span>
           <span class="home-last-longer-strip__arrow" aria-hidden="true">→</span>
         </button>
         <dialog id="homeWelcomeBonusDialog" aria-labelledby="homeWelcomeBonusTitle">
@@ -1885,11 +1885,11 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-scooter-catalog.js?v=20261105-sky1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-bicycle-catalog.js?v=20261105-bike1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-garage-catalog.js?v=20261110-club-honors-v1"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="garage news-portraits" src="./app-garage-showcase.js?v=club-garage-2"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="garage news-portraits" src="./app-garage-showcase.js?v=club-garage-news-v4"></script>
     <link rel="stylesheet" href="./styles-home-cups.css?v=20261111-transparent-cups">
     <link type="application/poker-lazy-style" data-poker-lazy-domain="club-honors hall profile chat home-news-modal villa" data-poker-lazy-position="source" href="./styles-club-honors.css?v=20261111-ring-shelf-v3">
     <script type="application/poker-lazy" data-poker-lazy-domain="honor-details hall profile-core public-player home-news-modal" src="./app-club-honors.js?v=20261213-pko400"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="garage news-vehicles" src="./app-garage-workshop.js?v=club-garage-hd"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="garage news-vehicles" src="./app-garage-workshop.js?v=club-garage-podium-v4"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage" src="./app-bicycle-workshop.js?v=20261105-vehicle-clear4"></script>
     <script defer src="./app-profile-appearance.js?v=4.020.1.31"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-lounge-live.js?v=20261009-presence-1"></script>

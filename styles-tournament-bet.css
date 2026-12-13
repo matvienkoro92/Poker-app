@@ -879,3 +879,62 @@
 .tournament-bet-modal__history-details > p {
   margin: 0 6px 12px;
 }
+
+/* Keep the wager as the primary action. */
+.tournament-bet-modal__body { scroll-padding-block: 74px 84px; }
+.tournament-bet-modal__tabs button { font: 700 13px/1.2 system-ui; padding-inline: 3px; }
+.tournament-bet-modal__share { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.tournament-bet-modal__share button,
+.tournament-bet-modal__share button:last-child {
+  min-height: 44px; padding: 8px 5px; background: #10131b; color: #ffe3a9;
+  border: 1px solid #665034; box-shadow: none; font: 650 13px/1.25 system-ui;
+}
+.tournament-bet-modal__share button:only-child,
+.tournament-bet-modal__share button[data-tournament-bet-subscribe] { grid-column: 1 / -1; }
+.tournament-bet-modal__share button[data-tournament-bet-subscribe] {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:10px 12px; text-align:left; color:#f1e7d4; border-color:#32343c;
+}
+[data-tournament-bet-subscribe] span {
+  flex:0 0 38px; padding:3px; background:#454954; border-radius:20px; box-sizing:border-box;
+}
+[data-tournament-bet-subscribe] span::before {
+  content:""; display:block; width:16px; height:16px; background:#fff; border-radius:50%;
+}
+[data-tournament-bet-subscribe][aria-pressed=true] span { background:#d89b2c; }
+[data-tournament-bet-subscribe][aria-pressed=true] span::before { transform:translateX(16px); }
+.tournament-bet-modal__manage {
+  background:#10121a; border:1px solid #59462b; border-radius:16px; color:#ffdf9a;
+}
+.tournament-bet-modal__manage summary {
+  display:flex; align-items:center; justify-content:space-between; cursor:pointer;
+  padding:15px; font:750 15px/1.3 system-ui; list-style:none;
+}
+.tournament-bet-modal__manage summary::-webkit-details-marker { display:none; }
+.tournament-bet-modal__manage summary::after {
+  content:""; width:8px; height:8px; border:solid currentColor; border-width:0 2px 2px 0;
+  transform:rotate(45deg); margin-right:4px;
+}
+.tournament-bet-modal__manage[open] summary::after { transform:rotate(225deg); }
+.tournament-bet-modal__manage .tournament-bet-modal__admin {
+  border:0; background:none; padding:0 12px 14px; gap:14px; box-shadow:none;
+}
+.tournament-bet-modal__manage form { padding-top:14px; border-top:1px solid #35343a; min-width:0; }
+.tournament-bet-modal__manage [data-tournament-bet-starting-bank] {
+  grid-template-columns:minmax(0,1fr) auto; align-items:end;
+}
+.tournament-bet-modal__manage :is(label,input,select) { min-width:0; box-sizing:border-box; }
+.tournament-bet-modal__manage .tournament-bet-modal__admin button {
+  min-height:44px; padding:9px 12px; border-radius:12px; box-shadow:none; font:700 14px/1.25 system-ui;
+}
+.tournament-bet-modal__manage [data-tournament-bet-starting-bank] button {
+  color:#ffdf9a; border-color:#796037; background:#302619;
+}
+.tournament-bet-modal__admin button[data-tournament-bet-action="cancel"] {
+  color:#ffaaa3; border-color:#763b3d; background:#28171c; box-shadow:none; font:650 14px/1.3 system-ui;
+}
+.tournament-bet-modal__more {
+  width:100%; min-height:46px; padding:10px; border:1px solid #795b32; border-radius:14px;
+  background:#15141a; color:#ffdf9a; font:700 14px/1.3 system-ui;
+}
+.tournament-bet-modal__more:disabled { opacity:.7; }
