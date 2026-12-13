@@ -209,13 +209,12 @@ function pokerInitHomeDeepLinks(opts) {
         if (window.pokerInitialClubFeedHandled) return;
         window.pokerInitialClubFeedHandled = true;
       }
-      if (startParam === "club_feed" && window.pokerLoadClubNewsArchive) window.pokerLoadClubNewsArchive().catch(function () {});
       window.pokerPendingClubNewsEventToken = clubNewsEventMatch ? clubNewsEventMatch[1].toLowerCase() : "";
       ensureHomeViewForDeepLink();
       retryDeepLinkAction(function () {
         if (typeof window.pokerOpenClubNewsModal !== "function") return false;
         if (!document.getElementById("homeFriendNewsModal")) return false;
-        window.pokerOpenClubNewsModal(startParam === "club_feed" ? "news" : undefined);
+        window.pokerOpenClubNewsModal();
         return true;
       }, 40);
       return;

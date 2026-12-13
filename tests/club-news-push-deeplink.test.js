@@ -33,7 +33,7 @@ for (const source of ['query', 'feed-query', 'early-push', 'warm-push']) {
     assert.deepEqual(calls, [], 'must not claim success before the modal exists');
     mounted = true;
     for (let i = 0; timers.length && i < 50; i++) { timers.shift()(); await flush(); }
-    assert.deepEqual(calls, [source === 'feed-query' ? 'news' : undefined]);
+    assert.deepEqual(calls, [undefined]);
     assert.ok(!context.window.__pokerPendingPushOpenUrl);
   });
 }

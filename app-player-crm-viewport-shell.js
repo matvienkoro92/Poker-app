@@ -68,7 +68,7 @@ function initPlayerCrmViewportShellRuntime() {
       section.style.setProperty("opacity", "1", "important");
       section.style.setProperty("flex", "1 1 auto", "important");
       section.style.setProperty("position", "absolute", "important");
-      section.style.setProperty("top", "max(74px, calc(env(safe-area-inset-top, 0px) + 62px))", "important");
+      section.style.setProperty("top", "max(74px, calc(env(safe-area-inset-top, 0px) + 62px), var(--tg-ui-top-clearance, 0px))", "important");
       section.style.setProperty("right", "max(12px, var(--screen-gutter-x, 12px))", "important");
       section.style.setProperty("bottom", "0", "important");
       section.style.setProperty("left", "max(12px, var(--screen-gutter-x, 12px))", "important");

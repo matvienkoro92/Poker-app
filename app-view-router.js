@@ -201,7 +201,7 @@ function pokerApplyPlayerCrmStandaloneLayout() {
   root.style.setProperty("pointer-events", "auto", "important");
   root.style.setProperty("isolation", "isolate", "important");
   root.style.setProperty("box-sizing", "border-box", "important");
-  root.style.setProperty("padding", "max(46px, calc(env(safe-area-inset-top, 0px) + 34px)) 12px 0", "important");
+  root.style.setProperty("padding", "max(46px, calc(env(safe-area-inset-top, 0px) + 34px), var(--tg-ui-top-clearance, 0px)) 12px 0", "important");
   root.style.setProperty("background", "linear-gradient(150deg, #030407 0%, #070a10 42%, #020307 100%)", "important");
   if (back) {
     back.style.setProperty("display", "inline-flex", "important");
@@ -347,7 +347,7 @@ function pokerForcePlayerCrmVisible() {
     section.style.setProperty("opacity", "1", "important");
     section.style.setProperty("flex", "1 1 auto", "important");
     section.style.setProperty("position", "absolute", "important");
-    section.style.setProperty("top", "max(74px, calc(env(safe-area-inset-top, 0px) + 62px))", "important");
+    section.style.setProperty("top", "max(74px, calc(env(safe-area-inset-top, 0px) + 62px), var(--tg-ui-top-clearance, 0px))", "important");
     section.style.setProperty("right", "max(12px, var(--screen-gutter-x, 12px))", "important");
     section.style.setProperty("bottom", "0", "important");
     section.style.setProperty("left", "max(12px, var(--screen-gutter-x, 12px))", "important");

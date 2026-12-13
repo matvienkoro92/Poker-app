@@ -25,10 +25,10 @@
       <link rel="preload" as="script" href="./app-lazy-loader.js?v=20261213-two-aces">
     </template>
     <script>
-      // Start the feed deep link's archive request while the HTML is still parsing.
+      // Legacy club_feed links open tournament results.
       if (new URLSearchParams(location.search).get("startapp") === "club_feed") {
         document.head.appendChild(document.getElementById("clubFeedPreloads").content.cloneNode(true));
-        document.querySelectorAll('script[type="application/poker-lazy"]').forEach(function (source) {
+        document.querySelectorAll('script[data-poker-lazy-domain="home-news-feed"]').forEach(function (source) {
           var link = document.createElement("link");
           link.rel = "preload";
           link.as = "script";
@@ -37,7 +37,6 @@
           source.dataset.newsPreloaded = "1";
           link.onerror = function () { delete source.dataset.newsPreloaded; };
         });
-        window.pokerInitialNewsArchive = fetch("./club-news-archive.json", { cache: "no-cache" }).catch(function () { return null; });
       } else {
         // Discover the two Play sheets before blocking CSS delays deferred JS.
         var playConnection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;

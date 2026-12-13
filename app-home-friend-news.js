@@ -1163,17 +1163,6 @@
         (clubWinsDayTab === "heroes" ? ' home-friend-news-modal__day-tab--active' : '') + '">Герои ' + esc(clubHeroMonthLabel()) + '</button></div>';
   }
 
-  function clubNewsTabsHtml() {
-    return '<div class="home-friend-news-modal__club-tabs" role="group" aria-label="Разделы новостей клуба">' +
-      '<button type="button" data-club-news-tab="wins" class="home-friend-news-modal__club-tab' +
-        (clubNewsTab === "wins" ? ' home-friend-news-modal__club-tab--active' : '') + '"><span aria-hidden="true">🏆</span> Турниры</button>' +
-      '<button type="button" data-club-news-tab="news" class="home-friend-news-modal__club-tab' +
-        (clubNewsTab === "news" ? ' home-friend-news-modal__club-tab--active' : '') + '">Лента новостей клуба</button>' +
-      '<button type="button" class="home-friend-news-modal__copy-link" data-club-news-copy-feed aria-label="Копировать ссылку на ленту новостей клуба" title="Копировать ссылку">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>' +
-      '</button></div>';
-  }
-
   function clubCashCardsHtml(value) {
     var raw = String(value || ''), out = '', last = 0, match;
     var pattern = /(10|[2-9JQKA])([♠♥♦♣])/g;
@@ -3004,45 +2993,6 @@
     if (typeof window.pokerHydrateGarageNews === "function") window.pokerHydrateGarageNews(list);
   }
 
-  var archiveView = null;
-  var archivePageSize = 10;
-  var archiveLimit = archivePageSize;
-  var archiveObserver;
-  function disconnectArchiveObserver() {
-    if (archiveObserver) archiveObserver.disconnect();
-  }
-  function showMoreArchive(button) {
-    if (!button.isConnected || newsModalMode !== "club" || clubNewsTab !== "news" || el("homeFriendNewsModal").hidden) return;
-    archiveLimit += archivePageSize;
-    renderModalList([]);
-  }
-  function observeArchiveEnd(list) {
-    disconnectArchiveObserver();
-    var button = list.querySelector("[data-archive-more]");
-    if (!button || !window.IntersectionObserver) return;
-    archiveObserver = new IntersectionObserver(function (entries, observer) {
-      if (observer === archiveObserver && entries.some(function (entry) { return entry.isIntersecting; })) showMoreArchive(button);
-    }, { rootMargin: "200px" });
-    archiveObserver.observe(button);
-  }
-  function prepareArchiveView() {
-    return Promise.all([
-      window.pokerLoadClubNewsArchive(),
-      window.pokerEnsureScriptDomains(["news-archive-view"])
-    ]).then(function () {
-      if (!archiveView) archiveView = window.pokerCreateNewsArchiveView(esc, clubProfileForNick, eventDateLabel);
-    });
-  }
-  var archiveRenderPending = false;
-  var archiveFailed = false;
-  function awaitClubNewsArchive() {
-    if (archiveRenderPending || archiveFailed) return;
-    archiveRenderPending = true;
-    prepareArchiveView().catch(function () { archiveFailed = true; }).finally(function () {
-      archiveRenderPending = false;
-      if (newsModalMode === "club" && clubNewsTab === "news") renderModalList([]);
-    });
-  }
   function renderModalList(rows, force) {
     var modal = el("homeFriendNewsModal");
     if (modal && modal.hidden && !force) return;
@@ -3052,7 +3002,6 @@
     if (!list) return;
     var heroStandings = clubCurrentMonthHeroStandings();
     if (newsModalMode === "club" && clubNewsTab === "wins") loadDayHeroPush();
-    var clubTabs = newsModalMode === "club" ? clubNewsTabsHtml() : "";
     var achievementPromo = newsModalMode === "club" && clubNewsTab === "wins"
       ? '<aside class="home-friend-news-modal__achievement-promo" aria-label="Награда за достижение Герой дня">' +
           '<img class="home-friend-news-modal__achievement-promo-art" src="./assets/achievement-trophy-day-hero-v2.webp" alt="" aria-hidden="true" loading="lazy">' +
@@ -3066,19 +3015,6 @@
           (dayHeroPushEnabled === true ? ' checked' : '') + (dayHeroPushBusy || dayHeroPushEnabled === null ? ' disabled' : '') + '></label>' +
           '<small role="status">' + esc(dayHeroPushError || (dayHeroPushBusy ? 'Загрузка…' : dayHeroPushEnabled ? 'Включены' : 'Отключены')) + '</small></div>'
       : "";
-    if (newsModalMode === "club" && clubNewsTab === "news") {
-      if (!window.pokerClubNewsArchive || !archiveView) {
-        patchNewsList(list, clubTabs + (archiveFailed
-          ? '<div class="home-friend-news-modal__empty"><button type="button" data-news-archive-retry>Не удалось загрузить архив. Повторить</button></div>'
-          : '<div class="home-friend-news-modal__loading" role="status">Загружаем ленту клуба…</div>'));
-        awaitClubNewsArchive();
-        return;
-      }
-      patchNewsList(list, clubTabs + archiveView(window.pokerSavedSngAchievementRows(), archiveLimit));
-      if (window.pokerInitialClubFeedHandled && window.pokerFinishInitialFeedBoot) window.pokerFinishInitialFeedBoot();
-      observeArchiveEnd(list);
-      return;
-    }
     var hasRealRows = Array.isArray(rows) && rows.some(function (row) { return row && row.id !== "empty"; });
     var activeClubLoading = newsModalMode === "club" &&
       (clubNewsTab === "wall"
@@ -3087,7 +3023,7 @@
     if (activeClubLoading) {
       var skeletonAt = clubEvents[0] && clubEvents[0].at ||
         (clubTournamentDayKey() ? clubTournamentDayKey() + "T12:00:00" : new Date().toISOString());
-      patchNewsList(list, clubTabs + achievementPromo + '<section class="home-friend-news-modal__day-group" aria-busy="true">' +
+      patchNewsList(list, achievementPromo + '<section class="home-friend-news-modal__day-group" aria-busy="true">' +
         '<div class="home-friend-news-modal__date"><span>' + esc(eventDateLabel(skeletonAt, true)) + '</span></div>' +
         clubWinsDayTabsHtml() +
         '<div class="home-friend-news-modal__skeleton" role="status" aria-label="Загружаем записи">' +
@@ -3111,7 +3047,7 @@
           esc(eventDateLabel(clubEvents[0] && clubEvents[0].at, true)) + '</span></div>' +
           '<div class="home-friend-news-modal__empty"><span aria-hidden="true">✎</span><strong>Записей за этот день пока нет</strong></div></section>'
       : "";
-    patchNewsList(list, clubTabs + achievementPromo + emptyClubWallHtml + (!emptyClubWall && snapshot[0] && snapshot[0].id === "empty"
+    patchNewsList(list, achievementPromo + emptyClubWallHtml + (!emptyClubWall && snapshot[0] && snapshot[0].id === "empty"
       ? '<div class="home-friend-news-modal__empty"><span aria-hidden="true">♣</span><strong>Новостей пока нет</strong><small>Здесь появятся личные записи, повышения уровня, выигрыши, дни рождения и новые ачивки друзей.</small></div>'
       : (!emptyClubWall ? modalEventsHtml(snapshot) : "")) + wallInvite);
     if(newsModalMode === "club" && window.pokerHydrateClubHonorsBadges)window.pokerHydrateClubHonorsBadges(list);
@@ -3395,18 +3331,15 @@
   }
 
   function openClubModal(tab) {
-    if (tab === "news") prepareArchiveView().catch(function () {});
-    archiveFailed = false;
     if (waitForNewsModalStyles(function () { openClubModal(tab); })) return;
     var modal = el("homeFriendNewsModal");
     if (!modal) return;
     var sequence = ++newsModalOpenSequence;
-    archiveLimit = archivePageSize;
     newsModalMode = "club";
-    clubNewsTab = tab === "news" ? "news" : "wins";
+    clubNewsTab = "wins";
     syncNewsModalHeading();
     var list = el("homeFriendNewsList");
-    if(list && !list.childElementCount)list.innerHTML='<div class="home-friend-news-modal__loading" role="status">Открываем новости клуба…</div>';
+    if(list && !list.childElementCount)list.innerHTML='<div class="home-friend-news-modal__loading" role="status">Загружаем результаты турниров…</div>';
     modal.hidden = false;
     document.body.classList.add("home-friend-news-modal-open");
     syncClubNewsNav(true);
@@ -3418,11 +3351,7 @@
         clubNewsLoaded = clubEvents.length > 0;
       }
       renderModalList(activeModalEvents(), true);
-      if (clubNewsTab === "wins") requestAnimationFrame(function () {
-        setTimeout(function () {
-          if (sequence === newsModalOpenSequence && !modal.hidden) window.pokerLoadClubNewsArchive().catch(function () {});
-        }, 0);
-      });
+      if (window.pokerInitialClubFeedHandled && window.pokerFinishInitialFeedBoot) window.pokerFinishInitialFeedBoot();
       Promise.resolve(window.pokerNewsStartupReady).then(function () {
         if (sequence === newsModalOpenSequence && !modal.hidden) return loadClubNews();
       }).then(function () {
@@ -3443,7 +3372,6 @@
   }
 
   function closeModal() {
-    disconnectArchiveObserver();
     newsModalOpenSequence += 1;
     var modal = el("homeFriendNewsModal");
     if (!modal) return;
@@ -3570,32 +3498,6 @@
           event.preventDefault();
           event.stopPropagation();
           copyClubNewsEventLink(eventCopyButton);
-          return;
-        }
-        if (event.target.closest("[data-club-news-copy-feed]")) {
-          copyClubNewsLink("news");
-          return;
-        }
-        if (event.target.closest("[data-news-archive-retry]")) {
-          archiveFailed = false;
-          renderModalList([]);
-          return;
-        }
-        var archiveMore = event.target.closest("[data-archive-more]");
-        if (archiveMore) { showMoreArchive(archiveMore); return; }
-        var clubTab = event.target.closest("[data-club-news-tab]");
-        if (clubTab) {
-          disconnectArchiveObserver();
-          archiveLimit = archivePageSize;
-          clubNewsTab = clubTab.getAttribute("data-club-news-tab") === "news" ? "news" : "wins";
-          if (clubNewsTab === "news") {
-            archiveFailed = false;
-            renderModalList([]);
-          } else {
-            var activeWins = clubWinsEventsForTab(clubEvents);
-            renderModalList(activeWins);
-            loadActiveModalFeedback(activeWins);
-          }
           return;
         }
         if (event.target.closest('[data-club-cash-retry]')) { clubCashError = false; renderModalList([]); loadClubCashHighlights(); return; }
@@ -4403,7 +4305,6 @@
         if (!data || !Array.isArray(data.rows) || !data.latestDate) throw new Error("Invalid club news payload");
         if (window.pokerClubNewsArchive && data.archiveVersion !== window.pokerClubNewsArchive.version) {
           window.pokerClubNewsArchive = null;
-          archiveFailed = false;
         }
         window.POKER_CLUB_NEWS_DATA = data;
         clubNewsSourceCheckedAt = Date.now();

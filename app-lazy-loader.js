@@ -477,11 +477,9 @@
           pokerReadTelegramLaunchStartParam() !== "club_feed" ||
           (document.body.dataset.view && document.body.dataset.view !== "home") ||
           !document.getElementById("homeFriendNewsModal")) return;
-      window.pokerOpenClubNewsModal("news");
+      window.pokerOpenClubNewsModal();
       window.pokerInitialClubFeedHandled = true;
     }).catch(function () {});
-    ensureDomain("news-archive-view", { styles: false }).catch(function () {});
-    window.pokerLoadClubNewsArchive().catch(function () {});
   }
   // The hero can decode before the router and Telegram auth scripts arrive.
   // Keep speculative news and profile requests behind those startup scripts.
