@@ -41,3 +41,11 @@ test('Prime Magic is distinct from Magic 500 regardless of guarantee',()=>{
  assert.equal(trophies.family('Prime Magic 500K'),'prime-magic');
  assert.equal(trophies.family('Magic 🎯500🎯120K'),'magic-five');
 });
+
+test('all X-Poker formats use the blue X in both sizes',()=>{
+ for(const name of ['X-Poker NLH','X-Poker PLO4','X-Poker PLO5','X-Poker PLO6','XPoker Classic','Х-Покер']){
+  assert.equal(trophies.family(name),'x-poker');
+  assert.match(trophies.thumbnailForTournament(name),/trophy-x-poker-v3-thumb-v2.webp/);
+ }
+ assert.equal(trophies.family('Tournament PLO6'),'plo6');
+});

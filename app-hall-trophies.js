@@ -1,12 +1,10 @@
 (function(root,factory){var api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PokerHallTrophies=api;})(typeof window==='object'?window:globalThis,function(){
 'use strict';
 var assets={
+ 'x-poker':'./assets/player-hall/trophy-x-poker-v3.webp',
  'cook':'./assets/player-hall/trophy-cook-v3.webp',
  'hok-magic':'./assets/player-hall/trophy-hok-magic-v3.webp',
  'wplo':'./assets/player-hall/trophy-wplo-v3.webp',
- 'x-plo4':'./assets/player-hall/trophy-x-plo4-v3.webp',
- 'x-plo6':'./assets/player-hall/trophy-x-plo6-v3.webp',
- 'x-plo5':'./assets/player-hall/trophy-x-plo5-v3.webp',
  'sun-clock':'./assets/player-hall/trophy-sun-clock-v3.webp',
  'moon-clock':'./assets/player-hall/trophy-moon-clock-v3.webp',
  'champion':'./assets/player-hall/trophy-champion-v3.webp',
@@ -90,7 +88,6 @@ var assets={
  's-bounty':'./assets/player-hall/trophy-s-bounty-v3.webp',
  'prime-magic':'./assets/player-hall/trophy-prime-magic-v3.webp',
  'fresh':'./assets/player-hall/trophy-fresh-v3.webp',
- 'x-nlh':'./assets/player-hall/trophy-x-nlh-v3.webp',
  'fast-sat':'./assets/player-hall/trophy-fast-sat-v3.webp',
  'chain':'./assets/player-hall/trophy-chain-v3.webp',
  'private':'./assets/player-hall/trophy-private-v3.webp',
@@ -130,9 +127,6 @@ var series = [
   ['cook', /co ok/],
   ['hok-magic', /^(hok|нок) magic/],
   ['wplo', /wplo5/],
-  ['x-plo4', /x poker plo4/],
-  ['x-plo5', /x poker plo5/],
-  ['x-plo6', /x poker plo6/],
   ['sun-clock', /^(0?[6-9]|1[0-6]) [0-9]{2}$/],
   ['moon-clock', /^(0?[0-5]|2[1-3]) [0-9]{2}$/],
   ['clock', /^[0-9]{1,2} [0-9]{2}$/],
@@ -214,7 +208,6 @@ var series = [
   ['s-bounty', /s bounty/],
   ['prime-magic', /prime magic/],
   ['fresh', /fresh bounty/],
-  ['x-nlh', /x poker nlh/],
   ['fast-sat', /сат на пятак/],
   ['chain', /c hain/],
   ['private', /private 500/],
@@ -233,6 +226,7 @@ var series = [
 ];
 function family(name) {
   var n = key(name);
+  if (/(^| )[xх] ?(poker|покер)( |$)/.test(n)) return 'x-poker';
   var existing = existingFamily(n);
   if (existing) return existing;
   for (var i = 0; i < series.length; i++) {
