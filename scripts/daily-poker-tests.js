@@ -128,25 +128,39 @@ function gameDateFromIso(iso) {
 function testAttemptEconomy() {
   const now = "2026-05-22T12:00:00.000Z";
   let state = {};
-  assert.strictEqual(getAttemptsLeft(state, now), 1, "user can play a free hand");
+  assert.strictEqual(getAttemptsLeft(state, now), 2, "two free hands per window");
   let first = playPure(state, "high_card", now);
   state = first.state;
-  assert.strictEqual(getAttemptsLeft(state, "2026-05-23T11:59:59.000Z"), 0, "second free play before 24h is blocked");
+  const later = "2026-05-23T11:59:59.000Z";
+  assert.strictEqual(getAttemptsLeft(state, later), 1);
+  const legacy = { baseAttemptUsed: true, baseAttemptAt: now, updatedAt: now };
+  assert.strictEqual(getAttemptsLeft(legacy, later), 1);
+  state = playPure(legacy, "high_card", later).state;
+  assert.strictEqual(getAttemptsLeft(state, later), 0);
+  assert.strictEqual(getNextAttemptType(state, later), null);
+  assert.strictEqual(publicStatePayload(state, {serverTime:later}, 0).canPlay, false);
   assert.strictEqual(nextFreeAttemptAt(state), "2026-05-23T12:00:00.000Z", "next free play is 24h after the base hand");
-  assert.strictEqual(getAttemptsLeft(state, "2026-05-23T12:00:00.000Z"), 1, "free play unlocks exactly 24h after the base hand");
+  assert.strictEqual(getAttemptsLeft(state, "2026-05-23T12:00:00.000Z"), 2, "both free hands unlock 24h after the first hand");
 
   state = {};
   first = playPure(state, "three_of_a_kind", now);
   assert.strictEqual(first.reward.grantsExtraAttempt, true, "set grants extra attempt");
-  assert.strictEqual(getAttemptsLeft(first.state, "2026-05-22T12:05:00.000Z"), 1, "extra attempt is available");
+  assert.strictEqual(getAttemptsLeft(first.state, "2026-05-22T12:05:00.000Z"), 2, "extra and second free attempt are both available");
   const setPayload = publicStatePayload(first.state, { serverTime: "2026-05-22T12:05:00.000Z" }, 0);
-  assert.strictEqual(setPayload.attemptsLeft, 1, "set keeps one playable attempt in the public counter");
+  assert.strictEqual(setPayload.attemptsLeft, 2, "public counter includes second free hand and bonus");
   assert.strictEqual(setPayload.extraAttemptGrantedToday, true, "set marks the extra attempt in public state");
   const extra = playPure(first.state, "straight", "2026-05-22T12:05:00.000Z");
   assert.strictEqual(extra.attemptType, "extra", "extra attempt is used after base");
   assert.strictEqual(extra.reward.grantsExtraAttempt, false, "extra attempt cannot create an infinite chain");
   assert.strictEqual(extra.reward.bonusAmount, 50, "straight on an extra attempt still credits 50 bonuses");
-  assert.strictEqual(getAttemptsLeft(extra.state, "2026-05-22T12:06:00.000Z"), 0, "extra attempt cannot be issued twice");
+  assert.strictEqual(getAttemptsLeft(extra.state, "2026-05-22T12:06:00.000Z"), 1, "extra attempt leaves second free hand intact");
+  const second = playPure(extra.state, "flush", "2026-05-22T12:07:00.000Z");
+  assert.strictEqual(second.attemptType, "base");
+  assert.strictEqual(getAttemptsLeft(second.state, later), 1);
+  const replay = playPure(second.state, "flush", "2026-05-22T12:08:00.000Z");
+  assert.strictEqual(replay.attemptType, "extra");
+  assert.strictEqual(getAttemptsLeft(replay.state, later), 0);
+  assert.strictEqual(nextFreeAttemptAt(replay.state), "2026-05-23T12:00:00.000Z");
   assert.strictEqual(getNextAttemptType(extra.state, "2026-05-23T12:05:00.000Z"), "base", "next base attempt is available 24h after the original base hand");
 
   state = {};

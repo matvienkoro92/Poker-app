@@ -5,7 +5,7 @@ const {playerDailyPokerLevelError}=require('../lib/raffle-player-level-requireme
 const source=fs.readFileSync(path.join(__dirname,'../lib/api-handlers/promo.js'),'utf8');
 function harness({free=false,special=false,welcome=false}={}){
   const values=new Map(),locks=new Map(),writes=[];let balance=10,game=0;
-  const now=new Date().toISOString(),state={baseAttemptUsed:!free,baseAttemptAt:free?'':now,extraAttemptGranted:false,extraAttemptUsed:false,ticketlessStreak:6,ticketlessStreakAt:now,updatedAt:now};
+  const now=new Date().toISOString(),state={baseAttemptUsed:!free,baseAttemptsUsed:free?0:2,baseAttemptAt:free?'':now,extraAttemptGranted:false,extraAttemptUsed:false,ticketlessStreak:6,ticketlessStreakAt:now,updatedAt:now};
   values.set('state:ID1',JSON.stringify(state));
   values.set(activity.stateKey('ID1'),JSON.stringify({...activity.emptyState(),actions:5,publicationActions:5,spinsEarned:1,spinsAvailable:welcome?0:1,welcomeSpins:welcome?3:0,bonusEarned:10}));
   const ctx={...daily,...ledger,playerDailyPokerLevelError,console,Date,JSON,Number,Math,String,
@@ -65,8 +65,16 @@ test('promo spends activity spins atomically, pays real prizes, preserves daily 
 });
 test('free daily attempt is used before earned spins and keeps ordinary daily reward rules',async()=>{
   const h=harness({free:true});const r=await h.play('daily');
+  assert.equal(r.body.attemptsLeft,3);
   assert.equal(r.body.attemptType,'base');assert.equal(r.body.activity.spinsAvailable,1);assert.equal(r.body.activity.bonusEarned,10);
   assert.equal(JSON.parse(h.values.get('state:ID1')).ticketlessStreak,0);assert.equal(h.balance(),60);
+  for (const [key,type,left] of [['won','extra',2],['second','base',2],['won2','extra',1]]) {
+    const next=await h.play(key);
+    assert.equal(next.body.attemptType,type);
+    assert.equal(next.body.attemptsLeft,left);
+    assert.equal(next.body.activity.spinsAvailable,1);
+  }
+  assert.equal((await h.play('earned')).body.attemptType,'activity');
 });
 test('activity spins do not consume or extend special daily play allowances',async()=>{
   const h=harness({special:true});const r=await h.play('special');

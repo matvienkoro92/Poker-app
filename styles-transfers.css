@@ -44,7 +44,7 @@
 
 .transfers-page__actions {
   position: fixed;
-  top: max(28px, calc(env(safe-area-inset-top) + 24px));
+  top: max(28px, calc(env(safe-area-inset-top) + 24px), calc(var(--tg-ui-top-clearance, 0px) + 11px));
   right: 18px;
   z-index: 4;
   display: flex;

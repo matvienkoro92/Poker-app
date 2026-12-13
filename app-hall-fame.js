@@ -523,7 +523,8 @@ var hallFishAchievementOverviewScroll=0;
 function hallFishCurrentAchievementMonth(){var now=new Date();return String(now.getMonth()+1).padStart(2,'0')+'.'+now.getFullYear();}
 var hallFishActiveDayHeroMonth = hallFishCurrentAchievementMonth();
 var hallFishLevelSearchQuery = "";
-var hallFishLevelVisibleCount = 20;
+var hallFishLevelBatchSize = 10;
+var hallFishLevelVisibleCount = hallFishLevelBatchSize;
 var hallFishLevelCurrentIds = [];
 var hallFishCalendarMonthOffset = 0;
 var hallFishUpcomingFilter = "all";
@@ -1134,8 +1135,10 @@ function hallFishLevelRowHtml(row, rank, extraClass) {
   if (sticky) sub = [p21Id ? "ID " + p21Id : "", city].filter(Boolean).join(" · ");
   var garageMedia = levelDesign && userId && typeof window.pokerGarageHallMediaHtml === "function"
     ? window.pokerGarageHallMediaHtml(userId) : "";
-  if (garageMedia && !sticky) {
-    garageMedia = garageMedia.replace('<span class="hall-garage-stage">', '<img class="roster-fallback" loading="lazy" alt="" src="' + hallFishEsc(image.src) + '"><span class="hall-garage-stage">');
+  var auth = typeof window !== "undefined" && window.__pokerTelegramAuth;
+  if (levelDesign && userId && !window.pokerGarageHallMediaHtml && window.pokerEnsureScriptDomains &&
+      auth && (auth.status === "verified" || auth.adminAccess)) {
+    garageMedia = '<span class="hall-fish-level-row__media" data-roster-pending></span>';
   }
   var xp = row && row.levelXp;
   var xpTarget = row && row.levelXpTarget;
@@ -1267,7 +1270,7 @@ function hallFishLevelBatchHtml(rows, currentIds, start, end) {
 
 function hallFishLevelMoreHtml(total) {
   var remaining = total - hallFishLevelVisibleCount;
-  return remaining > 0 ? '<button type="button" class="hall-fish-birthday-next__more hall-fish-level-more" data-hall-fish-level-more>Ещё ' + Math.min(20, remaining) + ' · показано ' + Math.min(total, hallFishLevelVisibleCount) + ' из ' + total + '</button>' : '';
+  return remaining > 0 ? '<button type="button" class="hall-fish-birthday-next__more hall-fish-level-more" data-hall-fish-level-more>Ещё ' + Math.min(hallFishLevelBatchSize, remaining) + ' · показано ' + Math.min(total, hallFishLevelVisibleCount) + ' из ' + total + '</button>' : '';
 }
 
 function hallFishRenderLevelResults(rows, currentIds, query) {
@@ -1981,6 +1984,11 @@ function hallFishPlayerMonthCardHtml(spec,active,data,showPrize) {
   var crown='<svg viewBox="0 0 64 48" aria-hidden="true"><path d="m7 12 13 10L32 5l12 17 13-10-6 27H13Z" fill="currentColor"/><path d="M15 44h34" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="7" cy="9" r="4" fill="currentColor"/><circle cx="32" cy="4" r="4" fill="currentColor"/><circle cx="57" cy="9" r="4" fill="currentColor"/></svg>';
   var hasDayHero = leaders.some(function (row) { return row.awardKeys.includes('dayHero'); });
   var awardTotal = hallFishAchievementSpecs(data).length;
+  if (showPrize && monthName && data && data.pendingExtras) {
+    return '<div class="month-podium" role="status"><span class="month-podium__hero"><span class="month-podium__copy">' +
+      statusHtml + '</span></span><span class="month-podium__prizes"><span class="month-podium__prize">Игрок месяца<strong>' +
+      hallFishPlayerMonthPrize(month) + ' ₽</strong></span></span></div>';
+  }
   if (showPrize && monthName && leaders.length === 1 && !(data && data.pendingExtras)) {
     var winner = leaders[0];
     var bars = Array.from({length:awardTotal}, function (_, i) {
@@ -2836,6 +2844,48 @@ async function hallFishMountMonthlyCharacter(body) {
   }
 }
 
+// The tournament totals, billiards and nards arrive separately. Keep the
+// existing shelves (and decoded images) mounted while their captions settle.
+function hallFishPaintAchievements(body, html) {
+  var current = body.firstElementChild;
+  if (current && current.hallRenderedHtml === html) return;
+  var overview = '.hall-fish-achievements:not(.hall-fish-achievements--detail)';
+  if (current && current.matches(overview)) {
+    var template = document.createElement('template');
+    template.innerHTML = html;
+    var next = template.content.firstElementChild;
+    if (next && next.matches(overview)) {
+      var featured = '.hall-fish-achievement-card--featured';
+      var updateLeader = current.hallLeaderHtml !== next.querySelector(featured).innerHTML;
+      // The order of the eight shelves is fixed by hallFishRenderAchievementRows.
+      var selector = '.hall-fish-achievement-period, .club-award-copy, .club-award-art .hall-fish-trophy-prize, .club-award-tops > div, .hall-fish-win-tops__column > :last-child, .hall-fish-win-summary';
+      var oldNodes = current.querySelectorAll(selector);
+      var newNodes = next.querySelectorAll(selector);
+      if (oldNodes.length === newNodes.length) {
+        oldNodes.forEach(function (node, i) {
+          if (!node.isEqualNode(newNodes[i])) node.replaceWith(newNodes[i]);
+        });
+        if (updateLeader) {
+          current.hallLeaderHtml = next.querySelector(featured).innerHTML;
+          current.querySelector(featured).replaceWith(next.querySelector(featured));
+          hallFishMountMonthlyCharacter(body);
+        }
+        current.hallRenderedHtml = html;
+        return;
+      }
+    }
+  }
+  body.innerHTML = html;
+  var root = body.firstElementChild;
+  if (root) {
+    root.hallRenderedHtml = html;
+    var leader = root.querySelector('.hall-fish-achievement-card--featured');
+    if (leader) root.hallLeaderHtml = leader.innerHTML;
+  }
+  hallFishMountMonthlyCharacter(body);
+  if (window.pokerHydrateGarageHall) window.pokerHydrateGarageHall(body);
+}
+
 function hallFishSetAchievementState(message, data) {
   hallFishDetachEmbeddedVote();
   var modal = hallFishEnsureModal();
@@ -2852,9 +2902,7 @@ function hallFishSetAchievementState(message, data) {
       var strip = body.querySelector(selector);
       if (strip) scrollPositions.push({ selector: selector, left: strip.scrollLeft });
     });
-    body.innerHTML = data ? hallFishRenderAchievementRows(data) : hallFishRenderAchievementSkeleton();
-    if (data) hallFishMountMonthlyCharacter(body);
-    if(window.pokerHydrateGarageHall)window.pokerHydrateGarageHall(body);
+    hallFishPaintAchievements(body, data ? hallFishRenderAchievementRows(data) : hallFishRenderAchievementSkeleton());
   }
   modal.hidden = false;
   if (body) {
@@ -3448,7 +3496,7 @@ function openHallFishRatingModal() {
   var currentIds = hallFishReadLocalCurrentIds();
   var visibleRows = hallFishRatingRowsCache || hallFishReadRowsSessionCache();
   hallFishLevelSearchQuery = "";
-  hallFishLevelVisibleCount = 20;
+  hallFishLevelVisibleCount = hallFishLevelBatchSize;
   hallFishSetModalState(visibleRows ? "" : "Загрузка…", visibleRows || undefined, currentIds);
   hallStartRosterMotion(document.getElementById("hallFishRatingBody"));
   function stillVisible() {
@@ -3459,22 +3507,21 @@ function openHallFishRatingModal() {
   if (auth && (auth.status === "verified" || auth.adminAccess) && window.pokerEnsureScriptDomains && (!window.pokerGarageHallMediaHtml || !window.PokerGarage)) {
     window.pokerEnsureScriptDomains(["news-vehicles", "news-portraits"]).then(function () {
       if (!stillVisible() || !window.pokerGarageHallMediaHtml) return;
-      var list = document.querySelector("#hallFishRatingBody .hall-fish-level-list");
+      var list = document.getElementById("hallFishRatingBody");
       if (!list) return;
-      list.querySelectorAll(".hall-fish-level-row[data-user-id]").forEach(function (row) {
-        var media = row.querySelector(".hall-fish-level-row__media:not([data-hall-showcase])");
-        var html = media && window.pokerGarageHallMediaHtml(row.dataset.userId);
-        if (!html) return;
-        var fallback = media.querySelector("img");
-        media.insertAdjacentHTML("afterend", html);
-        if (fallback) {
-          fallback.className = "roster-fallback";
-          media.nextElementSibling.prepend(fallback);
-        }
-        media.remove();
+      list.querySelectorAll("[data-roster-pending]").forEach(function (media) {
+        var row = media.closest(".hall-fish-level-row[data-user-id]");
+        var html = row && window.pokerGarageHallMediaHtml(row.dataset.userId);
+        if (html) media.outerHTML = html;
+        else media.setAttribute("aria-label", "Образ временно недоступен");
       });
       window.pokerHydrateGarageHall(list);
-    }).catch(function () {});
+    }).catch(function () {
+      if (!stillVisible()) return;
+      document.querySelectorAll("#hallFishRatingBody [data-roster-pending]").forEach(function (media) {
+        media.setAttribute("aria-label", "Образ временно недоступен");
+      });
+    });
   }
   hallFishEnsureLevelPlayerArtData().then(function () {
     if (visibleRows && stillVisible()) hallFishRefreshVisibleRows(hallFishRatingRowsCache || visibleRows);
@@ -3518,7 +3565,7 @@ function initHallFishRatingModal() {
     if (!list) return;
     var rows = hallFishFilterLevelRows(hallFishRatingRowsCache || hallFishReadRowsSessionCache() || [], hallFishLevelSearchQuery);
     var start = hallFishLevelVisibleCount;
-    hallFishLevelVisibleCount += 20;
+    hallFishLevelVisibleCount += hallFishLevelBatchSize;
     list.insertAdjacentHTML("beforeend", hallFishLevelBatchHtml(rows, hallFishLevelCurrentIds, start, hallFishLevelVisibleCount));
     more.outerHTML = hallFishLevelMoreHtml(rows.length);
     hallFitRosterNames(list);
@@ -3530,7 +3577,7 @@ function initHallFishRatingModal() {
     var input = e.target && e.target.matches && e.target.matches("[data-hall-fish-level-search]") ? e.target : null;
     if (!input) return;
     hallFishLevelSearchQuery = String(input.value || "");
-    hallFishLevelVisibleCount = 20;
+    hallFishLevelVisibleCount = hallFishLevelBatchSize;
     var rows = hallFishRatingRowsCache || hallFishReadRowsSessionCache() || [];
     var filteredRows = hallFishFilterLevelRows(rows, hallFishLevelSearchQuery);
     var body = document.getElementById("hallFishRatingBody");

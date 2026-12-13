@@ -9,7 +9,9 @@ function pokerSyncHomeHeaderVisibility(viewName) {
 }
 
 // Простая навигация по разделам (вкладки внизу)
-const navItems = document.querySelectorAll("[data-view-target]:not(.bonus-game-back)");
+// The raffle header is inserted lazily, after the initial navigation scan.
+const viewBackSelector = '.bonus-game-back[data-view-target], .draw-hero > .draw-tool[data-view-target="home"]';
+const navItems = document.querySelectorAll('[data-view-target]:not(.bonus-game-back):not(.draw-tool)');
 const footer = document.querySelector(".card__footer");
 
 function setDownloadPage(pageName, enteringView) {
@@ -2434,7 +2436,7 @@ function pokerEventPointInsideElement(e, el) {
 document.addEventListener("touchend", function (e) {
   if (!e.target || !e.target.closest) return;
   if (window.__touchWasScroll && window.__touchWasScroll()) return;
-  var backBtn = e.target.closest(".bonus-game-back[data-view-target]");
+  var backBtn = e.target.closest(viewBackSelector);
   if (backBtn) {
     if (!pokerEventPointInsideElement(e, backBtn)) return;
     e.preventDefault();
@@ -2533,7 +2535,7 @@ function handleViewLinkClick(e) {
     openSpringRatingInfoModal();
     return;
   }
-  var backBtn = e.target.closest(".bonus-game-back[data-view-target]");
+  var backBtn = e.target.closest(viewBackSelector);
   if (backBtn) {
     e.preventDefault();
     e.stopPropagation();

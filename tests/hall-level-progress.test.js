@@ -32,3 +32,14 @@ test('XP rendering handles real zero, missing data, invalid data and max level',
   assert.match(ctx.hallFishLevelRowHtml({...row,levelXp:999999},3,''), /aria-valuenow="60000"/);
   assert.match(ctx.hallFishLevelRowHtml(row,3,'hall-fish-level-row--sticky'), /__you">Вы/);
 });
+test('level roster does not load a temporary profile photo before the Villa character', () => {
+  const window = { __pokerTelegramAuth: {status:'verified'}, pokerEnsureScriptDomains() {} };
+  const ctx = vm.createContext({ window, hallFishEsc: v => String(v ?? ''), hallFishLevelPlayerImage: () => ({ src: 'avatar.jpg', kind: 'avatar' }), hallFishLevelAgeText: () => '' });
+  loadFunction('app-hall-fame.js', 'function hallFishLevelRowHtml(', 'function hallFishSearchLatinToCyrillic(', ctx);
+  const render = () => ctx.hallFishLevelRowHtml({accountId:'123',name:'Test',level:5}, 8, '');
+  assert.match(render(), /data-roster-pending/);
+  assert.doesNotMatch(render(), /avatar.jpg/);
+  window.pokerGarageHallMediaHtml = () => '<span data-hall-showcase="123"><span class="hall-garage-stage"></span></span>';
+  assert.match(render(), /data-hall-showcase/);
+  assert.doesNotMatch(render(), /avatar.jpg/);
+});

@@ -15,7 +15,7 @@
 #app .home-daily-poker :is(.daily-poker__zone-label,[hidden]) {display:none!important}
 #app .home-daily-poker .daily-poker__cards {position:absolute;margin:0;padding:0;display:flex;gap:.8cqw;transform:none}
 #app .home-daily-poker #dailyPokerBoardCards {top:22.6cqw;left:4%;width:45%;height:11cqw}
-.home-daily-poker:has(#dailyPokerHoleCards .daily-poker-card--back) #dailyPokerBoardCards {visibility:hidden}
+.home-daily-poker:has(#dailyPokerHoleCards.is-dealing, #dailyPokerHoleCards .daily-poker-card--back) #dailyPokerBoardCards {visibility:hidden}
 /* Printed faces share the same ink on the board and the two illustrated cards. */
 .home-daily-poker {
   --heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 38C17 31 1 22 1 12C1 1 14-2 20 8C26-2 39 1 39 12C39 22 23 31 20 38Z'/%3E%3C/svg%3E");
@@ -169,15 +169,15 @@
     animation:deal-sheen 720ms ease-in-out infinite;
   }
   #app .home-daily-poker #dailyPokerHoleCards.from-aces .daily-poker-card--dealt::before {
-    animation:ace-vanish 800ms calc(var(--lag) - min(490ms, var(--deal-wait, 0ms))) both;
+    animation:ace-vanish 500ms calc(var(--lag) - var(--deal-wait, 0ms)) both;
   }
   #app .home-daily-poker #dailyPokerHoleCards .daily-poker-card--dealt::after {
     content:"";position:absolute;inset:0;border-radius:1cqw;
     background:radial-gradient(ellipse,#fffef0 5%,#ffed91 25%,#ffb20080 50%,transparent 72%);
-    animation:ace-flash 800ms calc(var(--lag) - min(490ms, var(--deal-wait, 0ms))) both;
+    animation:ace-flash 500ms calc(var(--lag) - var(--deal-wait, 0ms)) both;
   }
   #app .home-daily-poker #dailyPokerHoleCards .daily-poker-card--dealt span {
-    animation:ace-appear 800ms calc(var(--lag) - min(490ms, var(--deal-wait, 0ms))) both;
+    animation:ace-appear 500ms calc(var(--lag) - var(--deal-wait, 0ms)) both;
   }
 }
 @media(prefers-reduced-motion:reduce){

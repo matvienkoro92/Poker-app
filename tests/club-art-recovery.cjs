@@ -28,6 +28,14 @@ const markup=files.map(f=>'<div class="'+(f.startsWith('draw')?'draw-chest':f.st
    assert.ok(await page.evaluate(()=>Array.from(document.images).every(i=>getComputedStyle(i).visibility==='hidden')));
    await page.waitForFunction(()=>Array.from(document.images).every(i=>i.src.includes('missing')?i.dataset.artState==='failed':i.naturalWidth&&!i.dataset.artState));
    assert.equal(requests,3*(files.length+1));
+   const chest = '<div class="draw-chest"><img data-art-state="pending" src="/assets/draw-emerald.webp?artRetry=2"><span class="draw-sparks"></span><div class="draw-plate">Poker21</div></div>';
+   const hidden = await page.evaluate(html=>{
+     document.body.innerHTML=html;
+     return Array.from(document.querySelectorAll('.draw-chest > *'),el=>getComputedStyle(el).visibility);
+   },chest);
+   assert.deepEqual(hidden,['hidden','hidden','hidden']);
+   await page.waitForFunction(()=>document.images[0].naturalWidth && !document.images[0].dataset.artState);
+   assert.ok(await page.evaluate(()=>Array.from(document.querySelectorAll('.draw-chest > *')).every(el=>getComputedStyle(el).visibility==='visible')));
    console.log(engine.name(),files.length,'recovered, permanent failure stopped');
   }finally{await browser.close()}
  }

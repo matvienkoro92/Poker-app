@@ -7,13 +7,38 @@ const root=path.resolve(__dirname,'..'),output=path.join(root,'output/telegram-l
  await page.route('**/*',async route=>{const url=new URL(route.request().url());if(url.hostname!=='tg-layout.test')return route.abort();
  if(url.pathname.startsWith('/api/'))return route.fulfill({json:{ok:true,allowed:true,status:'guest',raffles:[],activeRaffles:[],tournaments:[],rows:[],messages:[],items:[],posts:[],players:[],news:[]}});
  const file=path.join(root,decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));if(!file.startsWith(root+path.sep))return route.abort();if(!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404});
- if(/home-lounge-(chat-flat|players-flat|raffles-hand)/.test(file)&&!url.searchParams.has('retry')){failures.push(url.pathname);return route.abort();}
+ if(/home-lounge-(chat-brass|players-brass|raffles-brass)/.test(file)&&!url.searchParams.has('retry')){failures.push(url.pathname);return route.abort();}
  return route.fulfill({path:file});});
  await page.goto('http://tg-layout.test/#tgWebAppPlatform='+platform+'&tgWebAppVersion=8.0',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof setView==='function'&&typeof pokerApplyAppTopPadding==='function');
- const device=platform==='macos'?0:platform==='ios'?44:24,toolbar=platform==='macos'?0:platform==='ios'?52:48;
+ const device=platform==='macos'?0:platform==='ios'?62:24,toolbar=platform==='macos'?0:platform==='ios'?52:48;
  await page.evaluate(({device,toolbar})=>{Telegram.WebView.receiveEvent('safe_area_changed',{top:device,bottom:0,left:0,right:0});Telegram.WebView.receiveEvent('content_safe_area_changed',{top:toolbar,bottom:0,left:0,right:0});pokerApplyAppTopPadding();pokerApplyTelegramTopClearance();},{device,toolbar});
  await page.waitForFunction(()=>Array.from(document.querySelectorAll('img.home-lounge-art')).every(img=>img.complete&&img.naturalWidth>0));
  assert.equal(failures.length,3,'all three failed lounge images must recover once');
+ const boundary=device+toolbar;
+ async function checkTop(selector) {
+   const node=page.locator(selector).first();
+   await node.waitFor({state:'visible',timeout:6000});
+   const box=await node.boundingBox();
+   assert(box.y>=boundary-1,JSON.stringify({platform,selector,box,boundary}));
+ }
+ await page.locator('#headerMoreMenuBtn').click({timeout:6000});
+ await checkTop('#headerMoreMenu');
+ await page.locator('#headerMoreMenuBtn').click();
+ await page.locator('.home-lounge-link--levels').click({timeout:6000});
+ const panel='#hallFishRatingModal ';
+ for(const tab of ['levels','achievements','levels']){
+   const button=panel+'[data-hall-fish-tab="'+tab+'"]';
+   await page.locator(button).click({timeout:6000});
+   await checkTop(panel+'.hall-fish-modal__close');
+   await checkTop(button);
+   if(tab==='levels'){
+     await checkTop(panel+'.club-roster-head strong');
+     await checkTop(panel+'[data-roster-find]');
+   }
+   await page.locator('#hallFishRatingBody').evaluate(el=>el.scrollTop=el.scrollHeight);
+   await checkTop(button);
+ }
+ await page.locator(panel+'.hall-fish-modal__close').click();
  const views=process.env.TG_QUICK?['home','download']:await page.locator('.view[data-view]').evaluateAll(nodes=>nodes.map(n=>n.dataset.view));const report=[];
  for(const view of views){await page.evaluate(view=>setView(view),view);await page.waitForFunction(()=>!window.pokerPendingViewNavigation);await page.locator('#pokerSectionLoadingOverlay').waitFor({state:'hidden',timeout:15000});await page.evaluate(()=>{pokerApplyAppTopPadding();pokerApplyTelegramTopClearance();});
  const result=await page.evaluate(()=>{const active=document.querySelector('.view--active'),header=document.getElementById('headerClubWelcomeBtn')?.closest('.card__header'),rect=header?.getBoundingClientRect();return{view:document.body.dataset.view,active:active?.dataset.view,headerTop:rect&&rect.height>0?rect.top:null,padding:parseFloat(getComputedStyle(document.getElementById('app')).paddingTop),safe:parseFloat(document.documentElement.style.getPropertyValue('--app-top-from-tg')),classes:document.documentElement.className,inline:document.getElementById('app').style.cssText,clearance:getComputedStyle(document.documentElement).getPropertyValue('--tg-ui-top-clearance'),appClearance:getComputedStyle(document.getElementById('app')).getPropertyValue('--tg-ui-top-clearance'),supports:CSS.supports('padding-top',getComputedStyle(document.documentElement).getPropertyValue('--tg-ui-top-clearance')),tag:document.getElementById('app').outerHTML.slice(0,120)};});

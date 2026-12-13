@@ -281,7 +281,7 @@ html body #app .view[data-view="raffles"] #rafflesActiveChooser.draw-grid:not([h
 }
 .draw-sparks i {display:none}
 @media (prefers-reduced-motion:no-preference) {
-  .draw-grid .draw-chest:has(.draw-sparks) {animation:draw-lift 2.4s ease-in-out infinite}
+  .draw-grid .draw-chest:has(.draw-sparks):not(:has(> img[data-art-state])) {animation:draw-lift 2.4s ease-in-out infinite}
   .draw-grid .draw-sparks {animation:draw-glow 2.4s ease-in-out infinite}
   .draw-sparks i {
     display:block;position:absolute;top:44%;left:29%;width:7%;aspect-ratio:1;
@@ -305,7 +305,8 @@ html body #app .view[data-view="raffles"] #rafflesActiveChooser.draw-grid:not([h
   100% {transform:translateY(-12cqw) scale(.3);opacity:0}
 }
 
-.draw-chest > img[data-art-state] {visibility:hidden}
+.draw-chest:has(> img[data-art-state]) > *,
+.draw-card .draw-chest:has(> img[data-art-state])::before {visibility:hidden}
 .draw-chest:has(> img[data-art-state])::after {
   content:"Загрузка…";position:absolute;inset:0 0 30%;display:grid;place-items:center;color:#ffe4a1;font:600 12px sans-serif;
 }

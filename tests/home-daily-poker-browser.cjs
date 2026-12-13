@@ -180,7 +180,7 @@ async function check(browser,width,win){
           });
         });
         assert.deepEqual(travel[0],travel[1]);
-        assert.ok(travel[0][0]>=500, 'slow response preserves the hand reveal');
+        assert.equal(travel[0][0],240, 'slow response preserves a short hand reveal');
         const distances=await board.evaluate(b=>Array.from(b.children,card=>{
           const animation=card.getAnimations().find(a=>!a.animationName);
           const {delay,duration}=animation.effect.getTiming();
@@ -238,7 +238,12 @@ async function check(browser,width,win){
   assert.deepEqual(requests,extra?expected:expected.concat('status'));
   assert.match(await hero.locator('#dailyPokerResult').innerText(),/Пара/);
   assert.equal(await hero.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
-  await hero.locator('#dailyPokerPlayBtn').click();
+  const repeat = await hero.evaluate(el=>{
+    el.querySelector('#dailyPokerPlayBtn').click();
+    return [el.querySelector('#homeDealStatus').hidden, !!el.querySelector(':scope > .deal-ready'),
+      getComputedStyle(el.querySelector('#dailyPokerBoardCards')).visibility];
+  });
+  assert.deepEqual(repeat,[true,false,'hidden']);
   assert.equal(await hero.locator('.deal-scene').getAttribute('data-reaction'),null);
   await page.close();
 }

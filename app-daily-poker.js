@@ -33,7 +33,7 @@
     syncSpinsCounter(dailyPokerState.status);
   };
   var DAILY_POKER_START_PROMPT = "Нажмите на кнопку «Раздать», чтобы начать";
-  var DAILY_POKER_INVITE_TEXT = "В клубе Два туза можно крутить 1 раздачу в день бесплатно и выиграть билет на турнир от 300 ₽ до 10 000 ₽";
+  var DAILY_POKER_INVITE_TEXT = "В клубе Два туза можно бесплатно сыграть 2 раздачи в день и выиграть билет на турнир от 300 ₽ до 10 000 ₽";
   var DAILY_POKER_AUTH_ERROR_TEXT = "Авторизация не подтвердилась. Войдите заново через профиль или откройте мини-приложение из Telegram.";
   var DAILY_POKER_WINNERS_CACHE_MS = 60 * 1000;
   var DAILY_POKER_WINNERS_PREVIEW_LIMIT = 3;
@@ -157,7 +157,7 @@
   function formatResultLine(result) {
     var payload = result || {};
     var hand = cleanSentencePart(payload.handName || "Комбинация определена");
-    var reward = String(payload.reward && payload.reward.message ? payload.reward.message : "Сегодня без приза. Возвращайся завтра за новой раздачей.").trim();
+    var reward = String(payload.reward && payload.reward.message ? payload.reward.message : payload.canPlay ? "Мимо! Но есть ещё попытка." : "Сегодня без приза. Возвращайся завтра за новой раздачей.").trim();
     if (hand && reward.startsWith(hand) && /^[!?.:]/.test(reward.slice(hand.length))) return reward;
     if (hand && reward) return hand + ". " + reward;
     return hand || reward;
@@ -288,7 +288,7 @@
     if(data.activity&&data.activity.spinsAvailable>0)return 'Доступно попыток: '+Number(data.attemptsLeft)+' · за активность: '+Number(data.activity.spinsAvailable);
     if (data.specialDailyLimit) return "Раздача доступна.";
     var attempts = Math.max(0, parseInt(data.attemptsLeft || "0", 10) || 0);
-    return attempts > 1 ? "Доступна раздача и дополнительная попытка." : "Раздача доступна.";
+    return attempts > 1 ? "Доступны две попытки." : "Раздача доступна.";
   }
 
   function countdownStatusText(data) {
@@ -706,7 +706,7 @@
       dialog.id = "dailyPokerSpinsHelp";
       dialog.className = "daily-poker-spins-help";
       dialog.setAttribute("aria-labelledby", "dailyPokerSpinsHelpTitle");
-      dialog.innerHTML = '<h2 id="dailyPokerSpinsHelpTitle">Как заработать крутки</h2><p><strong>Одна бесплатная крутка — каждые 24 часа.</strong> Отсчёт начинается после использования бесплатной крутки.</p><p>Играйте в нарды, шахматы или бильярд со ставкой от <strong>300 фишек с каждого игрока</strong>.</p><p>За завершённую разовую партию <strong>оба игрока получают по 1 бесплатной крутке</strong>, в том числе при ничьей.</p><p>Если создан матч на очки или до нескольких побед — по одной крутке за весь матч. За отменённые и незавершённые игры крутки не начисляются.</p><button type="button">Понятно</button>';
+      dialog.innerHTML = '<h2 id="dailyPokerSpinsHelpTitle">Как заработать крутки</h2><p><strong>Две бесплатные крутки каждые 24 часа.</strong> Отсчёт начинается с первой крутки.</p><p>Играйте в нарды, шахматы или бильярд со ставкой от <strong>300 фишек с каждого игрока</strong>.</p><p>За завершённую разовую партию <strong>оба игрока получают по 1 бесплатной крутке</strong>, в том числе при ничьей.</p><p>Если создан матч на очки или до нескольких побед — по одной крутке за весь матч. За отменённые и незавершённые игры крутки не начисляются.</p><button type="button">Понятно</button>';
       dialog.querySelector("button").onclick = function () { dialog.close(); };
       document.body.appendChild(dialog);
     }
@@ -1495,15 +1495,32 @@
       "Пока по плану. План потом придумаю."
     ]
   };
-  var lastDealLine = {};
+  var previousDealLines = [];
+  var currentDealLines = [];
+
+  function pickDealLine(options) {
+    function unused(line) {
+      return !previousDealLines.includes(line) && !currentDealLines.includes(line);
+    }
+    var choices = options.filter(unused);
+    if (!choices.length) choices = clubStreetLines.neutral.filter(unused);
+    var line = choices[Math.floor(Math.random() * choices.length)];
+    currentDealLines.push(line);
+    return line;
+  }
 
   function openingHandLine(cards) {
+    previousDealLines = currentDealLines;
+    currentDealLines = [];
     var ranks = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
     var a = cards && cards[0], b = cards && cards[1];
-    if (!a || !b) return "Ну-ка, что там на флопе?";
+    if (!a || !b) return pickDealLine(["Ну-ка, что там на флопе?"]);
     var x = ranks.indexOf(a.rank), y = ranks.indexOf(b.rank);
     var high = ranks[Math.max(x,y)], low = ranks[Math.min(x,y)];
-    if (high === "K" && low === "10") return "Масть Эмиля в моих руках!";
+    if (high === "K" && low === "10") {
+      var emil = "Масть Эмиля в моих руках!";
+      return pickDealLine(previousDealLines.includes(emil) ? ["Эмиль, опять твои король с десяткой!"] : [emil]);
+    }
     var group = "other";
     if (high === low) group = "pair";
     else if (high === "A" && (low === "K" || low === "Q")) group = "premium";
@@ -1515,10 +1532,7 @@
     }
     var options = dealLines[group];
     if (group === "pair" && ["A","K","Q","J"].includes(high)) options = options.concat(dealLines.premium);
-    var choices = options.filter(function (line) { return line !== lastDealLine[group]; });
-    var line = choices[Math.floor(Math.random() * choices.length)];
-    lastDealLine[group] = line;
-    return line;
+    return pickDealLine(options);
   }
 
   // Only visible cards enter the commentary. The server still decides the result.
@@ -1570,6 +1584,15 @@
   }
 
   var clubStreetLines = {
+    blank: ["Вот и потух ваш Вааар"],
+    "neutral": [
+      "Кулер, только не подглядывай!",
+      "Паша, открывай следующую!",
+      "Марсель, как тебе такой поворот?",
+      "Тони, держи кулаки!",
+      "Игорь, что скажешь?",
+      "Ярик, твой прогноз?"
+    ],
     "miss": [
       "О, любимый флоп Кулера!"
     ],
@@ -1587,7 +1610,7 @@
     ],
     "two": [
       "У Сани два кота, у меня две пары!",
-      "Андрюха Очко уже складывает обе пары.",
+      "Передайте Андрюхе спасибо за очко.",
       "Две пары! Бабник бы обеим клялся в любви.",
       "Марсель бы обе пары сдал в ломбард, чтоб на Тритон поехать."
     ],
@@ -1658,12 +1681,9 @@
       boardTwo:"two", boardQuads:"quads", pairFlush:"flushDraw", combo:"flushDraw"
     }[kind] || kind;
     var options = clubStreetLines[group];
+    if (kind === "air") options = options.concat(clubStreetLines.blank);
     if (board.length === 3 && group === "air") options = options.concat(clubStreetLines.miss);
-    if (options.length > 1) options = options.filter(line => line !== lastDealLine.street);
-    else if (options[0] === lastDealLine.street) options = clubStreetLines.strong;
-    var line = options[Math.floor(Math.random()*options.length)];
-    lastDealLine.street = line;
-    return line;
+    return pickDealLine(options);
   }
 
   function revealCards(result, triggerBtn) {
@@ -1685,7 +1705,7 @@
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setDealButtonLabel(animate ? "Раздаём…" : "Раздать флоп");
     if (animate) {
-      var delay = Math.max(0,760-parseFloat(hole.style.getPropertyValue("--deal-wait") || 0));
+      var delay = Math.max(240,380-parseFloat(hole.style.getPropertyValue("--deal-wait") || 0));
       // Match the first card and status travel exactly. Each following card enters
       // from the same edge and brakes at its own slot.
       var easing = "cubic-bezier(.27,.12,.27,1)";
@@ -1693,7 +1713,7 @@
       var statusCopy = outgoingReady;
       if (statusCopy) {
         var slide = statusCopy.animate([{transform:"none"},{transform:"translate3d(-"+travel+"px,0,0)"}],
-          {delay:delay,duration:430,easing:easing,fill:"both"});
+          {delay:delay,duration:380,easing:easing,fill:"both"});
         slide.onfinish = function () { if (statusCopy === outgoingReady) removeOutgoingReady(); };
       }
       board.classList.add("deal-slide");
@@ -1702,15 +1722,15 @@
           {transform:"translate3d("+(travel-card.offsetLeft)+"px,0,0)",opacity:0},
           {opacity:1,offset:.10},
           {transform:"none",opacity:1}
-        ],{delay:delay+i*72,duration:430-i*55,easing:easing,fill:"backwards"});
+        ],{delay:delay+i*60,duration:380-i*45,easing:easing,fill:"backwards"});
       });
       var resultBox = $("dailyPokerResult");
       setTimeout(function () {
         if (dailyPokerState.stagedDealResult === result && dailyPokerState.dealStage === "hole") {
           setDealButtonLabel("Раздать флоп");
         }
-      },delay+520);
-      if (resultBox) openingSpeech = resultBox.animate([{opacity:0},{opacity:1}],{delay:delay+430,duration:180,fill:"backwards"});
+      },delay+440);
+      if (resultBox) openingSpeech = resultBox.animate([{opacity:0},{opacity:1}],{delay:delay+380,duration:150,fill:"backwards"});
     }
   }
 
@@ -2128,7 +2148,9 @@
     dailyPokerState.boardUntil = 0;
     var hand = $("dailyPokerHoleCards");
     var hero = hand && hand.closest(".home-daily-poker");
-    var ready = hero && hero.querySelector("#homeDealStatus:not([hidden]) .deal-ready:not([hidden])");
+    // After the result timeout the badge hides the last board, which is still in the DOM.
+    var previousBoard = hero && hero.querySelector("#dailyPokerBoardCards .daily-poker-card:not(.daily-poker-card--back)");
+    var ready = hero && !previousBoard && hero.querySelector("#homeDealStatus:not([hidden]) .deal-ready:not([hidden])");
     removeOutgoingReady();
     if (ready && ready.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       // Keep only a visual copy while the live availability and timer continue updating.
@@ -2172,7 +2194,7 @@
         if (hand) {
           // Reuse time already spent on the opening effect while waiting for the server.
           // Network time can overlap the warmup, but must not skip the reveal.
-          hand.style.setProperty("--deal-wait", Math.min(240, Math.max(0, Date.now() - startedAt)) + "ms");
+          hand.style.setProperty("--deal-wait", Math.min(140, Math.max(0, Date.now() - startedAt)) + "ms");
           hand.classList.remove("is-dealing");
         }
         clearOptimisticSpend();

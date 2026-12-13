@@ -1236,6 +1236,20 @@ function profilePublicShowcaseApplyStatusContent(status) {
     pointsBtn.hidden = false;
     pointsBtn.textContent = "Как получить уровень";
   }
+  var bindingState = document.getElementById("profilePokerPlusSection")?.dataset.bindingState;
+  if (!(status && Number(status.level) > 0) && bindingState !== "unlinked") {
+    profileReviewInviteSync(false);
+    if (section) section.hidden = true;
+    if (actions) actions.hidden = true;
+    if (pointsBtn) pointsBtn.hidden = true;
+    if (xp) xp.hidden = true;
+    scale.style.setProperty("--status-value", "0");
+    levelText.classList.remove("chat-user-modal__level-text--unlinked");
+    levelText.removeAttribute("aria-label");
+    levelText.textContent = bindingState === "error" ? "Ошибка загрузки" : "Загрузка…";
+    levelText.hidden = false;
+    return;
+  }
   if (!status || status.level == null) {
     profileReviewInviteSync(false);
     if (section) section.hidden = true;

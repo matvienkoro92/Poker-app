@@ -464,10 +464,12 @@ function initRaffles() {
     }
     var amount = getRaffleTotalPrize(raffle);
     var joined = !raffleJoinedMsg.classList.contains("raffle-joined-msg--hidden");
+    var chest = card.querySelector(".draw-chest").cloneNode(true);
+    chest.querySelector("img").dataset.artState = "pending";
     summary.innerHTML = '<div class="di-hero"><div><b>' + escapeHtml(card.querySelector("h3").textContent) + '</b>' +
       (amount ? '<strong class="draw-sum">' + escapeHtml(formatRaffleSum(amount)) + '</strong>' : '') +
       (detail ? escapeHtml(detail.textContent.replace("бай-ин","бэкинг-бай-ин")) : escapeHtml(raffleCardHeading.textContent)) +
-      (stake ? '<br>Кеш ' + escapeHtml(stake) + ' ₽' : '') + '</div>' + card.querySelector(".draw-chest").outerHTML + '</div>' +
+      (stake ? '<br>Кеш ' + escapeHtml(stake) + ' ₽' : '') + '</div>' + chest.outerHTML + '</div>' +
       '<div class="di-stats"><div>Участников<b>' + count + '</b></div><div>Призов<b>' + prizes + '</b></div><div>' +
       (joined ? 'Ваш шанс' : 'Шанс игрока') + '<b>' + chance + '</b></div></div><em>' +
       escapeHtml(weighted ? raffleParticipantsChance.textContent : 'Шанс меняется с числом участников') + '</em>';
@@ -2487,7 +2489,7 @@ function initRaffles() {
           ? '<div class="raffles-ticket-registration-warning" role="note"><span><strong>Важно:</strong> если вы уже зарегистрированы в турнире, не участвуйте в розыгрыше билета на него. Второй билет выдать невозможно — не забирайте возможность у игроков, у которых билета ещё нет.</span><button type="button" class="raffles-ticket-registration-warning__rules" data-raffles-help-open>Все правила</button></div>'
           : "";
         return '<article class="draw-card draw-card--' + theme + '" aria-current="' + (String(activeId) === id) + '" data-raffle-active-id="' + escapeHtml(id) + '">' +
-          '<div class="draw-chest"><img alt="' + (ticket ? 'Беккинг-билет' : '') + '" src="./assets/draw-' + theme + '.webp">' +
+          '<div class="draw-chest"><img data-art-state="pending" alt="' + (ticket ? 'Беккинг-билет' : '') + '" src="./assets/draw-' + theme + '.webp">' +
           (joined ? '<span class="draw-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>' : '') +
           (ticket ? '' :
           '<div class="draw-plate"><span aria-hidden="true">Poker<b>21</b></span>' +

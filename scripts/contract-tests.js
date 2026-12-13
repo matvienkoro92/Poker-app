@@ -4770,7 +4770,7 @@ async function testDailyPokerLevelPayout(redis) {
       assert.strictEqual(result.body.bonusBalance - before, paysStreak ? 300 : paysBonus ? 50 : 0, "only eligible losing hand receives 300; straight and flush keep only their 50");
       assert.strictEqual(!!result.body.ticketlessStreakAward, paysStreak);
       assert.strictEqual(result.body.ticketlessStreak, 0, "seventh losing hand or any balance prize resets the series");
-      assert.strictEqual(result.body.attemptsLeft, paysBonus ? 1 : 0, "ordinary straight/flush extra attempt still works");
+      assert.strictEqual(result.body.attemptsLeft, paysBonus ? 2 : 1, "ordinary straight/flush extra attempt still works");
       const replay = await call(promo, req("POST", { path: "daily-poker/play" }, body));
       assert.strictEqual(replay.body.idempotentReplay, true);
       assert.strictEqual(Number(redis.h("poker_app:bonus_balances").get(id) || 0), result.body.bonusBalance, "retry never credits the reward twice");
@@ -4838,7 +4838,7 @@ async function testDailyPokerBoardOnlyPayout(redis) {
       assert.strictEqual(result.body.reward.bonusAmount, 0);
       assert.strictEqual(result.body.reward.ticketAmount, 0);
       assert.strictEqual(result.body.reward.grantsExtraAttempt, false);
-      assert.strictEqual(result.body.attemptsLeft, 0);
+      assert.strictEqual(result.body.attemptsLeft, 1);
       assert.strictEqual(result.body.bonusBalance - before, amount, "only the separate eligible losing-series ticket may be paid");
       assert.strictEqual(result.body.ticketlessStreak, amount ? 0 : 6, "unpaid board hand does not reset the losing series");
       assert.ok(result.body.reward.message.includes("не начисляется"));

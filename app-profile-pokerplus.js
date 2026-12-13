@@ -1552,6 +1552,7 @@ function initProfilePokerPlus() {
   }
 
   function setPokerPlusLinkedMode(linked) {
+    if (linked) section.dataset.bindingState = "linked";
     pokerPlusProfileLinked = !!linked;
     if (section && section.classList) section.classList.toggle("profile-pokerplus-card--linked", !!linked);
     if (section && section.classList && !linked) section.classList.remove("profile-pokerplus-card--needs-key");
@@ -1724,6 +1725,7 @@ function initProfilePokerPlus() {
       pokerPlusPostTimeoutCheckSeq += 1;
       clearPokerPlusProfileSessionCache();
       setFeedback("", false);
+      section.dataset.bindingState = "";
       renderProfile(null, false);
     }
     return state;
@@ -1898,6 +1900,10 @@ function initProfilePokerPlus() {
       }
       return Promise.resolve({ refreshStatus: "failed" });
     }
+    if (!pokerPlusProfileLinked) {
+      section.dataset.bindingState = "loading";
+      if (typeof profilePublicShowcaseApplyStatus === "function" && !pokerPlusGameExperience && !(typeof profilePublicShowcaseStatus !== "undefined" && profilePublicShowcaseStatus?.level > 0)) profilePublicShowcaseApplyStatus(null);
+    }
     setProfileStatusLoading(true);
     var refreshCiphertext = "";
     var refreshPreviousSyncedAt = refresh ? pokerPlusLastSyncedAt : 0;
@@ -1944,6 +1950,7 @@ function initProfilePokerPlus() {
             return { refreshStatus: "failed" };
           }
           try {
+            section.dataset.bindingState = data.linked === false ? "unlinked" : "linked";
             renderProfile(data.profile, !!data.linked);
             notifyPokerPlusStatusChange(!!data.linked, data.profile);
           } catch (renderErr) {
@@ -2002,6 +2009,7 @@ function initProfilePokerPlus() {
           }
         }),
       function () {
+        if (section.dataset.bindingState === "loading") section.dataset.bindingState = "error";
         setPokerPlusInitialLoading(false);
         setProfileStatusLoading(false);
       }
@@ -2152,6 +2160,7 @@ function initProfilePokerPlus() {
           clearPokerPlusLocalCiphertext(pokerPlusAccountId || (data && data.accountId));
           clearPokerPlusProfileSessionCache();
           pokerPlusAccountId = "";
+          section.dataset.bindingState = "unlinked";
           renderProfile(null, false);
           notifyPokerPlusStatusChange(false, null);
           input.value = "";

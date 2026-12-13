@@ -2,15 +2,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const source = require('node:fs').readFileSync(require.resolve('../app-daily-poker.js'), 'utf8');
-const ctx = vm.createContext({});
-vm.runInContext(source.slice(source.indexOf('  var dealLines ='), source.indexOf('  function revealCards(')), ctx);
+const commentary = source.slice(source.indexOf('  var dealLines ='), source.indexOf('  function revealCards('));
+let ctx;
+test.beforeEach(() => {
+  ctx = vm.createContext({});
+  vm.runInContext(commentary, ctx);
+});
 const hand = (a,b,suited) => [{rank:a,suit:'s'}, {rank:b,suit:suited?'s':'h'}];
 
 test('K10 always calls out Emil', () => {
   for (const suited of [true,false]) {
     const cards = hand('K','10',suited);
     for (const order of [cards, cards.slice().reverse()]) {
-      assert.equal(ctx.openingHandLine(order), 'Масть Эмиля в моих руках!');
+      assert.match(ctx.openingHandLine(order), /Эмил/);
     }
   }
 });
@@ -46,6 +50,7 @@ test('street commentary follows the visible hand and distinguishes shared combin
     air:'2c 7d 9h Qh As', overs:'As Kh 9d 6c 2s'
   })) {
     const all=cards(example), hole=all.slice(0,2), board=all.slice(2);
+    ctx.openingHandLine(hole);
     assert.equal(ctx.streetRead(hole,board).kind,kind,example);
     assert.doesNotMatch(ctx.streetLine(hole,board),/undefined|null/);
   }
@@ -70,8 +75,34 @@ test('overcards keep a valid line on a blank turn', () => {
 
 test('street pool contains only club jokes and the approved Grodno line', () => {
   for (const line of Object.values(ctx.clubStreetLines).flat()) {
-    assert.match(line, /Кулер|Капчен|Рон|Сан|Паш|Алён|Марсел|Ярик|Максим|Ебоб|Андрю|Ик|Бабник|Морпех|Тони|Игор|Фокс|Гродно/);
+    assert.match(line, /Кулер|Капчен|Рон|Сан|Паш|Алён|Марсел|Ярик|Максим|Ебоб|Андрю|Ик|Бабник|Морпех|Тони|Игор|Фокс|Гродно|Вааар/);
   }
   assert.ok(ctx.clubStreetLines.miss.includes('О, любимый флоп Кулера!'));
   assert.ok(ctx.clubStreetLines.lower.includes('С такой парой Кулер бы запушил.'));
+});
+
+test('consecutive hands share no commentary even with identical cards and fixed randomness', () => {
+  const local = vm.createContext({Math:Object.assign(Object.create(Math),{random:()=>0})});
+  vm.runInContext(commentary, local);
+  for (const example of ['Ks 10h Kd 10c 2s 3d','7c 8s 9h 10c Kd 2s','As Ah Ac Ad 3s 7c','Ac Kc Qc Jc 10c 2s']) {
+    const all=cards(example), hole=all.slice(0,2);
+    let last=[];
+    for (let i=0;i<20;i++) {
+      const lines=[local.openingHandLine(hole),local.streetLine(hole,all.slice(2,5)),local.streetLine(hole,all.slice(2))];
+      assert.ok(lines.every(line=>line?.trim() && !last.includes(line)), JSON.stringify({last,lines}));
+      assert.equal(new Set(lines).size,3);
+      last=lines;
+    }
+  }
+});
+
+test('Вааар only joins the pool on a missed flop or turn', () => {
+  ctx.pickDealLine = options => options.includes('Вот и потух ваш Вааар');
+  for (const board of ['9h Qh As', '9h Qh As 3c']) {
+    assert.equal(ctx.streetLine(cards('2c 7d'), cards(board)), true);
+  }
+  for (const board of ['9h 9s As', '9h Qh 7s', '9h Qh As 2d']) {
+    assert.equal(ctx.streetLine(cards('2c 7d'), cards(board)), false);
+  }
+  assert.equal(ctx.streetLine(cards('As Kh'), cards('9d 6c 2s')), false);
 });
