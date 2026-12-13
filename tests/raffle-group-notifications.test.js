@@ -17,7 +17,7 @@ test('announcement includes total, quantities, values and tournament description
  const {buildRaffleAnnouncement}=require('../lib/raffle-group-notifications');
  const text=buildRaffleAnnouncement({title:'Розыгрыш',groups:[{count:5,prize:'Беккинг-билет 1 000 ₽ — Меджик 18:00 МСК'}]});
  assert.match(text,/Общая сумма: 5\s000 ₽/);assert.match(text,/5 бил. по 1\s000 ₽/);assert.match(text,/Меджик 18:00 МСК/);
- assert.match(text,/^🎟\n<b>Розыгрыш<\/b>\n\n<b>Общая сумма: 5\s000 ₽<\/b>\n\n•/);
+ assert.match(text,/^🎟\n<b>Розыгрыш<\/b>\n\n<b>Общая сумма: 5\s000 ₽<\/b>\n\n🔑 <b>Уровень доступа: всем<\/b>\n\n•/);
 });
 
 const { createRaffleCompletedGroupNotifier, buildRaffleCompletedAnnouncement } = require('../lib/raffle-group-notifications');
@@ -236,4 +236,14 @@ test('final cash status stays queued until Telegram accepts the edit', async () 
   delivered = true;
   await notify(raffle);
   assert.equal(removed,true);
+});
+
+test('start caption highlights inherited access and identifies each prize group when levels differ',()=>{
+ const {buildRaffleAnnouncement}=require('../lib/raffle-group-notifications');
+ const ticket={count:2,prize:'Билет 2000 ₽'};
+ const raffle={accessLevel:10,maxAccessLevel:19,groups:[ticket]};
+ assert.match(buildRaffleAnnouncement(raffle),/\n\n🔑 <b>Уровень доступа: 10–19<\/b>\n\n•/);
+ const mixed=buildRaffleAnnouncement({...raffle,groups:[ticket,{...ticket,accessLevel:20}]});
+ assert.match(mixed,/Уровень доступа: 10–19 · 20\+/);
+ assert.match(mixed,/доступ: 10–19<\/b>\n•.*доступ: 20\+/);
 });

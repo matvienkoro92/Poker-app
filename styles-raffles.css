@@ -342,3 +342,18 @@ html body #app .view[data-view="raffles"] #rafflesActiveChooser.draw-grid:not([h
 .draw-band--mint {--band-top:#acffdf;--band-bottom:#31e7b0}
 .draw-band--gold {--band-top:#fff2ac;--band-bottom:#ffbc37}
 .draw-band--sky {--band-top:#c8f2ff;--band-bottom:#6bbfff}
+
+.raffle-clear-limit:not([hidden]) {
+  display:block;
+  width:100%;
+  min-height:36px;
+  padding:4px;
+  border:0;
+  background:transparent;
+  color:#ffda8b;
+  font-family:inherit;font-size:13px;font-weight:600;line-height:1.3;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  cursor:pointer;
+}
+.raffle-clear-limit[hidden] {display:none!important}

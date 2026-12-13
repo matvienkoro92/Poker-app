@@ -5,17 +5,28 @@ function setupRaffleLevelLimit(select) {
   limit.className = "randomizer-input raffle-level-limit";
   limit.setAttribute("aria-label", "До уровня включительно");
   limit.add(new Option("Без лимита", ""));
-  for (var n = 1; n <= 55; n++) limit.add(new Option("До " + n + " вкл.", String(n)));
-  select.after(limit);
+  var clearLimit = document.createElement("button");
+  clearLimit.type = "button";
+  clearLimit.className = "raffle-clear-limit";
+  clearLimit.textContent = "Убрать верхний предел";
+  select.after(limit, clearLimit);
+  clearLimit.addEventListener("click", function () {
+    limit.value = "";
+    limit.dispatchEvent(new Event("change", { bubbles: true }));
+    limit.focus();
+  });
   function sync() {
     var min = Number(select.value);
     limit.hidden = !(min > 0);
     limit.style.display = limit.hidden ? "none" : "";
-    if (!min) limit.value = "";
-    else if (limit.value && Number(limit.value) < min) limit.value = String(min);
-    Array.from(limit.options).forEach(function (option) {
-      option.disabled = !!option.value && Number(option.value) < min;
-    });
+    if (limit.dataset.minimum !== select.value) {
+      var previous = Number(limit.value);
+      limit.options.length = 1;
+      for (var n = Math.max(1, min); n <= 55; n++) limit.add(new Option("До " + n + " вкл.", String(n)));
+      limit.value = min && previous >= min ? String(previous) : "";
+      limit.dataset.minimum = select.value;
+    }
+    clearLimit.hidden = !limit.value;
     Array.from(select.options).forEach(function (option) {
       if (Number(option.value) > 0) option.textContent = limit.value ? "От " + option.value : "Уровень " + option.value + "+";
     });
@@ -2482,7 +2493,7 @@ function initRaffles() {
       return !pokerRafflesIsCashPrize(item) && !activeRaffleIsTrainingCard(item);
     }
     list = list.slice().sort(function (a, b) {
-      return Number(isTicketCard(a)) - Number(isTicketCard(b));
+      return Number(isTicketCard(b)) - Number(isTicketCard(a));
     });
     var displayCount = list.length;
     if (!displayCount) {
@@ -2502,9 +2513,10 @@ function initRaffles() {
     if (displayCount <= 3) {
       rafflesActiveChooser.classList.add("raffles-active-chooser--count-" + displayCount);
     }
+    var narrowIndex = 0;
     rafflesActiveChooser.innerHTML =
       list
-      .map(function (raffle, index) {
+      .map(function (raffle) {
         var id = String((raffle && raffle.id) || "");
         var cash = pokerRafflesIsCashPrize(raffle);
         var training = activeRaffleIsTrainingCard(raffle);
@@ -2526,7 +2538,7 @@ function initRaffles() {
         }
         if (training) title = "Тренировка с Николаем";
         var ticket = !cash && !training;
-        var theme = ticket ? "sapphire" : index % 2 ? "violet" : "emerald";
+        var theme = ticket ? "sapphire" : narrowIndex++ % 2 ? "violet" : "emerald";
         var info = ' data-raffle-active-info-id="' + escapeHtml(id) + '" aria-haspopup="dialog" aria-controls="raffleActiveInfoModal"';
         var ids = collectRaffleIdentityIds();
         var joined = raffle.status === "active" && (!endMs || endMs > Date.now()) && activeRaffleParticipantIn(raffle, ids);
