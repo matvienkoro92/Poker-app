@@ -328,8 +328,7 @@
 
 .home-daily-poker #dailyPokerBoardCards.deal-slide {clip-path:inset(-2cqw 0 -2cqw -2cqw)}
 .home-daily-poker > .deal-ready {
-  pointer-events:none;border-radius:2cqw;
-  background:linear-gradient(180deg,#19ad70aa,#035535aa);
+  pointer-events:none;
 }
 
 #homeDealLoading {font-size:3.35cqw}
@@ -342,3 +341,25 @@
 }
 @keyframes deal-spin {to {transform:rotate(1turn)}}
 .home-daily-poker:has(#homeDealLoading:not([hidden])) :is(.daily-poker__spins,#dailyPokerResult) {visibility:hidden}
+
+/* Keep the hat outside the table's clipped card animation. */
+.winter-deal {position:relative;container-type:inline-size}
+.winter-deal::before {content:"";display:block;height:2cqw}
+.winter-deal::after {
+  content:"";position:absolute;pointer-events:none;right:11%;width:24%;aspect-ratio:12/7;
+  top:-4cqw;background:url("./assets/home-winter-cap.svg") center/contain no-repeat;
+  filter:drop-shadow(0 2px 2px #24090088);
+}
+#app .winter-deal > .home-daily-poker {margin-top:0}
+.winter-lights {display:none}
+#app.app--view-home .card__header > .winter-lights {
+  display:block;position:absolute;pointer-events:none;left:2%;width:96%;height:22px;
+  bottom:-14px;overflow:visible;z-index:2;
+}
+.winter-lights use {filter:drop-shadow(0 0 3px currentColor)}
+@media (prefers-reduced-motion:no-preference) {
+  .winter-lights use {animation:winter-glow 2.4s ease-in-out infinite alternate}
+  .winter-lights use:nth-child(3n) {animation-delay:-1.6s}
+  .winter-lights use:nth-child(3n+1) {animation-delay:-3.2s}
+}
+@keyframes winter-glow {0%,15%{opacity:.42}75%,100%{opacity:1}}

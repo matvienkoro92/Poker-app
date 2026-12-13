@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140">
+<defs>
+ <linearGradient id="red" x2=".95" y2=".3">
+  <stop stop-color="#ffbc66"/><stop offset=".08" stop-color="#e42a1d"/><stop offset=".27" stop-color="#660512"/><stop offset=".43" stop-color="#bb0914"/><stop offset=".65" stop-color="#ff3821"/><stop offset=".92" stop-color="#9d0012"/><stop offset="1" stop-color="#4c060a"/>
+ </linearGradient>
+ <linearGradient id="fur" x2=".02" y2="1">
+  <stop stop-color="#c88a50"/><stop offset=".25" stop-color="#fff5ce"/><stop offset=".46" stop-color="#fffdf3"/><stop offset=".73" stop-color="#e8ceac"/><stop offset="1" stop-color="#825139"/>
+ </linearGradient>
+ <radialGradient id="ball" cx=".35" cy=".29" r=".72"><stop stop-color="white"/><stop offset=".6" stop-color="#ffedc8"/><stop offset="1" stop-color="#a36c46"/></radialGradient>
+ <filter id="fluff" x="-15%" y="-25%" width="130%" height="150%">
+  <feTurbulence baseFrequency=".48" numOctaves="3" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" scale="8"/>
+ </filter>
+</defs>
+<path fill="url(#red)" stroke="#ff9d47" stroke-width="1.6" d="M22 80Q34 31 69 22C92 16 111 1 144 7Q178 11 196 37L209 47 221 98 68 108 69 70 82 44Q56 52 42 86Z"/>
+<path fill="#480309" opacity=".68" d="M83 29Q49 48 36 83L46 86Q51 65 78 54L70 78Q86 46 83 29M98 74Q123 47 179 50Q132 38 98 74M137 18Q174 25 193 48L179 27Z"/>
+<path fill="#ffb461" opacity=".6" d="M29 70Q45 30 81 25Q48 37 29 70M89 46Q118 8 153 13Q114 13 89 46"/>
+<g filter="url(#fluff)">
+ <path fill="url(#fur)" d="M52 104Q51 85 76 77Q142 46 209 58Q231 60 230 83Q233 104 212 102Q135 91 75 128Q53 138 52 104"/>
+ <circle fill="url(#ball)" cx="31" cy="85" r="26"/>
+</g>
+<path fill="none" stroke="#fff9dc" stroke-linecap="round" stroke-width="3" opacity=".7" d="M61 102Q75 75 149 68M12 82Q17 65 33 65"/>
+</svg>

@@ -392,20 +392,16 @@
   6.5%, 100% { transform: rotate(360deg); }
 }
 
-/* Live text over the engraved plates in the supplied 360 × 408 artwork. */
-.home-lounge-link .lounge-name, .home-lounge-link .lounge-seal {
+/* Spade seal on the raffle gift. */
+.home-lounge-link .lounge-seal {
   position:absolute; pointer-events:none; z-index:2;
   display:grid; place-items:center;
   color:#221304; background:linear-gradient(#efb945,#ffda83 42%,#c88a29);
-  font:800 6.7cqw/1 Arial,sans-serif;
-  top:104.6cqw; left:33%; width:40%; height:7.3cqw; border-radius:1cqw;
-}
-.home-lounge-link--raffles .lounge-name { left:29%; }
-.home-lounge-link .lounge-seal {
+  font:800 12cqw/1 Arial,sans-serif;
   top:30.8cqw; left:60.3%; width:20%; height:20cqw;
-  border-radius:50%; font-size:12cqw;
+  border-radius:50%;
   box-shadow:inset 0 0 0 1px #ffda7c;
 }
-.home-lounge-art:not([data-art-ready]) ~ :is(.lounge-name,.lounge-seal) { visibility:hidden; }
+.home-lounge-art:not([data-art-ready]) ~ .lounge-seal { visibility:hidden; }
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link--levels .home-lounge-art { top: 4cqw !important; }
 #app.app.app--view-home .home-daily-shortcuts--lounge .home-lounge-link:first-child .home-lounge-art { top: 3cqw !important; }

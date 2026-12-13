@@ -1389,14 +1389,14 @@
       if (stopDealFire) stopDealFire();
       if (board) board.innerHTML = boardHtml(result.boardCards || [], 3, [0, 1, 2]);
       dailyPokerState.dealStage = "flop";
-      setResultText("Флоп открыт. Следующий ход — терн.", false);
+      setResultText(streetLine(result.holeCards, result.boardCards.slice(0, 3)), false);
       setDealButtonLabel("Раздать терн");
       return;
     }
     if (dailyPokerState.dealStage === "flop") {
       if (board) board.innerHTML = boardHtml(result.boardCards || [], 4, [3]);
       dailyPokerState.dealStage = "turn";
-      setResultText("Терн открыт. Следующий ход — ривер.", false);
+      setResultText(streetLine(result.holeCards, result.boardCards.slice(0, 4)), false);
       setDealButtonLabel("Раздать ривер");
       return;
     }
@@ -1521,6 +1521,151 @@
     return line;
   }
 
+  // Only visible cards enter the commentary. The server still decides the result.
+  function streetRead(hole, board) {
+    var ranks = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
+    var cards = hole.concat(board);
+    var count = rank => cards.filter(c => c.rank === rank).length;
+    var onBoard = rank => board.filter(c => c.rank === rank).length;
+    var groups = n => ranks.filter(r => count(r) === n);
+    var pairs = groups(2), trips = groups(3);
+    var suited = cards.filter(c => cards.filter(x => x.suit === c.suit).length >= 4);
+    var flush = suited.length >= 5;
+    var windows = ["A"].concat(ranks);
+    var outs = new Set(), straight = false, draw = "";
+    for (var i = 0; i < 10; i++) {
+      var run = windows.slice(i, i + 5);
+      if (run.every(r => suited.some(c => c.rank === r))) return {kind:i === 9 ? "royal" : "straightFlush"};
+      var missing = run.filter(r => !count(r));
+      if (!missing.length) straight = true;
+      if (missing.length === 1) {
+        outs.add(missing[0]);
+        if (run.filter(r => suited.some(c => c.rank === r)).length === 4) draw = "straightFlushDraw";
+      }
+    }
+    var quads = groups(4)[0];
+    if (quads) return {kind:onBoard(quads) === 4 ? "boardQuads" : "quads"};
+    if (trips.length && (pairs.length || trips.length > 1)) return {kind:"full"};
+    if (flush) return {kind:"flush"};
+    if (straight) return {kind:"straight"};
+    if (trips.length) return {kind:["","set","trips","boardTrips"][onBoard(trips[0])]};
+    var mine = pairs.filter(r => onBoard(r) < 2);
+    if (pairs.length >= 2) return {kind:mine.length ? "two" : "boardTwo"};
+    var pair = mine[0];
+    var high = Math.max(...board.map(c => ranks.indexOf(c.rank)));
+    var kind = "air";
+    if (pair && !onBoard(pair)) kind = ranks.indexOf(pair) > high ? "over" : "pocket";
+    else if (pair) kind = ranks.indexOf(pair) === high ? "top" : "lower";
+    else if (pairs.length) kind = "boardPair";
+    else if (hole.every(c => ranks.indexOf(c.rank) > high)) kind = "overs";
+    var suit = suited[0]?.suit;
+    var four = suit && hole.some(c => c.suit === suit);
+    if (draw && four) kind = draw;
+    else if (four && outs.size) kind = "combo";
+    else if (four) kind = pair ? "pairFlush" : "flushDraw";
+    else if (outs.size > 1) kind = "double";
+    else if (outs.size) kind = "gut";
+    else if (suit) kind = "boardFlush";
+    return {kind, pair, suit, out:Array.from(outs)[0]};
+  }
+
+  var clubStreetLines = {
+    "miss": [
+      "О, любимый флоп Кулера!"
+    ],
+    "lower": [
+      "С такой парой Кулер бы запушил.",
+      "С такой парой и я на аскезе, как Алёнка.",
+      "Ярик бы уже объяснил, чья это вина.",
+      "Даже Бабник такую пару не выбрал бы.",
+      "Игорь бы тут Омаху хай-лоу предложил."
+    ],
+    "top": [
+      "Капченый бы тут уже пустил дым в глаза.",
+      "Топ-пара! Похоже, я влез в стрик Максимки.",
+      "Ик бы тут сразу выдал «Чек не дам!»"
+    ],
+    "two": [
+      "У Сани два кота, у меня две пары!",
+      "Андрюха Очко уже складывает обе пары.",
+      "Две пары! Бабник бы обеим клялся в любви.",
+      "Марсель бы обе пары сдал в ломбард, чтоб на Тритон поехать."
+    ],
+    "double": [
+      "Две дороги! Паша бы по полю срезал."
+    ],
+    "flushDraw": [
+      "Тони бы из дракона ещё одну в масть выдоил.",
+      "У Фокса из хвоста пятая в масть торчит!"
+    ],
+    "set": [
+      "Капченый бы такой сет в дыму спрятал.",
+      "У Сани свой сет — два кота и пиво.",
+      "У Ебоборика на стрике сет — это промах.",
+      "Ик бы и с сетом сказал «Чек не дам!»",
+      "Фокс бы сет под лисий хвост спрятал."
+    ],
+    "full": [
+      "Марсель бы этот дом продал ради Тритона.",
+      "Даже Ярик Токсик не нашёл к чему придраться!",
+      "Полный дом! Бабник опять всех позвал.",
+      "Фулл! У Морпеха в доме ещё и конюшня.",
+      "У меня фулл, а Игорь всё лоу ищет."
+    ],
+    "quads": [
+      "Рон Добряк себе ни одной не оставил!"
+    ],
+    "royal": [
+      "Роял! Марсель уже гуглит билеты на Тритон."
+    ],
+    "air": [
+      "Капченый опять весь борд задымил.",
+      "Так мимо, как будто летел во Владик, а оказался в Гродно.",
+      "У Алёнки аскеза, а не попадаю я.",
+      "Ярик за такой борд уже получил бы мут.",
+      "Пока Ебоборик на стрике, нам ничего не светит.",
+      "Андрюха бы уже предложил сыграть в очко.",
+      "Тут даже Ик дал бы чек.",
+      "Опять Морпех лошадиной бошкой борд закрыл.",
+      "Фокс опять хвостом все ауты смахнул."
+    ],
+    "gut": [
+      "Рон Добряк и гатшот бы мне закрыл.",
+      "Из такой ямы только Паша Тракторист вытащит.",
+      "Морпех бы эту дырку конём перепрыгнул."
+    ],
+    "straight": [
+      "Пять в ряд! Опять за Пашиным трактором пробка.",
+      "Андрюха Очко уже насчитал перебор."
+    ],
+    "straightFlushDraw": [
+      "До стрит-флеша капля. Тони бы выдоил!"
+    ],
+    "straightFlush": [
+      "Стрит-флеш! Тони всё-таки подоил дракона!"
+    ],
+    "strong": [
+      "А вот теперь зовите Кулера!",
+      "Капченый бы тут уже пустил дым в глаза."
+    ]
+  };
+
+  function streetLine(hole, board) {
+    var kind = streetRead(hole, board).kind;
+    var group = {
+      overs:"air", boardFlush:"air", boardPair:"air", boardTrips:"air",
+      pocket:"lower", over:"strong", trips:"strong", flush:"strong",
+      boardTwo:"two", boardQuads:"quads", pairFlush:"flushDraw", combo:"flushDraw"
+    }[kind] || kind;
+    var options = clubStreetLines[group];
+    if (board.length === 3 && group === "air") options = options.concat(clubStreetLines.miss);
+    if (options.length > 1) options = options.filter(line => line !== lastDealLine.street);
+    else if (options[0] === lastDealLine.street) options = clubStreetLines.strong;
+    var line = options[Math.floor(Math.random()*options.length)];
+    lastDealLine.street = line;
+    return line;
+  }
+
   function revealCards(result, triggerBtn) {
     rememberDailyPokerHand(result);
     var hole = $("dailyPokerHoleCards");
@@ -1544,16 +1689,17 @@
       // Match the first card and status travel exactly. Each following card enters
       // from the same edge and brakes at its own slot.
       var easing = "cubic-bezier(.27,.12,.27,1)";
+      var travel = board.clientWidth * 45.8 / 45;
       var statusCopy = outgoingReady;
       if (statusCopy) {
-        var slide = statusCopy.animate([{transform:"none"},{transform:"translateX(-45.8cqw)"}],
+        var slide = statusCopy.animate([{transform:"none"},{transform:"translate3d(-"+travel+"px,0,0)"}],
           {delay:delay,duration:430,easing:easing,fill:"both"});
         slide.onfinish = function () { if (statusCopy === outgoingReady) removeOutgoingReady(); };
       }
       board.classList.add("deal-slide");
       Array.from(board.children).forEach(function (card,i) {
         card.animate([
-          {transform:"translateX("+(45.8-9.15*i)+"cqw)",opacity:0},
+          {transform:"translate3d("+(travel-card.offsetLeft)+"px,0,0)",opacity:0},
           {opacity:1,offset:.10},
           {transform:"none",opacity:1}
         ],{delay:delay+i*72,duration:430-i*55,easing:easing,fill:"backwards"});
@@ -2025,7 +2171,8 @@
         if(epoch!==dailyPokerState.sessionEpoch)return;
         if (hand) {
           // Reuse time already spent on the opening effect while waiting for the server.
-          hand.style.setProperty("--deal-wait", Math.max(0, Date.now() - startedAt) + "ms");
+          // Network time can overlap the warmup, but must not skip the reveal.
+          hand.style.setProperty("--deal-wait", Math.min(240, Math.max(0, Date.now() - startedAt)) + "ms");
           hand.classList.remove("is-dealing");
         }
         clearOptimisticSpend();

@@ -3531,3 +3531,11 @@ dialog.garage-showcase-dialog.roster-garage {background:#0b0b0b;color:#ffefd4}
   .month-podium__prizes {padding-block:3px}
   .hall-fish-achievements .club-awards .club-award-copy {gap:1px;line-height:1}
 }
+
+:is(.club-award-art,.month-podium__portrait) > img[data-art-state] {visibility:hidden}
+:is(.club-award-art,.month-podium__portrait):has(> img[data-art-state])::after {
+  content:"Загрузка…";position:absolute;inset:0;display:grid;place-items:center;color:#ffe4a1;font:600 11px sans-serif;
+}
+.month-podium__portrait:has(> img[data-art-state])::after {bottom:60%}
+:is(.club-award-art,.month-podium__portrait):has(> img[data-art-state="failed"])::after {content:"Нет фото"}
+.month-podium__portrait:has(.hall-garage-character[width])::after {content:none}

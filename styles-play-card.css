@@ -3,6 +3,12 @@ body[data-view="download"]:has(.play-card-layout) {background:#08090b!important}
 body[data-view="download"] #app.app:not(#evening-unused) .play-flow__panel--tournament:has(.play-card-layout) {
   align-items:flex-start; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; background:#08090b!important;
 }
+/* Keep the scrolling shelf below the standalone status bar, even during scrolling. */
+html:is(.poker-ios-pwa,.poker-android-pwa):not(.app--telegram-miniapp) body[data-view="download"] .play-flow__panel--tournament:has(.play-card-layout) {
+  --play-status-height:env(safe-area-inset-top, 0px);
+  margin-top:var(--play-status-height);
+  height:calc(100% - var(--play-status-height));
+}
 .play-card-layout {
   box-sizing:border-box; display:flex;flex-direction:column;min-height:100%;width:min(100%,590px); flex:none; margin-inline:auto; padding:6px 3px 8px;
   container-type:inline-size; color:#fff6e5; text-align:left;
@@ -108,10 +114,10 @@ body[data-view="download"] #app.app:not(#evening-unused) .play-flow__panel--tour
   text-shadow:0 1px 6px #ffbd4630;
 }
 #playOtherGamesTitle::after {content:"";flex:1;height:1px;background:#edcb6d}
-.play-card-games__grid {flex:1 0 27cqw;min-height:27cqw;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4cqw}
-.play-card-games__grid button {display:flex;flex-direction:column;overflow:hidden;border:1px solid #a67834;border-radius:2cqw}
-.play-card-games__grid img {display:block;width:100%;min-height:0;height:0;flex:1;object-fit:cover}
-.play-card-games__label {display:block;width:100%;padding:1.3cqw 0;background:linear-gradient(#282627,#0d0d0e);font-size:3.6cqw;font-weight:700}
+.play-card-games__grid {flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8cqw}
+.play-card-games__grid button {display:flex;flex-direction:column;overflow:hidden;border:1px solid #dcb455;border-radius:1.9cqw}
+.play-card-games__grid img {display:block;width:100%;height:auto;aspect-ratio:14/11;object-fit:cover}
+.play-card-games__label {display:block;width:100%;padding:.75cqw 0;background:linear-gradient(#191714,#060606);color:#ffe8b4;font-size:3.2cqw;line-height:1.15;font-weight:800;text-align:center}
 
 .play-card[hidden] {display:none!important}
 .play-card.play-month {

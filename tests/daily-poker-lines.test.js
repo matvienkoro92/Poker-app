@@ -28,3 +28,50 @@ for (const [group,a,b,suited] of [
     assert.notEqual(first,second);
   });
 }
+
+const cards = str => str.split(' ').map(c => ({
+  rank:c.slice(0,-1), suit:({h:'hearts',s:'spades',c:'clubs',d:'diamonds'})[c.slice(-1)]
+}));
+test('street commentary follows the visible hand and distinguishes shared combinations', () => {
+  for (const [kind, example] of Object.entries({
+    top:'8h Kh 4c Qh Ks', lower:'8h Kh 8c Qh 2s', over:'Kh Ks 2h 4c Qd',
+    pocket:'8s 8h Kc 4d 2s', set:'8s 8h 8c 4d 2s', trips:'8s Kh 8c 8d 2s',
+    boardTrips:'8s Kh 2c 2d 2s', boardPair:'8s Kh 2c 2d 5s', two:'8h Kh 8c Ks 2s',
+    boardTwo:'8s Kh 2c 2d 5s 5d', full:'8s 8h 8c 4d 4s', quads:'8s 8h 8c 4d 8d',
+    boardQuads:'8s Kh 2c 2d 2s 2h', straight:'Ah 2s 3d 4c 5s', flush:'Ah 8h 4h 2h Kh',
+    straightFlush:'Ah 2h 3h 4h 5h', royal:'10s Js Qs Ks As',
+    straightFlushDraw:'7h 8h 9h 10h 2s', combo:'7h 8h 9c 10h 2h',
+    gut:'Ah 2s 4c 5d Ks', double:'7c 8s 9h 10c Kd', flushDraw:'Ah 8h 4h 2h Ks',
+    pairFlush:'8h Kh 4c Qh Ks 2h', boardFlush:'8s Kc 2h 4h Qh 9h',
+    air:'2c 7d 9h Qh As', overs:'As Kh 9d 6c 2s'
+  })) {
+    const all=cards(example), hole=all.slice(0,2), board=all.slice(2);
+    assert.equal(ctx.streetRead(hole,board).kind,kind,example);
+    assert.doesNotMatch(ctx.streetLine(hole,board),/undefined|null/);
+  }
+});
+test('king pair on flop becomes hearts draw or trips according to turn', () => {
+  const hole=cards('8h Kh'), board=cards('4c Qh Ks');
+  assert.equal(ctx.streetRead(hole,board).pair,'K');
+  assert.equal(ctx.streetRead(hole,board).kind,'top');
+  assert.ok(ctx.clubStreetLines.top.includes(ctx.streetLine(hole,board)));
+  assert.ok(ctx.clubStreetLines.flushDraw.includes(ctx.streetLine(hole,board.concat(cards('2h')))));
+  assert.equal(ctx.streetRead(hole,board.concat(cards('Kd'))).kind,'trips');
+  assert.equal(ctx.streetRead(cards('Ah 2s'),cards('4c 5d Ks')).out,'3');
+  assert.notEqual(ctx.streetLine(hole,board),ctx.streetLine(hole,board.concat(cards('2s'))));
+});
+
+test('overcards keep a valid line on a blank turn', () => {
+  const hole = cards('As Kh');
+  for (const board of ['9d 6c 2s', '9d 6c 2s 3h']) {
+    assert.ok(ctx.streetLine(hole, cards(board))?.trim());
+  }
+});
+
+test('street pool contains only club jokes and the approved Grodno line', () => {
+  for (const line of Object.values(ctx.clubStreetLines).flat()) {
+    assert.match(line, /Кулер|Капчен|Рон|Сан|Паш|Алён|Марсел|Ярик|Максим|Ебоб|Андрю|Ик|Бабник|Морпех|Тони|Игор|Фокс|Гродно/);
+  }
+  assert.ok(ctx.clubStreetLines.miss.includes('О, любимый флоп Кулера!'));
+  assert.ok(ctx.clubStreetLines.lower.includes('С такой парой Кулер бы запушил.'));
+});

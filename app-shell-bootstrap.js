@@ -59,3 +59,34 @@ if (typeof initPokerShowsPlayer === "function") initPokerShowsPlayer();
     if (typeof initChat === "function") initChat();
   });
 })();
+
+// A failed immutable URL can stay broken across section changes in a WebView.
+(function recoverClubArt() {
+  var selector = ".club-award-art > img, .month-podium__portrait > img, .draw-chest > img";
+  function retry(img) {
+    if (!img.isConnected || !img.matches(selector) || !img.src) return;
+    var url = new URL(img.src);
+    if (url.origin !== location.origin || !url.pathname.startsWith("/assets/")) return;
+    var attempt = Number(url.searchParams.get("artRetry") || 0);
+    if (!(attempt < 2)) {
+      img.dataset.artState = "failed";
+      return;
+    }
+    img.dataset.artState = "loading";
+    var source = img.src;
+    setTimeout(function () {
+      if (!img.isConnected || img.src !== source || img.naturalWidth || !navigator.onLine) return;
+      url.searchParams.set("artRetry", String(attempt + 1));
+      img.src = url.href;
+    }, attempt ? 1100 : 200);
+  }
+  document.addEventListener("error", function (event) {
+    if (event.target.tagName === "IMG") retry(event.target);
+  }, true);
+  document.addEventListener("load", function (event) {
+    if (event.target.tagName === "IMG" && event.target.dataset.artState) delete event.target.dataset.artState;
+  }, true);
+  window.addEventListener("online", function () {
+    document.querySelectorAll('img[data-art-state="loading"]').forEach(retry);
+  });
+})();

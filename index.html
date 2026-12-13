@@ -9,7 +9,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./app-home-friend-news.js?v=20261203-month-prizes"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="news-archive-view" src="./app-news-archive-view.js?v=1"></script>
     <template id="playStyleHints">
-      <link rel="preload" as="style" fetchpriority="low" href="./styles-download.css?v=20261213-home">
+      <link rel="preload" as="style" fetchpriority="low" href="./styles-download.css?v=20261213-safe-top">
       <link rel="preload" as="style" fetchpriority="low" href="./styles-section-layout.css?v=1">
     </template>
     <template id="clubFeedPreloads">
@@ -517,7 +517,7 @@
         }
       })();
     </script>
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="cashout" data-poker-lazy-position="source" href="./styles-download.css?v=20261213-home" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="cashout" data-poker-lazy-position="source" href="./styles-download.css?v=20261213-safe-top" />
     <script>
       if ("IntersectionObserver" in window) {
         document.documentElement.classList.add("home-art-observer");
@@ -1069,6 +1069,30 @@
           <span id="authUserText"></span>
         </div>
           </div>
+          <svg class="winter-lights" aria-hidden="true" focusable="false" viewBox="0 0 360 24" preserveAspectRatio="none">
+            <defs><g id="winter-bulb"><path stroke="#b48b45" stroke-width="2" d="M0 0v3"/><ellipse cy="5" rx="2" ry="3" fill="currentColor"/><ellipse cy="5" rx=".8" ry="1.7" fill="#fffbdc"/></g></defs>
+            <path d="M0 2q45 18 90 0q45 18 90 0q45 18 90 0q45 18 90 0" fill="none" stroke="#997039"/>
+            <use href="#winter-bulb" x="9" y="5.2" color="#ffc659"/>
+            <use href="#winter-bulb" x="27" y="9.6" color="#ff5244"/>
+            <use href="#winter-bulb" x="45" y="11.0" color="#ffde87"/>
+            <use href="#winter-bulb" x="63" y="9.6" color="#47e7cd"/>
+            <use href="#winter-bulb" x="81" y="5.2" color="#ffcc61"/>
+            <use href="#winter-bulb" x="99" y="5.2" color="#ffc659"/>
+            <use href="#winter-bulb" x="117" y="9.6" color="#ff5244"/>
+            <use href="#winter-bulb" x="135" y="11.0" color="#ffde87"/>
+            <use href="#winter-bulb" x="153" y="9.6" color="#47e7cd"/>
+            <use href="#winter-bulb" x="171" y="5.2" color="#ffcc61"/>
+            <use href="#winter-bulb" x="189" y="5.2" color="#ffc659"/>
+            <use href="#winter-bulb" x="207" y="9.6" color="#ff5244"/>
+            <use href="#winter-bulb" x="225" y="11.0" color="#ffde87"/>
+            <use href="#winter-bulb" x="243" y="9.6" color="#47e7cd"/>
+            <use href="#winter-bulb" x="261" y="5.2" color="#ffcc61"/>
+            <use href="#winter-bulb" x="279" y="5.2" color="#ffc659"/>
+            <use href="#winter-bulb" x="297" y="9.6" color="#ff5244"/>
+            <use href="#winter-bulb" x="315" y="11.0" color="#ffde87"/>
+            <use href="#winter-bulb" x="333" y="9.6" color="#47e7cd"/>
+            <use href="#winter-bulb" x="351" y="5.2" color="#ffcc61"/>
+          </svg>
         </header>
 
         <section class="card__content">
@@ -1076,6 +1100,7 @@
         <!-- Temporarily hidden: home entry for club reviews.
         <a href="#" class="home-reviews-entry" data-view-target="club-reviews"><span aria-hidden="true">♠</span><span><strong>Разборы с тренером и игроками</strong><small>Задайте вопрос · обсудите раздачу</small></span><span aria-hidden="true">→</span></a>
         -->
+        <div class="winter-deal">
         <section class="home-daily-poker" aria-label="Собери фул-хаус">
           <div class="deal-scene">
             <picture>
@@ -1092,6 +1117,7 @@
           </div>
           <div data-home-daily-mount aria-busy="true"><button type="button" class="daily-poker__play-btn" disabled>Раздать</button></div>
         </section>
+        </div>
         <div class="home-daily-shortcuts--lounge" aria-label="Быстрые разделы клуба">
           <a
             class="home-lounge-link "
@@ -1110,7 +1136,6 @@
             <span class="feature__badge feature__badge--hidden" id="raffleActiveBadge" aria-hidden="true">1</span>
             <span class="raffle-active-amount-badge raffle-active-amount-badge--hidden" id="raffleActiveAmountBadge" aria-hidden="true">Идут на 0 ₽</span>
             <img class="home-lounge-art" fetchpriority="low" data-src="./assets/home-lounge-raffles-brass.webp" width="360" height="408" alt="" aria-hidden="true" decoding="async" />
-            <span class="lounge-name" aria-hidden="true">Аленка</span>
             <span class="lounge-seal" aria-hidden="true">♠</span>
             <span aria-hidden="true" class="club-fx club-fx--gift"></span>
             <span class="home-mini-icon__label" id="homeMiniRafflesLabel"><strong id="homeRafflesTitle">Розыгрыши</strong><span id="homeRafflesSubtitle">Билеты и кеш</span></span>
@@ -1422,7 +1447,7 @@
         </section>
           </div>
           <div class="view" data-view="chat" data-html-fragment="./html-fragments/chat.html?v=20260929-play-1" data-html-fragment-view="chat"></div>
-          <div class="view" data-view="download" data-html-fragment="./html-fragments/download.html?v=20261213-poker21-site" data-html-fragment-view="download"></div>
+          <div class="view" data-view="download" data-html-fragment="./html-fragments/download.html?v=20261213-games" data-html-fragment-view="download"></div>
           <div class="view" data-view="bonus-game" data-html-fragment="./html-fragments/bonus-game.html" data-html-fragment-view="bonus-game"></div>
           <div class="view" data-view="daily-poker">
             <section class="daily-poker" aria-labelledby="dailyPokerTitle">
@@ -1973,7 +1998,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="monkey-race" src="./app-monkey-race-engine.js?v=5"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="monkey-race" src="./app-monkey-race.js?v=20261026-villa-idle-1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="learning" src="./app-games.js?v=20261015-predictions-2"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="daily-poker learning" src="./app-daily-poker.js?v=20261213-early"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="daily-poker learning" src="./app-daily-poker.js?v=20261213-heroes"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="admin-bonuses" src="./app-admin-bonuses.js?v=20261105-welcome-stats-moved"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="raffles" src="./app-raffles-subscribe.js?v=20261213-draw"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="raffles-broadcast" src="./app-raffles-broadcast.js?v=20261109-broadcast-metadata"></script>

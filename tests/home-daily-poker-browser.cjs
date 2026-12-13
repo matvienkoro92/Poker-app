@@ -2,7 +2,7 @@
 const {chromium,webkit}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const index=fs.readFileSync('index.html','utf8');
-const home=index.slice(index.indexOf('<section class="home-daily-poker"'),index.indexOf('<div class="home-daily-shortcuts--lounge"'));
+const home=index.slice(index.indexOf('<div class="winter-deal"'),index.indexOf('<div class="home-daily-shortcuts--lounge"'));
 const table=fs.readFileSync('html-fragments/daily-poker.html','utf8');
 const card=(rank,suit)=>({rank,suit});
 const {rewardForHandRank}=require('../lib/daily-poker.js');
@@ -31,13 +31,16 @@ async function check(browser,width,win){
   let delayed=!win && width===430;
   const gate=new Promise(resolve=>{resume=resolve;});
   await page.clock.install();
-  await page.route('http://daily.test/**',r=>{
+  await page.route('http://daily.test/**',async r=>{
     const url=new URL(r.request().url());
     if(url.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><div id="app"><div class="view view--active" data-view="home">'+home+'</div>'+table+'</div>'});
     if(url.pathname.includes('/daily-poker/')){
       requests.push(url.pathname.split('/').pop());
       if(delayed && requests.length===1)return gate.then(()=>r.fulfill({json:{ok:false,error:'offline'}}));
-      if(url.pathname.endsWith('/play'))plays++;
+      if(url.pathname.endsWith('/play')){
+        plays++;
+        if(!win && width===430 && plays===1)await page.clock.fastForward(1000);
+      }
       return r.fulfill({json:{ok:true,success:true,canPlay:extra || !plays || url.pathname.endsWith('/status'),serverTime:new Date().toISOString(),nextFreeAttemptAt:extra || url.pathname.endsWith('/play')?new Date(Date.now()+60000).toISOString():"",attemptsLeft:extra?118-plays:plays && url.pathname.endsWith("/play")?0:1,bonusBalance:420,
         reward:extra?{bonusAmount:300,message:'Вы выиграли 300 бонусов'}:null,
         holeCards:[card('K','clubs'),card('10','diamonds')],handName:'Пара',
@@ -163,6 +166,10 @@ async function check(browser,width,win){
         assert.equal(await play.innerText(),'Раздаём…');
         const outgoing=hero.locator(':scope > .deal-ready');
         assert.equal(await outgoing.innerText(),'Доступно');
+        assert.deepEqual(await outgoing.evaluate(el=>{
+          const style=getComputedStyle(el);
+          return [style.backgroundImage,style.backgroundColor,style.pointerEvents];
+        }),['none','rgba(0, 0, 0, 0)','none']);
         const travel=await hero.evaluate(el=>{
           const status=el.querySelector(':scope > .deal-ready');
           const first=el.querySelector('#dailyPokerBoardCards > :first-child');
@@ -173,6 +180,20 @@ async function check(browser,width,win){
           });
         });
         assert.deepEqual(travel[0],travel[1]);
+        assert.ok(travel[0][0]>=500, 'slow response preserves the hand reveal');
+        const distances=await board.evaluate(b=>Array.from(b.children,card=>{
+          const animation=card.getAnimations().find(a=>!a.animationName);
+          const {delay,duration}=animation.effect.getTiming();
+          const saved=animation.currentTime;
+          animation.currentTime=delay;
+          const start=card.getBoundingClientRect().left;
+          animation.currentTime=delay+duration;
+          const end=card.getBoundingClientRect().left;
+          animation.currentTime=saved;
+          return start-end;
+        }));
+        assert.equal(distances.length,5);
+        assert.ok(distances.every(d=>d>15),JSON.stringify(distances));
         assert.equal(await board.evaluate(b=>b.getAnimations({subtree:true}).filter(a=>a instanceof Animation && !a.animationName).length),5);
         await page.clock.runFor(1450);
         assert.equal(await play.innerText(),'Раздать флоп');

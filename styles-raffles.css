@@ -304,3 +304,9 @@ html body #app .view[data-view="raffles"] #rafflesActiveChooser.draw-grid:not([h
   70% {opacity:1}
   100% {transform:translateY(-12cqw) scale(.3);opacity:0}
 }
+
+.draw-chest > img[data-art-state] {visibility:hidden}
+.draw-chest:has(> img[data-art-state])::after {
+  content:"Загрузка…";position:absolute;inset:0 0 30%;display:grid;place-items:center;color:#ffe4a1;font:600 12px sans-serif;
+}
+.draw-chest:has(> img[data-art-state="failed"])::after {content:"Нет фото"}
