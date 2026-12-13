@@ -482,6 +482,10 @@ function initProfileChatPush() {
   var toggle = document.getElementById("profileChatPushToggle");
   var hint = document.getElementById("profileChatPushHint");
   if (!row || !toggle) return;
+  var details = document.getElementById("profilePushDetails");
+  var member = document.getElementById("profilePushMemberId");
+  if (details) details.hidden = true;
+  if (member) member.textContent = "";
 
   if (typeof isTelegramWebApp === "function" && isTelegramWebApp()) {
     row.classList.add("profile-chat-push--hidden");
@@ -563,14 +567,17 @@ function initProfileChatPush() {
         toggle.checked = !!d.notificationsEnabled;
         if (d.memberId) {
           pokerProfileChatPushWriteUiCache(d.memberId, d.notificationsEnabled, d.hasSubscription);
+          if (details && member) {
+            member.textContent = d.memberId;
+            details.hidden = false;
+          }
         }
         if (typeof Notification !== "undefined") {
           if (Notification.permission === "denied") {
             setHint("Уведомления заблокированы в настройках браузера.");
           } else if (d.notificationsEnabled && d.hasSubscription) {
             setHint(
-              "Уведомления включены — приходят при закрытом приложении." +
-                (d.memberId ? " Аккаунт для пушей на сервере: " + d.memberId + "." : "")
+              "Уведомления включены — приходят при закрытом приложении."
             );
           } else if (d.notificationsEnabled && !d.hasSubscription) {
             setHint("Разрешите уведомления в браузере — личные сообщения, когда приложение в фоне или закрыто.");

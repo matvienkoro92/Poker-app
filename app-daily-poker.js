@@ -693,8 +693,9 @@
     var text = "Круток осталось: " + (data && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : "—");
     if (el.closest && el.closest('.home-daily-poker')) {
       var n = Math.max(0, Math.floor(count));
-      var suffix = n%100 >= 11 && n%100 <= 14 ? 'ок' : n%10 === 1 ? 'ка' : n%10 >= 2 && n%10 <= 4 ? 'ки' : 'ок';
-      text = data && Number.isFinite(count) ? n + ' попыт' + suffix : '—';
+      text = data && Number.isFinite(count)
+        ? n + " " + pluralRu(n, "бесплатная попытка", "бесплатные попытки", "бесплатных попыток")
+        : "—";
     }
     if (el.textContent !== text) el.textContent = text;
   }

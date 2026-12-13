@@ -834,7 +834,7 @@ function profilePublicShowcaseStatusFromData(data) {
       nextLevel: Math.min(POKER_PROFILE_MAX_STATUS_LEVEL || 100, level + 1),
       levelStart: 0,
       nextStart: 0,
-      valuePercent: Math.max(0, Math.min(100, parseInt(d.statusValue, 10) || 0)),
+      valuePercent: d.statusValue == null ? null : Math.max(0, Math.min(100, parseInt(d.statusValue, 10) || 0)),
     };
   }
   return profilePublicShowcaseStatus;
@@ -1211,7 +1211,7 @@ function profilePublicShowcaseApplyStatus(status) {
 }
 
 function profilePublicShowcaseApplyStatusContent(status) {
-  profilePublicShowcaseStatus = status || null;
+  profilePublicShowcaseStatus = status?.loadFailed ? null : status || null;
   profileRenderLevelRewards(status);
   var section = document.getElementById("profilePublicStatusSection");
   var scale = document.getElementById("profilePublicStatusScale");
@@ -1253,7 +1253,17 @@ function profilePublicShowcaseApplyStatusContent(status) {
       }
     });
   }
-  scale.dataset.percent = Math.max(0, Math.min(100, Math.round(Number(status?.valuePercent) || 0))) + "%";
+  var bindingState = document.getElementById("profilePokerPlusSection")?.dataset.bindingState;
+  var hasLevel = Number(status?.level) > 0;
+  var levelState = hasLevel ? "ready" : bindingState === "unlinked" ? "unlinked" :
+    bindingState === "error" || status?.loadFailed ? "error" : "loading";
+  if (section) {
+    section.dataset.levelState = levelState;
+    section.setAttribute("aria-busy", String(levelState === "loading"));
+  }
+  if (hasLevel && status.valuePercent != null) {
+    scale.dataset.percent = Math.max(0, Math.min(100, Math.round(Number(status.valuePercent) || 0))) + "%";
+  } else delete scale.dataset.percent;
   if (pointsBtn && pointsHome && pointsBtn.parentNode !== pointsHome) pointsHome.appendChild(pointsBtn);
   if (refreshBtn) {
     refreshBtn.hidden = false;
@@ -1264,21 +1274,21 @@ function profilePublicShowcaseApplyStatusContent(status) {
     pointsBtn.hidden = false;
     pointsBtn.textContent = "Как получить уровень";
   }
-  var bindingState = document.getElementById("profilePokerPlusSection")?.dataset.bindingState;
-  if (!(status && Number(status.level) > 0) && bindingState !== "unlinked") {
+  if (levelState === "loading" || levelState === "error") {
     profileReviewInviteSync(false);
-    if (section) section.hidden = true;
+    if (section) section.hidden = false;
+    if (refreshBtn) refreshBtn.hidden = levelState === "loading";
     if (actions) actions.hidden = true;
     if (pointsBtn) pointsBtn.hidden = true;
     if (xp) xp.hidden = true;
     scale.style.setProperty("--status-value", "0");
     levelText.classList.remove("chat-user-modal__level-text--unlinked");
     levelText.removeAttribute("aria-label");
-    levelText.textContent = bindingState === "error" ? "Ошибка загрузки" : "Загрузка…";
+    levelText.textContent = levelState === "error" ? "Нет данных" : "";
     levelText.hidden = false;
     return;
   }
-  if (!status || status.level == null) {
+  if (levelState === "unlinked") {
     profileReviewInviteSync(false);
     if (section) section.hidden = true;
     if (xp) {
@@ -1419,12 +1429,39 @@ function loadProfilePublicShowcaseInitial() {
   if (typeof loadCurrentProfileUserInfo !== "function") return;
   loadCurrentProfileUserInfo().then(function (data) {
     if (data && data.ok && data !== known) refreshProfilePublicShowcase(data);
-  }).catch(function () { /* Keep the identity already rendered. */ });
+  }).catch(function () {
+    // Keep the identity already rendered.
+  }).finally(function () {
+    var section = document.getElementById("profilePublicStatusSection");
+    if (section?.dataset.levelState === "loading" && !profilePublicShowcaseStatus?.level) {
+      profilePublicShowcaseApplyStatus({loadFailed:true});
+    }
+  });
 }
 
 function initProfilePublicShowcase() {
   initProfileHeroGenderControl();
   loadProfilePublicShowcaseInitial();
+  var settings = document.getElementById("clubAccountSettings");
+  var tools = document.getElementById("clubTools");
+  if (settings && tools && !settings.dataset.bound) {
+    settings.dataset.bound = "1";
+    tools.addEventListener("click", function (event) {
+      var trigger = event.target.closest("[data-account-settings]");
+      if (!trigger) return;
+      tools.open = false;
+      tools.querySelector("summary").focus({preventScroll:true});
+      settings.dataset.panel = trigger.dataset.accountSettings;
+      settings.showModal();
+      settings.querySelector(".club-settings-body").scrollTop = 0;
+    });
+    settings.addEventListener("click", function (event) {
+      if (event.target === settings) settings.close();
+    });
+    settings.addEventListener("close", function () {
+      document.getElementById("profilePushDetails").open = false;
+    });
+  }
   var reviewInviteBtn = document.getElementById("profileReviewInviteBtn");
   if (reviewInviteBtn && reviewInviteBtn.dataset.profileReviewInviteBound !== "1") {
     reviewInviteBtn.dataset.profileReviewInviteBound = "1";
@@ -1485,7 +1522,7 @@ function initProfilePublicShowcase() {
           nextLevel: Math.min(POKER_PROFILE_MAX_STATUS_LEVEL || 100, (parseInt(detail.level, 10) || 0) + 1),
           levelStart: 0,
           nextStart: 0,
-          valuePercent: 0,
+          valuePercent: null,
         });
       }
       if (detail.pokerPlusNickname) {

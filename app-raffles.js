@@ -395,12 +395,38 @@ function initRaffles() {
     raffleJoinError.classList.add("raffle-join-error--hidden");
   }
 
-  function showRaffleJoinError(message) {
+  function showRaffleJoinError(message, code) {
     if (!message) return;
     if (tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred) {
       try {
         tg.HapticFeedback.notificationOccurred("error");
       } catch (eH) {}
+    }
+    if (code === "RAFFLE_LEVEL_RANGE" || code === "RAFFLE_LEVEL_REQUIRED") {
+      var notice = document.createElement("dialog");
+      if (typeof notice.showModal !== "function") {
+        window.alert(message);
+        return;
+      }
+      var previous = document.querySelector("dialog.raffle-level-notice[open]");
+      if (previous) previous.close();
+      notice.className = "raffle-level-notice";
+      notice.setAttribute("aria-label", "Условия участия");
+      var parts = String(message).split("\n\n");
+      var heading = document.createElement("strong");
+      heading.textContent = parts.length > 1 && code === "RAFFLE_LEVEL_RANGE"
+        ? parts.shift() : "🔒 Этот розыгрыш недоступен";
+      var description = document.createElement("p");
+      description.textContent = parts.join("\n\n");
+      var close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "Понятно";
+      close.onclick = function () { notice.close(); };
+      notice.append(heading, description, close);
+      notice.onclose = function () { notice.remove(); };
+      document.body.appendChild(notice);
+      notice.showModal();
+      return;
     }
     if (!raffleJoinError) {
       showRaffleFeedback(message, "err");
@@ -2364,12 +2390,14 @@ function initRaffles() {
         sticky: true,
       });
     } else if (isJoinInlineError) {
-      showRaffleJoinError(err);
+      showRaffleJoinError(err, data.code);
     } else {
       showRaffleFeedback(err, "err");
     }
     if (data && data.code === "P21_REQUIRED") {
       if (typeof setView === "function") setView("profile");
+    } else if (data && (data.code === "RAFFLE_LEVEL_RANGE" || data.code === "RAFFLE_LEVEL_REQUIRED")) {
+      return;
     } else if (isRequirementError) {
       if (tg && tg.showAlert) tg.showAlert(err);
     } else if (data && data.code === "AUTH_INVALID") {

@@ -214,7 +214,7 @@ async function check(browser,width,win){
     assert.deepEqual(await hero.locator('#dailyPokerHoleCards .daily-poker-card__rank').allTextContents(),['K','10']);
     assert.equal(await hero.locator('.deal-scene').getAttribute('data-reaction'),count===5?(extra?'joy':'anger'):null);
     assert.equal(await board.locator('.daily-poker-card__rank').count(),count);
-    assert.equal(await hero.locator('#dailyPokerAttemptsLeft').innerText(),extra?'117 попыток':'0 попыток');
+    assert.equal(await hero.locator('#dailyPokerAttemptsLeft').innerText(),extra?'117 бесплатных попыток':'0 бесплатных попыток');
     if(count===3 && openDetails){
       await page.evaluate(()=>{
         document.querySelectorAll('.view').forEach(v=>v.classList.toggle('view--active'));

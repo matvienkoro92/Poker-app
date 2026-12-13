@@ -357,3 +357,25 @@ html body #app .view[data-view="raffles"] #rafflesActiveChooser.draw-grid:not([h
   cursor:pointer;
 }
 .raffle-clear-limit[hidden] {display:none!important}
+
+dialog.raffle-level-notice {
+  box-sizing: border-box;
+  width: min(360px, 92vw);
+  max-height: 80dvh;
+  margin: auto;
+  padding: 22px 18px 18px;
+  border: 1px solid #d5ab56;
+  border-radius: 20px;
+  background: linear-gradient(150deg,#192337,#090e17);
+  color: #fff5dd;
+  font: 16px/1.4 system-ui,sans-serif;
+  text-align: center;
+}
+.raffle-level-notice::backdrop { background: #000a; }
+.raffle-level-notice strong { color: #ffda80; font-size: 19px; }
+.raffle-level-notice p { white-space: pre-line; margin: 16px 0 20px; }
+.raffle-level-notice button {
+  width: 100%; min-height: 46px; border-radius: 13px;
+  border: 1px solid #ffe7a4; background: linear-gradient(#ffe79b,#efb238);
+  color: #1c1307; font: inherit; font-weight: 800;
+}

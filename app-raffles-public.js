@@ -205,7 +205,7 @@ function initRafflesPublicRuntime(opts) {
                 data.code === "TELEGRAM_REQUIRED");
             var isJoinInlineError =
               data &&
-              (data.code === "P21_REQUIRED" || data.code === "RAFFLE_LEVEL_REQUIRED");
+              (data.code === "P21_REQUIRED" || data.code === "RAFFLE_LEVEL_REQUIRED" || data.code === "RAFFLE_LEVEL_RANGE");
             if (isRequirementError) {
               showRaffleFeedback(err, "err", {
                 botUrl: data.botUrl,
@@ -217,12 +217,14 @@ function initRafflesPublicRuntime(opts) {
                 sticky: true,
               });
             } else if (isJoinInlineError && typeof showRaffleJoinError === "function") {
-              showRaffleJoinError(err);
+              showRaffleJoinError(err, data.code);
             } else {
               showRaffleFeedback(err, "err");
             }
             if (data && data.code === "P21_REQUIRED") {
               if (typeof setView === "function") setView("profile");
+            } else if (data && (data.code === "RAFFLE_LEVEL_RANGE" || data.code === "RAFFLE_LEVEL_REQUIRED")) {
+              return;
             } else if (isRequirementError) {
               if (tg && tg.showAlert) tg.showAlert(err);
               if (!(data && data.code === "TELEGRAM_REQUIRED")) openRaffleRequirementLink(data);

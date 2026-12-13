@@ -144,13 +144,24 @@
 #app #profileView:not(.profile-view--login-only) {
   --club-gold:#ffcf72;
   --club-line:#a77b4280;
-  .profile-header-row {margin:0!important;padding:0 6px!important;min-height:34px!important}
-  #profileTitle {font-size:26px!important;line-height:1.15!important}
+  .profile-header-row {display:none!important}
   #clubTools {position:relative;z-index:20}
   #clubTools summary,#profileRespectOpenVotersBtn {display:flex!important;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;min-width:36px!important;min-height:30px!important;height:30px!important;border-radius:9px!important;border:1px solid var(--club-line)!important;background:#101012!important;color:var(--club-gold);cursor:pointer;font-size:19px}
   summary::-webkit-details-marker {display:none}
-  #clubTools>div {position:absolute;right:0;top:36px;padding:12px;background:#141519;border:1px solid var(--club-line);border-radius:12px;box-shadow:0 12px 30px #000b;width:178px}
-  #clubLevelTools button:not([hidden]) {display:block!important;width:100%!important;margin-top:8px;font-size:14px!important;padding:8px!important;color:#ffe4ae;background:#282622;border:1px solid var(--club-line);border-radius:9px}
+  #clubTools>div {position:absolute;right:0;top:36px;padding:12px;background:#141519;border:1px solid var(--club-line);border-radius:12px;box-shadow:0 12px 30px #000b;width:min(224px,calc(100vw - 48px));box-sizing:border-box;display:grid;gap:8px}
+  #clubLevelTools {display:contents}
+  #clubTools :is(#profileLangSwitch,#clubLevelTools button,[data-account-settings],#profileExitBtn):not([hidden]) {
+    display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;
+    width:100%!important;max-width:none!important;margin:0!important;height:auto!important;min-height:44px!important;
+    padding:9px 10px!important;border-radius:10px!important;font-size:14px!important;line-height:1.25!important;
+  }
+  #clubTools [data-account-settings],#clubLevelTools button:not([hidden]) {color:#ffe4ae;background:#282622;border:1px solid var(--club-line)}
+  #clubTools #profileExitBtn {position:relative;text-align:center}
+  #clubTools #profileExitBtn::before {position:absolute;left:10px;margin:0}
+  #clubTools #profileLangSwitch:not([hidden]) {padding:3px!important;gap:4px}
+  #clubTools #profileLangSwitch::after {content:none}
+  #clubTools #profileLangSwitch button {flex:1;height:36px!important;border-radius:7px;font-size:13px!important}
+  #clubTools #profileLangSwitch .profile-lang-switch__btn--active {background:#ffe09a;color:#261a09}
   #profileTabs:not([hidden]) {display:grid;grid-template-columns:repeat(3,1fr);margin:0!important;padding:0!important;gap:0!important;background:none!important;border:0!important;box-shadow:none!important;border-bottom:1px solid #ffffff21!important;border-radius:0!important}
   #profileTabs button {position:relative;height:34px!important;min-height:0!important;padding:0!important;border:none!important;background:none!important;border-radius:0!important;box-shadow:none!important;color:#aaa!important;font-size:14px!important}
   #profileTabs button[aria-selected="true"] {color:var(--club-gold)!important;text-shadow:0 0 15px #ffa72b88}
@@ -159,21 +170,42 @@
   #profilePublicShowcase #profilePublicHero {position:relative!important;display:grid!important;grid-template-columns:61% 39%!important;gap:0!important;align-items:center!important;padding:0!important;margin:0!important;height:auto!important;min-height:49cqw!important;border:none!important;border-radius:0!important;overflow:hidden;isolation:isolate}
   #profilePublicShowcase #profilePublicHero:before {background:radial-gradient(ellipse 32% 7% at 33% 88%,#ffc26b55,transparent),radial-gradient(ellipse 27% 30% at 14% 6%,#ffa64245,transparent),linear-gradient(90deg,transparent 35%,#08090955 52%,#090a0b 78%),url('./assets/player-hall/level-bay-graphite.webp') left center/auto 100% no-repeat!important;filter:sepia(.5) saturate(1.55) brightness(1.22)}
   #profilePublicHero .club-vehicle {position:absolute;left:-3%;bottom:16%;width:65%;height:61%;pointer-events:none}
+  /* Ground the wheels on the lit floor, behind the player's feet. */
+  #profilePublicHero .club-vehicle:is([data-model="kart"],[data-model="bmw-e60"],[data-model="mustang-gt500"]) {
+    bottom:10%;
+    --wheel-x:54%;
+  }
+  #profilePublicHero .club-vehicle[data-model="kart"] {--wheel-x:51%}
+  #profilePublicHero .club-vehicle:is([data-model="kart"],[data-model="bmw-e60"],[data-model="mustang-gt500"])::before {
+    content:"";position:absolute;inset:auto 0 -7%;height:30%;
+    background:
+      radial-gradient(ellipse 13% 17% at var(--wheel-x) 77%,#000 20%,#000b 57%,transparent),
+      radial-gradient(ellipse 12% 17% at 9% 51%,#000e,transparent),
+      radial-gradient(ellipse 51% 33% at 51% 59%,#000e 30%,#0009 65%,transparent);
+  }
   #profilePublicHero .club-vehicle canvas {width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:brightness(1.13) contrast(1.12) saturate(.9) drop-shadow(0 4px 3px #000);-webkit-box-reflect:below -2px linear-gradient(transparent 74%,#0004)}
   #profilePublicHero .club-vehicle[data-model="bmw-e60"] {--lamp:72%;--beam:62%;--far-lamp:93.7%;--far-height:59%}
   #profilePublicHero .club-vehicle[data-model="mustang-gt500"] {--lamp:68%;--beam:57%;--far-color:transparent}
   #profilePublicHero .club-vehicle[data-model="kart"] {--lamp:77%;--beam:65%}
   #profilePublicHero .club-vehicle:after {content:"";position:absolute;inset:0;background:radial-gradient(ellipse 6% 6% at var(--lamp) var(--beam),#fffee6,#ffc2607a 40%,transparent),radial-gradient(ellipse 1.6% 3% at var(--far-lamp,91%) var(--far-height,var(--beam)),var(--far-color,#fff6d8),transparent);mix-blend-mode:screen}
   #profilePublicHero #profilePublicRatingArt:before {content:"P21";position:absolute;top:17%;left:7%;font-size:4cqw;font-weight:900;color:#efaf68aa;transform:skewY(8deg)}
-  #profilePublicRatingArt .garage-profile-character {filter:sepia(.1) contrast(1.1) brightness(1.09) drop-shadow(-1px 0 1px #ffb84f77) drop-shadow(0 4px 3px #000)}
-  #profilePublicShowcase #profilePublicRatingArt {width:70%!important;margin:3cqw 0 0!important;height:46cqw!important;min-height:0!important;aspect-ratio:auto!important;background:none!important}
+  #profilePublicHero #profilePublicRatingArt.garage-profile-character-ready::after {
+    inset:auto 0 0;height:15%;
+    background:
+      radial-gradient(ellipse 13% 18% at 36% 73%,#000 10%,#000c 48%,transparent),
+      radial-gradient(ellipse 13% 18% at 64% 73%,#000 10%,#000c 48%,transparent),
+      radial-gradient(ellipse 40% 32% at 49% 66%,#000c,transparent),
+      radial-gradient(ellipse 33% 48% at 42% 48%,#0008,transparent);
+  }
+  #profilePublicRatingArt .garage-profile-character {filter:sepia(.1) contrast(1.1) brightness(1.09) drop-shadow(-1px 0 1px #ffb84f77) drop-shadow(-.6cqw .65cqw .6cqw #000c)}
+  #profilePublicShowcase #profilePublicRatingArt {align-self:end!important;width:70%!important;margin:3cqw 0 0!important;height:46cqw!important;min-height:0!important;aspect-ratio:auto!important;background:none!important}
   #profilePublicHero .chat-user-modal__hero-status {padding:8px 3px 8px 1cqw!important;gap:4px!important;min-width:0!important;align-self:center!important;z-index:2}
   #profilePublicHero .profile-public-showcase__hero-name {display:flex!important;flex-wrap:wrap!important;gap:4px!important;container-type:normal!important;margin:0!important}
   #profilePublicHero #profilePublicTitle {font-size:clamp(16px,5.4cqw,28px)!important;max-width:100%!important;line-height:1.2!important}
   #profilePublicHero .profile-public-showcase__hero-name:has(#profilePublicVerifiedBadge:not(.chat-user-modal__verified--hidden):not([hidden])) #profilePublicTitle {max-width:calc(100% - 23px)!important}
   #profilePublicHero #profilePublicVerifiedBadge {width:17px!important;height:17px!important}
   #profilePublicHero .profile-public-showcase__hero-name .profile-public-showcase__appearance {order:4;margin:0 50% 0 0!important;height:23px!important;min-height:0!important;font-size:11px!important;white-space:nowrap;padding:2px 8px!important}
-  #profilePublicHero #profilePublicStatusSection:not([hidden]) {display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center;gap:5px!important;margin:0!important;padding:0!important}
+  #profilePublicHero #profilePublicStatusSection:not([hidden]) {display:grid!important;grid-template-columns:minmax(0,1fr) 32px;align-items:center;gap:4px!important;margin:0!important;padding:0!important}
   #profilePublicHero #profilePublicStatusTitle {font-size:clamp(12px,3.8cqw,19px)!important;margin:0!important}
   #profilePublicHero .profile-status__title-row,#profilePublicHero #profilePublicLevelText {width:auto!important;margin:0!important;flex:0 1 auto!important}
   #profilePublicHero #profilePublicLevelText,#profilePublicHero .chat-user-modal__level-num {font-size:clamp(20px,7.8cqw,38px)!important;line-height:1.1!important}
@@ -184,12 +216,19 @@
   #profilePublicHero #profilePublicStatusXp {font-size:clamp(10px,3cqw,16px)!important;color:var(--club-gold)!important;white-space:nowrap;margin:0!important}
 }
 #app #profileView:not(.profile-view--login-only) {
-  .profile-header-row,.profile-header-controls,.profile-header-tools {display:flex!important;flex-direction:row!important;align-items:center!important;width:auto!important;gap:8px!important;overflow:visible!important}
-  .profile-header-row {justify-content:space-between!important}
+  #profilePublicHero .profile-header-tools {
+    display:flex!important;align-items:center;justify-content:flex-start;gap:8px;
+    width:100%!important;margin:0 0 2px;padding:0;overflow:visible!important;
+  }
+  #profilePublicHero:has(#clubTools[open]),
+  #profilePublicShowcase:has(#clubTools[open]),
+  #profilePublicHero .chat-user-modal__hero-status:has(#clubTools[open]) {
+    overflow:visible!important;z-index:10;
+  }
   #profileLevelRewards {margin:0!important;padding:0!important}
   #profileLevelRewards .profile-level-rewards__strip {padding:5px 14px!important;min-height:33px!important;height:auto!important;border-radius:10px;font-size:13px!important}
   #profileLevelRewards .profile-level-rewards__strip b {height:20px;background:none}
-  #profilePublicShowcase .garage-showcase--compact {margin:9px 0 0!important}
+  #profilePublicShowcase .garage-showcase--compact {margin:10px 0 0!important}
   #profilePublicShowcase .garage-showcase__collection {gap:8px}
   #profilePublicShowcase [data-showcase-detail] {position:relative;display:block;box-sizing:border-box;overflow:hidden;height:22cqw;min-height:74px;padding:8px 10px;text-align:left;border:1px solid var(--club-line);border-radius:11px;background:radial-gradient(ellipse at 68% 0,#e98b3444,transparent 60%),linear-gradient(100deg,#0b0b0cdf,transparent),url('./assets/player-hall/level-bay-graphite.webp') center / cover}
   #profilePublicShowcase [data-showcase-detail] strong,#profilePublicShowcase [data-showcase-detail] small {position:absolute;top:8%;left:6%;font-size:clamp(13px,3.8cqw,20px);color:#fff3dc;text-shadow:0 2px 4px #000;z-index:1}
@@ -208,14 +247,14 @@
   #homeMyCups .home-my-cups__item span {font-size:clamp(9px,2.65vw,14px);white-space:nowrap}
 }
 #app #profileView #profileRatingTotal {
-  margin:0!important;
-  .profile-rating-actions__prizes {display:block!important;position:relative;padding:8px 16px!important;background:radial-gradient(ellipse at 70% 5%,#204631,transparent 74%),#080f0e!important;border:1px solid #ca9b47!important;border-radius:12px!important;text-align:left!important}
+  margin:10px 0 0!important;
+  .profile-rating-actions__prizes {display:block!important;position:relative;padding:13px 15px 10px!important;background:radial-gradient(ellipse at 70% 5%,#204631,transparent 74%),#080f0e!important;border:1px solid #ca9b47!important;border-radius:12px!important;text-align:left!important}
   .profile-rating-actions__prizes:after,.profile-rating-actions__prizes:before {display:none!important}
   .chat-user-modal__rating-tab-main {font-size:16px!important;line-height:1.15!important;padding:0!important}
   .chat-user-modal__rating-tab-sum {font-size:clamp(25px,8cqw,42px)!important;line-height:1.15!important}
   .profile-prize-share {position:absolute;right:12px;top:10px;width:34px;height:34px}
-  .profile-prize-details {margin:5px 0}
-  .profile-prize-best {font-size:13px;padding:4px 10px;background:#0004;border-color:#ac8b44a8}
+  .profile-prize-details {margin:8px 0 6px!important}
+  .profile-prize-best {font-size:13px;padding:6px 10px;justify-content:space-between;background:#0004;border-color:#ac8b44a8}
   .profile-prize-place {display:flex;flex-direction:column;align-items:center;background:none;border:0;border-radius:0;padding:4px 0;gap:3px}
   .profile-prize-place+.profile-prize-place {border-left:1px solid #dab36455}
   .profile-prize-place > b {position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:linear-gradient(125deg,#814309,#ffde7f 35%,#cf8420 58%,#ffe39e 82%,#7c4114);box-shadow:inset 0 0 0 2px #ffc457,inset 0 0 0 4px #723d12,inset 0 0 4px 6px #f7a322,0 3px 6px black;font:bold 24px Georgia;color:#623312;text-shadow:0 1px #ffefbf}
@@ -228,16 +267,51 @@
   .chat-user-modal__rating-tab-more {font-size:13px!important;text-transform:none!important}
 }
 
-#app #profileView #profilePublicHero #profilePublicStatusSection:not([hidden]) {
-  display:grid!important;grid-template-columns:auto auto minmax(30px,1fr);
-  column-gap:3px!important;
-}
 #app #profileView #profilePublicHero .profile-status__title-row {display:contents!important}
 #app #profileView #profilePublicHero #profileStatusRefreshBtn:not([hidden]) {
-  display:inline-grid!important;grid-column:3;grid-row:1;place-items:center;justify-self:end;
-  width:36px;height:36px;padding:0!important;font-size:0!important;color:#ffe17f;
+  display:inline-grid!important;grid-column:2;grid-row:1;place-items:center;justify-self:end;
+  width:32px;height:32px;padding:0!important;font-size:0!important;color:#ffe17f;
 }
-#app #profileView #profilePublicHero #profilePublicStatusTitle {font-size:clamp(11px,3.3cqw,17px)!important}
-#app #profileView #profilePublicHero :is(#profilePublicLevelText,.chat-user-modal__level-num) {font-size:clamp(18px,6.6cqw,34px)!important}
-#app #profilePublicHero :is(#profilePublicStatusScale,#profileStatusXpRow,#profileStatusRefreshFeedback) {grid-column:1/-1}
+#app #profilePublicHero :is(#profilePublicLevelText,#profilePublicStatusScale,#profileStatusXpRow,#profileStatusRefreshFeedback) {grid-column:1/-1}
 #app #profilePublicHero #profileStatusRefreshFeedback {order:1}
+#app #profileView #profilePublicHero #profilePublicStatusSection {
+  &[hidden], &[data-level-state="loading"] > *, &[data-level-state="error"] :is(#profilePublicStatusScale,#profileStatusXpRow) {display:none!important}
+  &[data-level-state="loading"]::before {
+    content:"Уровень";grid-column:1/-1;line-height:32px;font-size:clamp(12px,3.8cqw,19px);font-weight:800;color:#c1c3c9;
+  }
+  &[data-level-state="loading"] .club-level-placeholder {
+    display:grid!important;grid-column:1/-1;align-content:space-between;
+    height:calc(clamp(20px,7.8cqw,38px) * 1.1 + 39px);padding:4px 0 2px;box-sizing:border-box;
+  }
+  .club-level-placeholder i {display:block;border-radius:8px;height:12px;background:#ffffff24}
+  .club-level-placeholder i:first-child {width:30%;height:clamp(17px,6cqw,30px);background:#ffcf6840}
+  .club-level-placeholder i:last-child {width:75%;height:9px}
+  #profilePublicStatusScale:not([data-percent]) {visibility:hidden}
+  &[data-level-state="error"] #profilePublicLevelText {font-size:13px!important;white-space:normal!important}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #profilePublicStatusSection[data-level-state="loading"] .club-level-placeholder {animation:club-level-wait 1s ease-in-out infinite alternate}
+}
+@keyframes club-level-wait {to {opacity:.45}}
+
+#app #profileView:not(.profile-view--login-only):has(#profileChatPushRow[aria-hidden="true"]) #clubTools button[data-account-settings="profileChatPushRow"]:not([hidden]),
+#app #profileView #clubAccountSettings:not([open]),
+#app #profileView #clubAccountSettings .profile-review-invite--push {display:none!important}
+#clubAccountSettings {
+  width:min(440px,94vw);max-width:94vw;max-height:82dvh;margin:auto;padding:0;
+  background:#101114;color:#fff4da;border:1px solid #876436;border-radius:18px;
+  box-shadow:0 12px 60px #000b;text-align:left;
+}
+#clubAccountSettings::backdrop {background:#000b}
+#clubAccountSettings > header {display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #ffffff20}
+#clubAccountSettings > header h2 {margin:0;font-size:19px;color:#ffda8b}
+#clubAccountSettings > header button {width:36px;height:36px;background:#ffffff0d;border:1px solid #ffda8b50;color:#ffe5ae;border-radius:50%;font-size:23px}
+#clubAccountSettings .club-settings-body {max-height:calc(82dvh - 60px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:14px}
+#clubAccountSettings #profileEmailAuthSection {margin:0;padding:0;border:0}
+#clubAccountSettings #profilePushDetails {margin-top:10px;color:#ffd98b;font-size:13px;overflow-wrap:anywhere}
+#clubAccountSettings summary {cursor:pointer}
+#clubAccountSettings #profilePushDetails p {margin:8px 0 0;color:#ddd}
+#clubAccountSettings[data-panel="profileChatPushRow"] .club-settings-body > :not(#profileChatPushRow),
+#clubAccountSettings[data-panel="profileEmailAuthSection"] #profileChatPushRow {display:none!important}
+#clubAccountSettings #profileChatPushRow {margin:0}
+#clubAccountSettings label[for="profileEmailAuthInput"] {font-size:14px;font-weight:700;color:#ffda8b}

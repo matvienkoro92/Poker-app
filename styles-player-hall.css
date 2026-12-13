@@ -1374,3 +1374,17 @@ body:has(.board-games-shell.billiards-shell--overlay[open]) .living-board-focus 
 
 /* Shared editor/game rendering retains the villa's centre-hinge folding. */
 .living-nards-half.living-nards-shared-half{display:block;overflow:hidden;border:0;padding:0;background:none;border-image:none;box-shadow:none}
+
+/* A separate, automatic shelf below the three editable cups. */
+.player-hall__featured:has(.villa-nards-shelf) .player-hall__display-shelf--cups .player-hall__display-slot:nth-child(-n+3){height:8%;top:23%}
+.player-hall-dialog .player-hall__featured button.villa-nards-shelf{position:absolute;pointer-events:auto;z-index:6;left:5%;top:35%;width:49%;height:6%;display:flex;align-items:center;justify-content:center;gap:1cqh;padding:0 .7cqh;color:#ffedc4;font-size:1.75cqh;font-weight:800;border:.15cqh solid #bc9047;border-bottom:.48cqh ridge #dfae61;border-radius:.65cqh;background:radial-gradient(ellipse at 22% 0%,#b68036aa,transparent 52%),linear-gradient(#142820,#04140f);box-shadow:0 .6cqh 1cqh #000b,inset 0 0 .7cqh #000}
+.player-hall-dialog .villa-nards-shelf img{height:100%;width:24%;object-fit:contain;filter:drop-shadow(0 .3cqh .25cqh #000)}
+.villa-nards-shelf img.locked{filter:grayscale(1);opacity:.6}
+.villa-nards-shelf b,.villa-nards-shelf i{color:#ffce6d;font-style:normal}
+.player-hall-detail.villa-nards-awards{background:linear-gradient(145deg,#172820,#070d0c);color:#fff1cf;max-height:75dvh;overflow:auto;text-align:left;padding:20px}
+.villa-nards-awards h2{margin:0 36px 6px 0;font-size:21px}
+.villa-nards-awards p{margin:6px 0 14px}
+.villa-nards-awards article{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #deb55b65;overflow-wrap:anywhere}
+.villa-nards-awards article img{width:23%;background:radial-gradient(#e8a43a40,transparent 70%)}
+.villa-nards-awards small{display:block;color:#e3dbca;margin:5px 0}
+.villa-nards-awards b{color:#ffd579}

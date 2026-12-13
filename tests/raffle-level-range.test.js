@@ -32,3 +32,14 @@ test('mixed ranges, inheritance, single level and open-ended access', () => {
   assert.ok(validRaffleRange(groups[2]));
   for (const maxAccessLevel of [0,9,10.5,56,'bad']) assert.ok(!validRaffleRange({...range,maxAccessLevel}));
 });
+test('range rejection explains the actual level and suggests another raffle', () => {
+  for (const level of [9,25]) {
+    const result = raffleRangeError(fixture(true),level);
+    assert.equal(result.code,'RAFFLE_LEVEL_RANGE');
+    assert.equal(result.error, '🔒 Этот розыгрыш недоступен\n\nВаш уровень — '+level+
+      '\nРозыгрыш только для игроков 10–19 уровня.\n\nВыберите другой розыгрыш, подходящий вашему уровню.');
+  }
+  assert.match(raffleRangeError(fixture(false),10,1).error,/11–19 уровня\.\nШтраф/);
+  assert.match(raffleRangeError(fixture(false),10,10).error,/нет доступных групп/);
+  assert.match(raffleRangeError({groups:[range,{accessLevel:25,maxAccessLevel:25}]},20).error,/10–19, 25\./);
+});
