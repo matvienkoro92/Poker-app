@@ -117,7 +117,7 @@
       "maxDuration": 60
     },
     "api/[[...slug]].js": {
-      "includeFiles": "{assets/tournament-bet-start.jpg,html-fragments/schedule.html,assets/schedule-poker-*-v1.jpg,assets/board-games/nards/**,assets/fonts/NotoSans-*.ttf,assets/player-hall/billiards-table-*.webp,assets/player-hall/billiards-cue-*.webp,assets/player-hall/billiards-club-slippers-v3.webp,node_modules/@sparticuz/chromium/bin/**,app-garage-catalog.js,app-garage-3d.js,app-bicycle-catalog.js,app-scooter-catalog.js,assets/garage/models/*-mobile.glb,assets/garage/models/bicycle-v1.glb,assets/garage/models/scooter-v1.glb,assets/garage/models/skyboard-v1.glb,assets/player-hall/wardrobe/**,assets/player-hall/helmets/**,assets/player-hall/garage-helmet-*.webp,assets/player-hall/standing-monkey-*.webp,assets/player-hall/vinyl-mountain-photo-v1.webp,assets/player-hall/level-bay-graphite.webp}",
+      "includeFiles": "{html-fragments/schedule.html,app-garage-3d.js,assets/{tournament-bet-start.jpg,garage/models/{*-mobile,[bs]*-v1}.glb,player-hall/{billiards-{table,cue,club}-*.webp,wardrobe/**,helmets/**,garage-helmet*,standing-*-v[14]*,level-bay-g*,vinyl*}}}",
       "maxDuration": 60
     }
   },
