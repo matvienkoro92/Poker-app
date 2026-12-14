@@ -197,7 +197,7 @@
     setLiveText($("dailyPokerReward"), "");
   }
 
-  function showLoginRequiredMessage(text) {
+  function showLoginRequiredMessage(text, offerRegistration) {
     var resultEl = $("dailyPokerResult");
     if (!resultEl) return;
     resultEl.innerHTML =
@@ -205,6 +205,10 @@
       esc(text || "Войдите в аккаунт, чтобы продолжить.") +
       "</span>" +
       '<button type="button" class="daily-poker__login-btn" data-poker-login-action="1">Войти</button>';
+    if (offerRegistration && !hasCredential() && resultEl.closest(".home-daily-poker")) {
+      resultEl.querySelector(".daily-poker__login-btn").textContent = "Войти или зарегистрироваться";
+      resultEl.querySelector(".daily-poker__result-primary").textContent = "Для игры нужен аккаунт.";
+    }
     resultEl.hidden = false;
     resultEl.classList.add("daily-poker__result--error", "daily-poker__result--login");
     resultEl.classList.remove("daily-poker__result--prompt", "daily-poker__result--timer");
@@ -692,7 +696,7 @@
     var count = data && Number(data.attemptsLeft);
     var text = "Круток осталось: " + (data && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : "—");
     if (el.closest && el.closest('.home-daily-poker')) {
-      var n = Math.max(0, Math.floor(count));
+      var n = hasCredential() ? Math.max(0, Math.floor(count)) : 2;
       text = data && Number.isFinite(count)
         ? n + " " + pluralRu(n, "бесплатная попытка", "бесплатные попытки", "бесплатных попыток")
         : "—";
@@ -1998,7 +2002,7 @@
     dailyPokerState.lastStatusAt=Date.now();
     var base = apiBase();
     if (!base || !hasCredential()) {
-      showLoginRequiredMessage("Войдите в аккаунт, чтобы сыграть в Раздачу дня.");
+      showLoginRequiredMessage("Войдите в аккаунт, чтобы сыграть в Раздачу дня.", true);
       syncStatus({ canPlay: false, attemptsLeft: 0, bonusBalance: 0, nextFreeAttemptAt: "", serverTime: new Date().toISOString() });
       return Promise.resolve(false);
     }
@@ -2148,7 +2152,7 @@
       return;
     }
     if (!base || !hasCredential()) {
-      showLoginRequiredMessage("Войдите в аккаунт, чтобы сыграть.");
+      showLoginRequiredMessage("Войдите в аккаунт, чтобы сыграть.", true);
       return;
     }
     var epoch=dailyPokerState.sessionEpoch;

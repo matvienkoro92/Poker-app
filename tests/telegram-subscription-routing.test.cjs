@@ -32,3 +32,25 @@ test('an active subscription prompt cannot swallow plain statistics commands',as
  const res={setHeader(){},status(value){this.code=value;return this;},json(body){this.body=body;return this;}};
  await module.exports(req,res);assert.equal(res.code,200);assert.deepEqual(calls,['player-statistics']);
 });
+test('private Start and Нарды use slash handlers, leaving support phrases intact',async()=>{
+ const path=require.resolve('../lib/api-handlers/telegram-bot-webhook'),local=createRequire(path),module={exports:{}},calls=[];
+ const mocks={
+  '../cash-operation-guard':{handle:async()=>false},'../telegram-player-deposit':{handle:async()=>false},
+  '../club-table-subscriptions':{handle:async()=>false},
+  '../telegram-support':{observeTimerActivity:async()=>{},handle:async u=>{
+    if(u.message.text.startsWith('/'))return {handled:false};
+    calls.push(u.message.text);return {handled:true};
+  }},
+  '../tracking-link-milestones':{observeUpdate:async()=>{}},
+  '../redis':{isConfigured:()=>false,pipeline:async()=>[]},
+  '../telegram-bot-send':{resolveTelegramOpenButtonUrl:url=>url,sendTelegramMessage:async(token,msg)=>{calls.push(msg.text.split('!')[0]);return {ok:true};}},
+  '../telegram-club-commands':{command:local('../telegram-club-commands').command,handle:async(u,token,action)=>{calls.push(action);return true;}}
+ };
+ vm.runInNewContext(fs.readFileSync(path,'utf8'),{module,require:id=>mocks[id]||local(id),process:{env:{TELEGRAM_BOT_WEBHOOK_SECRET:'fixture',TELEGRAM_BOT_TOKEN:'fixture'}},Buffer,console});
+ for(const [text,type='private'] of [['Start'],['Нарды'],[' НАРДЫ '],['Start не работает'],['Нарды','group'],['Start','group']]){
+  const req={method:'POST',headers:{'x-telegram-bot-api-secret-token':'fixture'},body:{message:{text,message_id:7,from:{id:42},chat:{id:42,type}}}};
+  const res={setHeader(){},status(value){this.code=value;return this;},json(){}};
+  await module.exports(req,res);assert.equal(res.code,200);
+ }
+ assert.deepEqual(calls,['Привет','game:nards','game:nards','Start не работает','Нарды','Start']);
+});
