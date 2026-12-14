@@ -2514,16 +2514,22 @@ function initRaffles() {
     }
   }
 
-  function renderRafflesActiveChooser(activeList, activeId) {
-    if (!rafflesActiveChooser) return;
-    var list = Array.isArray(activeList) ? activeList : [];
-    // Keep the two narrow cards together even when a ticket expires between them.
+  // Sort only the displayed cards so that shared raffle numbers stay stable.
+  function activeChooserOrder(activeList) {
     function isTicketCard(item) {
       return !pokerRafflesIsCashPrize(item) && !activeRaffleIsTrainingCard(item);
     }
-    list = list.slice().sort(function (a, b) {
-      return Number(isTicketCard(b)) - Number(isTicketCard(a));
+    return activeList.slice().sort(function (a, b) {
+      var aTicket = isTicketCard(a);
+      var bTicket = isTicketCard(b);
+      if (aTicket !== bTicket) return aTicket ? -1 : 1;
+      return aTicket ? drawPrizeCount(b) - drawPrizeCount(a) : 0;
     });
+  }
+
+  function renderRafflesActiveChooser(activeList, activeId) {
+    if (!rafflesActiveChooser) return;
+    var list = activeChooserOrder(Array.isArray(activeList) ? activeList : []);
     var displayCount = list.length;
     if (!displayCount) {
       rafflesActiveChooser.innerHTML = "";
