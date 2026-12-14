@@ -148,6 +148,8 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   } finally {
     delivery.resolve();
   }
+  assert.throws(()=>applyOperation(state,{action:'poker21-cancel',entryId,reservationId:second,clubId:'123',
+    cancelPaidAt:previous.poker21Paid,requestId:randomUUID()},'test',clock,'test',{poker21:true}),/Бронь больше недоступна/);
   assert.equal((await call('telegram-confirm',second,'758417')).data.alreadyConfirmed,true);
   assert.equal(deliver.mock.callCount(),1);
   assert.equal(state.entries[0].payments.filter(p=>p.reservationId===second).length,1);
@@ -252,6 +254,20 @@ test('two clubs see the latest remainder and cancellation restores only the firs
   assert.equal(owner.availableCents,1000000);
   assert.deepEqual(owner.bookings.map(r=>[r.clubId,r.stage]),[['456','Забронировано']]);
   assert.equal((await list('456')).find(x=>x.taker).amount,5000);
+  const booking=b.data.notice.id;
+  const pdf='data:application/pdf;base64,'+Buffer.from('%PDF-1.4 Test receipt %%EOF').toString('base64');
+  assert.equal((await call('paid',booking,'456',pdf)).code,200);
+  const {cancelPaidAt}=(await list('456')).find(x=>x.taker);
+  assert.equal(cancelPaidAt,clock);
+  const cancel=(club,stamp)=>call('cancel',booking,club,undefined,'42',false,{cancelPaidAt:stamp});
+  assert.equal((await cancel('123',clock)).code,409);
+  assert.equal((await cancel('456',undefined)).code,409);
+  assert.equal((await cancel('456',clock-1)).code,409);
+  clock+=3600000;
+  assert.equal((await cancel('456',cancelPaidAt)).code,200);
+  assert.equal((await cancel('456',cancelPaidAt)).code,409);
+  assert.equal((await call('telegram-confirm',booking,'758417')).code,409);
+  assert.equal((await list('758417'))[0].availableCents,1500000);
 });
 
 test('partial booking keeps the original ruble increment across reservations',()=>{
