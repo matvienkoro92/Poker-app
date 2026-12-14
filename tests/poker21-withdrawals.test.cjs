@@ -149,7 +149,7 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
     delivery.resolve();
   }
   assert.throws(()=>applyOperation(state,{action:'poker21-cancel',entryId,reservationId:second,clubId:'123',
-    cancelPaidAt:previous.poker21Paid,requestId:randomUUID()},'test',clock,'test',{poker21:true}),/Бронь больше недоступна/);
+    cancelPaidAt:previous.poker21Paid,requestId:randomUUID()},'test',clock,'test',{poker21:true,canCancelPaid:true}),/Бронь больше недоступна/);
   assert.equal((await call('telegram-confirm',second,'758417')).data.alreadyConfirmed,true);
   assert.equal(deliver.mock.callCount(),1);
   assert.equal(state.entries[0].payments.filter(p=>p.reservationId===second).length,1);
@@ -257,14 +257,21 @@ test('two clubs see the latest remainder and cancellation restores only the firs
   const booking=b.data.notice.id;
   const pdf='data:application/pdf;base64,'+Buffer.from('%PDF-1.4 Test receipt %%EOF').toString('base64');
   assert.equal((await call('paid',booking,'456',pdf)).code,200);
-  const {cancelPaidAt}=(await list('456')).find(x=>x.taker);
+  assert.equal((await list('456')).find(x=>x.taker).cancelPaidAt,undefined);
+  const admin='388008256';
+  const {cancelPaidAt}=(await call('list',undefined,'456',undefined,admin)).data.items.find(x=>x.taker);
   assert.equal(cancelPaidAt,clock);
-  const cancel=(club,stamp)=>call('cancel',booking,club,undefined,'42',false,{cancelPaidAt:stamp});
+  const cancel=(club,stamp,user=admin)=>call('cancel',booking,club,undefined,user,false,{cancelPaidAt:stamp});
+  assert.equal((await cancel('456',clock,'42')).code,403);
+  assert.equal((await cancel('758417',clock,'42')).code,403);
+  assert.equal((await cancel('456',undefined,'42')).code,409);
   assert.equal((await cancel('123',clock)).code,409);
   assert.equal((await cancel('456',undefined)).code,409);
   assert.equal((await cancel('456',clock-1)).code,409);
   clock+=3600000;
-  assert.equal((await cancel('456',cancelPaidAt)).code,200);
+  const released=await cancel('758417',cancelPaidAt);
+  assert.equal(released.code,200);
+  assert.equal(released.data.notice.clubId,'456');
   assert.equal((await cancel('456',cancelPaidAt)).code,409);
   assert.equal((await call('telegram-confirm',booking,'758417')).code,409);
   assert.equal((await list('758417'))[0].availableCents,1500000);
