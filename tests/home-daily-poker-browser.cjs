@@ -91,7 +91,7 @@ async function check(browser,width,win){
   const board=hero.locator('#dailyPokerBoardCards');
   assert.equal(await board.isVisible(),false);
   const badge=hero.locator("#homeDealStatus");
-  assert.equal(await badge.innerText(),"Доступно");
+  assert.match(await badge.innerText(),/^Доступно\s+Баланс 420 бонусов$/);
   if(win){
     const errors=[];
     page.on('pageerror',err=>errors.push(err.message));
@@ -131,10 +131,14 @@ async function check(browser,width,win){
       assert.equal(await layer.isVisible(),true);
       assert.deepEqual(await play.boundingBox(),position);
       assert.equal(await play.isEnabled(),true);
-      if(win[0]==='royal_flush'){
-        await page.clock.fastForward(900);
-        assert.equal(await layer.count(),0);
-      }
+    }
+    if(!boardOnly){
+      await page.clock.fastForward(15000);
+      assert.equal(await badge.isVisible(),false);
+      assert.equal(await lit.count(),win[2]);
+      assert.equal(await layer.isVisible(),animated);
+      assert.equal(await play.isEnabled(),true);
+      if(process.env.DEAL_PREVIEW && win[0]==='straight') await hero.screenshot({path:'tmp/straight-held.png'});
     }
     await play.click();
     assert.equal(await hero.locator('.deal-lit,.deal-victory').count(),0);

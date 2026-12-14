@@ -641,7 +641,7 @@
     if (!badge) return;
     var state = dailyPokerState;
     var status = state.status;
-    if (!status || state.revealing || state.stagedDealResult || Date.now() < state.boardUntil) {
+    if (!status || state.revealing || state.stagedDealResult || clearHandEffect || Date.now() < state.boardUntil) {
       badge.hidden = true;
       return;
     }
@@ -1069,16 +1069,14 @@
     var cards = result.holeCards.concat(result.boardCards);
     var nodes = Array.from(hole.children).concat(Array.from(board.children));
     var chosen = indexes.map(function (i) { return nodes[i]; });
-    var frame, timer, canvas;
+    var frame, canvas;
     clearHandEffect = function () {
-      clearTimeout(timer);
       cancelAnimationFrame(frame);
       if (canvas) canvas.remove();
       chosen.forEach(function (el) { el.classList.remove("deal-lit"); });
       clearHandEffect = null;
     };
     chosen.forEach(function (el) { el.classList.add("deal-lit"); });
-    timer = setTimeout(clearHandEffect,4200);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     canvas = document.createElement("canvas");
@@ -1351,9 +1349,8 @@
     }
     function paint(now) {
       if (!hero.contains(hole) || !canvas.isConnected) return clearHandEffect();
-      var t=(now-start)/1000;
-      if (t>=4.2) return clearHandEffect();
-      // Keep the last frame until the original timer clears it after 4.2s.
+      // Freeze the final frame until the next deal or an account switch.
+      var t=Math.min((now-start)/1000,ticketAt+.85);
       if (t < ticketAt + .85) frame=requestAnimationFrame(paint);
       ctx.clearRect(0,0,1200,600);
       var rise=ease((t-ticketAt+.2)/.25);
