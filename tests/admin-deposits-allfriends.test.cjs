@@ -5,7 +5,7 @@ function context(operations=[],manager='all'){const c={data:{entries:[{payments:
 const forms={period:{start:100,end:200},providers:[]};
 test('owner can correct manual operation direction with audit and without changing date, author or amount',()=>{
  const {applyOperation}=require('../lib/admin-deposits');
- const state=applyOperation(null,{action:'channel-operation',requestId:'direction_create_001',channelId:'other',direction:'income',counterparty:'allfriends',amount:1000000,room:'X',playerId:'2465472'},'vika',100,'Вика').state;
+ const state=applyOperation(null,{action:'channel-operation',note:'Расчёт за смену',requestId:'direction_create_001',channelId:'other',direction:'income',counterparty:'allfriends',amount:1000000,room:'X',playerId:'2465472'},'vika',100,'Вика').state;
  const body={action:'edit-channel-operation',requestId:'direction_correct_001',operationId:state.channelOperations[0].id,editVersion:0,direction:'outgoing',counterparty:'allfriends',amount:1000000,room:'X',playerId:'2465472'};
  assert.throws(()=>applyOperation(state,body,'owner',200),/главному администратору/);
  const fixed=applyOperation(state,body,'owner',200,'Владелец',{canDelete:true}).state;
@@ -19,7 +19,7 @@ test('AllFriends outgoing appears under Уход им with the reciprocal sign o
 });
 test('AllFriends settlement counts both directions, excludes voided, unrelated and out-of-period rows',()=>{const c=context([{channelId:'other',counterparty:'allfriends',direction:'income',amount:1000000,createdAt:150},{channelId:'other',note:'Олл френдс',direction:'outgoing',amount:300000,createdAt:150},{channelId:'other',note:'AllFriends',direction:'income',amount:500000,createdAt:150},{channelId:'other',note:'AllFriends',counterparty:'other',direction:'income',amount:999999,createdAt:150},{channelId:'other',note:'Другое',direction:'income',amount:999999,createdAt:150},{channelId:'other',counterparty:'allfriends',direction:'income',amount:999999,createdAt:99},{channelId:'other',counterparty:'allfriends',direction:'income',amount:999999,createdAt:150,voidedAt:160}]);const totals=c.paymentFormsTotals(forms);assert.equal(totals.allfriendsSent,300000);assert.equal(totals.allfriendsReceived,4400000);assert.equal(totals.allfriendsBalance,4100000);assert.match(c.paymentFormsTotalsHtml(forms),/Уход им/);});
 test('opposite and zero balances have correct creditor labels; manager filter applies',()=>{const rows=[{channelId:'other',counterparty:'allfriends',direction:'outgoing',amount:3900000,createdAt:150,createdBy:'a'}];assert.match(context(rows).paymentFormsTotalsHtml(forms),/Итого<\/span><b>\+1000000/);rows[0].amount=2900000;assert.match(context(rows).paymentFormsTotalsHtml(forms),/Итого<\/span><b>0/);const totals=context(rows,'b').paymentFormsTotals(forms);assert.equal(totals.allfriendsSent,0);assert.equal(totals.allfriendsReceived,0);});
-test('server persists explicit counterparty and retains it in edit audit history',()=>{const {applyOperation}=require('../lib/admin-deposits');let state=applyOperation(null,{action:'channel-operation',requestId:'allfriends_create_001',channelId:'other',direction:'income',counterparty:'allfriends',amount:10000,room:'P21',playerId:'123456'},'admin').state;const row=state.channelOperations[0];assert.equal(row.counterparty,'allfriends');state=applyOperation(state,{action:'edit-channel-operation',requestId:'allfriends_edit_001',operationId:row.id,editVersion:0,amount:10000,room:'P21',playerId:'123456',counterparty:'other'},'admin',Date.now(),'Admin',{canDelete:true}).state;assert.equal(state.channelOperations[0].counterparty,'other');assert.equal(state.channelOperations[0].edits[0].before.counterparty,'allfriends');});
+test('server persists explicit counterparty and retains it in edit audit history',()=>{const {applyOperation}=require('../lib/admin-deposits');let state=applyOperation(null,{action:'channel-operation',note:'Расчёт за смену',requestId:'allfriends_create_001',channelId:'other',direction:'income',counterparty:'allfriends',amount:10000,room:'P21',playerId:'123456'},'admin').state;const row=state.channelOperations[0];assert.equal(row.counterparty,'allfriends');state=applyOperation(state,{action:'edit-channel-operation',requestId:'allfriends_edit_001',operationId:row.id,editVersion:0,amount:10000,room:'P21',playerId:'123456',counterparty:'other'},'admin',Date.now(),'Admin',{canDelete:true}).state;assert.equal(state.channelOperations[0].counterparty,'other');assert.equal(state.channelOperations[0].edits[0].before.counterparty,'allfriends');});
 test('other deposits accept optional ZP, All Friends or only a comment and preserve edit history',()=>{
  const {applyOperation}=require('../lib/admin-deposits');
  for(const counterparty of ['zp','allfriends','sergeyMarina','owner','other',undefined]){
@@ -59,8 +59,22 @@ test('Roma PPC and Sergey/Marina payouts close reservations without creating pla
 });
 test('Roma PPC can be saved and edited as an Other counterparty',()=>{
  const {applyOperation}=require('../lib/admin-deposits');
- let s=applyOperation(null,{action:'channel-operation',requestId:'roma_other_create_001',channelId:'other',counterparty:'romaPpc',direction:'income',amount:10000,room:'X',playerId:'2465472'},'a',100).state;
+ let s=applyOperation(null,{action:'channel-operation',note:'Расчёт за смену',requestId:'roma_other_create_001',channelId:'other',counterparty:'romaPpc',direction:'income',amount:10000,room:'X',playerId:'2465472'},'a',100).state;
  assert.equal(s.channelOperations[0].counterparty,'romaPpc');
  s=applyOperation(s,{action:'edit-channel-operation',requestId:'roma_other_edit_001',operationId:s.channelOperations[0].id,editVersion:0,channelId:'other',counterparty:'romaPpc',amount:20000,room:'X',playerId:'2465472'},'a',110,'Администратор',{canDelete:true}).state;
  assert.equal(s.channelOperations[0].amount,20000);assert.equal(s.channelOperations[0].counterparty,'romaPpc');
+});
+
+test('manager must comment on new Other income, including split receipts',()=>{
+  const {applyOperation}=require('../lib/admin-deposits');
+  const receipt={action:'channel-operation',requestId:'other_receipt_001',channelId:'other',direction:'income',amount:10000,room:'X',playerId:'123'};
+  const create=(changes,permissions={})=>applyOperation(null,{...receipt,...changes},'manager',100,'Менеджер',permissions).state.channelOperations[0];
+  for(const note of [undefined,'',' \t\n ',{},123]){
+    assert.throws(()=>create({note}),/Укажите комментарий/);
+  }
+  assert.throws(()=>create({allocations:[{depositorRoom:'P21',depositorId:'123',amount:5000},{depositorRoom:'PP',depositorId:'456',amount:5000}]}),/Укажите комментарий/);
+  assert.equal(create({note:'  Возврат за смену  '}).note,'Возврат за смену');
+  assert.equal(create({direction:'outgoing'}).note,'');
+  assert.equal(create({channelId:'runex'}).note,'');
+  assert.equal(create({},{canDelete:true}).note,'');
 });

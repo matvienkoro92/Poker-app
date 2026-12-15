@@ -394,7 +394,7 @@ test('split payment confirms once with exact allocation total and cancels as one
 
 test('every income channel supports exact split amounts, retry and audited cancellation',()=>{
  for(const channelId of ['prodamus','runex','exchip','r-crypto','other']){
-  const body={action:'channel-operation',requestId:requestId('split_'+channelId),channelId,direction:'income',amount:100000,allocations:[{depositorId:'11',depositorRoom:'P21',amount:30000},{depositorId:'22',depositorRoom:'PP',amount:70000}]};
+  const body={action:'channel-operation',note:'Разделённый приход',requestId:requestId('split_'+channelId),channelId,direction:'income',amount:100000,allocations:[{depositorId:'11',depositorRoom:'P21',amount:30000},{depositorId:'22',depositorRoom:'PP',amount:70000}]};
   let state=applyOperation(null,body,'admin-a').state;assert.deepEqual(state.channelOperations[0].allocations,body.allocations);assert.equal(view(state).statistics.deposits,100000);assert.equal(view(state).paymentForms.providers.find(p=>p.id===channelId).total,100000);
   assert.equal(applyOperation(state,body,'admin-a').state.channelOperations.length,1);
   assert.throws(()=>applyOperation(null,{...body,amount:99999},'admin-a'),/совпадать/);
@@ -471,7 +471,7 @@ test('copied report groups payment providers once and reconciles deposit categor
 test('other comment categories use only confirmed income in selected period',()=>{
  const now=Date.parse('2026-10-18T10:00:00Z');let state={entries:[],channelOperations:[],requests:[]};
  for(const [i,note,direction,at] of [[1,'Наличные','income',now],[2,'Наличные','income',now],[3,'Старое','income',now-86400000],[4,'Расход','outgoing',now],[5,'Отменено','income',now],[6,'','income',now]]){
-  state=applyOperation(state,{action:'channel-operation',requestId:requestId(800+i),channelId:'other',direction,room:'P21',playerId:'123',amount:10000,note},'admin-a',at).state;
+  state=applyOperation(state,{action:'channel-operation',requestId:requestId(800+i),channelId:'other',direction,room:'P21',playerId:'123',amount:10000,note},'admin-a',at,'Администратор',{canDelete:!note}).state;
  }
  state.channelOperations.find(r=>r.note==='Отменено').voidedAt=now;
  const stats=view(state,now,{preset:'today'}).statistics;
@@ -479,7 +479,7 @@ test('other comment categories use only confirmed income in selected period',()=
  assert.equal(stats.otherCategories.reduce((s,r)=>s+r.amount,0),stats.destinations.find(r=>r.id==='other').amount);
 });
 
-test('only owner edits channel records with audit, retry protection and recalculated reports',()=>{
+test('owner edits other managers’ channel records with audit, retry protection and recalculated reports',()=>{
  const at=Date.now(),original={action:'channel-operation',requestId:requestId(901),channelId:'runex',direction:'income',room:'X',playerId:'2000',amount:411086200,note:'ошибка'};
  let state=applyOperation(null,original,'vika',at,'Вика').state;
  const edit={action:'edit-channel-operation',requestId:requestId(902),operationId:requestId(901),editVersion:0,amount:200000,room:'X',playerId:'4110862',note:'Исправлено'};
@@ -1092,4 +1092,24 @@ test('spin and raffle returns distinguish a saved result from an unavailable rep
     assert.match(messages.at(-1),/Возврат записан/);
   }
   assert.deepEqual(calls,['spin-return','list','raffle','list']);
+});
+
+test('manager edits own deposit, cannot impersonate its author or clear required income note',async()=>{
+  const api=apiSetup();
+  const original={action:'channel-operation',requestId:requestId(1901),channelId:'other',direction:'income',room:'X',playerId:'123',amount:10000,note:'Приход'};
+  const created=await api.call(original,'admin-a');
+  assert.equal(created.statusCode,200);
+  const edit={action:'edit-channel-operation',requestId:requestId(1902),operationId:original.requestId,editVersion:0,channelId:'other',room:'X',playerId:'123',amount:12000,note:'Уточнение'};
+  const denied=await api.call({...edit,createdBy:'admin-b',canDelete:true},'admin-b');
+  assert.equal(denied.statusCode,403);
+  const empty=await api.call({...edit,channelId:'runex',note:'   '},'admin-a');
+  assert.equal(empty.statusCode,400);
+  const saved=await api.call(edit,'admin-a');
+  assert.equal(saved.statusCode,200);
+  const row=saved.data.channelOperations.find(r=>r.id===original.requestId);
+  assert.equal(row.note,edit.note);
+  assert.equal(row.edits[0].before.note,original.note);
+  assert.equal(row.edits[0].by,row.createdBy);
+  assert.equal(saved.data.statistics.deposits,12000);
+  assert.equal((await api.call({...edit,requestId:requestId(1903)},'admin-a')).statusCode,409);
 });
