@@ -66,6 +66,7 @@ function isDateTime(text) {
 }
 
 function normalizeName(raw) {
+  if (/Двоечка и спать/i.test(raw)) return "Двоечка и спать";
   if (/Fenix/i.test(raw) && /150K/i.test(raw)) return "Fenix 150K";
   if (/Black\s+Friday/i.test(raw) && /450K/i.test(raw)) return "Black Friday 450K";
   if (/BLACKOUT/i.test(raw) && /350K/i.test(raw)) return "BLACKOUT 350K";

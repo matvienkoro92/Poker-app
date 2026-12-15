@@ -1288,4 +1288,14 @@ var SUMMER_RATING_IMAGES_LEAGUE2 = {
     "rating-compressed-preview/rating-12-12-2026-league2-mok-17h.jpg",
     "rating-compressed-preview/rating-12-12-2026-league2-energetiktournament-21h.jpg"
   ]
+,
+  "13.12.2026": [
+    "rating-compressed-preview/rating-13-12-2026-league2-deep-night-15k-02h.jpg",
+    "rating-compressed-preview/rating-13-12-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-13-12-2026-league2-tournament-plo6-20h.jpg"
+  ]
+,
+  "14.12.2026": [
+    "rating-compressed-preview/rating-14-12-2026-league2-mok-17h.jpg"
+  ]
 };
