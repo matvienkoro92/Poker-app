@@ -1578,6 +1578,7 @@
     var initData = wtg && wtg.initData ? String(wtg.initData) : "";
     var userUnsafe = wtg && wtg.initDataUnsafe && wtg.initDataUnsafe.user;
 
+    if (!initData && pokerWaitForPwaSession(runVerifyFlow, hideBootOverlay, setPwaAuthIdentifyingPhase)) return;
     var restoredAtStart = !initData && restoreSavedPwaAuthBeforeGate();
 
     if (!initData && isPwaStandaloneAuth()) {

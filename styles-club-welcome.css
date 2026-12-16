@@ -319,15 +319,6 @@ body .cw-guest-tour.cw-villa-tour .cw-options button.cw-link {order:1;text-align
  .cw-guest-tour .cw-tip p {font-size:14px;line-height:1.22}
 }
 
-#entryMusic {
-  position:absolute;top:calc(10px + env(safe-area-inset-top));left:14px;z-index:20;
-  width:42px;height:42px;flex:none;padding:0;border-radius:50%;border:1px solid #edcf79a8;
-  background:#001d18db;color:#ffdc81;cursor:pointer;touch-action:manipulation;
-}
-#entryMusic svg {vertical-align:middle}
-.cw-nav #entryMusic {position:static;width:36px;height:36px}
-#entryMusic[aria-pressed=true] .cross,#entryMusic[aria-pressed=false] .waves {display:none}
-
 aside.club-context-tip {
   position:fixed;inset:auto auto max(12px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);
   width:min(92vw,380px);max-height:80dvh;overflow:auto;box-sizing:border-box;z-index:10000;

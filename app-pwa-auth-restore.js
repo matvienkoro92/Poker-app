@@ -144,18 +144,25 @@ function initPwaAuthRestoreRuntime(deps) {
   }
 
   function attemptPwaSideAuthRestoreAsync(hideBootOverlay) {
+    const gate = typeof pokerPwaGate !== "undefined" && pokerPwaGate;
+    if (gate && gate.current() && !gate.ready(gate.current())) {
+      return gate.check().then(active => !!active && active === gate.current() && attemptPwaSideAuthRestore(hideBootOverlay));
+    }
     if (attemptPwaSideAuthRestore(hideBootOverlay)) return Promise.resolve(true);
     if (typeof pokerReadPwaSessionRecordAsync !== "function") return Promise.resolve(false);
     return pokerRestoreWithTimeout(pokerReadPwaSessionRecordSafely(tgSessionKey)
-      .then(function (so) {
-        if (restorePwaSideAuthRecord(so, { hideBootOverlay: hideBootOverlay })) return true;
-        return pokerReadPwaSessionRecordSafely(vkSessionKey).then(function (soV) {
-          return restorePwaSideAuthRecord(soV, { hideBootOverlay: hideBootOverlay, vk: true });
-        });
-      })
-      .catch(function () {
-        return false;
-      }));
+      .then(record => record?.token ? {record} :
+        pokerReadPwaSessionRecordSafely(vkSessionKey).then(record => ({record,vk:true}))))
+      .then(async saved => {
+        if (!saved?.record?.token || !saved.record.user || shouldKeepGuestMode()) return false;
+        const {record,vk} = saved;
+        if (!gate) return restorePwaSideAuthRecord(record,{hideBootOverlay,vk});
+        if (gate.current()) return false;
+        if (vk) pokerSavePwaVkSession(record.token,record.user);
+        else pokerSavePwaTgSession(record.token,record.user,record);
+        const active = await gate.check();
+        return !!active && active === gate.current() && attemptPwaSideAuthRestore(hideBootOverlay);
+      });
   }
 
   function pokerReadPwaSessionRecordSafely(key) {
@@ -278,54 +285,14 @@ function initPwaAuthRestoreRuntime(deps) {
   };
 }
 
-// Validate restored credentials independently of individual feature permissions.
-(function installPwaRenewal() {
-  if (typeof window === "undefined" || !window.addEventListener) return;
-  let pending = "", lastToken = "", nextCheck = 0;
-  async function check(force) {
-    try {
-      const auth = pokerApiAuthJsonBody({});
-      const key = auth.pwaSession ? "pwaSession" : "pwaVkSession";
-      const token = auth[key];
-      if (!token || auth.initData || pending === token ||
-          (lastToken === token && Date.now() < nextCheck && !force)) return;
-      pending = token;
-      try {
-        const response = await pokerFetchWithTimeout(getApiBase()+"/api/auth-pwa-refresh", {
-          method:"POST", cache:"no-store", headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({[key]:token})
-        }, 10000);
-        const result = await response.json();
-        if (pokerApiAuthJsonBody({})[key] !== token) return;
-        const vk = key === "pwaVkSession";
-        const record = vk ? pokerReadPwaVkSessionRecord() : pokerReadPwaTgSessionRecord();
-        if (record && record.token !== token) return;
-        if (response.status === 401 && ["session_invalid","session_revoked"].includes(result.code)) {
-          pokerClearPwaAuthSessions();
-          window.__pokerTelegramAuth = {status:"no_telegram",user:null,error:null};
-          if (window.__pokerClearSessionsAndReloadForLogin) window.__pokerClearSessionsAndReloadForLogin();
-          else if (window.__pokerShowLoggedOutState) window.__pokerShowLoggedOutState();
-          else window.location.reload();
-          window.alert("Сессия завершена. Войди снова в свой аккаунт Two Aces.");
-          return;
-        }
-        if (!response.ok || !result.ok) return;
-        if (result.token && record && record.user) {
-          if (vk) pokerSavePwaVkSession(result.token,record.user);
-          else pokerSavePwaTgSession(result.token,record.user,record);
-        }
-        lastToken = result.token || token;
-        nextCheck = Date.now()+3600000;
-      } finally {
-        if (pending === token) pending = "";
-      }
-    } catch (_) { /* Offline or server unavailable. Keep credentials for retry. */ }
-  }
-  function resume() { if (!document.hidden) check(false); }
-  window.addEventListener("poker-pwa-unauthorized", () => check(true));
-  window.addEventListener("poker-telegram-auth", resume);
-  window.addEventListener("pageshow", resume);
-  window.addEventListener("online", resume);
-  document.addEventListener("visibilitychange", resume);
-  window.setInterval(resume,3600000);
-})();
+function pokerWaitForPwaSession(resume, hideBoot, identifying) {
+  const gate = typeof pokerPwaGate !== "undefined" && pokerPwaGate;
+  if (!gate || !gate.current() || gate.ready(gate.current())) return false;
+  identifying(true);
+  gate.check().then(active => {
+    identifying(false);
+    if (active && active === gate.current()) resume();
+    else hideBoot();
+  });
+  return true;
+}
