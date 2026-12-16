@@ -909,9 +909,126 @@
   z-index: 4;
 }
 
+/* The wide view uses the eight lit niches of the walnut study. */
+.player-hall-dialog .player-hall__room[data-space=hall][data-camera=wide] {
+  & .player-hall__spaces {width:200%;height:100%;left:0;top:0;transform:none}
+  & .player-hall__scene {background:url("./assets/player-hall/awards-study-lite.webp") center/100% 100% no-repeat}
+  & :is(.player-hall__character-foreground,.hall-trophy-wallpaper,.hall-cabinet-surface,.hall-table,.hall-award-reflection,.player-hall__empty,.hall-scene-neon) {display:none}
+  & .player-hall__display-shelf, & .player-hall__display-shelf>div {
+    display:block;position:absolute;inset:0;width:100%;height:100%;transform:none;
+    padding:0;margin:0;background:none;border:0;box-shadow:none;pointer-events:none;
+  }
+  & .player-hall__display-shelf--cups h3, & .player-hall__display-shelf::before,
+  & .player-hall__display-shelf::after, & .player-hall__display-slot::before, & .player-hall__display-slot::after {display:none}
+  & .player-hall__display-shelf--achievements h3 {
+    position:absolute;inset:0 auto auto 15%;width:45%;height:5.7%;display:grid;place-items:center;
+    padding:0;margin:0;background:none;border:0;box-shadow:none;transform:none
+  }
+  & .player-hall__shelf-label {position:static;pointer-events:auto;font:800 3.8cqw/1 system-ui;color:#ffdb88;background:none;border:0;transform:none}
+  & .player-hall__display-slot {
+    position:absolute;inset:auto;top:24.5%;left:5.5%;width:18%;height:14.3%;padding:0;
+    display:grid;grid-template-rows:minmax(0,1fr) 4.5cqh;gap:.3cqh;transform:none;pointer-events:auto
+  }
+  & .player-hall__display-shelf--achievements .player-hall__display-slot {top:6.4%;height:16.5%}
+  & .player-hall__display-slot--1 {left:24.4%}
+  & .player-hall__display-slot--2 {left:43.3%}
+  & .player-hall__display-shelf--cups :is(.player-hall__display-slot--3,.player-hall__display-slot--4) {
+    left:64.6%;width:18.9%;top:5.7%;height:23.1%
+  }
+  & .player-hall__display-shelf--cups .player-hall__display-slot--4 {top:31%;height:20.1%}
+  & .player-hall__display-shelf .player-hall__display-slot .player-hall__cabinet-object {
+    position:relative;inset:auto;align-self:end;width:100%;height:100%;min-height:0;padding:0;transform:none
+  }
+  & .player-hall__cabinet-object img {width:100%;height:100%;object-fit:contain;object-position:center bottom}
+  & .player-hall__display-slot .player-hall__slot-title {
+    position:static;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    width:100%;height:100%;padding:0 .25cqw;min-height:0;box-sizing:border-box;overflow:hidden;
+    background:linear-gradient(#332915,#0b100b);border:1px solid #ad873f;border-radius:1cqw;
+    font:500 1.85cqw/1.18 system-ui;color:#fff0bf;text-shadow:0 1px 2px #000;
+  }
+  & .player-hall__slot-title span {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  & .player-hall__slot-title strong {font:750 2.12cqw/1.25 system-ui;color:#ffe295;white-space:nowrap}
+  & .player-hall__display-shelf--museum .hall-cups-view-all, & .villa-nards-shelf {
+    position:absolute;inset:40.4% auto auto 5%;width:31%;height:min(6.1cqw,3.55cqh);min-height:0;
+    display:flex;align-items:center;justify-content:center;gap:.65cqw;flex-direction:row;
+    pointer-events:auto;background:linear-gradient(#10372c,#031b14);border:1px solid #b68741;
+    border-radius:1cqw 0 0 1cqw;border-right:0;color:#ffe8a6;font:750 2.26cqw/1 system-ui;
+    transform:none;padding:0;box-sizing:border-box;box-shadow:inset 0 1px #ffdf8540;text-shadow:0 1px 2px #100900;
+  }
+  & .hall-cups-view-all::before, & .villa-nards-shelf span:first-child {
+    content:"";width:4.7cqw;height:4.12cqw;flex:none;margin-right:.8cqw;
+    background:url("./assets/player-hall/study-awards.svg") left center/200% 100% no-repeat;
+    filter:drop-shadow(0 1px 1px #0009);font-size:0
+  }
+  & .hall-cups-view-all__count {font:inherit}
+  & .villa-nards-shelf {left:36%;width:25%;border-radius:0 1cqw 1cqw 0;border-left:none;border-right:1px solid #b68741}
+  & .villa-nards-shelf::before {content:"";position:absolute;left:0;top:12%;height:76%;width:1px;background:linear-gradient(transparent,#f5c46b,transparent)}
+  & .villa-nards-shelf span:first-child {background-position:right center}
+  & .villa-nards-shelf :is(b,i) {color:inherit;font:inherit}
+  & .player-hall__featured:not(:has(.villa-nards-shelf)) .hall-cups-view-all {width:56%;border-radius:1cqw 1cqw 0 0;border-right:1px solid #b68741}
+  & .player-hall__character, & .player-hall__character-hit {left:12%;width:61%;top:52%;height:42.5%;object-fit:contain;object-position:bottom;transform:none}
+  & .player-hall__character-label {
+    top:calc(40.4% + min(6.1cqw,3.55cqh));left:5%;width:56%;max-width:none;transform:none;
+    height:calc(10.6% - min(6.1cqw,3.55cqh));min-height:0;
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+    align-content:space-evenly;gap:0 1.6cqw;padding:0 2.4cqw;border:0;
+    background:none;box-shadow:none;color:#ffedc0;text-shadow:0 1px 2px #100900,0 -1px #321705;filter:none;
+  }
+  & .player-hall__character-label .study-name {
+    grid-column:1/3;min-width:0;text-align:left;
+    font:800 min(3.35cqw,1.9cqh)/1.1 system-ui;overflow:hidden;text-overflow:ellipsis;color:#fff4d4;
+  }
+  & .player-hall__character-label small {font:800 min(3.1cqw,1.8cqh)/1.1 system-ui;color:#ffda80;text-align:right}
+  & .player-hall__character-label small::before {content:"♠";margin-right:.9cqw}
+  & .player-hall__character-label .study-percent {grid-area:2/3;text-align:right;font:750 min(2.8cqw,1.55cqh)/1 system-ui;color:#ffdc91}
+  & .player-hall__character-label .study-xp {
+    grid-area:2/1/3/3;width:calc(100% + 4cqw);height:min(1.7cqw,.95cqh);border-radius:2cqw;
+    background:#120c05;box-shadow:0 0 0 1px #765529,inset 0 1px 2px #000;overflow:hidden;
+  }
+  & .study-xp::before {
+    content:"";display:block;width:var(--progress);height:100%;border-radius:inherit;
+    background:linear-gradient(#a6ffc0,#42d47b 48%,#159151)
+  }
+  & .player-hall__character-label .study-points {
+    grid-column:1/-1;width:100%;font:650 min(2.7cqw,1.55cqh)/1.1 system-ui;text-align:center;color:#efdbb5;
+    font-variant-numeric:tabular-nums
+  }
+  & :is(.player-hall__lounge-arrow,.player-hall__space-arrow--right) {
+    top:65%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.7cqw;padding:0;width:11.5cqw;height:12.4cqw;min-height:44px;min-width:44px;
+    background:linear-gradient(135deg,#111809ed,#213018ea);border:1px solid #a6925e;border-radius:50%;
+    box-shadow:0 2px 6px #0007;color:#fff4d8
+  }
+  & :is(.player-hall__lounge-arrow,.player-hall__space-arrow--right) b {font:600 5.4cqw/1 system-ui;height:auto;margin:0}
+  & :is(.player-hall__lounge-arrow,.player-hall__space-arrow--right) span {font:600 2.25cqw/1.1 system-ui;margin:0}
+  & .player-hall__camera-ui .hall-table-camera:not(.hall-table-camera--back) {
+    inset:85.9% auto auto 81.5%;transform:translate(-50%,-50%);width:19%;height:9%;min-width:44px;min-height:44px;
+    background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none;
+    display:grid;place-items:center
+  }
+  & .hall-table-camera::before {
+    content:"";width:4cqw;height:1.75cqw;border:1.5px solid #fff9b4;border-radius:50%;
+    box-shadow:0 0 1cqw #ffb109, inset 0 0 .85cqw #ffad00
+  }
+
+  & .player-hall__spaces>.hall-wall-switch {left:42.5%;top:52%;width:2.5%}
+  & .player-hall__shelf-label {opacity:1;text-shadow:0 1px 3px #000}
+  & .player-hall__slot-title span {font-stretch:condensed}
+  & .player-hall__display-shelf--cups :is(.player-hall__display-slot--3,.player-hall__display-slot--4) img {
+    transform:scale(1.13);transform-origin:center bottom;
+  }
+  & .player-hall__display-shelf--achievements img {transform:scale(1.08);transform-origin:center bottom}
+  & .player-hall__scene::before {content:none}
+  &[data-theme=midnight] .player-hall__scene::before {
+    content:"";position:absolute;inset:0;width:100%;height:100%;background:#03072888;pointer-events:none
+  }
+}
+.player-hall-dialog--immersive:has(.player-hall__room[data-space=hall][data-camera=wide]) .player-hall__header {
+  background:none;
+}
+
 /* Garage composition, aligned to the 985 × 1596 wall. */
 .player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""] {
-  --studio:url("./assets/player-hall/garage-study-empty.webp");
+  --studio:url("./assets/player-hall/garage-study-empty-lite.webp");
 
   & .player-hall__spaces {width:200%;height:100%;left:0;top:0;transform:translateX(-50%)}
   & .player-hall__spaces::before {background:#100f0d}
@@ -986,3 +1103,21 @@
   & .player-hall__camera-ui .garage-vehicle-switch>span {font-size:clamp(12px,3.55cqw,18px);padding-inline:0}
   & .player-hall__space-arrow--left {top:min(47%,76cqw)}
 }
+/* Compensate for the longer shadow to the right of the imported cars. */
+.player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""][data-admin-garage="true"]:is([data-garage-vehicle="1"],[data-garage-vehicle="2"]) {
+  & .player-hall__parked-kart {left:76.5%}
+  & .player-hall__space-arrow--left {top:min(42%,68cqw)}
+}
+.player-hall-dialog .villa-scene-wait {
+  position:absolute;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:18px;
+  background:radial-gradient(ellipse at center,#15392e,#04140f 75%);color:#ffdf94;font:700 18px system-ui;
+}
+.villa-scene-wait span:only-of-type:nth-last-child(2)::before {
+  content:"";display:block;width:30px;height:30px;margin:0 auto 18px;border-radius:50%;
+  border:3px solid #ffd36b33;border-top-color:#ffdf94;animation:villa-scene-spin 1s linear infinite;
+}
+@keyframes villa-scene-spin {to{transform:rotate(360deg)}}
+.villa-scene-wait button {background:#0b241e;color:inherit;border:1px solid #cfa861;border-radius:24px;padding:10px 18px;font:inherit}
+.villa-scene-wait [data-hall-close] {position:absolute;left:14px;top:calc(12px + var(--hall-safe-top,0px));width:44px;height:44px;padding:0;font-size:26px}
+/* The loading cover hides the move, so the renderer can use the final camera immediately. */
+.player-hall-dialog .player-hall__room:is([data-space=garage][data-garage-focus=""],[data-space=hall][data-camera=wide]) .player-hall__spaces {transition:none}

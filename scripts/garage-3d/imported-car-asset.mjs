@@ -1,6 +1,29 @@
 import * as T from '../../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../../vendor/three/addons/loaders/GLTFLoader.js';
 
+export function applyBodyLacquer(material,imported=false){
+ const paint=material.isMeshPhysicalMaterial?material:new T.MeshPhysicalMaterial();
+ if(paint!==material){
+  T.MeshStandardMaterial.prototype.copy.call(paint,material);
+  paint.defines.PHYSICAL='';
+ }
+ // Broad hood and roof panels reflect more of the studio than the open cockpit.
+ if(imported){
+  paint.metalness=.45;
+  paint.roughness=.29;
+  paint.clearcoat=.32;
+  paint.clearcoatRoughness=.20;
+  paint.envMapIntensity=.74;
+  return paint;
+ }
+ paint.metalness=.64;
+ paint.roughness=.19;
+ paint.clearcoat=1;
+ paint.clearcoatRoughness=.075;
+ paint.envMapIntensity=1.22;
+ return paint;
+}
+
 const baseUrl=document.currentScript?.src||location.href;
 const assets={
  'bmw-e60':{mobileFile:'./assets/garage/models/bmw-m5-e60-v5-mobile.glb',file:'./assets/garage/models/bmw-m5-e60-v5.glb?v=20261108-admin-e60',paint:'E60_00',glass:'Tinted windows',wheels:'Anthracite alloy'},
@@ -35,7 +58,8 @@ export function createImportedCar(scene,look){
  body.traverse(object=>{
   if(!object.isMesh)return;
   object.geometry=object.geometry.clone();
-  object.material=object.material.clone();
+  object.material=object.material.name===asset.paint
+   ?applyBodyLacquer(object.material,true):object.material.clone();
   object.castShadow=true;
   object.receiveShadow=true;
   const kind=Object.keys(colors).find(key=>asset[key]===object.material.name);

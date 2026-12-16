@@ -1,6 +1,6 @@
 import {prepareMicroTransport,createMicroTransport} from './micro-transport-asset.mjs';
 import {prepareBicycle,createBicycle} from './bicycle-asset.mjs';
-import {prepareImportedCar,createImportedCar} from './imported-car-asset.mjs';
+import {prepareImportedCar,createImportedCar,applyBodyLacquer} from './imported-car-asset.mjs';
 window.pokerPrepareGarageVehicle=look=>window.PokerGarage.adminTransport(look?.transport)?prepareImportedCar(look.transport):look?.transport==='bicycle'?prepareBicycle():['scooter','hoverboard'].includes(look?.transport)?prepareMicroTransport(look.transport):Promise.resolve();
 import {createRenderScheduler} from '../shared/render-scheduler.mjs';
 import {disposeSceneResources} from './scene-resources.mjs';
@@ -29,9 +29,7 @@ export function makeModel(scene,look,options={}){
  const material=(color,metalness,roughness)=>new T.MeshPhysicalMaterial({color,metalness,roughness,clearcoat:metalness>.3?.65:.12,clearcoatRoughness:.12});
  const paint=material(G.item('paint',look.paint).color,.64,.19),felt=material(G.item('paint',look.paint).color,0,.93),gold=material('#e5aa28',1,.135),rubber=material('#171a1e',.04,.76),rim=material(G.wheelPaintColor(look),.86,.25),black=material('#0d1417',.35,.3),leather=material('#060809',.12,.36),light=material(G.item('light',look.light).color,.45,.2),fanMetal=material('#123e47',.86,.22);
  // Clear lacquer over a tinted metallic base.
- paint.clearcoat=1;
- paint.clearcoatRoughness=.075;
- paint.envMapIntensity=1.22;
+ applyBodyLacquer(paint);
  light.emissive.copy(light.color);light.emissiveIntensity=2.0;
  function mesh(geometry,mat,x=0,y=0,z=0,parent=car){if(options.prepareGeometry){const next=options.prepareGeometry(geometry);if(next!==geometry){geometry.dispose();geometry=next;}}const o=new T.Mesh(geometry,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
  const box=(w,h,d,m,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z);
@@ -599,15 +597,22 @@ export function makeModel(scene,look,options={}){
  updateLit(look);return {car,update:updateLit,measureClearance(){const wheel=boundsInFrame([steeringMount],car),glass=Object.values(hardware.windshield).find(g=>g.visible);return glass?boundsInFrame([glass],car).min.x-wheel.max.x:null;}};
 }
 window.pokerCreateGarage3D=function(host,look,state={}){
+ const parkedRoadCar=state.parking && window.PokerGarage.adminTransport(look.transport);
  const mobileCar=window.PokerGarage.adminTransport(look.transport)&&matchMedia("(max-width: 768px), (pointer: coarse)").matches;
  const shadowSize=mobileCar?1024:2048;
  let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});}catch(_){host.textContent='3D-просмотр недоступен на этом устройстве';return null;}
  renderer.setPixelRatio(state.snapshotOnly?1:Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=state.parking && !['bicycle','scooter','hoverboard'].includes(look.transport) ? .88 : 1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label',look.transport==='bicycle'?'Объёмный велосипед: потяните, чтобы повернуть':'Объёмная машина: потяните, чтобы повернуть');renderer.domElement.setAttribute('role','img');
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(state.snapshotOnly?25:35,1,.1,60);camera.zoom=state.previewScale||1;scene.add(new T.HemisphereLight('#c6d9ef','#44311e',1.25));
- for(const [color,intensity,x,y,z] of [['#fff0d0',4,1,6,5],['#9dcfff',2,-4,3,-3],['#ffffff',1.5,0,5,-4]]){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);l.castShadow=color==='#fff0d0';l.shadow.bias=-.0002;l.shadow.normalBias=.025;l.shadow.mapSize.set(shadowSize,shadowSize);l.shadow.camera.left=-5;l.shadow.camera.right=5;l.shadow.camera.top=5;l.shadow.camera.bottom=-5;scene.add(l);}
+ for(const [color,intensity,x,y,z] of [['#fff0d0',4,1,6,5],['#9dcfff',2,-4,3,-3],['#ffffff',1.5,0,5,-4]]){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);
+  if(parkedRoadCar){
+   if(x===-4)l.position.set(-5,5,1);
+   l.intensity*=x===1 ? .78 : .36;
+  }
+  l.castShadow=color==='#fff0d0';l.shadow.bias=-.0002;l.shadow.normalBias=.025;l.shadow.mapSize.set(shadowSize,shadowSize);l.shadow.camera.left=-5;l.shadow.camera.right=5;l.shadow.camera.top=5;l.shadow.camera.bottom=-5;scene.add(l);}
  const studio=new T.Scene();studio.background=new T.Color(state.roster||state.parking?'#171619':'#48505b');for(const [x,y,z,w,h,d] of [[0,5,0,7,.1,2],[4,2,0,.1,3,1.3],[-4,3,-2,.1,2,5],[0,2,-5,6,1,.1],[0,1.5,5,6,.35,.1]]){const p=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:'#ffffff'}));if(state.roster||state.parking){
    // Bright narrow softboxes against dark walls define the bodywork at list size.
    p.material.color.setRGB(6.5,6.1,5.6);
+   if(parkedRoadCar)p.material.color.multiplyScalar(.52);
    if(y===5)p.scale.z=.45;
    else p.scale.y=.48;
   }
@@ -625,7 +630,7 @@ window.pokerCreateGarage3D=function(host,look,state={}){
    strip.position.set(x,y,z);studio.add(strip);
   }
  }
- const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromScene(studio,.05,.1,100,{size:mobileCar?64:256});scene.environment=env.texture;scene.environmentIntensity=1.5;studio.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});pmrem.dispose();
+ const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromScene(studio,.05,.1,100,{size:mobileCar?(state.parking?128:64):256});scene.environment=env.texture;scene.environmentIntensity=1.5;studio.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});pmrem.dispose();
  const ground=new T.Mesh(new T.PlaneGeometry(30,30),new T.ShadowMaterial({opacity:state.parking?.56:.34}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const model=makeModel(scene,look);
  const glowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{color:{value:new T.Color(window.PokerGarage.item('light',look.light).color)},strength:{value:1}},vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;uniform vec3 color;uniform float strength;void main(){float d=p.x*p.x+p.y*p.y;float halo=exp(-d*3.5);float core=exp(-d*11.);float a=(halo*.42+core*.20)*strength;gl_FragColor=vec4(color,a);}' });
  const floorGlow=new T.Mesh(new T.PlaneGeometry(7.2,3.8),glowMat);floorGlow.rotation.x=-Math.PI/2;floorGlow.position.y=.014;floorGlow.renderOrder=1;scene.add(floorGlow);
