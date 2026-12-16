@@ -88,6 +88,7 @@
 }
 .home-reward-table__cards::-webkit-scrollbar { display:none; }
 #homePlayerMonth .reward-ace {
+  background-color:#100e0b; box-shadow:inset 0 0 0 1px #986d32; overflow:hidden;
   position:relative; container-type:inline-size; box-sizing:border-box; width:100%;
   aspect-ratio: 5/8; scroll-snap-align:start; padding:0; border:0; border-radius:6% / 4%;
   appearance:none; cursor:pointer; font:inherit; text-align:center; color:#ffe5af;
@@ -140,12 +141,12 @@
   -webkit-text-fill-color:transparent;
 }
 .reward-ace__hologram, .reward-ace > .reward-ace__knockout-art, .reward-ace__cups {
-  bottom:35%; height:39%; width:88%;
+  top:auto; bottom:35%; height:39%; width:88%;
 }
 .reward-ace:has(.reward-ace__hologram) h3 {top:1%}
 .reward-ace:has(.reward-ace__hologram) .reward-divider {top:9%}
 .reward-ace:has(.reward-ace__hologram) .reward-ace__bonus {top:12%}
-.reward-ace__hologram {height:42.9%}
+.reward-ace__hologram {height:39%}
 .reward-ace__hologram img, .reward-ace .reward-ace__knockout-art img {
   display:block; width:100%; height:100%; object-fit:contain; object-position:bottom;
   filter:drop-shadow(0 1cqw 1cqw #0009);

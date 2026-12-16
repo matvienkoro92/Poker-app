@@ -108,7 +108,7 @@
     steps.innerHTML='<div class="wb-progress">Получено '+received+' из '+list.length+
       '<div aria-hidden="true">'+list.map(step=>'<i class="'+(step.claimed?'earned':'')+'"></i>').join("")+'</div></div>'+
       '<div class="wb-list">'+rows.join("")+'</div>'+
-      (!guestOffer&&data.available&&!welcomePreview?'<button type="button" class="welcome-check" data-welcome-check>Проверить</button>':'');
+      (!guestOffer&&data.available&&!welcomePreview?'<button type="button" class="welcome-check" data-welcome-check>Проверить подписки <br>и начислить бонус</button>':'');
     welcomeDialog.querySelector("[data-welcome-message]").textContent=data.message || "";
     welcomeDialog.querySelector(".wb-signup").hidden=!guestOffer;
     welcomeDialog.querySelector(".wb-info").hidden=guestOffer;

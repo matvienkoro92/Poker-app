@@ -5607,6 +5607,7 @@ html[data-theme="gold"] #app.app--view-home .home-daily-shortcuts--lounge {
 #homeWelcomeBonusDialog p[data-welcome-message]:empty {display:none}
 #homeWelcomeBonusDialog p[data-welcome-message] {text-align:center}
 #homeWelcomeBonusDialog .welcome-check {
+  padding:7px 4px;white-space:normal;box-sizing:border-box;
   display:block;margin:4cqw auto 0;width:95%;min-height:clamp(48px,14cqw,62px);
   border:1px solid #ffdf78;border-radius:4cqw;color:#171200;
   background:linear-gradient(#fff4b9,#ffd55d 48%,#efa91e);
