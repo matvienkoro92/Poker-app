@@ -2093,6 +2093,14 @@
 
   // Draw only the light over the hand, in the coordinates of the 1280 × 610 scene.
   var stopDealFire = null;
+  var dealDragons;
+  function prepareDealDragons() {
+    if (!dealDragons || (dealDragons.complete && !dealDragons.naturalWidth)) {
+      dealDragons = new Image();
+      dealDragons.src = "./assets/home-ace-dragons.webp";
+    }
+    return dealDragons;
+  }
   function startDealFire(hand) {
     if (stopDealFire) stopDealFire();
     var hero = hand && hand.closest(".home-daily-poker");
@@ -2105,9 +2113,8 @@
     var ctx = canvas.getContext("2d");
     if (!ctx) return;
     hero.appendChild(canvas);
-    var start = performance.now(), frame;
-    var art = new Image();
-    art.src = "./assets/home-ace-dragons.webp";
+    var start, frame, firstFrame;
+    var art = prepareDealDragons();
     var paths = [
       [700,248,635,123,843,121,918,195, 1010,282,881,357,791,324, 722,299,712,242,668,201],
       [817,231,852,354,684,389,614,309, 547,231,635,144,722,133, 792,114,868,136,922,167]
@@ -2129,6 +2136,9 @@
       ctx.fillRect(x-r,y-r,2*r,2*r);
     }
     function draw(now) {
+      // Start at the first painted frame, even if the WebView was busy.
+      if (start == null) firstFrame = start = now;
+      if (!art.complete && now-firstFrame < 750) start = Math.max(start,now-150);
       var age = Math.max(0,now-start);
       if (age >= 1220 || !hero.contains(hand) || document.hidden) return stop();
       ctx.setTransform(1,0,0,1,-540,0);
@@ -2285,6 +2295,13 @@
     }
     updateHomeDealStatus();
     var startedAt = Date.now();
+    // The finished hand stays visible until the next click. Restore both aces
+    // for every new deal and keep the previous faces for network rollback.
+    var lastFaces;
+    if (hero && !hand.querySelector(".daily-poker-card--back")) {
+      lastFaces = Array.from(hand.children);
+      hand.innerHTML = cardHtml(null,true) + cardHtml(null,true);
+    }
     if (hand) {
       hand.classList.remove("from-aces");
       hand.classList.add("is-dealing");
@@ -2331,6 +2348,7 @@
         if(epoch!==dailyPokerState.sessionEpoch)return;
         if (stopDealFire) stopDealFire();
         removeOutgoingReady();
+        if (lastFaces) hand.replaceChildren(...lastFaces);
         if (launchButton) launchButton.textContent = previousLabel;
         if (hand) hand.classList.remove("is-dealing");
         resetManualDeal();
@@ -2404,6 +2422,7 @@
       updateTimer();return;
     }
     dailyPokerState.initialized=true;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) prepareDealDragons();
     dailyPokerState.identity=dailyPokerIdentity();
     resetManualDeal();
     bind();

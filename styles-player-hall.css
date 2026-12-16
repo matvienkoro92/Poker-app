@@ -1412,14 +1412,20 @@ body:has(.board-games-shell.billiards-shell--overlay[open]) .living-board-focus 
 }
 .player-hall__room > .villa-hall-hint {z-index:10000}
 
-dialog.villa-key-intro {
+
+.player-hall-dialog .villa-key-layer {
+  position:fixed;inset:0;display:flex;overflow:auto;z-index:2147483646;
+  background:rgb(0 0 0 / 65%);pointer-events:auto;touch-action:pan-y;
+}
+.player-hall-dialog .villa-key-intro {
+  position:relative;flex:none;
   box-sizing:border-box; width:min(92vw,410px); max-width:none; max-height:94dvh;
   overflow:auto; padding:0; margin:auto; border:1.5px solid #f6ca68; border-radius:26px;
   background:radial-gradient(ellipse at 50% 27%,#15583b,#012517 54%,#00170e);
   color:#fff6df; text-align:center; font:500 clamp(15px,4.2vw,18px)/1.35 system-ui,sans-serif;
   box-shadow:0 10px 50px #0009,inset 0 0 28px #6ade8412;
 }
-.villa-key-intro::backdrop {background:#000a;backdrop-filter:blur(4px)}
+
 .villa-key-frame {display:none}
 .villa-key-intro.has-banner .villa-key-frame {display:block;position:absolute;inset:0;overflow:hidden}
 .villa-key-intro:not(.has-banner) {padding:24px 16px}
@@ -1434,8 +1440,11 @@ dialog.villa-key-intro {
 }
 /* The supplied banner includes its lettering. Keep the accessible copy and
    native action, and show the HTML layout if the artwork cannot load. */
-dialog.villa-key-intro.has-banner {
-  container-type:inline-size; width:min(94vw,53dvh,440px); max-height:none; aspect-ratio:918/1615;
+ .player-hall-dialog .villa-key-intro.has-banner {
+  container-type:inline-size;
+  width:min(94vw,53vh,440px);width:min(94vw,53dvh,440px);
+  height:min(165.37vw,93.24vh,774px);height:min(165.37vw,93.24dvh,774px);
+  max-height:none;
   border:0; border-radius:7.3% / 4.15%; overflow:hidden; background:#002616;
 }
 .villa-key-intro.has-banner .villa-key-art {

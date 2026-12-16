@@ -1,9 +1,9 @@
 'use strict';
 const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
-const {chromium}=require('playwright');
+const {chromium,webkit}=require('playwright');
 const root=path.resolve(__dirname,'..');
 (async()=>{
- const browser=await chromium.launch();
+ const browser=await (process.env.VILLA_WEBKIT ? webkit : chromium).launch();
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -34,9 +34,22 @@ const root=path.resolve(__dirname,'..');
   await page.addScriptTag({url:'/app-club-hints.js'});
   await page.evaluate(()=>window.__pokerTelegramAuth.user={memberId:window.testAccount});
   await page.addScriptTag({url:'/app-player-hall.js'});
+  // A hidden welcome card must never leave the villa behind a click shield.
+  const hide=await page.addStyleTag({content:'.villa-key-intro{display:none!important}'});
+  await page.evaluate(()=>pokerOpenPlayerHall());
+  await page.waitForSelector('.player-hall__room');
+  await page.waitForFunction(()=>!document.querySelector('.villa-key-layer'));
+  await page.locator('.player-hall__space-arrow--right').first().click({trial:true,timeout:2500});
+  await hide.evaluate(el=>el.remove());
   await page.evaluate(()=>pokerOpenPlayerHall());
   const intro=page.locator('.villa-key-intro[open]');
-  await intro.waitFor({timeout:2000});
+  await intro.waitFor({timeout:5000});
+  assert.equal(await page.locator('dialog:modal').count(),1);
+  await page.locator('.villa-key-intro.has-banner').waitFor();
+  await page.locator('.villa-key-layer').click({position:{x:2,y:2}});
+  assert.equal(await intro.count(),0);
+  await page.evaluate(()=>pokerOpenPlayerHall());
+  await page.locator('.villa-key-intro.has-banner').waitFor();
   assert.equal(await page.locator('.villa-hall-hint').count(),0);
   for(const [width,height] of [[320,568],[390,844]]){
    await page.setViewportSize({width,height});

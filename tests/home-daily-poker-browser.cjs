@@ -248,6 +248,11 @@ async function check(browser,width,win){
       getComputedStyle(el.querySelector('#dailyPokerBoardCards')).visibility];
   });
   assert.deepEqual(repeat,[true,false,'hidden']);
+  await hero.locator('#dailyPokerHoleCards.from-aces .daily-poker-card--dealt').first().waitFor();
+  assert.equal(plays,2);
+  assert.equal(await hero.locator('.deal-fire').count(), reduced ? 0 : 1);
+  assert.equal(await hero.locator('#dailyPokerHoleCards .daily-poker-card').first().evaluate(
+    card=>getComputedStyle(card,'::before').animationName),reduced?'deal-ink-out':'ace-vanish');
   assert.equal(await hero.locator('.deal-scene').getAttribute('data-reaction'),null);
   await page.close();
 }

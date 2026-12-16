@@ -449,7 +449,13 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
     const key = 'twoaces:villa:key:v1:' + data.accountId;
     if (shownHallHints.has(key)) return showRoomHint();
     try { if (localStorage.getItem(key)) return showRoomHint(); } catch {}
-    const intro = document.createElement('dialog');
+    // The villa already owns the modal top layer. Keep the card and its
+    // shade together so a re-render cannot leave a blocking backdrop.
+    const layer = document.createElement('div');
+    layer.className = 'villa-key-layer';
+    const intro = document.createElement('div');
+    intro.setAttribute('role','dialog');
+    intro.setAttribute('open','');
     intro.className = 'villa-key-intro';
     intro.setAttribute('aria-labelledby','villa-key-title');
     intro.innerHTML = `
@@ -462,19 +468,48 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
       </section>
       <button type="button">Забрать ключ</button>`;
     const art = intro.querySelector('img');
-    art.onload = () => intro.classList.add('has-banner');
-    art.src = './assets/villa-key-entry.webp';
-    dialog.append(intro);
-    const cleanup = () => { intro.close(); intro.remove(); dialog.removeEventListener('close',cleanup); };
-    dialog.addEventListener('close',cleanup,{once:true});
-    intro.oncancel = () => { cleanup(); };
-    intro.querySelector('button').onclick = () => {
+    const button = intro.querySelector('button');
+    function cleanup() {
+      layer.remove();
+      dialog.removeEventListener('cancel',cancel);
+      dialog.removeEventListener('close',cleanup);
+      observer.disconnect();
+    }
+    function cancel(event) {
+      if (layer.isConnected) event.preventDefault();
+      cleanup();
+    }
+    const observer = new MutationObserver(() => {
+      if (!layer.isConnected) cleanup();
+    });
+    function checkCard() {
+      if (!layer.isConnected) return;
+      const rect = intro.getBoundingClientRect();
+      if (rect.width < 80 || rect.height < 60 || rect.bottom <= 0 || rect.top >= innerHeight ||
+          getComputedStyle(intro).visibility === 'hidden' || getComputedStyle(intro).opacity === '0') {
+        cleanup();
+      }
+    }
+    button.onclick = () => {
       cleanup();
       shownHallHints.add(key);
       try { localStorage.setItem(key,'1'); } catch {}
       showRoomHint();
     };
-    intro.showModal();
+    layer.onclick = event => { if (event.target === layer) cleanup(); };
+    dialog.addEventListener('close',cleanup,{once:true});
+    dialog.addEventListener('cancel',cancel);
+    observer.observe(dialog,{childList:true});
+    layer.append(intro);
+    dialog.append(layer);
+    button.focus({preventScroll:true});
+    requestAnimationFrame(checkCard);
+    art.onload = () => {
+      if (!layer.isConnected || !art.naturalWidth) return;
+      intro.classList.add('has-banner');
+      requestAnimationFrame(checkCard);
+    };
+    art.src = './assets/villa-key-entry.webp';
   }
   function showRoomHint() {
     if (!data?.self || data.guest || tab !== 'room' || garageFocus || camera !== 'wide') return;
