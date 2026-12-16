@@ -304,7 +304,7 @@ body .cw-guest-tour.cw-villa-tour .cw-options button.cw-link {order:1;text-align
 .cw-villa-tour .cw-options {display:grid;grid-template-columns:1fr;gap:0}
 
 .cw-villa-tour .cw-tip {container-type:inline-size}
-.cw-villa-photo {grid-column:1/-1;width:100%;aspect-ratio:580/310;max-height:clamp(108px,22dvh,196px);border-radius:12px;background:url("./assets/club-tour-ocean-villa.png") 15.1% 39% / 119.31% auto no-repeat;background-position-y:max(49%,calc(100% + 38.4cqw))}
+.cw-villa-photo {grid-column:1/-1;width:100%;aspect-ratio:580/310;max-height:clamp(108px,22dvh,196px);border-radius:12px;background:url("./assets/club-tour-ocean-villa.webp") 15.1% 39% / 119.31% auto no-repeat;background-position-y:max(49%,calc(100% + 38.4cqw))}
 .cw-villa-tour .cw-hole {border-radius:15px;box-shadow:0 0 0 2px #ffe486,0 0 22px #ffcc45a6,0 0 0 200vmax #000a}
 @media(max-height:650px){.cw-villa-photo {height:17dvh}}
 .cw-guest-tour .cw-tip p b {color:#ffdf88;font-weight:800}

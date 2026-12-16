@@ -7,7 +7,7 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
   try {
     const page = await browser.newPage({viewport:{width:375,height:700}});
     await page.setContent('<body style="background:#00120c;font-family:Arial"><div id="app"><div class="view" data-view="raffles" style="container-type:inline-size"><div id="rafflesActiveChooser" class="draw-grid"><article class="draw-card draw-card--sapphire"><h3>Кеш-приз</h3><strong class="draw-sum">10 000 ₽</strong><button class="draw-join">Участвовать</button></article></div></div></div>');
-    await page.route('https://test.local/raffle-participation.png', route => route.fulfill({path:'assets/raffle-participation.png'}));
+    await page.route('https://test.local/raffle-participation.webp', route => route.fulfill({path:'assets/raffle-participation.webp'}));
     await page.route("https://test.local/raffle-joined.webp", route => route.fulfill({path:"assets/raffle-joined.webp"}));
     await page.addStyleTag({content:require('node:fs').readFileSync('styles-raffles.css','utf8').replaceAll('./assets/','https://test.local/')});
     await page.addScriptTag({content:`

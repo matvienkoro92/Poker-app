@@ -5549,7 +5549,7 @@ html[data-theme="gold"] #app.app--view-home .home-daily-shortcuts--lounge {
 
 /* Newcomer rewards. Only the illustration and icons are sampled from the artwork. */
 #homeWelcomeBonusDialog {
-  --wb-art:url("./assets/welcome-rewards-atlas.png");
+  --wb-art:url("./assets/welcome-rewards-atlas.webp");
   container-type:inline-size;width:min(96vw,470px);max-width:none;max-height:95dvh;
   padding:0;border:1px solid #dbb347;border-radius:20px;background:#00190b;
   color:#fff2d7;font:600 16px/1.15 system-ui;overflow:auto;scrollbar-width:none;
@@ -5628,7 +5628,7 @@ html[data-theme="gold"] #app.app--view-home .home-daily-shortcuts--lounge {
 }
 .wb-choice-art {
   position:absolute;left:0;right:0;top:calc(-25cqw - 1px);height:72cqw;pointer-events:none;
-  background:url("./assets/welcome-poker-choice.png") 46% 11.15% / 113% auto no-repeat;
+  background:url("./assets/welcome-poker-choice.webp") 46% 11.15% / 113% auto no-repeat;
   clip-path:polygon(0 100%,0 47%,14% 42%,16% 37%,18% 29%,33% 28%,35% 26%,40% 13%,48% 5%,57% 1%,69% 7%,75% 17%,75% 37%,79% 48%,100% 54%,100% 100%);
   mask-image:linear-gradient(black 82%,transparent);
 }
@@ -5642,11 +5642,11 @@ html[data-theme="gold"] #app.app--view-home .home-daily-shortcuts--lounge {
 :is(#welcomePokerChoice,#bonusJoin) [data-choice=create] {margin-top:3.3cqw;color:#fff4d7;background:linear-gradient(#05361a,#001b0a)}
 :is(#welcomePokerChoice,#bonusJoin) [data-choice=later] {margin-top:1cqw;color:#fff2ca;background:transparent;box-shadow:none;border:0;font-weight:500;font-size:max(14px,4.2cqw);text-decoration:underline;text-underline-offset:4px}
 :is(#welcomePokerChoice,#bonusJoin) [data-choice=close] {position:absolute;right:0;top:0;width:max(44px,13cqw);color:#ffe38b;background:none;box-shadow:none;border:0;font:500 8cqw/1 system-ui}
-/* Follow both angled edges of the handset in welcome-poker-choice.png. */
+/* Follow both angled edges of the handset in welcome-poker-choice.webp. */
 .wb-choice-art::after {
   content:"";position:absolute;left:18.1%;top:30.55%;width:12.65%;aspect-ratio:72/148;
   transform-origin:0 0;transform:matrix(1,-.09,.18,1,0,0);
-  border-radius:13% / 7%;background:url("./assets/welcome-poker21-screen.jpg") center / 100% 100% no-repeat;
+  border-radius:13% / 7%;background:url("./assets/welcome-poker21-screen.webp") center / 100% 100% no-repeat;
   box-shadow:0 0 0 .35cqw #100f0c,inset 0 0 .6cqw #0007;
 }
 
@@ -5674,7 +5674,7 @@ dialog.wb-win {
 }
 .wb-prize i {
   position:absolute;top:-17cqw;left:calc(50% - 16cqw);width:32cqw;height:32cqw;
-  background:url("./assets/welcome-rewards-atlas.png") -5.8cqw -116.3cqw / 136.6cqw auto;
+  background:url("./assets/welcome-rewards-atlas.webp") -5.8cqw -116.3cqw / 136.6cqw auto;
   mask-image:radial-gradient(circle,black 62%,transparent 71%);
 }
 .wb-prize b {display:block;font:950 17cqw/1.15 system-ui;color:#ffdc67;text-shadow:0 0 18px #ffb00060}

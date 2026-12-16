@@ -277,3 +277,55 @@ function initPwaAuthRestoreRuntime(deps) {
     runPwaStandaloneUnidentifiedFlow: runPwaStandaloneUnidentifiedFlow
   };
 }
+
+// Validate restored credentials independently of individual feature permissions.
+(function installPwaRenewal() {
+  if (typeof window === "undefined" || !window.addEventListener) return;
+  let pending = "", lastToken = "", nextCheck = 0;
+  async function check(force) {
+    try {
+      const auth = pokerApiAuthJsonBody({});
+      const key = auth.pwaSession ? "pwaSession" : "pwaVkSession";
+      const token = auth[key];
+      if (!token || auth.initData || pending === token ||
+          (lastToken === token && Date.now() < nextCheck && !force)) return;
+      pending = token;
+      try {
+        const response = await pokerFetchWithTimeout(getApiBase()+"/api/auth-pwa-refresh", {
+          method:"POST", cache:"no-store", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({[key]:token})
+        }, 10000);
+        const result = await response.json();
+        if (pokerApiAuthJsonBody({})[key] !== token) return;
+        const vk = key === "pwaVkSession";
+        const record = vk ? pokerReadPwaVkSessionRecord() : pokerReadPwaTgSessionRecord();
+        if (record && record.token !== token) return;
+        if (response.status === 401 && ["session_invalid","session_revoked"].includes(result.code)) {
+          pokerClearPwaAuthSessions();
+          window.__pokerTelegramAuth = {status:"no_telegram",user:null,error:null};
+          if (window.__pokerClearSessionsAndReloadForLogin) window.__pokerClearSessionsAndReloadForLogin();
+          else if (window.__pokerShowLoggedOutState) window.__pokerShowLoggedOutState();
+          else window.location.reload();
+          window.alert("Сессия завершена. Войди снова в свой аккаунт Two Aces.");
+          return;
+        }
+        if (!response.ok || !result.ok) return;
+        if (result.token && record && record.user) {
+          if (vk) pokerSavePwaVkSession(result.token,record.user);
+          else pokerSavePwaTgSession(result.token,record.user,record);
+        }
+        lastToken = result.token || token;
+        nextCheck = Date.now()+3600000;
+      } finally {
+        if (pending === token) pending = "";
+      }
+    } catch (_) { /* Offline or server unavailable. Keep credentials for retry. */ }
+  }
+  function resume() { if (!document.hidden) check(false); }
+  window.addEventListener("poker-pwa-unauthorized", () => check(true));
+  window.addEventListener("poker-telegram-auth", resume);
+  window.addEventListener("pageshow", resume);
+  window.addEventListener("online", resume);
+  document.addEventListener("visibilitychange", resume);
+  window.setInterval(resume,3600000);
+})();

@@ -29,6 +29,7 @@ const handlers = {
   "club-honors": () => require(path.join(handlersDir, "club-honors.js")),
   "player-hall": () => require(path.join(handlersDir, "player-hall.js")),
   "profile-appearance": () => require(path.join(handlersDir, "profile-appearance.js")),
+  "auth-pwa-refresh": () => require(path.join(handlersDir, "auth-pwa-refresh.js")),
   "auth-telegram": () => require(path.join(handlersDir, "auth-telegram.js")),
   "auth-telegram-login": () => require(path.join(handlersDir, "auth-telegram-login.js")),
   "auth-email": () => require(path.join(handlersDir, "auth-email.js")),

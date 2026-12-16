@@ -389,7 +389,7 @@ dialog.draw-checklist {
 .draw-checklist::backdrop {background:#000b;backdrop-filter:blur(5px)}
 .draw-checklist button {cursor:pointer;font:inherit;background:none;border:none;color:inherit;padding:0}
 .draw-checklist .draw-scene {
-  position:relative;height:113cqw;background:url("./assets/raffle-participation.png") 13.49% 6.93% / 242.36% auto no-repeat;
+  position:relative;height:113cqw;background:url("./assets/raffle-participation.webp") 13.49% 6.93% / 242.36% auto no-repeat;
   mask-image:linear-gradient(black 89%,transparent);
 }
 .draw-checklist.is-joined .draw-scene {background:center/cover no-repeat url("./assets/raffle-joined.webp")}
