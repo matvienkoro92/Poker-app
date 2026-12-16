@@ -3158,4 +3158,238 @@ var SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE = {
       ]
     }
   ]
+,
+  "15.12.2026": [
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "blue": false,
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "мистерFox",
+          "place": 4,
+          "reward": 1147.9,
+          "points": 70
+        },
+        {
+          "nick": "aRbyZ",
+          "place": 15,
+          "reward": 508.32,
+          "points": 0
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 5,
+          "reward": 29.99,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "blue": false,
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "мистерFox",
+          "place": 1,
+          "reward": 6297.05,
+          "points": 135
+        },
+        {
+          "nick": "Baldendi",
+          "place": 2,
+          "reward": 3557.81,
+          "points": 110
+        },
+        {
+          "nick": "Spartak",
+          "place": 4,
+          "reward": 1811.25,
+          "points": 70
+        },
+        {
+          "nick": "time2bass",
+          "place": 8,
+          "reward": 690.93,
+          "points": 30
+        }
+      ]
+    },
+    {
+      "time": "14:00",
+      "name": "Black Magic 60K",
+      "blue": true,
+      "buyin": 1500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Брачо",
+          "place": 3,
+          "reward": 5679,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "blue": false,
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "😈777😈",
+          "place": 1,
+          "reward": 15480,
+          "points": 135
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 5,
+          "reward": 13667.5,
+          "points": 60
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 2,
+          "reward": 1280,
+          "points": 110
+        },
+        {
+          "nick": "мистерFox",
+          "place": 6,
+          "reward": 110,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Турнир Тракториста",
+      "blue": false,
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Бабник",
+          "place": 1,
+          "reward": 44400,
+          "points": 135
+        },
+        {
+          "nick": "time2bass",
+          "place": 6,
+          "reward": 7300,
+          "points": 50
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 11,
+          "reward": 600,
+          "points": 0
+        },
+        {
+          "nick": "Player6E0908",
+          "place": 20,
+          "reward": 100,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Prime PKO 200K",
+      "blue": true,
+      "buyin": 5000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "XP4562075",
+          "place": 6,
+          "reward": 4780,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "tatarin_1",
+          "place": 1,
+          "reward": 36525,
+          "points": 135
+        },
+        {
+          "nick": "Luck_is_Suck",
+          "place": 2,
+          "reward": 14900,
+          "points": 110
+        },
+        {
+          "nick": "Shkarubo",
+          "place": 3,
+          "reward": 4125,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "😈777😈",
+          "place": 1,
+          "reward": 26123.19,
+          "points": 135
+        },
+        {
+          "nick": "WiNifly",
+          "place": 2,
+          "reward": 5769.15,
+          "points": 110
+        },
+        {
+          "nick": "Luck_is_Suck",
+          "place": 5,
+          "reward": 3273.94,
+          "points": 60
+        },
+        {
+          "nick": "Уголь",
+          "place": 3,
+          "reward": 365,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "23:00",
+      "name": "Black Magic 80K",
+      "blue": true,
+      "buyin": 1200,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Hazzzzz",
+          "place": 3,
+          "reward": 2886,
+          "points": 90
+        }
+      ]
+    }
+  ]
 };
