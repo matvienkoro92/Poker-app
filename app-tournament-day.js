@@ -2481,7 +2481,7 @@ function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
   var known = !!player && !!history;
   var earnedCount = 0;
   var cups = HOME_TOURNAMENT_WEEK_ORDER.map(function (weekday) {
-    var count = known ? (history[weekday]?.results || []).reduce(function (total, result) {
+    var count = known ? (history[weekday]?.cupResults || history[weekday]?.results || []).reduce(function (total, result) {
       return total + result[1].filter(function (entry) {
         return entry[0] === 1 && normalize(entry[1]) === player;
       }).length;

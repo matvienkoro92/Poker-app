@@ -110,7 +110,7 @@
    const info=window.HOME_TOURNAMENT_HISTORY_BY_WEEKDAY?.[cupDay] || {};
    const name=weeklyCups.find(([day])=>String(day)===cupDay)[1];
    const nick=personalRow ? personalNick : button.closest('[data-club-honors-nick]')?.dataset.clubHonorsNick;
-   const wins=(info.results||[]).flatMap(([date,podium])=>podium
+   const wins=(info.cupResults||info.results||[]).flatMap(([date,podium])=>podium
     .filter(([place,player])=>place===1&&nickKey(player)===nickKey(nick))
     .map(([, , prize])=>({date,prize}))).reverse();
    const rub=value=>typeof value==='number'?value.toLocaleString('ru-RU')+' ₽':'—';
@@ -197,7 +197,7 @@
   if(weeklyCupIndex?.history===history&&weeklyCupIndex.catalog===catalog)return weeklyCupIndex.cups;
   const cups=weeklyCups.map(([day,name])=>{
    const wins=new Map();
-   for(const [,podium] of history[day]?.results||[]){
+   for(const [,podium] of history[day]?.cupResults||history[day]?.results||[]){
     for(const [place,nick] of podium)if(place===1){
      const key=nickKey(nick);wins.set(key,(wins.get(key)||0)+1);
     }

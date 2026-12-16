@@ -11,6 +11,7 @@ test('hall request starts alongside CSS and does not wait for the race garage', 
   const ctx = vm.createContext({
     adminVisible: () => true, guestMode: () => false, loungeLive: null, detail: null,
     dialog: {open: true, classList:{add(){},remove(...names){calls.push(names.join(','));}}}, request: 0, generation: 0,
+    sceneImage: async name => { calls.push(name); },
     warmRoomArt: () => calls.push('art'),
     adminGarage:()=>false,window: {PokerGarage:{availableTransport:()=>"kart"},pokerEnsureLazyDomains: () => new Promise(resolve => { stylesReady = resolve; })},
     pokerSocialRequest: async (route,body) => { calls.push(body.action); return {hall: {featured: []}}; },
@@ -19,8 +20,8 @@ test('hall request starts alongside CSS and does not wait for the race garage', 
   });
   vm.runInContext(code, ctx);
   const done = ctx.open('');
-  assert.deepEqual(calls, ['player-hall-dialog--immersive,player-hall-dialog--picker', 'art', 'get', 'start-room']);
+  assert.deepEqual(calls, ['player-hall-dialog--immersive,player-hall-dialog--picker', 'art', 'awards-study-lite.webp', 'get', 'start-room']);
   stylesReady();
   await done;
-  assert.deepEqual(calls, ['player-hall-dialog--immersive,player-hall-dialog--picker', 'art', 'get', 'start-room', 'render']);
+  assert.deepEqual(calls, ['player-hall-dialog--immersive,player-hall-dialog--picker', 'art', 'awards-study-lite.webp', 'get', 'start-room', 'render']);
 });

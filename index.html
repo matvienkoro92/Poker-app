@@ -559,7 +559,7 @@
     <link type="application/poker-lazy-style" data-poker-lazy-domain="hall" href="./styles-hall.css?v=4.002" />
     <link rel="stylesheet" href="./styles-tournament.css?v=4.002" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-news-modal home-news-feed" data-poker-lazy-position="source" href="./styles-home-feed-details.css?v=1" />
-    <link rel="stylesheet" href="./styles-home-daily-poker.css?v=20261213-balance">
+    <link rel="stylesheet" href="./styles-home-daily-poker.css?v=won-total1">
     <link rel="stylesheet" href="./styles-home-overrides.css?v=session-help1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="tournament-bet" data-poker-lazy-position="source" href="./styles-home-deferred-bet.css?v=1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="home-widget-sng daily-poker raffles" data-poker-lazy-position="source" href="./styles-home-deferred-sng.css?v=1" />
@@ -572,7 +572,7 @@
     <link type="application/poker-lazy-style" data-poker-lazy-domain="tournament-scene" data-poker-lazy-position="source" href="./styles-home-tournament-scene.css?v=20261118-history-nav" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-player-hall.css?v=villa-layer3" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-hall-achievements.css?v=20261011-1" />
-    <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-player-lounge.css?v=scene-ready1" />
+    <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-player-lounge.css?v=studio11" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="chat villa" href="./styles-garage-technical-menu.css?v=20261018-unlock-badge-1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-avatar-dialog" data-poker-lazy-position="source" href="./styles-profile-avatar-dialog.css?v=1" />
     <link type="application/poker-lazy-style" data-poker-lazy-domain="profile-details" data-poker-lazy-position="source" href="./styles-profile-detail-modals.css?v=1" />
@@ -1118,6 +1118,7 @@
             <span id="homeDealBalance" hidden>Баланс <b></b> бонусов</span>
           </div>
           <div data-home-daily-mount aria-busy="true"><button type="button" class="daily-poker__play-btn" disabled>Раздать</button></div>
+          <div id="homeDailyPokerWon" hidden></div>
         </section>
         </div>
         <div class="home-daily-shortcuts--lounge" aria-label="Быстрые разделы клуба">
@@ -1886,7 +1887,7 @@
     <script defer src="./updates-data.js?v=4.002"></script>
     <script defer src="./app-click-sound.js?v=4.030"></script>
     <script defer src="./app-home-init.js?v=20261212-menu-fit"></script>
-    <script defer src="./app-home-daily-total.js?v=4.004"></script>
+    <script defer src="./app-home-daily-total.js?v=won-total1"></script>
     <script defer src="./app-home-daily-poker.js?v=20261213-early"></script>
     <script src="./asset-runtime-config.js?v=4.002"></script>
     <script defer src="./app-home-jackpot-guide.js?v=2"></script>
@@ -1899,8 +1900,8 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="planner-access" src="./app-home-planner-access.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="planner-access" src="./app-home-planner-runtime.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="planner-access" src="./app-home-planner.js?v=4.002"></script>
-    <script defer src="./app-tournament-day.js?v=20261213-pko400"></script>
-    <script defer src="./app-tournament-history-data.js?v=20261128-saturday-knockout-history"></script>
+    <script defer src="./app-tournament-day.js?v=weekly-cups-20261217"></script>
+    <script defer src="./app-tournament-history-data.js?v=weekly-cups-20261217"></script>
     <script defer src="./app-tournament-history.js?v=20261118-history-nav"></script>
     <script defer src="./app-home-widgets-bootstrap.js?v=20261213-roster2"></script>
     <script defer src="./app-home-deeplinks.js?v=20261118-cooler-paused"></script>
@@ -1929,12 +1930,12 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="portrait-renderer" src="./app-news-portrait-catalog.js?v=20261205"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-scooter-catalog.js?v=20261105-sky1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-bicycle-catalog.js?v=20261105-bike1"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-garage-catalog.js?v=20261110-club-honors-v1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="garage reward-catalogs news-vehicles" src="./app-garage-catalog.js?v=studio11"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage news-portraits" src="./app-garage-showcase.js?v=context-hints1"></script>
     <link rel="stylesheet" href="./styles-home-cups.css?v=20261111-transparent-cups">
     <link type="application/poker-lazy-style" data-poker-lazy-domain="club-honors hall profile chat home-news-modal villa" data-poker-lazy-position="source" href="./styles-club-honors.css?v=20261111-ring-shelf-v3">
-    <script type="application/poker-lazy" data-poker-lazy-domain="honor-details hall profile-core public-player home-news-modal" src="./app-club-honors.js?v=20261213-pko400"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="garage news-vehicles" src="./app-garage-workshop.js?v=scene-ready1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="honor-details hall profile-core public-player home-news-modal" src="./app-club-honors.js?v=weekly-cups-20261217"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="garage news-vehicles" src="./app-garage-workshop.js?v=studio11"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="garage" src="./app-bicycle-workshop.js?v=20261105-vehicle-clear4"></script>
     <script defer src="./app-profile-appearance.js?v=4.020.1.31-ci2"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-lounge-live.js?v=20261009-presence-1"></script>
@@ -1943,7 +1944,7 @@
     <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-hall-card-pick.js?v=20261016-admin-replay-1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-hall-table.js?v=20261111-honors-v11"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-garage-radio.js?v=garage-studio4"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-player-hall.js?v=scene-ready1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="chat villa" src="./app-player-hall.js?v=garage-switch4"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-common hall home-month" src="./app-rating-core.js?v=4.002"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="achievement-history" src="./achievement-history.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="rating-spring" src="./app-rating-spring-season.js?v=4.002"></script>

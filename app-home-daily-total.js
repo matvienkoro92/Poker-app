@@ -11,8 +11,9 @@
 
     function render(total) {
       var amount = Math.round(total).toLocaleString("ru-RU").replace(/\u00a0/g, " ");
-      output.innerHTML = "Уже выиграно <strong>" + amount + " ₽</strong>";
+      output.innerHTML = "Игроки уже выиграли <strong>" + amount + " ₽</strong>";
       output.title = "Общая сумма выигрышей всех игроков за всё время";
+      output.hidden = false;
     }
 
     try {
