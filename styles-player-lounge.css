@@ -908,3 +908,81 @@
 .player-hall__room[data-space=garage] .player-hall__parked-kart {
   z-index: 4;
 }
+
+/* Garage composition, aligned to the 985 × 1596 wall. */
+.player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""] {
+  --studio:url("./assets/player-hall/garage-study-empty.webp");
+
+  & .player-hall__spaces {width:200%;height:100%;left:0;top:0;transform:translateX(-50%)}
+  & .player-hall__spaces::before {background:#100f0d}
+  & .player-hall__space-view--garage {width:50%;height:100%;left:50%;background:#120f0d;isolation:isolate}
+  & .player-hall__space-view--garage::before {content:"";position:absolute;inset:min(81%,131.22cqw) 0 0;background:var(--studio) center bottom/100% 526.316% no-repeat;pointer-events:none}
+  & .player-hall__garage-scene {
+    position:absolute;inset:0;margin:0;width:100%;height:min(100%,162cqw);mask-image:linear-gradient(black 81%,transparent 84%);background-size:100% 100%!important;background-position:center!important;
+    background:var(--studio) center/100% 100% no-repeat;container-type:inline-size;
+  }
+  & .garage-locked-vehicle {left:50%;translate:-50% 0}
+  & .player-hall__parked-kart {
+    left:75%;top:64%;width:49%;height:34%;object-fit:contain;aspect-ratio:auto;
+    transform:translate(-50%,-50%);scale:1;
+  }
+  &[data-garage-vehicle="5"] .player-hall__parked-kart {width:39%;height:32%}
+  & .player-hall__garage-object--kart {left:5%;width:90%;top:49%;height:32%}
+  & .garage-game-passages {left:11.5%;top:18%;width:32%;gap:6cqw;align-items:flex-start}
+  & .garage-game-passages>button, & .player-hall__space-arrow--left, & [data-all-rewards] {
+    display:flex;align-items:center;justify-content:center;flex-direction:row;gap:1cqw;width:fit-content;
+    border:1px solid #d5b674;border-radius:6cqw;background:linear-gradient(#214331,#051b17);
+    padding:0 2.4cqw;color:#ffefcd;box-shadow:0 3px 7px #000b;font:bold 2.6cqw Arial;min-height:6cqw;height:auto;
+  }
+  & .garage-game-passages :is(.garage-lock,strong) {background:none;border:0;box-shadow:none;padding:0;width:auto;height:auto;font-size:2.6cqw}
+  & .player-hall__space-arrow--left {left:0;top:min(55%,89cqw);padding:0 1.8cqw}
+  & .player-hall__space-arrow--left span {font-size:2.6cqw}
+  & .player-hall__space-arrow--left b {font-size:3.3cqw}
+  & .player-hall__garage-scene .garage-radio-object {inset:6% auto auto 60%;width:26%;height:7%;background:none;box-shadow:none;border:0}
+  & .garage-radio-face {opacity:0}
+  & .player-hall__garage-scene .garage-radio-object span {inset:60% auto auto 93%;padding:0;display:grid;place-items:center;width:5cqw;height:5cqw;font-size:3cqw;border-radius:1cqw}
+  & .garage-shelf-inventory {inset:13.6% auto auto 46%;height:34%;width:45%;pointer-events:none;container-type:normal}
+  & .garage-display {position:absolute;inset:0;color:#ffebbe;font:bold 2.2cqw/1.05 Arial;text-align:center}
+  & .garage-display>strong, & .garage-engraving {
+    position:absolute;box-sizing:border-box;display:grid;align-content:center;
+    background:linear-gradient(160deg,#192b21,#080c0a);border:1px solid #ac8043;box-shadow:0 2px 4px #000a;
+  }
+  & .garage-display>strong {inset:3% 0 auto;height:10%;transform:skewY(4deg);font-size:2.9cqw}
+  & .garage-display .garage-reward-slot {position:absolute;display:block;pointer-events:auto;font:inherit;box-shadow:none;border:0;background:none;width:52%;height:36%;top:52%;left:0}
+  & .garage-display [data-reward-slot="2"] {left:58%;width:42%}
+  & .garage-display [data-reward-slot="0"] {top:14%;left:4%;width:92%;height:36%}
+  & .garage-display .garage-shelf-art {position:absolute;inset:0;width:100%;height:63%;filter:drop-shadow(0 3px 2px #000b)}
+  & .garage-display canvas {width:100%;height:100%;max-height:100%;object-fit:contain;transform:none}
+  & [data-reward-slot="0"][data-shelf-key^="fenders:"] canvas {scale:1.75 .95}
+  & [data-reward-slot="0"] .garage-shelf-art {background:radial-gradient(ellipse,#ffbb5244,transparent 72%)}
+  & .garage-engraving {inset:auto 0 0;height:32%;padding:0 1cqw;border-radius:.6cqw}
+  & .garage-engraving b {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  & .garage-engraving small {font-size:2.2cqw;color:#ffd77c}
+  & [data-reward-slot="0"] .garage-engraving {grid-template-columns:34% 1fr;text-align:left;height:37%;gap:2px;padding:0 2cqw}
+  & [data-reward-slot="0"] b {grid-column:1/-1}
+  & .garage-xp {display:flex;align-items:center;gap:1cqw}
+  & .garage-xp progress {width:0;flex:1;accent-color:#54c864;height:1.6cqw}
+  & [data-all-rewards] {position:absolute;bottom:0;left:11%;width:78%;min-height:5.2cqw;pointer-events:auto;font-size:2.3cqw}
+  & .player-hall__camera-ui .garage-vehicle-switch {
+    width:74%;margin:0 auto;translate:0 -24px;gap:0;min-height:45px;padding:0 5px;
+    background:linear-gradient(#143a2f,#071e17);border:1px solid #d5aa5e;border-radius:32px;box-shadow:0 5px 12px #0008;
+  }
+  & .player-hall__camera-ui .garage-vehicle-switch>span,
+  & .player-hall__camera-ui .garage-vehicle-switch>button[data-garage-vehicle] {background:none;border:0;box-shadow:none}
+  & .player-hall__camera-ui .garage-vehicle-switch>span {font-size:clamp(14px,4cqw,20px)}
+  & .player-hall__camera-ui .garage-vehicle-switch:has(.garage-vehicle-use:disabled) {grid-template-columns:40px 1fr 40px}
+  & .garage-vehicle-use:disabled {display:none}
+}
+.player-hall-dialog:has(.player-hall__room[data-space=garage][data-garage-focus=""]) .villa-start-room {
+  top:auto;bottom:calc(6px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);width:max-content;
+}
+.player-hall-dialog:has(.player-hall__room[data-space=garage]) .villa-start-room button {min-height:36px;padding:5px 14px;border:none;background:none;text-shadow:0 1px 3px #000;box-shadow:none}
+.garage-collection>.garage-reward-slot {position:static;display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;font:inherit;font-size:15px;gap:10px;padding:12px 0;border-bottom:1px solid #ffda8026}
+.garage-collection small {white-space:nowrap;color:#ffd782}
+.player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""] .player-hall__garage-scene::before {display:none}
+.player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""] {
+  & .garage-car-label {display:none}
+  & .player-hall__camera-ui .garage-vehicle-switch {width:80%}
+  & .player-hall__camera-ui .garage-vehicle-switch>span {font-size:clamp(12px,3.55cqw,18px);padding-inline:0}
+  & .player-hall__space-arrow--left {top:min(47%,76cqw)}
+}
