@@ -655,7 +655,7 @@ add("PWA service worker is versioned", () =>
 add("PWA saved session restores before empty initData login gate", () =>
   hasAll("client", [
     "function restoreSavedPwaAuthBeforeGate()",
-    "var restoredAtStart = restoreSavedPwaAuthBeforeGate();",
+    "var restoredAtStart = !initData && restoreSavedPwaAuthBeforeGate();",
     "if (!initData) {",
     "if (restoredAtStart) {",
   ])
@@ -678,11 +678,10 @@ add("PWA auth keeps verified sessions over stale unauthorized UI", () =>
   ])
 );
 
-add("PWA Telegram startup keeps restored session during initData refresh", () =>
+add("Telegram initData takes priority over the saved PWA session", () =>
   hasAll("client", [
-    "var restoredBeforeInitDataRefresh = false",
-    "restoredBeforeInitDataRefresh = attemptPwaSideAuthRestore(hideBootOverlay)",
-    "var hadVerifiedBeforeInitDataRefresh = restoredBeforeInitDataRefresh || hasActiveVerifiedAuthState()",
+    "var restoredAtStart = !initData && restoreSavedPwaAuthBeforeGate();",
+    "var hadVerifiedBeforeInitDataRefresh = hasActiveVerifiedAuthState()",
     "function keepRestoredAuthIfPossible()",
     "if (keepRestoredAuthIfPossible()) return",
   ])
@@ -786,8 +785,8 @@ add("Email login prefers the linked email account over stale device hints", () =
   ]) &&
   !has("authEmailHandler", "existingLinkedDtId || hintedDtId") &&
   hasAll("client", [
-    "function switchEmailToPasswordSetup()",
-    "emailPasswordSetupHint",
+    "render(data.mode === 'password' ? 'login' : 'code')",
+    "action === 'verify' && !fields.password && data.confirmed",
     "function switchTelegramToPasswordSetup()",
     "telegramPasswordSetupHint",
     "data && data.passwordSetupRequired",

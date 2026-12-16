@@ -15,8 +15,11 @@ test('weekly report reads 5001 ledger entries and suppresses delivery on a faile
       switch (opts.context) {
       case 'bonus-balances-weekly.base': return cmds.map(() => ({result:null}));
       case 'bonus-balances-weekly.ledger.ids':
-        assert.equal(cmds[0][3], '-1');
-        return [{result:Array.from({length:5001},(_,n)=>String(n))}];
+        if (cmds[0][0] === 'LLEN') return [{result:5001}];
+        assert.equal(cmds[0][0], 'LRANGE');
+        const start = Number(cmds[0][2]), end = Number(cmds[0][3]);
+        assert.ok(start < 0 && end < 0 && end - start < 500);
+        return [{result:Array.from({length:end-start+1},(_,n)=>String(5001+start+n))}];
       case 'bonus-balances-weekly.ledger.entries':
         sizes.push(cmds.length);
         if (fail && cmds.length === 1) throw Error('unavailable');

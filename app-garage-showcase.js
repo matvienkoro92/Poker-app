@@ -186,7 +186,7 @@ async function openLook(d,tab){
   await window.pokerEnsureLazyDomains(['garage'],{styles:true,scripts:true});
  }
  if(!allowed())return;
- const dialog=document.createElement('dialog');dialog.className='garage-showcase-dialog';dialog.setAttribute('aria-label','Машина и персонаж игрока');dialog.innerHTML='<button type="button" class="garage-showcase-dialog__close" aria-label="Закрыть">×</button><section class="garage-showcase garage-showcase--profile"></section>';document.body.append(dialog);const root=dialog.querySelector('section');dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{root._viewer?.dispose();dialog.remove();});dialog.showModal();profileRender(root,d,tab||'character');return dialog;}
+ const dialog=document.createElement('dialog');dialog.className='garage-showcase-dialog';dialog.setAttribute('aria-label','Машина и персонаж игрока');dialog.innerHTML='<button type="button" class="garage-showcase-dialog__close" aria-label="Закрыть">×</button><section class="garage-showcase garage-showcase--profile"></section>';document.body.append(dialog);const root=dialog.querySelector('section');dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{root._viewer?.dispose();dialog.remove();});dialog.showModal();profileRender(root,d,tab||'character');if(d.self&&tab==='character')window.pokerClubHint?.('wardrobe',dialog);return dialog;}
 window.pokerOpenRosterGarage=async function(row,openProfile){
  if(!allowed())return false;
  const media=row.querySelector('[data-hall-showcase]');

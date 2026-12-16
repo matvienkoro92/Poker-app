@@ -3355,6 +3355,7 @@
     modal.hidden = false;
     document.body.classList.add("home-friend-news-modal-open");
     syncClubNewsNav(true);
+    window.pokerClubHint?.("wins",modal.querySelector(".home-friend-news-modal__panel"));
     // Paint the modal before constructing the feed and starting its live refresh.
     requestAnimationFrame(function () { setTimeout(function () {
       if(sequence !== newsModalOpenSequence || modal.hidden)return;

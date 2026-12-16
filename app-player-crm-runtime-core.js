@@ -3184,9 +3184,224 @@
     renderCrmLinkDetailsModal();
   }
 
+  function mountClubInsights(root) {
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const results = root.querySelector('[data-ci-result]');
+    const count = (n) => n==null?'—':Number(n).toLocaleString('ru-RU');
+    const percent = (n, base) => (base ? ((100 * n) / base).toFixed(1).replace('.', ',') + '%' : '—');
+    const date = (key) =>
+      new Date(key + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+    const cards = (items) =>
+      '<div class="ci-grid">' +
+      items
+        .map(([label, n]) => '<div><span>' + label + '</span><strong>' + count(n) + '</strong></div>')
+        .join('') +
+      '</div>';
+    const rows = (items) =>
+      items
+        .map(([label, n]) => '<div class="ci-row"><span>' + label + '</span><b>' + count(n) + '</b></div>')
+        .join('');
+    let activityMode=false;
+    function activityHtml(a,span) {
+      const labels={villa:'Своя вилла',foreign_villa:'Чужая вилла',foreign_profile:'Чужой профиль',room_hall:'Зал достижений',room_lounge:'Покерная',room_living:'Гостиная',room_billiards:'Бильярдная',room_garage:'Гараж',wardrobe:'Гардероб',clothes:'Смена одежды',vehicle:'Смена транспорта',appearance:'Смена внешности',chess:'Шахматы',nards:'Нарды',billiards:'Бильярд',darts:'Дартс',keys:'Ключи',look:'Образ',map:'Карта виллы',garage:'Гараж',social:'Сообщество',gift:'Подарок',card:'Карта игрока',tip0:'Подсказка о чате',tip1:'Подсказка о розыгрышах',tip2:'Подсказка о турнирах',home:'Главная',profile:'Профиль',raffles:'Розыгрыши',download:'Скачать приложение','daily-poker':'Ежедневный покер','club-players':'Игроки клуба',chat:'Чат','club-achievements':'Достижения'};
+      const label=k=>Object.hasOwn(labels,k)?labels[k]:String(k).replace(/[^a-z0-9-]/g,'');
+      const table=(heads,body)=>'<div class="ci-scroll"><table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+      const reach=(title,items)=>'<article><h4>'+title+'</h4>'+(items.length?table(['Раздел','Всего','Вручную','Авто','Неясно'],items.map(([k,v])=>[label(k),count(v.all),count(v.manual),count(v.auto),count(v.unknown)])):'<p>Нет наблюдений за этот период.</p>')+'</article>';
+      const entries=Object.entries(a.actions);
+      return '<div class="ci-product"><h3>Активность игроков</h3><p>Уникальные аккаунты за 1, 7 и 30 дней по всем источникам. Сегодняшний день ещё идёт.</p>'+
+      cards([['DAU · сегодня',a.dau],['WAU · 7 дней',a.wau],['MAU · 30 дней',a.mau]])+
+      '<p>Полноценный сбор охватывает '+count(a.coverage)+' из '+count(span)+' дн. периода. Прочерк означает, что данных для расчёта пока нет.</p>'+
+      '<article><h4>Возвращаемость новых игроков</h4><p>Возврат точно в указанный день после регистрации. Учитываются последние '+count(span)+' дней регистрации с завершённым днём возврата, все источники.</p>'+
+      table(['День','Когорта','Вернулись','Доля'],a.retention.map(x=>['D'+x.delay,count(x.base||null),count(x.returned),percent(x.returned,x.base)]))+'</article>'+
+      '<article><h4>Сколько дней заходили</h4><p>Все источники за доступные дни периода</p>'+
+      (a.bins.length?a.bins.map(x=>'<div class="ci-freq"><span>'+x.min+(x.min===x.max?'':'–'+x.max)+'</span><i style="width:'+(100*x.count/Math.max(1,...a.bins.map(y=>y.count)))+'%"></i><b>'+count(x.count)+'</b></div>').join(''):'<p>—</p>')+'</article>'+
+      '<h3>Действия за период</h3><p>Фильтр источника применяется ниже. Игрок может попасть в несколько столбцов. «Неясно» означает, что причину открытия подтвердить нельзя.</p>'+
+      reach('Популярность разделов',a.sections.map(x=>[x.name,x]))+
+      reach('Вилла, комнаты и профиль',entries.filter(([k])=>!['chess','nards','billiards','darts'].includes(k)))+
+      reach('Игры · ход, удар или бросок',entries.filter(([k])=>['chess','nards','billiards','darts'].includes(k)))+
+      '<article><h4>Знакомство с клубом</h4><p>Уникальные игроки на каждом шаге. Пропуск учитывается только при явном выходе с шага.</p>'+
+      table(['Этап','Видели','Прошли','Пропуск'],a.tour.map(x=>[label(x.stage),count(x.seen),count(x.done),count(x.skip)]))+'</article></div>';
+    }
+    let version = 0;
+    async function refresh() {
+      const request = ++version;
+      const span = root.querySelector('[data-ci-span]').value;
+      const source = root.querySelector('[data-ci-source]').value;
+      results.textContent = 'Загружаем статистику…';
+      try {
+        const url =
+          getApiBaseSafe() +
+          '/api/player-crm' +
+          crmQuery({ mode: 'club-insights' }) +
+          '&span=' +
+          encodeURIComponent(span) +
+          '&source=' +
+          encodeURIComponent(source)+(activityMode?'&activity=1':'');
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) throw Error();
+        const data = await response.json();
+        if (request !== version) return;
+        if (!data.ok) throw Error();
+        if(data.disabled){results.textContent='Отчёты временно отключены.';return;}
+        const { days, total: t, audience: a, diagnostic: d } = data;
+        const measured=day=>!!data.fullSince&&day>=data.fullSince;
+        const current=measured(days.at(-1).day);
+        const status='<div class="ci-status">Полноценный сбор с '+(data.fullSince?data.fullSince.split('-').reverse().join('.'):'—')+
+          ' · '+(data.enabled?'Охват '+count(data.percent)+'%':'Сбор выключен')+'</div>'+
+          (data.health?'<p>Возраст сводки '+count(data.health.age)+' с · На этом сервере пропущено '+count(data.health.dropped)+' · Ошибок записи '+count(data.health.failed)+' · Дублей '+count(data.health.duplicates)+'</p>':'');
+        if(activityMode){results.innerHTML=status+activityHtml(data.activity,span);return;}
+        if(!current)for(const k of Object.keys(t))if(!t[k])t[k]=null;
+        for(const day of days)if(!measured(day.day))for(const k of Object.keys(day))if(k!=='day'&&!day[k])day[k]=null;
+
+        const max = Math.max(1, ...days.map((day) => Math.max(day.registrations, day.logins)));
+        const plot = days
+          .map(
+            (day) =>
+              '<div><div><i style="height:' +
+              (day.registrations / max) * 100 +
+              '%"></i><i style="height:' +
+              (day.logins / max) * 100 +
+              '%"></i></div><small>' +
+              date(day.day) +
+              '</small></div>'
+          )
+          .join('');
+        const detail = days
+          .slice()
+          .reverse()
+          .map(
+            (day) =>
+              '<tr><td>' +
+              date(day.day) +
+              '</td>' +
+              [
+                'visitors',
+                'authorized',
+                'registrations',
+                'logins',
+                'starts',
+                'sent',
+                'failed',
+                'blocks',
+                'grants',
+                'revocations',
+                'unsubscribed',
+              ]
+                .map((k) => '<td>' + count(day[k]) + '</td>')
+                .join('') +
+              '</tr>'
+          )
+          .join('');
+        results.innerHTML = status +
+          (!data.enabled
+            ? '<p class="ci-warning">Сбор новых событий выключен. Доступна сохранённая история.</p>'
+            : '') +
+          (!data.hasEvents && !current
+            ? '<p class="ci-warning">Нет записей для выбранных фильтров. История до включения сбора не восстанавливается.</p>'
+            : '') +
+          '<p>' +
+          date(days[0].day) +
+          ' — ' +
+          date(days.at(-1).day) +
+          ' · Начало дня в 06:00 МСК</p>' +
+          cards([
+            ['Посетители', t.visitors],
+            ['Авторизованы', t.authorized],
+            ['Регистрации', t.registrations],
+            ['Повторные входы', t.logins],
+          ]) +
+          '<p>Посетители — установки. Авторизованы — уникальные аккаунты. Повторные входы считаются по событиям. Фильтр выбирает источник события, а не канал первого входа.</p>' +
+          '<article><h4>Входы по дням</h4><div class="ci-key">● Регистрации <span>● Повторные входы</span></div>' +
+          (max === 1 && !t.registrations && !t.logins
+            ? '<p>За выбранный период нет записей о входах.</p>'
+            : '<div class="ci-plot">' + plot + '</div>') +
+          '<details><summary>Все показатели по дням</summary><div class="ci-scroll"><table><thead><tr><th>Дата</th><th>Посетители</th><th>Авторизованы</th><th>Новые</th><th>Входы</th><th>/start</th><th>Принято</th><th>Ошибки</th><th>Блокировки</th><th>Согласия</th><th>Отказы</th><th>Отписки от тем</th></tr></thead><tbody>' +
+          detail +
+          '</tbody></table></div></details></article>' +
+          '<article><h4>Telegram за период</h4>' +
+          rows([
+            ['Запустили /start', t.starts],
+            ['Принято Telegram', t.sent],
+            ['Ошибки отправки', t.failed],
+            ['Блокировки', t.blocks],
+            ['Согласия на рассылку', t.grants],
+            ['Отказы от рассылки', t.revocations],
+            ['Отписки от тем', t.unsubscribed],
+          ]) +
+          '</article>' +
+          '<h3>Состояние базы сейчас</h3><p>Все источники, без фильтра по датам. Сравнение не влияет на отправку.</p>' +
+          '<article><h4>Аудитория CRM · аккаунты</h4>' +
+          cards([
+            ['Текущий расчёт', a.legacy],
+            ['С согласиями', a.shadow],
+          ]) +
+          rows([
+            ['В обоих списках', a.shared],
+            ['Только в текущем', a.onlyOld],
+            ['Только в новом', a.onlyNew],
+          ]) +
+          '<p>После учёта объединений в текущем списке ' +
+          count(a.legacyCanonical) +
+          '. Новый расчёт требует привязки, технического доступа и явного согласия без более поздней отписки.</p></article>' +
+          '<article><h4>Доступ бота · ' +
+          count(a.total) +
+          ' Telegram ID</h4>' +
+          rows([
+            ['Доступ есть · ' + percent(a.allowed, a.total), a.allowed],
+            ['Недоступны', a.blocked],
+            ['Доступ неизвестен', a.unknown],
+            ['Без привязки', a.unlinked],
+            ['Дали согласие', a.consentObserved?a.granted:null],
+            ['Отозвали согласие', a.consentObserved?a.revoked:null],
+            ['Согласие неизвестно', a.undecided],
+            ['Старая отметка об отписке', a.legacyOptOut],
+          ]) +
+          '<p>Старая отметка может означать техническую очистку. Успешная отправка не заменяет согласие.</p></article>' +
+          '<article><h4>Подписки · Telegram ID</h4>' +
+          rows(
+            ['Газета', 'Рейтинг', 'Розыгрыши', 'Турнирные ставки', 'Закрытый кеш', 'Столы'].map((name, i) => [
+              name,
+              a.topicCounts[i],
+            ])
+          ) +
+          '<p>Отдельно по аккаунтам в розыгрышах — ' +
+          count(a.raffleAccounts) +
+          '. Списки пересекаются.</p></article>' +
+          '<article><h4>Проверка привязок</h4>' +
+          rows([
+            ['Аккаунты', d.accounts],
+            ['Перенаправления', d.redirects],
+            ['Только в обратном индексе', d.reverseOnly],
+            ['Только в прямом индексе', d.forwardOnly],
+            ['Несовпадения обратных связей', d.mismatches],
+            ['Повторяющиеся Poker21 ID', d.poker],
+            ['Аккаунты в этих группах', d.pokerAccounts],
+            ['Несколько Telegram ID', d.telegram],
+          ]) +
+          '<p>Проверка без объединения и удаления записей.</p></article>';
+      } catch {
+        if (request === version)
+          results.innerHTML =
+            '<p>Не удалось загрузить данные. Проверьте доступ к CRM.</p><button type="button" data-ci-refresh>Повторить</button>';
+      }
+    }
+    root.addEventListener('change', refresh);
+    root.addEventListener('click', (e) => {
+      const tab=e.target.closest('[data-ci-tab]');
+      if(tab){
+        activityMode=tab.dataset.ciTab==='activity';
+        root.querySelectorAll('[data-ci-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
+        refresh();
+      }else if (e.target.closest('[data-ci-refresh]')) refresh();
+    });
+    refresh();
+  }
+
   function renderActiveTab() {
     syncTabCounts();
     syncTabs();
+    if (state.tab === 'insights') return mountClubInsights(document.querySelector('[data-crm-panel="insights"]'));
     if (state.tab === "players") {
       renderChips();
       renderList();
@@ -3240,7 +3455,7 @@
   function syncTabs() {
     var tabs = document.querySelectorAll(".player-crm__tab[data-crm-tab]");
     var panels = document.querySelectorAll(".player-crm__tab-panel[data-crm-panel]");
-    var statsStates = ["stats", "players", "blocked"];
+    var statsStates = ["stats", "players", "blocked", "insights"];
     var playerStates = ["players", "blocked"];
     tabs.forEach(function (tab) {
       var target = tab.getAttribute("data-crm-tab");

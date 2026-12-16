@@ -1038,6 +1038,7 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
 }
 
 function setView(viewName, navOpts) {
+  if (!navOpts?.ciMode) navOpts=Object.assign({},navOpts,{ciMode:window.pokerActivityMode?.()||'unknown'});
   if (viewName !== "download" && typeof pokerMeasurePlayOpen === "function") pokerMeasurePlayOpen.active = null;
   if (viewName === "chat" && window.pokerPlayerChatEnabled === false) viewName = "home";
   if (viewName === "cooler-flight") viewName = "profile";
@@ -1805,7 +1806,7 @@ function setView(viewName, navOpts) {
   } catch (eTrackView) {}
   if (viewName && viewName !== prevView) {
     try {
-      if (typeof window.pokerRecordSectionViewOpen === "function") window.pokerRecordSectionViewOpen(viewName);
+      if (typeof window.pokerRecordSectionViewOpen === "function") window.pokerRecordSectionViewOpen(viewName,navOpts.ciMode);
       if (typeof window.pokerAdminRefreshSectionViewsDebounced === "function") window.pokerAdminRefreshSectionViewsDebounced();
     } catch (eSecView) {}
   }
@@ -2000,6 +2001,7 @@ navItems.forEach(function (item) {
             // Keep these reads local to the tap. A different account or a later visit must never reuse them.
             entry = {
               auth: auth,
+              ciMode:e.isTrusted?'manual':'unknown',
               hall: window.pokerSocialRequest("player-hall", {action: "get"}),
               room: window.pokerSocialRequest("player-hall", {action: "start-room"}).catch(function () { return null; })
             };

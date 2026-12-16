@@ -162,6 +162,14 @@
       renderChartUnread();
     }
   }
+  async function summaryDealStatus() {
+    const status = await request("promo/daily-poker/status");
+    if (status.subscriptionRequired && status.bonusBalance == null) {
+      const balance = await request("user/bonus-balance");
+      return {...status,bonusBalance:balance.bonusBalance};
+    }
+    return status;
+  }
   function spinText() {
     if (spin.subscriptionRequired) return "Проверьте условия участия";
     if (spin.canPlay) return "Крутка доступна";
@@ -213,7 +221,7 @@
   window.addEventListener("poker-welcome-claimed", function (event) {
     if (event.detail.bonusBalance != null) refreshHeaderBonus();
     var seq = generation;
-    if (spin) request("promo/daily-poker/status").then(function (updated) {
+    if (spin) summaryDealStatus().then(function (updated) {
       if (seq === generation) { spin = updated; renderSpin(); }
     }).catch(function () {});
   });
@@ -476,7 +484,7 @@
       pending = false; return;
     }
     renderChartUnread(); checkChartUnread();
-    var daily = request("promo/daily-poker/status").then(function (d) {if (!valid()) return; if (typeof d.canPlay !== "boolean" || !Number.isFinite(Number(d.bonusBalance))) throw new Error("Invalid status"); spin = d; offset = Date.parse(d.serverTime) - Date.now(); if (!isFinite(offset)) offset = 0; renderSpin();}).catch(function () {if(valid()) {spin=null;error("bonus");}});
+    var daily = summaryDealStatus().then(function (d) {if (!valid()) return; if (typeof d.canPlay !== "boolean" || !Number.isFinite(Number(d.bonusBalance))) throw new Error("Invalid status"); spin = d; offset = Date.parse(d.serverTime) - Date.now(); if (!isFinite(offset)) offset = 0; renderSpin();}).catch(function () {if(valid()) {spin=null;error("bonus");}});
     var profile = request("pokerplus-player", {}).then(function (d) {
       if (!valid()) return;
       account = String(d.accountId || ""); var p = d.profile || {}; nickname = p.nickname || p.Nike || p.nick || p.name || "";

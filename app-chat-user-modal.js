@@ -3341,6 +3341,7 @@ if (chatUserModalEl) {
     var fallbackStatusLevel = openOptions.level != null && openOptions.level !== "" ? String(openOptions.level).trim() : "";
     var fallbackRatingNick = openOptions.ratingNick != null ? String(openOptions.ratingNick).trim() : "";
     var openingSelfProfile = openOptions.selfProfile === true || chatUserModalIsSelf(id);
+    if(!openingSelfProfile&&id)window.pokerClubActivity?.('foreign_profile',window.pokerActivityMode?.());
     chatUserModalUserId = id;
     if (typeof window.pokerMountGarageShowcase === "function") window.pokerMountGarageShowcase(chatUserModalEl.querySelector(".chat-user-modal__inner") || chatUserModalEl, id);
     chatUserModalUserName = userName;

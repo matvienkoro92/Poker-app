@@ -1880,14 +1880,10 @@ function initRaffles() {
     if (joined) {
       return '<button type="button" class="draw-join draw-joined"' + info + '>Вы участвуете ✓</button>';
     }
-    var needsLogin =
-      typeof rafflesViewerNeedsLoginForParticipation === "function"
-        ? rafflesViewerNeedsLoginForParticipation()
-        : rafflesViewerIsGuestOnly();
     var adminTicketEntry = typeof raffleUsesAdminTicketEntry === "function" && raffleUsesAdminTicketEntry(raffle);
     var pastEnd = !!(endDate && endDate <= new Date());
-    var action = needsLogin ? "login" : "join";
-    var label = needsLogin ? "Войти" : "Участвовать";
+    var action = "requirements";
+    var label = "Участвовать";
     var classes = "draw-gold draw-join";
     if (adminTicketEntry || pastEnd) classes += " raffles-active-chooser__cta--locked";
     if (adminTicketEntry) {
@@ -2362,6 +2358,185 @@ function initRaffles() {
     syncRafflesActiveInfoDetailsMount();
   }
 
+  function openRaffleConditions(trigger, id) {
+    const card = trigger.closest("article");
+    const raffle = getRafflesActiveById(id);
+    if (!card || !raffle) return;
+    document.querySelector("dialog.draw-checklist")?.close();
+    const panel = document.createElement("dialog");
+    panel.className = "draw-checklist";
+    panel.setAttribute("aria-label","Условия участия");
+    panel.innerHTML = '<div class="draw-scene"><button type="button" aria-label="Закрыть"></button></div>' +
+      '<div class="draw-prize"><span></span><strong></strong></div><div class="draw-steps" aria-live="polite"></div>';
+    panel.querySelector(".draw-prize span").textContent = card.querySelector("h3")?.textContent || "Розыгрыш";
+    panel.querySelector(".draw-prize strong").textContent = card.querySelector(".draw-sum")?.textContent || "";
+    document.body.append(panel);
+    panel.onclose = () => panel.remove();
+    panel.querySelector("button").onclick = () => panel.close();
+    panel.showModal();
+    const content = panel.lastElementChild;
+    panel.showJoined = (updated, stats) => {
+      panel.classList.add("is-joined");
+      panel.setAttribute("aria-label","Ты в игре!");
+      const end = new Date(updated?.endDate || raffle.endDate || NaN);
+      content.innerHTML = '<h2>Ты в игре!</h2><strong class="draw-results"></strong>' +
+        '<p>⏱️ Если выиграешь, у тебя будет <b>15 минут</b>, чтобы нажать «Готов» и подтвердить участие. Иначе приз перейдёт следующему игроку.</p>' +
+        '<p>🤝 Не забывай, что это беккинг и профит пилим <b>пополам</b> с клубом.</p><strong class="draw-results">Удачи</strong>';
+      if (Number.isFinite(end.getTime())) {
+        const time = end.toLocaleTimeString("ru-RU",{timeZone:"Europe/Moscow",hour:"2-digit",minute:"2-digit"});
+        const day = end.toLocaleDateString("ru-RU",{timeZone:"Europe/Moscow",day:"numeric",month:"long"});
+        content.querySelector(".draw-results").textContent = "Итоги " + day + " в " + time + " МСК";
+      }
+      if (Number.isSafeInteger(stats?.wins) && stats.wins > 0 && Number.isFinite(stats.amount) && stats.amount >= 0) {
+        const strip = document.createElement("div");
+        strip.className = "draw-personal";
+        strip.textContent = stats.period || "За всё время";
+        const totals = document.createElement("span");
+        totals.textContent = "Побед: " + stats.wins + " · Выиграно " +
+          stats.amount.toLocaleString("ru-RU",{maximumFractionDigits:2}) + " ₽";
+        strip.append(totals);
+        content.querySelector(".draw-results").after(strip);
+      }
+      button("К розыгрышам", () => panel.close()).focus({preventScroll:true});
+      panel.scrollTop = 0;
+    };
+    function button(label, fn) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = label;
+      btn.onclick = fn;
+      content.append(btn);
+      return btn;
+    }
+    function row(ok, label, fn) {
+      const item = fn ? button(label + " →", fn) : document.createElement("div");
+      if (!fn) { item.textContent = label; content.append(item); }
+      item.className = "draw-rule" + (ok ? " is-met" : "");
+      item.setAttribute("aria-label", (ok ? "Выполнено. " : "Требуется. ") + label);
+    }
+    function route(name) {
+      return () => { panel.close(); window.dispatchEvent(new CustomEvent(name,{detail:id})); };
+    }
+    let waiting = false;
+    async function requestNotifications() {
+      if (waiting) return;
+      waiting = true;
+      content.textContent = "Ждём ответа Telegram…";
+      try {
+        const allowed = await new Promise((resolve,reject)=>{
+          const timeout = setTimeout(()=>reject(Error()),30000);
+          try {
+            tg.requestWriteAccess(ok=>{clearTimeout(timeout);resolve(ok);});
+          } catch (err) { clearTimeout(timeout); reject(err); }
+        });
+        if (!panel.open) return;
+        if (!allowed) {
+          content.textContent = "Для участия разреши боту присылать уведомления о розыгрыше.";
+          button("Разрешить уведомления",requestNotifications);
+          return;
+        }
+        await check(true);
+      } catch {
+        if (!panel.open) return;
+        content.textContent = "Не удалось запросить разрешение в Telegram.";
+        button("Повторить",requestNotifications);
+      } finally { waiting = false; }
+    }
+    async function check(afterGrant = false) {
+      const guest = rafflesViewerNeedsLoginForParticipation();
+      let data;
+      if (!guest) {
+        content.textContent = "Проверяем условия…";
+        try {
+          for (const delay of afterGrant === true ? [0,900,1800] : [0]) {
+            if (delay) await new Promise(resolve=>setTimeout(resolve,delay));
+            if (!panel.open) return;
+            data = await fetch(base + "/api/raffles", {
+              method:"POST", headers:{"Content-Type":"application/json"},
+              body:JSON.stringify(pokerGuestOrAuthedPostBody({action:"check-participation",raffleId:id,deviceId:getRaffleDeviceId()}))
+            }).then(parseRaffleActionResponse);
+            if (!data?.ok || !data.gate) throw new Error();
+            if (!data.gate.missing?.includes("bot")) break;
+          }
+          if (afterGrant === true && data.gate.missing?.includes("bot")) {
+            content.textContent = "Telegram ещё не подтвердил разрешение.";
+            button("Проверить условия",check);
+            return;
+          }
+        } catch {
+          content.textContent = data?.error || "Не удалось проверить условия.";
+          button("Повторить",check);
+          return;
+        }
+      }
+      content.innerHTML = "<h2>Условия участия</h2>";
+      const levels = data?.levels || raffleLevelRules(raffle);
+      const needsBinding = data?.needsBinding ?? levels.every(rule => rule.min > 0);
+      row(!guest, guest ? "Войти в Two Aces" : "Аккаунт Two Aces", guest && route("raffle-login"));
+      const gate = data?.gate;
+      const missing = gate?.missing || [];
+      const telegram = !guest && !missing.includes("telegram");
+      let nextTelegram, primary;
+      for (const [key, done, todo] of [["bot","Клубный бот запущен","Запустить бота"],["channel","Подписка на канал","Подписаться на канал"]]) {
+        if (key === "channel" && !gate?.ok && !missing.includes("channel")) {
+          row(false,done);
+          continue;
+        }
+        if (key === "bot" && missing.includes("bot") && tg?.initData && typeof tg.requestWriteAccess === "function" && tg.isVersionAtLeast?.("6.9") !== false) {
+          row(false,"Уведомления от бота");
+          nextTelegram = {label:"Разрешить уведомления",open:requestNotifications};
+          continue;
+        }
+        const ok = telegram && (gate.ok || (missing.length && !missing.includes(key)));
+        const url = gate?.[key+"Url"];
+        const open = !ok && telegram && /^https:\/\/t\.me\//.test(url) && (() => {
+          primary.textContent = "Проверить условия";
+          primary.onclick = check;
+          if (tg?.openTelegramLink) tg.openTelegramLink(url);
+          else window.open(url,"_blank","noopener");
+        });
+        if (!ok && !nextTelegram) nextTelegram = {label:todo, open};
+        row(ok, ok ? done : todo, open);
+      }
+      if (!guest && !telegram) content.append("Для проверки войди через Telegram.");
+      if (needsBinding) row(data?.linked, "Привязка Poker21");
+      const ranges = levels.filter(r => r.max == null || r.max >= r.min).map(r => r.min + (r.max == null ? "+" : "–"+r.max));
+      if (levels.some(r => r.min > 1 || r.max != null) || !levels.length || (data?.linked && !data.levelOk)) row(data?.levelOk, (ranges.length ? "Уровень " + [...new Set(ranges)].join(" или ") : "Нет доступных уровней") + (data?.currentLevel == null ? "" : " · У тебя " + data.currentLevel));
+      if (guest) button("Войти в аккаунт",route("raffle-login"));
+      else if (!gate.ok) {
+        primary = nextTelegram?.open ? button(nextTelegram.label,nextTelegram.open) : button("Проверить условия",check);
+      }
+      else if (needsBinding && !data.linked) button("Привязать Poker21",route("raffle-link"));
+      else if (data.levelOk) {
+        const confirm = button("Подтвердить участие", () => handleRafflesActiveChooserAction(confirm));
+        confirm.dataset.raffleActiveAction = "join";
+        confirm.dataset.raffleActiveId = id;
+      } else button("Проверить условия",check);
+    }
+    check();
+
+  }
+
+  function resumeRaffleConditions() {
+    const id = window.pendingRaffleConditions;
+    if (!id || !rafflesActiveChooser) return;
+    const trigger = Array.from(rafflesActiveChooser.querySelectorAll('[data-raffle-active-action="requirements"]'))
+      .find(btn => btn.dataset.raffleActiveId === id);
+    if (!trigger) return;
+    delete window.pendingRaffleConditions;
+    openRaffleConditions(trigger,id);
+  }
+  window.addEventListener("raffle-conditions-return",resumeRaffleConditions);
+  document.querySelectorAll("#raffleGuestLoginBtn,#raffleJoinToggleBtn").forEach(button => button.addEventListener("click", e => {
+    const btn = e.target.closest("#raffleGuestLoginBtn,#raffleJoinToggleBtn");
+    if (!btn || (btn.dataset.raffleAction || "join") !== "join") return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.pendingRaffleConditions = String(currentRaffleId);
+    raffleActiveInfoModalClose?.click();
+    resumeRaffleConditions();
+  },true));
+
   function restoreActiveChooserActionButton(btn, label) {
     if (!btn || !btn.isConnected) return;
     btn.disabled = false;
@@ -2429,6 +2604,7 @@ function initRaffles() {
       raffleId = card ? String(card.getAttribute("data-raffle-active-id") || "").trim() : "";
     }
     if (!raffleId) return;
+    if (action === "requirements") return openRaffleConditions(actionBtn,raffleId);
     if (action === "login") {
       var loginBtn = document.getElementById("raffleGuestLoginBtn");
       if (loginBtn && typeof loginBtn.click === "function") loginBtn.click();
@@ -2468,6 +2644,8 @@ function initRaffles() {
             loadRaffles(false, { skipCache: true, keepCurrentOnLoading: true });
           }
           clearRaffleJoinError();
+          const panel = actionBtn.closest?.("dialog.draw-checklist");
+          if (action === "join" && panel?.open) return panel.showJoined(data.raffle, data.playerStats);
           showRaffleFeedback(
             action === "leave"
               ? data.alreadyLeft
@@ -2480,11 +2658,30 @@ function initRaffles() {
           );
         } else {
           restoreActiveChooserActionButton(actionBtn, originalText);
-          showActiveChooserActionError(data, "Ошибка");
+          const panel = actionBtn.closest?.("dialog.draw-checklist");
+          if (panel?.open) {
+            const error = document.createElement("p");
+            error.textContent = data?.error || "Не удалось подтвердить участие.";
+            panel.querySelector(".draw-steps").replaceChildren(error,actionBtn);
+            actionBtn.textContent = "Проверить условия";
+            actionBtn.onclick = () => {
+              panel.close();
+              window.pendingRaffleConditions = raffleId;
+              resumeRaffleConditions();
+            };
+          } else showActiveChooserActionError(data, "Ошибка");
         }
       })
       .catch(function () {
         restoreActiveChooserActionButton(actionBtn, originalText);
+        const panel = actionBtn.closest?.("dialog.draw-checklist");
+        if (panel?.open) {
+          const error = panel.querySelector('[role="alert"]') || document.createElement("p");
+          error.setAttribute("role","alert");
+          error.textContent = POKER_NET_ERR + " Попробуйте снова.";
+          actionBtn.before(error);
+          return;
+        }
         showRaffleFeedback(POKER_NET_ERR + " Попробуйте снова.", "err");
         if (tg && tg.showAlert) tg.showAlert(POKER_NET_ERR + " Перезайдите в мини-приложение и попробуйте снова.");
         else if (typeof alert === "function") alert(POKER_NET_ERR);
@@ -2607,6 +2804,7 @@ function initRaffles() {
           '</article>' + warning;
       }).join("");
     updateRafflesActiveChooserTimers();
+    resumeRaffleConditions();
     if (list.length) ensureRafflesActiveChooserTimer();
     else stopRafflesActiveChooserTimer();
   }
@@ -3938,9 +4136,8 @@ function initRaffles() {
           syncRafflesActiveInfoDetailsMount();
           if (raffleCurrent) raffleCurrent.classList.add("raffle-current--hidden");
           if (raffleEmpty) {
-            raffleEmpty.textContent = "Нет активных розыгрышей.";
-            raffleEmpty.classList.remove("raffle-empty--login");
-            raffleEmpty.classList.add("raffle-empty--hidden");
+            raffleEmpty.innerHTML = '<strong class="raffle-empty__title">Сейчас нет активных розыгрышей</strong><span class="raffle-empty__text">Здесь появятся ближайшие розыгрыши клуба.</span>';
+            raffleEmpty.classList.remove("raffle-empty--login", "raffle-empty--hidden");
           }
           var rgGate = document.getElementById("raffleGuestGate");
           if (rgGate) {

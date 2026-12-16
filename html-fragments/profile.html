@@ -108,9 +108,11 @@
                     </span>
                     <button type="button" data-account-settings="profileEmailAuthSection" aria-haspopup="dialog">Аккаунт и подписки</button>
                     <button type="button" data-account-settings="profileChatPushRow" aria-haspopup="dialog">Уведомления (PWA)</button>
+                    <button type="button" id="clubTourReplay">Пройти экскурсию заново</button>
                     <div id="clubLevelTools"></div>
                     <button type="button" class="profile-exit-btn profile-exit-btn--hidden" id="profileExitBtn" hidden>Войти в аккаунт</button>
                   </div></details>
+                  <button type="button" id="profilePassportOpen" aria-label="Отправить клубную карту" title="Отправить клубную карту" aria-haspopup="dialog"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V2m-5 5 5-5 5 5M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg></button>
                   </div>
                   <div class="profile-public-showcase__hero-name">
                     <h3 class="chat-user-modal__title" id="profilePublicTitle">Игрок</h3>
@@ -293,6 +295,7 @@
                   <span class="profile-subscription-checklist__arrow" aria-hidden="true">›</span>
                 </a>
               </div>
+              <button type="button" class="profile-visible-to-others__p21-save" id="clubMessagesOff">Отключить уведомления клуба в Telegram</button>
               <div class="profile-email-auth__form" id="profileEmailAuthForm">
                 <label for="profileEmailAuthInput">Электронная почта</label>
                 <input
@@ -357,14 +360,15 @@
               <div class="profile-pokerplus-panel" id="profilePokerPlusStatsPanel" data-profile-poker21-tab-panel="stats" role="tabpanel" aria-labelledby="profilePokerPlusStatsViewTab">
               <p class="profile-email-auth__text" id="profilePokerPlusText">Привяжите аккаунт, чтобы видеть свой уровень и статистику Poker21.</p>
               <figure class="profile-pokerplus-key-guide" aria-label="Где взять ключ Poker21">
-                <figcaption class="profile-pokerplus-key-guide__caption">
-                  <ol class="profile-pokerplus-key-guide__steps">
-                    <li id="profilePokerPlusGuideStep1">Откройте клуб в Poker21 и нажмите кнопку, на которую указывает стрелка.</li>
-                    <li id="profilePokerPlusGuideStep2">Скопируйте свой ключ и вставьте его в поле ниже.</li>
-                    <li id="profilePokerPlusGuideStep3">Если ключ не копируется, перепишите его вручную в поле ниже.</li>
-                  </ol>
+                <figcaption class="key-intro">
+                  <button type="button" data-key-back aria-label="Назад">‹</button>
+                  <strong>Привяжи<br><b>Poker21</b></strong>
+                  <span class="key-host"><span class="wb-choice-art" aria-hidden="true"></span></span>
                 </figcaption>
-                <div class="profile-pokerplus-key-guide__crop">
+                <div class="key-step" id="profilePokerPlusGuideStep1" data-number="1">Открой клуб «Два туза» в Poker21.</div>
+                <div class="key-help">Ещё не вступил в клуб? <button type="button" data-key-join>Как вступить →</button></div>
+                <div class="key-step" id="profilePokerPlusGuideStep2" data-number="2">Нажми на значок под стрелкой.</div>
+                <button type="button" class="key-zoom" aria-label="Увеличить снимок лобби">
                 <img
                   class="profile-pokerplus-key-guide__img"
                   src="./assets/poker21-key-location-guide-light-v1.webp"
@@ -374,10 +378,15 @@
                   loading="lazy"
                   decoding="async"
                 />
-                </div>
+                </button>
+                <dialog class="key-large" aria-label="Где взять ключ Poker21">
+                  <form method="dialog"><button aria-label="Закрыть">×</button></form>
+                  <img src="./assets/poker21-key-location-guide-light-v1.webp" alt="Стрелка указывает на красную кнопку над почтой">
+                </dialog>
+                <label class="key-step" data-number="3" id="profilePokerPlusGuideStep3" for="profilePokerPlusCiphertextInput">Скопируй ключ и вставь его сюда.</label>
               </figure>
               <div class="profile-email-auth__form" id="profilePokerPlusForm">
-                <label class="profile-pokerplus-key-label" id="profilePokerPlusKeyLabel" for="profilePokerPlusCiphertextInput">Ваш ключ из Poker21</label>
+                <div class="key-entry">
                 <input
                   type="text"
                   id="profilePokerPlusCiphertextInput"
@@ -390,6 +399,9 @@
                   autocorrect="off"
                   spellcheck="false"
                 />
+                  <button type="button" data-key-paste>Вставить</button>
+                </div>
+                <span role="status" class="key-hint"></span>
                 <div class="profile-email-auth__actions">
                   <button type="button" class="profile-visible-to-others__p21-save" id="profilePokerPlusBindBtn">Привязать аккаунт</button>
                 </div>

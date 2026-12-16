@@ -17,6 +17,7 @@ function setup(participantPhoto = async () => null) {
     return { result: 1 };
   });
   const deps = {
+    "./club-insights": { telegram: (id, topic, value) => require('../lib/club-insights').telegram(id, topic, value, 'telegram', '', Date.now(), async () => []) },
     "node:fs/promises": fs.promises,
     "./tournament-bet-garage": { participantPhoto },
     "./telegram-group-policy": { eventChatId: async () => groupId },

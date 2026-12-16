@@ -296,7 +296,7 @@ class MemoryRedis {
       const keyCount = Math.max(0, parseInt(command[2], 10) || 0);
       const keys = command.slice(3, 3 + keyCount).map(String);
       const args = command.slice(3 + keyCount).map(String);
-      if (keys[0] === "poker_app:track_links:first_visit:owners" || command[1] === require("../lib/email-auth").LOOKUP_EMAIL_BY_ID || Object.values(require("../lib/tracking-link-counters")).includes(command[1])) {
+      if (keys[0] === "poker_app:raffle_last_manual_broadcast" || keys[0] === "poker_app:track_links:first_visit:owners" || command[1] === require("../lib/email-auth").LOOKUP_EMAIL_BY_ID || Object.values(require("../lib/tracking-link-counters")).includes(command[1])) {
         const runLua = require("./contract-redis-lua");
         return this.result(runLua(command[1], keys, args, parts => {
           if (parts[0] === "SINTER") return [...this.s(parts[1])].filter(id => this.s(parts[2]).has(id));
@@ -1901,10 +1901,11 @@ async function testRaffleAccessLevelGate(redis) {
     deviceId: "access-first-level-device",
   }, { "x-forwarded-for": "10.0.0.21" }));
   assert.strictEqual(r.statusCode, 403, "access level 1 blocks a user without Poker21 profile");
-  assert.strictEqual(r.body.code, "RAFFLE_LEVEL_REQUIRED", "missing Poker21 first level response keeps level code");
-  assert.strictEqual(r.body.error, "Привяжите аккаунт Poker21 в профиле.", "missing Poker21 first level response explains binding");
-  assert.strictEqual(r.body.requiresPoker21Profile, true, "missing Poker21 first level response marks profile requirement");
+  assert.strictEqual(r.body.code, "P21_REQUIRED", "missing active binding blocks level one");
+  assert.strictEqual(r.body.error, "Привяжите Poker21 для участия.", "missing Poker21 first level response explains binding");
 
+
+  redis.h("poker_app:pokerplus_user_ids").set("tg_1001", "P21-FIRST");
   redis.h("poker_app:pokerplus_profiles").set("tg_1001", JSON.stringify({ nickname: "Legacy Linked", totalCounter: { fee: 500000 } }));
   r = await call(raffles, req("POST", {}, {
     pwaSession: s.user,
@@ -1931,7 +1932,7 @@ async function testRaffleAccessLevelGate(redis) {
   redis.l("poker_app:raffle_ids").push("contract_raffle_access_level");
   redis.h("poker_app:visitor_dt_ids").set("tg_1002", "ID100002");
   redis.h("poker_app:id_to_user").set("ID100002", "tg_1002");
-  redis.h("poker_app:visitor_p21_ids").set("ID100002", "P21-LOW");
+  redis.h("poker_app:pokerplus_user_ids").set("ID100002", "P21-LOW");
   redis.h("poker_app:pokerplus_profiles").set("ID100002", JSON.stringify({ nickname: "Low Level", totalCounter: { fee: 4000 } }));
 
   r = await call(raffles, req("POST", {}, {
@@ -2397,13 +2398,8 @@ async function testParticipationRequiresBotAndChannel(redis) {
     pwaSession: s.user,
     idempotencyKey: "daily-gate-channel",
   }));
-  assert.strictEqual(r.statusCode, 403, "daily poker play requires channel");
-  assert.strictEqual(r.body.code, "CHANNEL_REQUIRED", "daily poker returns channel-required code");
-  assert.ok(String(r.body.error || "").includes("Раздать карты"), "daily poker channel error explains retry action");
-  assert.ok(
-    Array.isArray(r.body.missingRequirements) && r.body.missingRequirements.some((item) => item && item.key === "channel" && item.url),
-    "daily poker channel error includes concrete channel requirement"
-  );
+  assert.strictEqual(r.statusCode, 403, "daily poker still checks the device");
+  assert.strictEqual(r.body.code, "DEVICE_REQUIRED", "non-subscribers proceed to device validation");
 
   installTelegramGateFetch(redis, { botOk: false, channelOk: true });
   r = await call(promo, req("POST", { path: "daily-poker/play" }, {
@@ -3475,6 +3471,7 @@ async function testRaffleCashBroadcastAndWinnerInstruction(redis) {
     broadcastIdempotencyKey: "contract-cash-broadcast",
   }));
   assert.strictEqual(r.statusCode, 200, "cash raffle subscriber broadcast succeeds");
+  await new Promise(resolve => setImmediate(resolve));
   const subscriberMessage = sentMessages.find((msg) => String(msg.body.chat_id) === "1001");
   assert.ok(subscriberMessage, "subscriber receives cash raffle message");
   assert.ok(String(subscriberMessage.body.text).includes("беккинг-байинов на кеш"), "cash broadcast says backing buy-ins");
@@ -3489,6 +3486,7 @@ async function testRaffleCashBroadcastAndWinnerInstruction(redis) {
     broadcastIdempotencyKey: "contract-active-raffles-summary-broadcast",
   }));
   assert.strictEqual(r.statusCode, 200, "active raffles summary broadcast succeeds");
+  await new Promise(resolve => setImmediate(resolve));
   const summaryMessage = sentMessages.find((msg) => String(msg.body.chat_id) === "1001");
   assert.ok(summaryMessage, "subscriber receives active raffles summary message");
   const summaryText = String(summaryMessage.body.text || "");
@@ -4279,15 +4277,15 @@ async function testRaffleDailyRecurring(redis) {
   let r = await call(raffles, req("POST", {}, {
     pwaSession: s.admin,
     action: "create",
-    title: "20 беккинг-байинов на кеш",
-    totalWinners: 2,
-    groups: [{ prize: "10 байинов по 1000р на 20/40", count: 1 }, { prize: "10 байинов по 200р на 5/10", count: 1 }],
+    title: "7 байинов по 1000р на кеш 20/40", prizeKind:"cash",
+    totalWinners: 7,
+    groups: [{ prize: "Беккинг-байин 1000 ₽ на кеш 20/40", count: 7, accessLevel: 10 }],
     endDate: new Date(createStart.getTime() + DAILY_CASH_DURATION_MS).toISOString(),
     daily: true,
-    dailyStartTime: "9:05",
+    dailyStartTime: "17:31",
     idemKey: "contract-daily-create",
   }));
-  assert.strictEqual(r.statusCode, 200, "admin can create a daily raffle");
+  assert.strictEqual(r.statusCode, 200, "admin can create a daily raffle " + r.body.error);
   assert.strictEqual(r.body.raffle.daily, true, "daily raffle is marked daily");
   assert.strictEqual(r.body.raffle.accessLevel, 10, "daily cash raffle defaults to level 10+ access");
   assert.strictEqual(r.body.raffle.recurrence.template.accessLevel, 10, "daily cash template defaults to level 10+ access");
@@ -4387,7 +4385,7 @@ async function testRaffleDailyScheduleDedupe(redis) {
     let r = await call(raffles, req("POST", {}, {
       pwaSession: s.admin,
       action: "create",
-      title: "Daily schedule cash dedupe",
+      title: "Daily schedule cash dedupe", prizeKind: "cash",
       totalWinners: 1,
       groups: [{ prize: "10 байинов по 1000р на кеш", count: 1 }],
       endDate: new Date(createStart.getTime() + DAILY_CASH_DURATION_MS).toISOString(),

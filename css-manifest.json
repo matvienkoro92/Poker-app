@@ -106,6 +106,8 @@
     ],
     "auth": [
       "styles-auth.css",
+      "styles-auth-residence.css",
+      "styles-club-welcome.css",
       "styles-pwa.css"
     ],
     "home": [

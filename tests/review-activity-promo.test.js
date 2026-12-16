@@ -3,16 +3,24 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const daily=require('../lib/daily-poker'),activity=require('../lib/review-activity'),ledger=require('../lib/bonus-ledger');
 const {playerDailyPokerLevelError}=require('../lib/raffle-player-level-requirements');
 const source=fs.readFileSync(path.join(__dirname,'../lib/api-handlers/promo.js'),'utf8');
-function harness({free=false,special=false,welcome=false}={}){
+const welcomeAccess=require('../lib/welcome-spin-access');
+const {FIRST_BIND_PAIR_KEY,BIND_HASH_KEY,BIND_REVERSE_HASH_KEY}=require('../lib/pokerplus');
+function harness({free=false,special=false,welcome=false,owner='ID1',offline=false,unlink=false}={}){
+  const bindings=new Map([
+    [FIRST_BIND_PAIR_KEY+':poker21:123',owner],
+    [FIRST_BIND_PAIR_KEY+':account:ID1','123'],
+    [BIND_HASH_KEY+':ID1','123'],
+    [BIND_REVERSE_HASH_KEY+':123','ID1'],
+  ]);
   const values=new Map(),locks=new Map(),writes=[];let balance=10,game=0;
   const now=new Date().toISOString(),state={baseAttemptUsed:!free,baseAttemptsUsed:free?0:2,baseAttemptAt:free?'':now,extraAttemptGranted:false,extraAttemptUsed:false,ticketlessStreak:6,ticketlessStreakAt:now,updatedAt:now};
   values.set('state:ID1',JSON.stringify(state));
   values.set(activity.stateKey('ID1'),JSON.stringify({...activity.emptyState(),actions:5,publicationActions:5,spinsEarned:1,spinsAvailable:welcome?0:1,welcomeSpins:welcome?3:0,bonusEarned:10}));
-  const ctx={...daily,...ledger,playerDailyPokerLevelError,console,Date,JSON,Number,Math,String,
-    BOT_TOKEN:'test',DAILY_POKER_REQUIRED_CHANNEL:'test',ROMAN_DAILY_POKER_LIMIT:100,TICKETLESS_STREAK_MIN_LEVEL:1,
+  const ctx={welcomeAccess,...daily,...ledger,playerDailyPokerLevelError,console,Date,JSON,Number,Math,String,
+    BOT_TOKEN:'test',ROMAN_DAILY_POKER_LIMIT:100,TICKETLESS_STREAK_MIN_LEVEL:1,
     reviewActivity:{...activity,readState:async()=>JSON.parse(values.get(activity.stateKey('ID1')))},
     accountIdFromAuth:async()=> 'ID1',rememberUsername:async()=>{},pokerPlusIdForAccount:async()=> '123',
-    checkTelegramParticipationGate:async()=>({ok:true}),normalizeRaffleDeviceId:x=>x,claimDailyPokerDevice:async()=>true,
+    checkTelegramParticipationGate:async(id,token,opts)=>{assert.equal(opts.requireChannel,false);return {ok:true};},normalizeRaffleDeviceId:x=>x,claimDailyPokerDevice:async()=>true,
     safeIdempotencyKey:x=>x,dailyPokerPlayerLevel:async()=>5,idemKey:(_,key)=>'idem:'+key,
     dailyPokerStreakEligibility:()=>({}),
     dailyWindow:()=>({serverTime:now,gameDate:activity.day(new Date(now)),timeZone:'Europe/Moscow'}),
@@ -29,8 +37,19 @@ function harness({free=false,special=false,welcome=false}={}){
     dealDailyPokerHand:()=>({holeCards:['As','Ks'],boardCards:['2s','4s','8s','9h','Td']}),
     evaluateDailyPokerHand:()=>({rank:'flush',name:'Флеш',holeCardsContribute:true}),prizeTextForHand:()=> 'Флеш сегодня',
     syncDailyPokerReminderDue:async()=>({subscribed:false}),
-    redisPipeline:async commands=>commands.map(([op,key])=>{if(op==='DEL')values.delete(key);return {result:1};}),
+    redisPipeline:async commands=>commands.map(([op,key,field])=>{
+      if(op==='HGET'){
+        if(offline) throw Error('offline');
+        return {result:bindings.get(key+':'+field)};
+      }
+      if(op==='DEL')values.delete(key);
+      return {result:1};
+    }),
     atomicWrite:async(commands,opts)=>{
+      if(unlink)bindings.delete(BIND_HASH_KEY+':ID1');
+      for(const {key,field,value} of opts.values){
+        if([BIND_HASH_KEY,BIND_REVERSE_HASH_KEY,FIRST_BIND_PAIR_KEY].includes(key) && bindings.get(key+':'+field)!==value)throw Error('value_changed');
+      }
       opts.locks.filter(Boolean).forEach(lock=>assert.equal(locks.get(lock.key),lock.value));
       opts.balances.forEach(b=>assert.equal(balance,b.value));
       writes.push(commands);
@@ -95,4 +114,41 @@ test('welcome spins pay a prize and preserve daily allowance and review earnings
   const replay=await h.play('welcome');
   assert.equal(replay.body.idempotentReplay,true);
   assert.equal(h.writes.length,1);
+});
+
+test('a different original Poker21 owner blocks only welcome attempts, even on a fresh day',async()=>{
+  for(const owner of ['ID2',null]){
+    const h=harness({welcome:true,owner});
+    const r=await h.play('transferred');
+    assert.equal(r.statusCode,403);
+    assert.equal(r.body.code,'WELCOME_OWNER_MISMATCH');
+    assert.equal(h.writes.length,0);
+    assert.equal(JSON.parse(h.values.get(activity.stateKey('ID1'))).welcomeSpins,3);
+    assert.equal(h.balance(),10);
+    assert.equal(h.locks.size,0);
+  }
+});
+
+test('ordinary and earned attempts remain playable without advertising or deleting ineligible welcome attempts',async()=>{
+  for(const free of [true,false]){
+    const h=harness({free,owner:'ID2'});
+    const key=activity.stateKey('ID1');
+    h.values.set(key,JSON.stringify({...JSON.parse(h.values.get(key)),welcomeSpins:6}));
+    const r=await h.play('normal');
+    assert.equal(r.body.attemptType,free?'base':'activity');
+    assert.equal(r.body.welcomeSpins,0);
+    assert.equal(JSON.parse(h.values.get(key)).welcomeSpins,6);
+  }
+});
+
+test('welcome verification failure and mid-deal unlink never debit or pay',async()=>{
+  for(const opts of [{offline:true},{unlink:true}]){
+    const h=harness({welcome:true,...opts});
+    if(opts.offline)assert.equal((await h.play('retry')).statusCode,503);
+    else await assert.rejects(h.play('unlink'),/value_changed/);
+    assert.equal(h.writes.length,0);
+    assert.equal(h.balance(),10);
+    assert.equal(h.locks.size,0);
+    assert.equal(JSON.parse(h.values.get(activity.stateKey('ID1'))).welcomeSpins,3);
+  }
 });

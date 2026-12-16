@@ -1044,6 +1044,8 @@
     var mount = pwaAuthLoginMountEl || document.getElementById("pwaAuthLoginMount");
     if (!mount) return;
     openOverlayAuthEntryScreen();
+    var join = document.getElementById("pwaAuthEnterTelegramBtn");
+    if (join) { join.click(); return; }
     mount.removeAttribute("data-pwa-enter-mounted");
     mount.innerHTML = "";
     mountPwaUsernameCodeLogin(ensurePwaVerificationForm(mount) || mount, "register");
@@ -1283,7 +1285,7 @@
           showAuthorized(u);
           loadHeaderAvatar();
           try {
-            window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u, pwa: true } }));
+            window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u, pwa: true, newAccount: data.newAccount===true } }));
           } catch (e2) {}
           if (stripUrlParams) {
             try {
@@ -1519,6 +1521,7 @@
    */
   pwaAuthRestoreRuntime = typeof initPwaAuthRestoreRuntime === "function"
     ? initPwaAuthRestoreRuntime({
+      hidePwaAuthScreen,
       normalizeVerifiedUser: normalizeVerifiedUser,
       pokerMaybeRememberMemberIdFromUser: pokerMaybeRememberMemberIdFromUser,
       pokerSetAuthMethod: pokerSetAuthMethod,
@@ -1575,9 +1578,9 @@
     var initData = wtg && wtg.initData ? String(wtg.initData) : "";
     var userUnsafe = wtg && wtg.initDataUnsafe && wtg.initDataUnsafe.user;
 
-    var restoredAtStart = restoreSavedPwaAuthBeforeGate();
+    var restoredAtStart = !initData && restoreSavedPwaAuthBeforeGate();
 
-    if (isPwaStandaloneAuth()) {
+    if (!initData && isPwaStandaloneAuth()) {
       runPwaStandaloneUnidentifiedFlow(hideBootOverlay);
       return;
     }
@@ -1626,11 +1629,7 @@
       return;
     }
 
-    var restoredBeforeInitDataRefresh = false;
-    try {
-      restoredBeforeInitDataRefresh = attemptPwaSideAuthRestore(hideBootOverlay);
-    } catch (ePreInitRestore) {}
-    var hadVerifiedBeforeInitDataRefresh = restoredBeforeInitDataRefresh || hasActiveVerifiedAuthState();
+    var hadVerifiedBeforeInitDataRefresh = hasActiveVerifiedAuthState();
     if (!hadVerifiedBeforeInitDataRefresh) window.__pokerTelegramAuth = { status: "verifying", user: null, error: null };
     var verifyFlowGeneration = bumpAuthFlowGeneration();
     if (!hadVerifiedBeforeInitDataRefresh) setBannerVerifying();
@@ -1687,13 +1686,13 @@
                 )
               )
                 pwaSessionPersistenceWarning();
-              pokerSavePwaGuestMode(false);
             }
+            pokerSavePwaGuestMode(false);
             updateHeaderGreeting();
             showAuthorized(u, true);
             hideBootOverlay();
             try {
-              window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u } }));
+              window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u, newAccount: data.newAccount === true } }));
             } catch (e1) {}
             return;
           }

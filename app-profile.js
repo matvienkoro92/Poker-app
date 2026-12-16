@@ -502,6 +502,7 @@ function initProfileTabs() {
   var tabs = document.querySelectorAll("[data-profile-tab]");
   if (!tabs.length) return;
   if (root.dataset.profileTabsBound !== "1") {
+    root.querySelector("#profilePassportOpen")?.addEventListener("click",()=>openProfilePassport(root));
     root.dataset.profileTabsBound = "1";
     tabs.forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -1632,6 +1633,187 @@ async function profileLoadPrizeDetails() {
     if (sequence !== profilePrizeDetailsSequence) return;
     document.querySelectorAll('[data-profile-prize-details]').forEach(function (el) { el.textContent = "Статистика доступна в подробностях"; });
   }
+}
+
+function profilePassportCanvas(root, bay) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  const prizes=root.querySelector("#profileRatingTotal:not([hidden]) .profile-rating-actions__prizes");
+  const total=prizes?.querySelector(".chat-user-modal__rating-tab-sum")?.textContent.trim();
+  const places=Array.from(prizes?.querySelectorAll(".profile-prize-place") || []);
+  canvas.height = total ? 1730 : 1350;
+  const ctx = canvas.getContext("2d");
+  const text = selector => root.querySelector(selector)?.textContent.trim() || "";
+  const gold = ctx.createLinearGradient(0, 0, 1080, 600);
+  ["#bd8232","#fff1ad","#e5ae48","#fff3b0","#e5ad47"].forEach((c,i)=>gold.addColorStop(i/4,c));
+  // Keep the garage horizon at the wheels for both card heights.
+  ctx.fillStyle="#171411";
+  ctx.fillRect(0,0,1080,canvas.height);
+  if(bay.naturalWidth){
+    ctx.save();
+    ctx.filter="sepia(.48) saturate(1.65) brightness(1.35)";
+    ctx.drawImage(bay,0,80,660,190,0,0,1080,312);
+    ctx.drawImage(bay,0,0,660,315,0,300,1080,546);
+    ctx.drawImage(bay,0,315,660,69,0,846,1080,canvas.height-846);
+    ctx.restore();
+  }
+  const shade=ctx.createLinearGradient(0,0,0,canvas.height);
+  for(const [y,alpha] of [[0,.25],[180,.48],[300,.92],[350,0],[790,.04],[960,.71],[1230,.82],[canvas.height,.91]]){
+    shade.addColorStop(y/canvas.height,"rgba(8,7,6,"+alpha+")");
+  }
+  ctx.fillStyle=shade;
+  ctx.fillRect(0,0,1080,canvas.height);
+  const vignette=ctx.createRadialGradient(540,690,325,540,690,1020);
+  vignette.addColorStop(0,"transparent");
+  vignette.addColorStop(1,"#050301bb");
+  ctx.fillStyle=vignette;
+  ctx.fillRect(0,0,1080,canvas.height);
+  function label(value,x,y,size,color=gold,width=900){
+    ctx.font='bold '+size+'px Arial, sans-serif';
+    ctx.textAlign="center";
+    ctx.fillStyle=color;
+    ctx.fillText(value,x,y,width);
+  }
+  function line(x,y,w,h){
+    ctx.fillStyle=gold;
+    ctx.fillRect(x,y,w,h);
+  }
+  ctx.strokeStyle=gold;
+  for(const d of [25,37]){
+    ctx.lineWidth=d===25?5:1;
+    ctx.beginPath();
+    ctx.roundRect(d,d,1080-2*d,canvas.height-2*d,70-d);
+    ctx.stroke();
+  }
+  label("♠  TWO ACES",540,134,62);
+  line(84,112,217,2);
+  line(779,112,217,2);
+  label("К Л У Б Н А Я   К А Р Т А",540,195,29);
+  const name=text("#profilePublicTitle") || "Игрок";
+  label(name,540,303,84,"#fff4d6");
+  const car=root.querySelector("#profilePublicHero .club-vehicle canvas");
+  const hero=root.querySelector("#profilePublicRatingArt.garage-profile-character-ready canvas.garage-profile-character");
+  function draw(art,x,bottom,w,h){
+    if(!art?.width || !art.height)return;
+    const scale=Math.min(w/art.width,h/art.height);
+    ctx.drawImage(art,x-art.width*scale/2,bottom-art.height*scale,art.width*scale,art.height*scale);
+  }
+  ctx.save();
+  function glow(x,y,w,h,color){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(w,h);
+    const light=ctx.createRadialGradient(0,0,0,0,0,1);
+    light.addColorStop(0,color);
+    light.addColorStop(1,"transparent");
+    ctx.fillStyle=light;
+    ctx.fillRect(-1,-1,2,2);
+    ctx.restore();
+  }
+  glow(320,480,380,380,"#ffb34e56");
+  glow(510,865,550,96,"#ffd17c7a");
+  if(car)glow(600,870,435,58,"#000");
+  if(hero)glow(car?290:540,920,160,32,"#000");
+  ctx.shadowColor="#030504dc";
+  ctx.shadowBlur=18;
+  ctx.shadowOffsetY=10;
+  if(!car && !hero)label("♠",540,820,540);
+  ctx.filter="brightness(1.14) contrast(1.12) saturate(1.15)";
+  draw(car,hero?615:540,892,hero?815:920,480);
+  ctx.filter="brightness(1.08) contrast(1.06)";
+  draw(hero,car?290:540,932,510,605);
+  ctx.restore();
+  if(car)label(text('[data-showcase-detail="car"] small'),645,967,35,"#fff4d6",610);
+  line(90,1015,900,2);
+  const stats=[
+    ["Уровень",text("#profilePublicLevelText .chat-user-modal__level-num")],
+    ["Уважение",text("#profileRespectValue")],
+    ["Кубки",text(".profile-my-cups:not([hidden]) header strong span")]
+  ];
+  stats.forEach(([title,value],i)=>{
+    const x=240+300*i;
+    if(i)line(x-150,1074,2,132);
+    label(/^[-−+0-9\s]+$/.test(value)?value:"—",x,1140,78,gold,260);
+    label(title,x,1210,38,"#fff4d6");
+  });
+  if(total){
+    line(90,1254,900,2);
+    label("Призовые в турнирах",540,1323,44,"#fff4d6");
+    label(total,540,1422,91,gold,885);
+    const metals=[["#fff2ae","#da9214"],["#f5fafc","#92a4ba"],["#ffd2aa","#b86a39"]];
+    metals.forEach(([light,dark],i)=>{
+      const x=240+300*i;
+      const [count,amount]=Array.from(places[i]?.querySelectorAll("strong") || [],el=>el.textContent.trim());
+      const metal=ctx.createLinearGradient(x-42,1460,x+42,1544);
+      metal.addColorStop(0,light);
+      metal.addColorStop(1,dark);
+      ctx.fillStyle=metal;
+      ctx.beginPath();
+      ctx.arc(x-76,1506,36,0,2*Math.PI);
+      ctx.fill();
+      label(i+1,x-76,1520,41,"#201806");
+      label(count?"× "+count:"—",x+45,1523,49,light,155);
+      if(amount)label(amount+" ₽",x,1611,39,"#fff4d6",265);
+    });
+  }
+  return canvas;
+}
+
+async function openProfilePassport(root) {
+  if(document.querySelector(".profile-passport"))return;
+  const modal=document.createElement("dialog");
+  modal.className="profile-passport";
+  modal.setAttribute("aria-label","Клубная карта");
+  modal.innerHTML='<header>Клубная карта<button type="button" aria-label="Закрыть">×</button></header><p role="status">Собираем карту…</p><img hidden alt="Клубная карта Two Aces"><footer><button type="button" hidden>Отправить</button><a hidden download="two-aces.png">Сохранить PNG</a></footer>';
+  const message=modal.querySelector("p"), image=modal.querySelector("img");
+  const save=modal.querySelector("a"), send=modal.querySelector("footer button");
+  const owner=window.__pokerTelegramAuth?.user;
+  let url;
+  const close=()=>modal.close();
+  modal.querySelector("header button").onclick=close;
+  window.addEventListener("poker-telegram-auth",close);
+  modal.onclose=()=>{
+    window.removeEventListener("poker-telegram-auth",close);
+    if(url)URL.revokeObjectURL(url);
+    modal.remove();
+  };
+  document.body.append(modal);
+  modal.showModal();
+  const fail=()=>{message.hidden=false;message.textContent="Не удалось собрать карту. Открой профиль и попробуй ещё раз.";};
+  try {
+    const bay=new Image();
+    bay.src="./assets/player-hall/level-bay-graphite.webp";
+    await bay.decode().catch(()=>{});
+    if(root.querySelector("[data-profile-prize-details]") && !root.querySelector(".profile-prize-place")){
+      await profileLoadPrizeDetails();
+    }
+    if(!modal.open || owner!==window.__pokerTelegramAuth?.user)return close();
+    profilePassportCanvas(root,bay).toBlob(blob=>{
+      if(!modal.open || owner!==window.__pokerTelegramAuth?.user)return close();
+      if(!blob)return fail();
+      url=URL.createObjectURL(blob);
+      save.href=image.src=url;
+      image.hidden=save.hidden=false;
+      message.hidden=true;
+      const file=new File([blob],"two-aces.png",{type:"image/png"});
+      if(!navigator.share || !navigator.canShare?.({files:[file]})){
+        message.textContent="Сохрани картинку и прикрепи её к сообщению.";
+        message.hidden=false;
+        return;
+      }
+      send.hidden=false;
+      send.onclick=async()=>{
+        send.disabled=true;
+        try{await navigator.share({files:[file]});}
+        catch(error){
+          if(error.name!=="AbortError"){
+            message.hidden=false;
+            message.textContent="Не удалось отправить. Сохрани PNG и прикрепи его к сообщению.";
+          }
+        }finally{send.disabled=false;}
+      };
+    },"image/png");
+  } catch {fail();}
 }
 
 async function shareProfilePrizeCard(button) {

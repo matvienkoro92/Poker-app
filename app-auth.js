@@ -1174,7 +1174,15 @@ function pokerHasVerifiedAuthContextForGuestMode() {
   return false;
 }
 
+function clubGuestKey() {
+  var user = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  return "two-aces:guest:" + (user?.id || "browser");
+}
 function pokerReadPwaGuestMode() {
+  try {
+    if (window.__pokerTelegramAuth?.status !== "verified" && !pokerHasStoredPwaSessionTokenRaw() &&
+        localStorage.getItem(clubGuestKey()) === "1") return true;
+  } catch {}
   try {
     if (pokerHasVerifiedAuthContextForGuestMode()) {
       pokerSavePwaGuestMode(false);
@@ -1242,7 +1250,11 @@ function pokerSavePwaGuestMode(v) {
     } catch (eGuestSessionClear) {}
   }
   try {
-    if (!v) localStorage.removeItem(POKER_PWA_GUEST_KEY);
+    if (v) localStorage.setItem(clubGuestKey(),"1");
+    else {
+      localStorage.removeItem(clubGuestKey());
+      localStorage.removeItem(POKER_PWA_GUEST_KEY);
+    }
   } catch (e2) {}
 }
 

@@ -4,6 +4,11 @@
   "domains": {
     "auth": [
       "app-auth.js",
+      "app-club-hints.js",
+      "app-club-tour.js",
+      "app-club-welcome.js",
+      "app-entry-music.js",
+      "app-welcome-bonus.js",
       "app-pwa-auth-session.js",
       "app-pwa-auth-i18n.js",
       "app-pwa-auth-language-ui.js",

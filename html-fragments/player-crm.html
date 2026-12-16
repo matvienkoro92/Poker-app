@@ -18,10 +18,22 @@
       <div class="player-crm__subtabs-heading" aria-hidden="true"><span>Статистика</span><b>Подразделы</b></div>
       <button type="button" class="player-crm__tab player-crm__tab--active" data-crm-tab="stats" data-crm-nav-level="stats">Сводка</button>
       <button type="button" class="player-crm__tab" data-crm-tab="players" data-crm-nav-level="stats">Игроки</button>
+      <button type="button" class="player-crm__tab" data-crm-tab="insights" data-crm-nav-level="stats">Вход и Telegram</button>
     </nav>
 
     <div class="player-crm__workbench">
       <main class="player-crm__panel player-crm__panel--main">
+        <section class="player-crm__tab-panel ci" data-crm-panel="insights">
+          <div class="ci-heading"><h3>Регистрация и Telegram</h3><button type="button" data-ci-refresh>Обновить</button></div>
+          <div class="ci-switch"><button type="button" data-ci-tab="main" aria-pressed="true">Вход и Telegram</button><button type="button" data-ci-tab="activity" aria-pressed="false">Активность игроков</button></div>
+          <div class="ci-filters">
+            <select aria-label="Период" data-ci-span><option value="1">Сегодня</option><option selected value="7">7 дней</option><option value="14">14 дней</option><option value="30">30 дней</option></select>
+            <select aria-label="Источник события" data-ci-source>
+              <option value="all">Все источники</option><option value="miniapp">Mini App</option><option value="web">Сайт</option><option value="pwa">PWA</option><option value="email">Почта</option><option value="bot_code">Код бота</option><option value="widget">Telegram Login</option><option value="telegram">События бота</option><option value="crm">Рассылки CRM</option><option value="gazette">Газета</option><option value="rating">Рейтинг</option><option value="raffle">Розыгрыши</option><option value="unknown">Без источника</option>
+            </select>
+          </div>
+          <div data-ci-result aria-live="polite"></div>
+        </section>
         <section class="player-crm__tab-panel player-crm__tab-panel--active" data-crm-panel="stats">
           <div class="player-crm__hero-tools player-crm__period-toolbar" data-crm-shared-period-toolbar>
             <div class="player-crm__period player-crm__period--main">

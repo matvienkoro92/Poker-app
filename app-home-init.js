@@ -268,13 +268,11 @@
       window.__pokerHeaderPoker21Nickname = "";
     } catch (eState) {}
     if (headerStatus) {
-      headerStatus.classList.remove("header-status--hidden");
-      headerStatus.setAttribute("aria-hidden", "false");
-      headerStatus.setAttribute("tabindex", "0");
-      headerStatus.setAttribute("title", "Игроки клуба");
-      headerStatus.setAttribute("aria-label", "Открыть игроков клуба");
+      headerStatus.classList.add("header-status--hidden");
+      headerStatus.setAttribute("aria-hidden", "true");
+      headerStatus.setAttribute("tabindex", "-1");
     }
-    if (headerStatusLevel) headerStatusLevel.textContent = "ПРИВЯЖИТЕ АККАУНТ";
+    if (headerStatusLevel) headerStatusLevel.textContent = "";
     if (headerStatusFish) {
       headerStatusFish.src = "./assets/profile-status-fish-level-01.png";
       headerStatusFish.setAttribute("data-status-fish-level", "0");
@@ -422,10 +420,9 @@
     var level = data && data.level != null ? parseInt(data.level, 10) : NaN;
     var safeLevel = linked ? (isFinite(level) && level > 0 ? Math.min(100, level) : 1) : 0;
     var nickname = linked ? poker21NicknameFromData(data) : "";
-    var showStatus = hasAuthoritativeStatus || loadedStatus;
+    var showStatus = !isGuestAuthMode() && (hasAuthoritativeStatus || loadedStatus);
     if (hasAuthoritativeStatus) {
       loadedStatus = true;
-      showStatus = true;
     }
     if (nardsShortcut) nardsShortcut.hidden = !(previewNardsShortcut || (linked && level >= 1 && !isGuestAuthMode()));
     syncHeaderPoker21State(linked, nickname);
@@ -441,7 +438,7 @@
         headerStatus.removeAttribute("aria-label");
       }
     }
-    if (headerStatusLevel) headerStatusLevel.textContent = safeLevel > 0 ? "УРОВЕНЬ " + safeLevel : "ПРИВЯЖИТЕ АККАУНТ";
+    if (headerStatusLevel) headerStatusLevel.textContent = !showStatus ? "" : safeLevel > 0 ? "УРОВЕНЬ " + safeLevel : "ПРИВЯЖИТЕ АККАУНТ";
     if (headerStatusFish) {
       headerStatusFish.src = fishSrcForLevel(safeLevel);
       headerStatusFish.setAttribute("data-status-fish-level", String(safeLevel));

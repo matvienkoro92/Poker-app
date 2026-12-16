@@ -110,6 +110,8 @@ function initProfilePokerPlus(options) {
   var pokerPlusActiveLoadPromise = null;
   var pokerPlusActiveLoadRefresh = false;
   var pokerPlusActiveLoadSilent = false;
+  var pokerPlusBinding = false;
+  var pokerPlusActiveOwner = pokerPlusOwner();
   var pokerPlusAccountId = "";
   var pokerPlusPostTimeoutCheckSeq = 0;
   var pokerPlusLastSyncedAt = 0;
@@ -119,16 +121,24 @@ function initProfilePokerPlus(options) {
   var pokerPlusStatsActiveKind = "cash";
   var pokerPlusStatsActivePeriod = "week";
   var POKERPLUS_LOCAL_CIPHERTEXT_KEY = "poker_profile_pokerplus_ciphertext";
+  try { localStorage.removeItem(POKERPLUS_LOCAL_CIPHERTEXT_KEY); } catch {}
   var POKERPLUS_AUTO_REFRESH_AT_KEY = "poker_profile_pokerplus_auto_refresh_at";
   var POKERPLUS_PROFILE_SESSION_CACHE_KEY = "poker_profile_pokerplus_last_linked_v1";
   var POKERPLUS_PROFILE_SESSION_CACHE_MAX_AGE = 30 * 60 * 1000;
   var pokerPlusRatingRetryTimer = null;
 
+  function pokerPlusOwner() {
+    var user = window.__pokerTelegramAuth?.user;
+    return String(user?.memberId || user?.id || "");
+  }
+  function newPokerPlusRequestId() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,"0")).join("");
+  }
   function readPokerPlusProfileSessionCache() {
     try {
       if (typeof sessionStorage === "undefined") return null;
       var cached = JSON.parse(sessionStorage.getItem(POKERPLUS_PROFILE_SESSION_CACHE_KEY) || "null");
-      if (!cached || !cached.profile || Date.now() - Number(cached.ts || 0) > POKERPLUS_PROFILE_SESSION_CACHE_MAX_AGE) return null;
+      if (!cached || !cached.owner || cached.owner !== pokerPlusOwner() || !cached.profile || Date.now() - Number(cached.ts || 0) > POKERPLUS_PROFILE_SESSION_CACHE_MAX_AGE) return null;
       return cached;
     } catch (ePokerPlusProfileCacheRead) {
       return null;
@@ -139,6 +149,7 @@ function initProfilePokerPlus(options) {
     try {
       if (!profile || typeof profile !== "object" || typeof sessionStorage === "undefined") return;
       sessionStorage.setItem(POKERPLUS_PROFILE_SESSION_CACHE_KEY, JSON.stringify({
+        owner:pokerPlusOwner(),
         ts: Date.now(),
         accountId: String(accountId || "").trim(),
         profile: profile,
@@ -216,6 +227,21 @@ function initProfilePokerPlus(options) {
     return "Скопируйте ключ в меню клуба Poker21, вставьте его в поле и нажмите «Привязать аккаунт».";
   }
 
+  function returnToParticipation() {
+    const root = section.closest("#profileView");
+    if (root?.dataset.fromRaffle && document.body.dataset.view === "profile") {
+      window.pendingRaffleConditions = root.dataset.fromRaffle;
+      delete root.dataset.fromRaffle;
+      window.setView("raffles");
+      window.dispatchEvent(new Event("raffle-conditions-return"));
+      return true;
+    }
+    if (root?.dataset.fromDeal !== "1" || document.body.dataset.view !== "profile") return false;
+    delete root.dataset.fromDeal;
+    window.dispatchEvent(new Event("daily-deal-return"));
+    return true;
+  }
+
   function notifyPokerPlusStatusChange(linked, profile) {
     var detail = { linked: !!linked };
     if (!linked) detail.level = 0;
@@ -263,29 +289,17 @@ function initProfilePokerPlus(options) {
     return id ? POKERPLUS_AUTO_REFRESH_AT_KEY + ":" + id : POKERPLUS_AUTO_REFRESH_AT_KEY;
   }
 
-  function savePokerPlusLocalCiphertext(accountId, ciphertext) {
-    var normalized = normalizePokerPlusKeyInput(ciphertext || "");
-    if (!normalized) return;
-    try {
-      localStorage.setItem(POKERPLUS_LOCAL_CIPHERTEXT_KEY, normalized);
-      localStorage.setItem(pokerPlusLocalCiphertextKey(accountId), normalized);
-    } catch (eSaveLocalP21Key) {}
-  }
-
-  function readPokerPlusLocalCiphertext(accountId) {
-    try {
-      return normalizePokerPlusKeyInput(
-        localStorage.getItem(pokerPlusLocalCiphertextKey(accountId)) ||
-        localStorage.getItem(POKERPLUS_LOCAL_CIPHERTEXT_KEY) ||
-        ""
-      );
-    } catch (eReadLocalP21Key) {
-      return "";
-    }
+  // The saved key belongs to the authenticated server account. Never replay a
+  // browser-wide key, including legacy keys left behind on shared devices.
+  function markPokerPlusKeySaved(accountId) {
+    if (!accountId) return;
+    clearPokerPlusLocalCiphertext(accountId);
+    try { localStorage.setItem("p21:auto-key:"+accountId,"1"); } catch {}
   }
 
   function clearPokerPlusLocalCiphertext(accountId) {
     try {
+      localStorage.removeItem("p21:auto-key:"+accountId);
       localStorage.removeItem(pokerPlusLocalCiphertextKey(accountId));
       localStorage.removeItem(POKERPLUS_LOCAL_CIPHERTEXT_KEY);
     } catch (eClearLocalP21Key) {}
@@ -310,8 +324,12 @@ function initProfilePokerPlus(options) {
   }
 
   function shouldAutoRefreshPokerPlus() {
-    if (!pokerPlusProfileLinked || pokerPlusProfileLoading || pokerPlusAutoRefreshPromise) return false;
-    if (!readPokerPlusLocalCiphertext(pokerPlusAccountId)) return false;
+    if (pokerPlusBinding || !pokerPlusProfileLinked || pokerPlusProfileLoading || pokerPlusAutoRefreshPromise) return false;
+    if (!pokerPlusAccountId) return false;
+    try {
+      if (localStorage.getItem(pokerPlusLocalCiphertextKey(pokerPlusAccountId))) markPokerPlusKeySaved(pokerPlusAccountId);
+      if (!localStorage.getItem("p21:auto-key:"+pokerPlusAccountId)) return false;
+    } catch { return false; }
     var now = Date.now();
     if (pokerPlusLastSyncedAt && now - pokerPlusLastSyncedAt < POKERPLUS_AUTO_REFRESH_INTERVAL_MS) return false;
     var lastAttemptAt = readPokerPlusAutoRefreshAt(pokerPlusAccountId);
@@ -511,10 +529,10 @@ function initProfilePokerPlus(options) {
   function setPokerPlusRefreshButtonsState(state) {
     var buttons = [refreshBtn, statusRefreshBtn].filter(Boolean);
     var text = "";
-    if (state === "loading") text = pokerPlusLocale() === "en" ? "Updating status..." : "Обновляем статус…";
+    if (state === "pending") state = "loading";
+    if (state === "loading") text = pokerPlusLocale() === "en" ? "Updating status..." : "Обновляем данные…";
     else if (state === "done") text = pokerPlusLocale() === "en" ? "Updated" : "Обновлено";
-    else if (state === "pending") text = pokerPlusLocale() === "en" ? "Checking..." : "Проверяем...";
-    else if (state === "failed") text = pokerPlusLocale() === "en" ? "Not updated" : "Не обновлено";
+    else if (state === "failed") text = pokerPlusLocale() === "en" ? "Retry" : "Повторить";
     var statusFeedback = document.getElementById("profileStatusRefreshFeedback");
     if (!statusFeedback && statusRefreshBtn) {
       var statusTitleRow = statusRefreshBtn.closest(".profile-status__title-row");
@@ -529,6 +547,10 @@ function initProfilePokerPlus(options) {
     }
     if (statusFeedback) {
       statusFeedback.textContent = state === "failed" ? (pokerPlusRefreshErrorText || "Не удалось получить свежие данные Poker21. Попробуйте обновить ещё раз.") : text;
+      if (state === "done" && typeof pokerPlusLastSyncedAt === "number" && pokerPlusLastSyncedAt > 0) {
+        statusFeedback.textContent = (pokerPlusLocale() === "en" ? "Updated at " : "Данные обновлены в ") +
+          new Date(pokerPlusLastSyncedAt).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+      }
       statusFeedback.hidden = !text;
       statusFeedback.dataset.state = state;
     }
@@ -1715,11 +1737,23 @@ function initProfilePokerPlus(options) {
 
   function syncVisibility(keepStatus) {
     var state = auth();
+    if (pokerPlusActiveOwner !== pokerPlusOwner()) {
+      pokerPlusActiveOwner = pokerPlusOwner();
+      pokerPlusPostTimeoutCheckSeq += 1;
+      pokerPlusAccountId = "";
+      pokerPlusLastSyncedAt = 0;
+      input.value = "";
+      removePokerPlusRefreshKeyInlineForm();
+      clearPokerPlusProfileSessionCache();
+      section.dataset.profilePokerPlusLoaded = "";
+      setPokerPlusRefreshButtonsState("");
+    }
     section.hidden = !state.isVerified || !!state.isGuest;
     if (!keepStatus && state.isVerified && !state.isGuest && section.dataset.profilePokerPlusLoaded !== "1" && !section.classList.contains("profile-pokerplus-card--linked")) setPokerPlusLinkedMode(false);
-    bindBtn.disabled = !state.isVerified || !!state.isGuest;
-    setPokerPlusRefreshButtonsDisabled(!state.isVerified || !!state.isGuest || !!pokerPlusButtonRefreshPromise);
-    unbindBtn.disabled = !state.isVerified || !!state.isGuest;
+    var busy = pokerPlusBinding || !!pokerPlusButtonRefreshPromise;
+    bindBtn.disabled = !state.isVerified || !!state.isGuest || busy;
+    setPokerPlusRefreshButtonsDisabled(!state.isVerified || !!state.isGuest || busy);
+    unbindBtn.disabled = !state.isVerified || !!state.isGuest || busy;
     input.disabled = !state.isVerified || !!state.isGuest;
     if (!state.isVerified || state.isGuest) {
       section.dataset.profilePokerPlusLoaded = "";
@@ -1796,8 +1830,8 @@ function initProfilePokerPlus(options) {
     return !!(err && (err.name === "AbortError" || /abort/i.test(String(err.message || ""))));
   }
 
-  function readPokerPlusCachedProfile(checkSeq, minSyncedAt) {
-    var state = syncVisibility();
+  function readPokerPlusCachedProfile(checkSeq, requestId, owner) {
+    var state = auth();
     var base = typeof getApiBase === "function" ? getApiBase() : "";
     var body = pokerPlusAuthBody({});
     if (!state.isVerified || state.isGuest || !base || !pokerPlusAuthBodyHasCredential(body)) return Promise.resolve(null);
@@ -1809,9 +1843,10 @@ function initProfilePokerPlus(options) {
     }, 7000)
       .then(function (data) {
         if (checkSeq != null && checkSeq !== pokerPlusPostTimeoutCheckSeq) return null;
-        if (!data || !data.ok || !data.linked) return null;
+        if (!data || !data.ok || !data.linked || owner !== pokerPlusOwner()) return null;
+        if (pokerPlusAccountId && String(data.accountId) !== pokerPlusAccountId) return null;
+        if (!requestId || data.profile?.syncRequestId !== requestId || !pokerPlusSyncedAtFromProfile(data)) return null;
         if (data.accountId) pokerPlusAccountId = String(data.accountId || "").trim();
-        if (minSyncedAt && pokerPlusSyncedAtFromProfile(data) < minSyncedAt) return null;
         writePokerPlusProfileSessionCache(data.profile, pokerPlusAccountId);
         renderProfile(data.profile, true);
         notifyPokerPlusStatusChange(true, data.profile);
@@ -1833,32 +1868,29 @@ function initProfilePokerPlus(options) {
     return pokerPlusSyncedAtValue(data && data.profile);
   }
 
-  function schedulePokerPlusSavedProfileCheck(successText, pendingText, failText, ciphertext, minSyncedAt) {
+  async function schedulePokerPlusSavedProfileCheck(requestId, owner, binding) {
     var seq = ++pokerPlusPostTimeoutCheckSeq;
-    var delays = [1200, 3500, 8000, 14000, 22000];
-    var freshAfter = Number(minSyncedAt) || 0;
-    setFeedback(pendingText || "Проверяем, сохранилась ли привязка Poker21...", "warn");
-    delays.forEach(function (delay, index) {
-      setTimeout(function () {
-        if (seq !== pokerPlusPostTimeoutCheckSeq) return;
-        readPokerPlusCachedProfile(seq, freshAfter).then(function (data) {
-          if (seq !== pokerPlusPostTimeoutCheckSeq) return;
-          if (data && data.linked && (!freshAfter || pokerPlusSyncedAtFromProfile(data) >= freshAfter)) {
-            pokerPlusPostTimeoutCheckSeq += 1;
-            if (ciphertext) savePokerPlusLocalCiphertext(pokerPlusAccountId, ciphertext);
-            removePokerPlusRefreshKeyInlineForm();
-            if (input) input.value = "";
-            setFeedback(successText || "Poker21 привязан.", false);
-            setPokerPlusRefreshButtonsState("done");
-            return;
-          }
-          if (index === delays.length - 1) {
-            setFeedback(failText || "Пока не увидели привязку Poker21. Попробуйте еще раз.", "warn");
-            setPokerPlusRefreshButtonsState("failed");
-          }
-        });
-      }, delay);
-    });
+    setFeedback(binding ? "Проверяем привязку Poker21…" : "Обновляем данные…", false);
+    var start = Date.now();
+    for (const delay of [1200,3500,8000,14000,22000]) {
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,start+delay-Date.now())));
+      if (seq !== pokerPlusPostTimeoutCheckSeq || owner !== pokerPlusOwner()) return {refreshStatus:""};
+      const data = await readPokerPlusCachedProfile(seq, requestId, owner);
+      if (seq !== pokerPlusPostTimeoutCheckSeq || owner !== pokerPlusOwner()) return {refreshStatus:""};
+      if (!data) continue;
+      if (binding) {
+        markPokerPlusKeySaved(pokerPlusAccountId);
+        removePokerPlusRefreshKeyInlineForm();
+        if (input) input.value = "";
+        returnToParticipation();
+      }
+      setFeedback(binding ? "Poker21 привязан." : "Данные Poker21 обновлены.", false);
+      setPokerPlusRefreshButtonsState("done");
+      return {refreshStatus:"done"};
+    }
+    setFeedback(binding ? "Не удалось подтвердить привязку. Повторите попытку." : "Не удалось обновить. Сохранённые данные оставили.", "warn");
+    setPokerPlusRefreshButtonsState("failed");
+    return {refreshStatus:"failed"};
   }
 
   function refreshPokerPlusStatsAfterKeyBind(ciphertext, wasLinked) {
@@ -1866,7 +1898,7 @@ function initProfilePokerPlus(options) {
     setFeedback(wasLinked ? "Ключ сохранён. Загружаем статистику Poker21..." : "Poker21 привязан. Загружаем статистику...", false);
     setTimeout(function () {
       if (seq !== pokerPlusPostTimeoutCheckSeq || !pokerPlusProfileLinked) return;
-      loadProfile(true).catch(function () {});
+      refreshPokerPlusFromButton().catch(function () {});
     }, 250);
   }
 
@@ -1907,16 +1939,14 @@ function initProfilePokerPlus(options) {
     }
     setProfileStatusLoading(true);
     var refreshCiphertext = "";
-    var refreshPreviousSyncedAt = refresh ? pokerPlusLastSyncedAt : 0;
-    var refreshStartedAt = refresh ? Date.now() : 0;
+    var owner = pokerPlusOwner();
     if (refresh) {
       body.refresh = "1";
-      refreshCiphertext = pokerPlusProfileLinked
-        ? (readPokerPlusLocalCiphertext(pokerPlusAccountId) || normalizePokerPlusKeyInput(input && input.value ? input.value : "") || normalizePokerPlusKeyInput(document.querySelector("[data-profile-pokerplus-refresh-key]") && document.querySelector("[data-profile-pokerplus-refresh-key]").value ? document.querySelector("[data-profile-pokerplus-refresh-key]").value : ""))
-        : normalizePokerPlusKeyInput(input && input.value ? input.value : "");
-      if (refreshCiphertext) {
-        if (!pokerPlusProfileLinked) input.value = refreshCiphertext;
-        body.ciphertext = refreshCiphertext;
+      body.syncRequestId = newPokerPlusRequestId();
+      if (!silentRefresh) {
+        var inlineKey = document.querySelector("[data-profile-pokerplus-refresh-key]");
+        refreshCiphertext = normalizePokerPlusKeyInput(inlineKey?.value || input?.value || "");
+        if (refreshCiphertext) body.ciphertext = refreshCiphertext;
       }
     }
     var loadPromise = pokerPlusRunFinally(
@@ -1927,6 +1957,7 @@ function initProfilePokerPlus(options) {
         body: JSON.stringify(body),
       }, refresh ? 15000 : 9000)
         .then(function (data) {
+          if (owner !== pokerPlusOwner()) return {refreshStatus:""};
           if (!data || !data.ok) {
             if (!refresh && section && section.dataset) section.dataset.profilePokerPlusLoaded = "";
             if (!refresh && !silentRefresh && !pokerPlusProfileLinked) setPokerPlusInitialLoading(false);
@@ -1940,7 +1971,7 @@ function initProfilePokerPlus(options) {
           if (data && data.accountId) pokerPlusAccountId = String(data.accountId || "").trim();
           if (data && data.linked && data.profile) writePokerPlusProfileSessionCache(data.profile, pokerPlusAccountId);
           else if (data && data.ok && data.linked === false) clearPokerPlusProfileSessionCache();
-          if (refreshCiphertext && data && data.linked) savePokerPlusLocalCiphertext(pokerPlusAccountId, refreshCiphertext);
+
           if (refresh && pokerPlusProfileLinked && (!data.linked || !data.profile)) {
             setProfileStatusLoading(false);
             if (!silentRefresh) {
@@ -1975,6 +2006,7 @@ function initProfilePokerPlus(options) {
             if (!silentRefresh) setFeedback("Показаны сохранённые данные Poker21. Свежее обновление не прошло: " + syncError + keyHint, "warn");
             return { refreshStatus: "failed" };
           } else if (refresh && refreshCiphertext) {
+            markPokerPlusKeySaved(pokerPlusAccountId);
             if (section && section.classList) section.classList.remove("profile-pokerplus-card--needs-key");
             removePokerPlusRefreshKeyInlineForm();
             input.value = "";
@@ -1989,15 +2021,9 @@ function initProfilePokerPlus(options) {
         })
         .catch(function (err) {
           var aborted = isPokerPlusAbortError(err);
+          if (owner !== pokerPlusOwner()) return {refreshStatus:""};
           if (refresh && aborted && !silentRefresh) {
-            schedulePokerPlusSavedProfileCheck(
-              refreshCiphertext ? "Данные Poker21 обновлены, ключ сохранён." : "Данные Poker21 обновлены.",
-              "Poker21 ответил поздно. Проверяем, сохранилось ли свежее обновление...",
-              "Пока не увидели свежее обновление Poker21. Старые данные оставили.",
-              refreshCiphertext,
-              refreshPreviousSyncedAt ? refreshPreviousSyncedAt + 1 : refreshStartedAt
-            );
-            return { refreshStatus: "pending" };
+            return schedulePokerPlusSavedProfileCheck(body.syncRequestId, owner, !!refreshCiphertext);
           } else {
             if (!refresh && section && section.dataset) section.dataset.profilePokerPlusLoaded = "";
             if (!silentRefresh) {
@@ -2045,6 +2071,7 @@ function initProfilePokerPlus(options) {
   }
 
   function bindPokerPlus() {
+    if (pokerPlusBinding || pokerPlusButtonRefreshPromise) return;
     pokerPlusPostTimeoutCheckSeq += 1;
     var state = syncVisibility();
     var base = typeof getApiBase === "function" ? getApiBase() : "";
@@ -2059,31 +2086,32 @@ function initProfilePokerPlus(options) {
     }
     var ciphertext = normalizePokerPlusKeyInput(input.value || "");
     var wasLinked = !!pokerPlusProfileLinked;
+    var owner = pokerPlusOwner();
+    body.syncRequestId = newPokerPlusRequestId();
     input.value = ciphertext;
     if (!ciphertext) {
       setFeedback("Вставьте ключ из Poker21.", true);
       return;
     }
+    if (pokerPlusButtonResetTimer) clearTimeout(pokerPlusButtonResetTimer);
+    setPokerPlusRefreshButtonsState("");
+    pokerPlusBinding = true;
     bindBtn.disabled = true;
     setPokerPlusRefreshButtonsDisabled(true);
     unbindBtn.disabled = true;
     setFeedback(wasLinked ? "Обновляем Poker21 по ключу…" : "Привязываем Poker21…", false);
-    pokerPlusRunFinally(
+    return pokerPlusRunFinally(
       pokerPlusFetchJsonWithTimeout(base + "/api/pokerplus-bind", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.assign(body, { ciphertext: ciphertext })),
       }, 15000)
         .then(function (data) {
+          if (owner !== pokerPlusOwner()) return;
           if (!data || !data.ok) {
             var errorText = (data && data.error) || "Не удалось привязать Poker21.";
             if (/15\s*секунд|timeout|timed?\s*out|долго\s+не\s+отвечает/i.test(errorText)) {
-              schedulePokerPlusSavedProfileCheck(
-                wasLinked ? "Данные Poker21 обновлены, ключ сохранён." : "Poker21 привязан.",
-                wasLinked ? "Poker21 ответил поздно. Проверяем, сохранилось ли обновление..." : "Poker21 ответил поздно. Проверяем, сохранилась ли привязка...",
-                wasLinked ? "Пока не увидели обновление Poker21. Попробуйте еще раз." : "Пока не увидели привязку Poker21. Попробуйте еще раз.",
-                ciphertext
-              );
+              return schedulePokerPlusSavedProfileCheck(body.syncRequestId, owner, true);
             } else {
               setFeedback(errorText, true);
             }
@@ -2092,11 +2120,12 @@ function initProfilePokerPlus(options) {
           pokerPlusPostTimeoutCheckSeq += 1;
           pokerPlusAccountId = data && data.accountId ? String(data.accountId || "").trim() : pokerPlusAccountId;
           writePokerPlusProfileSessionCache(data.profile, pokerPlusAccountId);
-          savePokerPlusLocalCiphertext(pokerPlusAccountId, ciphertext);
+          markPokerPlusKeySaved(pokerPlusAccountId);
           var statsPending = pokerPlusProfileHasOnlyZeroStats(data.profile);
           renderProfile(statsPending ? pokerPlusProfileWithoutStats(data.profile) : data.profile, true);
           removePokerPlusRefreshKeyInlineForm();
           notifyPokerPlusStatusChange(true, data.profile);
+          returnToParticipation();
           input.value = "";
           if (statsPending) {
             refreshPokerPlusStatsAfterKeyBind(ciphertext, wasLinked);
@@ -2105,22 +2134,17 @@ function initProfilePokerPlus(options) {
           }
         })
         .catch(function (err) {
+          if (owner !== pokerPlusOwner()) return;
           var aborted = isPokerPlusAbortError(err);
           if (aborted) {
-            schedulePokerPlusSavedProfileCheck(
-              wasLinked ? "Данные Poker21 обновлены, ключ сохранён." : "Poker21 привязан.",
-              wasLinked ? "Poker21 ответил поздно. Проверяем, сохранилось ли обновление..." : "Poker21 ответил поздно. Проверяем, сохранилась ли привязка...",
-              wasLinked ? "Пока не увидели обновление Poker21. Попробуйте еще раз." : "Пока не увидели привязку Poker21. Попробуйте еще раз.",
-              ciphertext
-            );
+            return schedulePokerPlusSavedProfileCheck(body.syncRequestId, owner, true);
           } else {
             setFeedback(POKER_NET_ERR, true);
           }
         }),
       function () {
-        bindBtn.disabled = false;
-        setPokerPlusRefreshButtonsDisabled(false);
-        unbindBtn.disabled = false;
+        pokerPlusBinding = false;
+        syncVisibility(true);
       }
     );
   }
@@ -2182,11 +2206,43 @@ function initProfilePokerPlus(options) {
   if (bindBtn.dataset.bound !== "1") {
     bindBtn.dataset.bound = "1";
     bindBtn.addEventListener("click", bindPokerPlus);
+    const large = section.querySelector(".key-large");
+    section.querySelector(".key-zoom").onclick = () => large.showModal();
+    section.querySelector("[data-key-join]").onclick = () => {
+      const download = document.querySelector('[data-view-target="download"][data-download-panel="poker21"]');
+      if (download) download.click();
+      else window.setView("download");
+    };
+    large.onclick = () => large.close();
+    section.querySelector("[data-key-back]").onclick = () => {
+      if (returnToParticipation()) return;
+      if (section.closest("#profileView")?.dataset.fromBonus === "1") {
+        delete section.closest("#profileView").dataset.fromBonus;
+        window.setView("home");
+        document.getElementById("homeWelcomeBonus")?.click();
+      } else setProfileTab("club");
+    };
+    const hint = section.querySelector(".key-hint");
+    input.addEventListener("input", () => { hint.textContent = ""; });
+    section.querySelector("[data-key-paste]").onclick = async () => {
+      if (input.hidden || bindBtn.disabled) return;
+      try {
+        const key = normalizePokerPlusKeyInput(await navigator.clipboard.readText());
+        if (input.hidden || bindBtn.disabled) return;
+        if (!key || key.length > input.maxLength) throw Error("invalid_key");
+        input.value = key;
+        input.dispatchEvent(new Event("input", {bubbles:true}));
+      } catch {
+        input.focus();
+        hint.textContent = "Удерживай поле и выбери «Вставить» или введи ключ вручную.";
+      }
+    };
   }
   var pokerPlusButtonRefreshPromise = null;
   var pokerPlusButtonResetTimer = null;
   function refreshPokerPlusFromButton() {
     if (pokerPlusButtonRefreshPromise) return pokerPlusButtonRefreshPromise;
+    if (typeof pokerPlusBinding !== "undefined" && pokerPlusBinding) return Promise.resolve();
     if (pokerPlusButtonResetTimer) clearTimeout(pokerPlusButtonResetTimer);
     pokerPlusPostTimeoutCheckSeq += 1;
     setFeedback("Обновляем данные Poker21...", false);
@@ -2196,15 +2252,17 @@ function initProfilePokerPlus(options) {
     pokerPlusButtonRefreshPromise = pokerPlusRunFinally(
       Promise.resolve().then(function () { return loadProfile(true); })
         .then(function (result) {
-          refreshStatus = result && result.refreshStatus ? result.refreshStatus : "failed";
+          refreshStatus = result?.refreshStatus ?? "failed";
         })
         .catch(function () {
           setFeedback("Не удалось обновить Poker21. Попробуйте ещё раз.", true);
         }),
       function () {
         pokerPlusButtonRefreshPromise = null;
-        setPokerPlusRefreshButtonsDisabled(false);
+        if (typeof syncVisibility === "function") syncVisibility(true);
+        else setPokerPlusRefreshButtonsDisabled(false);
         setPokerPlusRefreshButtonsState(refreshStatus);
+        if (!refreshStatus) return;
         if (refreshStatus === "pending" || refreshStatus === "failed") return;
         pokerPlusButtonResetTimer = setTimeout(function () {
           pokerPlusButtonResetTimer = null;

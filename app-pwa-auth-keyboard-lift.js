@@ -1,15 +1,19 @@
 // PWA на весь экран: 100dvh не сжимается с клавиатурой — поднимаем экран входа по visualViewport
 (function initPwaAuthVisualViewportLift() {
   var vvHandler = null;
-  function isPwaDisplayStandalone() {
-    try {
-      if (window.__pokerDisplayStandaloneBoot === true) return true;
-      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
-      if (window.matchMedia && window.matchMedia("(display-mode: minimal-ui)").matches) return true;
-      if (window.matchMedia && window.matchMedia("(display-mode: window-controls-overlay)").matches) return true;
-      if (window.navigator && window.navigator.standalone) return true;
-    } catch (e) {}
-    return false;
+  function revealFocusedField() {
+    const screen = document.getElementById("pwaAuthScreen");
+    const field = document.activeElement;
+    if (!screen || !screen.contains(field) || !field.matches("input,textarea")) return;
+    const viewport = window.visualViewport;
+    const top = (viewport ? viewport.offsetTop : 0) + 14;
+    const bottom = top + (viewport ? viewport.height : window.innerHeight) - 28;
+    const rect = field.getBoundingClientRect();
+    const submit = field.closest("[data-scene]")?.querySelector(".res-primary");
+    const end = submit ? submit.getBoundingClientRect().bottom : rect.bottom;
+    const target = end - rect.top <= bottom - top ? Math.max(rect.bottom, end) : rect.bottom;
+    if (rect.top < top) screen.scrollTop += rect.top - top;
+    else if (target > bottom) screen.scrollTop += target - bottom;
   }
   function syncPwaAuthVvInset() {
     var screen = document.getElementById("pwaAuthScreen");
@@ -55,8 +59,9 @@
   }
   function attachVv() {
     if (vvHandler) return;
-    vvHandler = function () {
+    vvHandler = function (event) {
       syncPwaAuthVvInset();
+      if (event.type === "resize") requestAnimationFrame(revealFocusedField);
     };
     if (window.visualViewport && window.visualViewport.addEventListener) {
       window.visualViewport.addEventListener("resize", vvHandler);
@@ -64,7 +69,7 @@
     }
   }
   function onFocusIn(ev) {
-    if (!isPwaDisplayStandalone()) return;
+
     var screen = document.getElementById("pwaAuthScreen");
     if (!screen || screen.classList.contains("pwa-auth-screen--hidden")) return;
     var t = ev.target;
@@ -73,6 +78,7 @@
     document.documentElement.classList.add("pwa-auth-vv-lift");
     syncPwaAuthVvInset();
     attachVv();
+    requestAnimationFrame(revealFocusedField);
     requestAnimationFrame(function () {
       syncPwaAuthVvInset();
       requestAnimationFrame(function () {

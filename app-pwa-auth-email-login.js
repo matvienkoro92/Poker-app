@@ -6,97 +6,9 @@
     if (mount.querySelector(".auth-banner__email-login")) return;
     var wrap = document.createElement("div");
     wrap.className = "auth-banner__email-login auth-banner__code-login";
-    wrap.innerHTML =
-      '<div class="auth-banner__code-row auth-banner__code-row--back">' +
-        '<button type="button" class="pwa-auth-screen__back-icon-btn" id="authPwaEmailBackBtn" aria-label="' + pwaAuthT("backToChoice") + '">' +
-          '<span class="pwa-auth-screen__back-icon" aria-hidden="true">←</span>' +
-        "</button>" +
-      "</div>" +
-      '<div class="auth-banner__code-intro-wrap" role="note">' +
-        '<p class="auth-banner__code-intro">' + pwaAuthT("emailIntro1") + "</p>" +
-        '<p class="auth-banner__code-intro">' + pwaAuthT("emailIntro2") + "</p>" +
-        '<p class="auth-banner__code-intro">' + pwaAuthT("emailIntro3") + "</p>" +
-      "</div>" +
-      '<div class="auth-banner__code-row">' +
-        '<input type="email" class="auth-banner__code-input" id="authPwaEmailInput" placeholder="your@email.com" autocomplete="email" />' +
-      "</div>" +
-      '<label class="auth-banner__code-row" style="justify-content:flex-start;gap:10px;font-size:14px;color:#cbd5e1;">' +
-        '<input type="checkbox" id="authPwaEmailRememberPassword" />' +
-        '<span>' + pwaAuthT("rememberPassword") + "</span>" +
-      "</label>" +
-      '<div class="auth-banner__mode-switch">' +
-        '<button type="button" class="pwa-auth-screen__enter-btn" id="authPwaEmailLoginModeBtn">' + pwaAuthT("login") + "</button>" +
-        '<button type="button" class="auth-banner__mode-link" id="authPwaEmailRegisterModeBtn">' + pwaAuthT("switchToRegister") + "</button>" +
-      "</div>" +
-      '<label class="auth-banner__code-intro" id="authPwaEmailNewAccountRow" hidden>' +
-        '<input type="checkbox" id="authPwaEmailNewAccountConfirm" /> ' + pwaAuthT("emailNewAccountConfirm") +
-      '</label>' +
-      '<div class="auth-banner__code-row" id="authPwaEmailCodeSendRow">' +
-        '<button type="button" class="auth-banner__code-btn auth-banner__code-btn--send" id="authPwaEmailSendBtn">' + pwaAuthT("emailSendCode") + "</button>" +
-      "</div>" +
-      '<div class="auth-banner__code-hint auth-banner__code-hint--hidden" id="authPwaEmailHint" role="status" aria-live="polite"></div>' +
-      '<div class="auth-banner__code-row auth-banner__code-row--verify" id="authPwaEmailCodeVerifyRow">' +
-        '<input type="text" class="auth-banner__code-input auth-banner__code-input--otp" id="authPwaEmailCodeInput" placeholder="' + pwaAuthT("emailCodePlaceholder") + '" inputmode="numeric" autocomplete="one-time-code" />' +
-        '<button type="button" class="auth-banner__code-btn auth-banner__code-btn--verify" id="authPwaEmailVerifyBtn">' + pwaAuthT("emailVerify") + "</button>" +
-      "</div>" +
-      '<div class="auth-banner__code-row" id="authPwaEmailPasswordRow">' +
-        '<div class="auth-banner__password-wrap">' +
-          '<input type="password" class="auth-banner__code-input auth-banner__password-input" id="authPwaEmailPasswordInput" placeholder="' + pwaAuthT("setPassword") + '" autocomplete="current-password" />' +
-        '<button type="button" class="auth-banner__password-toggle" id="authPwaEmailPasswordToggle" aria-label="' + pwaAuthT("showPassword") + '" aria-pressed="false">👁</button>' +
-        "</div>" +
-      "</div>" +
-      '<div class="auth-banner__code-row" id="authPwaEmailPasswordConfirmRow">' +
-        '<input type="password" class="auth-banner__code-input" id="authPwaEmailPasswordConfirmInput" placeholder="' + pwaAuthT("confirmPassword") + '" autocomplete="new-password" />' +
-      "</div>" +
-      '<div class="auth-banner__primary-action" id="authPwaEmailRegisterActionRow">' +
-        '<button type="button" class="pwa-auth-screen__enter-btn" id="authPwaEmailRegisterSubmitBtn">' + pwaAuthT("register") + "</button>" +
-      "</div>" +
-      '<div class="auth-banner__secondary-action" id="authPwaEmailRegisterBottomRow">' +
-      "</div>";
     mount.appendChild(wrap);
-
-    var newAccountRow = wrap.querySelector("#authPwaEmailNewAccountRow");
-    var newAccountConfirm = wrap.querySelector("#authPwaEmailNewAccountConfirm");
-    var backBtn = wrap.querySelector("#authPwaEmailBackBtn");
-    var emailInput = wrap.querySelector("#authPwaEmailInput");
-    var passwordInput = wrap.querySelector("#authPwaEmailPasswordInput");
-    var passwordToggle = wrap.querySelector("#authPwaEmailPasswordToggle");
-    var loginModeBtn = wrap.querySelector("#authPwaEmailLoginModeBtn");
-    var registerModeBtn = wrap.querySelector("#authPwaEmailRegisterModeBtn");
-    var rememberPassword = wrap.querySelector("#authPwaEmailRememberPassword");
-    var rememberPasswordRow = rememberPassword ? rememberPassword.parentElement : null;
-    var passwordConfirmInput = wrap.querySelector("#authPwaEmailPasswordConfirmInput");
-    var codeSendRow = wrap.querySelector("#authPwaEmailCodeSendRow");
-    var codeVerifyRow = wrap.querySelector("#authPwaEmailCodeVerifyRow");
-    var passwordRow = wrap.querySelector("#authPwaEmailPasswordRow");
-    var passwordConfirmRow = wrap.querySelector("#authPwaEmailPasswordConfirmRow");
-    var codeInput = wrap.querySelector("#authPwaEmailCodeInput");
-    var sendBtn = wrap.querySelector("#authPwaEmailSendBtn");
-    var verifyBtn = wrap.querySelector("#authPwaEmailVerifyBtn");
-    var registerSubmitBtn = wrap.querySelector("#authPwaEmailRegisterSubmitBtn");
-    var registerBottomRow = wrap.querySelector("#authPwaEmailRegisterBottomRow");
-    var hint = wrap.querySelector("#authPwaEmailHint");
     var base = getTelegramAuthApiBase();
-    if (!base) return;
     var EMAIL_LAST_KEY = "poker_auth_last_email";
-
-    function setEmailHint(text, isError, isSuccess) {
-      if (!hint) return;
-      hint.textContent = text || "";
-      hint.classList.toggle("auth-banner__code-hint--error", !!isError);
-      hint.classList.toggle("auth-banner__code-hint--success", !!isSuccess && !isError);
-      hint.classList.toggle("auth-banner__code-hint--hidden", !text);
-    }
-    function normalizeEmailInput() {
-      return String(emailInput && emailInput.value ? emailInput.value : "").trim().toLowerCase();
-    }
-    if (emailInput) {
-      emailInput.addEventListener("input", function () {
-        resetEmailRegisterVerification();
-        if (newAccountConfirm) newAccountConfirm.checked = false;
-        if (newAccountRow) newAccountRow.hidden = true;
-      });
-    }
     function readLastEmail() {
       try {
         var raw = typeof localStorage !== "undefined" ? localStorage.getItem(EMAIL_LAST_KEY) : "";
@@ -123,83 +35,10 @@
       }
     }
 
-    if (backBtn) {
-      backBtn.addEventListener("click", function () {
-        (deps.remountCurrentAuthEnterScreen || function () {})();
-      });
-    }
-    var lastEmail = readLastEmail();
-    if (emailInput && lastEmail) emailInput.value = lastEmail;
-    if (passwordInput) passwordInput.value = pokerReadSavedPassword();
-    if (passwordToggle && passwordInput) {
-      passwordToggle.addEventListener("click", function () {
-        var show = passwordInput.getAttribute("type") === "password";
-        passwordInput.setAttribute("type", show ? "text" : "password");
-        passwordToggle.setAttribute("aria-pressed", show ? "true" : "false");
-        passwordToggle.setAttribute("aria-label", show ? pwaAuthT("hidePassword") : pwaAuthT("showPassword"));
-      });
-    }
-    if (rememberPassword) rememberPassword.checked = pokerShouldRememberPassword();
-    function passwordValue() {
-      return String(passwordInput && passwordInput.value ? passwordInput.value : "");
-    }
-    function passwordConfirmValue() {
-      return String(passwordConfirmInput && passwordConfirmInput.value ? passwordConfirmInput.value : "");
-    }
-    function persistPassword() {
-      pokerPersistPasswordPreference(passwordValue(), !!(rememberPassword && rememberPassword.checked));
-    }
-    if (codeInput) {
-      codeInput.addEventListener("input", function () {
-        codeInput.value = String(codeInput.value || "").replace(/\D/g, "").slice(0, 6);
-        resetEmailRegisterVerification();
-      });
-    }
-    var authMode = initialMode === "register" ? "register" : "login";
-    var emailCodeConfirmed = false;
-    function resetEmailRegisterVerification() {
-      emailCodeConfirmed = false;
-    }
-    function switchEmailToPasswordSetup() {
-      authMode = "register";
-      resetEmailRegisterVerification();
-      syncAuthModeUi();
-      setEmailHint(pwaAuthT("emailPasswordSetupHint"), true);
-      if (sendBtn && sendBtn.focus) sendBtn.focus();
-    }
-    function syncAuthModeUi() {
-      var registerMode = authMode === "register";
-      wrap.setAttribute("data-auth-mode", authMode);
-      if (passwordRow && registerMode && passwordConfirmRow && passwordRow.nextSibling !== passwordConfirmRow) {
-        wrap.insertBefore(passwordRow, passwordConfirmRow);
-      }
-      if (registerMode && passwordConfirmRow && rememberPasswordRow && passwordConfirmRow.nextSibling !== rememberPasswordRow) {
-        wrap.insertBefore(rememberPasswordRow, passwordConfirmRow.nextSibling);
-      }
-      if (passwordRow && !registerMode && rememberPasswordRow && passwordRow.nextSibling !== rememberPasswordRow) {
-        wrap.insertBefore(passwordRow, rememberPasswordRow);
-      }
-      if (loginModeBtn) {
-        loginModeBtn.style.display = registerMode ? "none" : "";
-      }
-      if (registerModeBtn) registerModeBtn.textContent = registerMode ? pwaAuthT("switchToLogin") : pwaAuthT("switchToRegister");
-      if (registerModeBtn && registerBottomRow && registerMode && registerModeBtn.parentElement !== registerBottomRow) {
-        registerBottomRow.appendChild(registerModeBtn);
-      }
-      if (registerModeBtn && loginModeBtn && !registerMode && registerModeBtn.parentElement !== loginModeBtn.parentElement) {
-        loginModeBtn.parentElement.appendChild(registerModeBtn);
-      }
-      if (codeSendRow) codeSendRow.style.display = registerMode ? "" : "none";
-      if (codeVerifyRow) codeVerifyRow.style.display = registerMode ? "" : "none";
-      if (passwordRow) passwordRow.style.display = "";
-      if (passwordConfirmRow) passwordConfirmRow.style.display = registerMode ? "" : "none";
-      if (registerSubmitBtn) registerSubmitBtn.style.display = registerMode ? "" : "none";
-      if (registerBottomRow) registerBottomRow.style.display = registerMode ? "flex" : "none";
-    }
     function completeEmailPasswordAuth(data, email) {
       if (!(data && data.ok && data.user && data.pwaSession)) return false;
       saveLastEmail(email);
-      persistPassword();
+      if (step !== "login") pokerPersistPasswordPreference("", false);
       var u = normalizeVerifiedUser(data.user, null);
       try {
         if (data.dtId) {
@@ -229,7 +68,7 @@
       pokerMaybeRememberMemberIdFromUser(u);
       pokerSetAuthMethod("email");
       try {
-        setHint("", false);
+        hint("", false);
       } catch (eClearHint) {}
       try {
         (deps.updateHeaderGreeting || function () {})();
@@ -244,175 +83,260 @@
         (deps.loadHeaderAvatar || function () {})();
       } catch (eLoadAvatar) {}
       try {
-        window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u, pwa: true, email: true } }));
+        window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u, newAccount: data.newAccount === true, pwa: true, email: true } }));
       } catch (eEmailDispatch) {}
       try {
         pokerClearUiCachesAfterAuthSwitch();
       } catch (eClearUiCaches) {}
       return true;
     }
-    if (loginModeBtn) {
-      loginModeBtn.addEventListener("click", function () {
-        authMode = "login";
-        syncAuthModeUi();
-        var email = normalizeEmailInput();
-        setEmailHint(pwaAuthT("emailCheckingPassword"), false);
-        pokerAuthFetch(base + "/api/auth-email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "login",
-            email: email,
-            password: passwordValue(),
-            dtIdHint: getEmailDtIdHint(),
-            memberIdHint: pokerReadLastMemberIdHint(),
-            referralStartParam: typeof pokerReadReferralStartParam === "function" ? pokerReadReferralStartParam() : "",
-          }),
-        })
-          .then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (data) { return { res: res, data: data || {} }; });
-          })
-          .then(function (pack) {
-            var data = pack.data || {};
-            if (pack.res.ok && completeEmailPasswordAuth(data, email)) {
-              return;
-            }
-            if (data && data.passwordSetupRequired) {
-              switchEmailToPasswordSetup();
-              return;
-            }
-            setEmailHint((data && data.error) || pwaAuthT("emailLoginFailed"), true);
-          })
-          .catch(function () {
-            setEmailHint(pwaAuthT("networkError"), true);
-          });
+    var email = readLastEmail(), code = "", step, busy = false, separate = false, existing = false;
+    var t = pwaAuthT;
+    function exit() { deps.remountCurrentAuthEnterScreen(); }
+    function hint(message, error) {
+      var el = wrap.querySelector('[role=status]');
+      el.textContent = message;
+      el.classList.toggle('is-error', !!error);
+    }
+    function button(key, action, secondary) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = secondary ? 'res-link' : 'res-primary';
+      btn.textContent = t(key);
+      btn.onclick = action;
+      wrap.appendChild(btn);
+      return btn;
+    }
+    var retryAt = 0;
+    function resendButton() {
+      var btn = button('emailAgain',function () { send(false); },true);
+      function update() {
+        if (!btn.isConnected) return;
+        var seconds = Math.max(0,Math.ceil((retryAt-Date.now())/1000));
+        btn.disabled = busy || seconds > 0;
+        btn.textContent = seconds ? t('emailRetry')+' 00:'+String(seconds).padStart(2,'0') : t('emailAgain');
+        if (seconds) setTimeout(update,500);
+      }
+      setTimeout(update,0);
+    }
+    function render(next) {
+      step = next;
+      wrap.dataset.scene = step;
+      wrap.dataset.channel = 'mail';
+      var screen = wrap.closest('#pwaAuthScreen');
+      if (screen) screen.scrollTop = 0;
+      var title = {email:'emailTitle',confirm:'emailSeparate',code:'emailCodeTitle',login:'emailSignIn',password:'emailCreateTitle'}[step];
+      wrap.innerHTML = '<button type="button" class="res-back" id="authPwaEmailBackBtn">←</button><h2></h2>';
+      var heading = wrap.querySelector('h2');
+      heading.textContent = t(step === 'password' && existing ? 'newPassword' : title);
+      var number = {email:1,code:2,password:3}[step];
+      if (number) {
+        var counter = document.createElement('span');
+        counter.className = 'res-step';
+        counter.textContent = t('emailStep').replace('#',number);
+        heading.before(counter);
+      }
+      var back = wrap.querySelector('button');
+      back.setAttribute('aria-label', t('backToChoice'));
+      back.onclick = function () {
+        if (step === 'login') return exit();
+        if (step === 'email' || (step === 'code' && existing)) return render('login');
+        if (step === 'password') return render('code');
+        render('email');
+      };
+      if (step === 'email') {
+        code = '';
+        separate = false;
+        var label = document.createElement('label');
+        label.htmlFor = 'authPwaEmailInput';
+        label.textContent = t('emailLabel');
+        wrap.appendChild(label);
+        var address = field('email','authPwaEmailInput','email','your@email.com');
+        address.value = email;
+        address.onkeydown = submitOnEnter(start);
+        button('emailNext',start).id = 'authPwaEmailSendBtn';
+        address.oninput = function () { email = address.value.trim(); };
+        note(t('emailLinkTip')).className = 'res-tip';
+        function start() {
+          email = address.value.trim().toLowerCase();
+          if (!email || !address.validity.valid || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return hint(t('emailInvalid'), true);
+          send(true);
+        }
+      } else if (step === 'confirm') {
+        note(email);
+        note(t('emailWarning'));
+        button('emailReturn',exit);
+        button('emailSeparateYes',function () { separate = true; send(false); },true);
+      } else if (step === 'code') {
+        note(t('emailSentTo') + ' ' + email);
+        code = '';
+        mountDigits();
+        resendButton();
+        button('emailEdit',function () { render('email'); },true);
+      } else {
+        var login = step === 'login';
+        if (login) {
+          code = '';
+          separate = false;
+          var loginEmail = field('email','authPwaEmailInput','username',t('emailLabel'));
+          loginEmail.value = email;
+          loginEmail.oninput = function () { email = loginEmail.value.trim().toLowerCase(); };
+        } else note(t('emailDone')).className = 'res-confirmed';
+        var row = document.createElement('div');
+        row.className = 'res-password';
+        wrap.appendChild(row);
+        var pass = field('password','authPwaEmailPasswordInput',login ? 'current-password' : 'new-password',t('emailPassword'));
+        row.appendChild(pass);
+        var eye = button('showPassword',function () {
+          pass.type = pass.type === 'password' ? 'text' : 'password';
+          eye.setAttribute('aria-label',t(pass.type === 'password' ? 'showPassword' : 'hidePassword'));
+          eye.setAttribute('aria-pressed',String(pass.type === 'text'));
+        });
+        eye.id = 'authPwaEmailPasswordToggle';
+        eye.className = 'res-eye';
+        eye.setAttribute('aria-label',eye.textContent);
+        eye.innerHTML = '<svg viewBox="0 0 24 24" width="23" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        row.appendChild(eye);
+        var repeat;
+        if (!login) {
+          var second = document.createElement('div');
+          second.className = 'res-password';
+          wrap.appendChild(second);
+          repeat = field('password','authPwaEmailPasswordConfirmInput','new-password',t('repeatPassword'));
+          second.appendChild(repeat);
+          var toggle = eye.cloneNode(true);
+          toggle.removeAttribute('id');
+          toggle.onclick = function () {
+            repeat.type = repeat.type === 'password' ? 'text' : 'password';
+            toggle.setAttribute('aria-label',t(repeat.type === 'password' ? 'showPassword' : 'hidePassword'));
+            toggle.setAttribute('aria-pressed',String(repeat.type === 'text'));
+          };
+          second.appendChild(toggle);
+          repeat.onkeydown = submitOnEnter(submit);
+        }
+        function submit() {
+          if (login) {
+            email = loginEmail.value.trim().toLowerCase();
+            if (!email || !loginEmail.validity.valid) return hint(t('emailInvalid'),true);
+          }
+          if (!pass.value) return hint(t('passwordRequired'),true);
+          if (!login && pass.value !== repeat.value) return hint(t('passwordsMismatch'),true);
+          request(login ? 'login' : 'verify',{password:pass.value,code:code},login ? 'emailCheckingPassword' : 'emailBusy');
+        }
+        pass.onkeydown = submitOnEnter(submit);
+        if (login) button('emailForgot',function () {
+          email = loginEmail.value.trim().toLowerCase();
+          if (!email || !loginEmail.validity.valid) return hint(t('emailInvalid'),true);
+          send(false);
+        },true);
+        button(login ? 'login' : existing ? 'emailSave' : 'emailCreate',submit).id = login ? 'authPwaEmailLoginModeBtn' : 'authPwaEmailRegisterSubmitBtn';
+        if (login) button('emailCreate',function () { render('email'); },true);
+      }
+      var status = document.createElement('div');
+      status.setAttribute('role','status');
+      wrap.appendChild(status);
+      if (step === 'code') wrap.querySelector('input').focus();
+    }
+    function field(type,id,autocomplete,label) {
+      var input = document.createElement('input');
+      input.type = type;
+      input.id = id;
+      input.autocomplete = autocomplete;
+      input.placeholder = label;
+      input.setAttribute('aria-label',label);
+      wrap.appendChild(input);
+      return input;
+    }
+    function note(text) {
+      var p = document.createElement('p');
+      p.textContent = text;
+      wrap.appendChild(p);
+      return p;
+    }
+    function submitOnEnter(fn) {
+      return function (event) {
+        if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); if (!busy) fn(); }
+      };
+    }
+    function mountDigits() {
+      var row = document.createElement('div');
+      row.className = 'res-digits';
+      wrap.appendChild(row);
+      var cells = Array.from({length:6},function (_,i) {
+        var cell = field('text',i ? 'authPwaEmailDigit'+i : 'authPwaEmailCodeInput',i ? 'off' : 'one-time-code','');
+        cell.setAttribute('aria-label',t('emailDigit')+' '+(i+1));
+        cell.inputMode = 'numeric';
+        row.appendChild(cell);
+        cell.onfocus = function () { cell.select(); };
+        cell.onkeydown = function (event) {
+          if (event.key === 'Backspace' && !cell.value && i) {
+            event.preventDefault();
+            cells[i-1].value = '';
+            cells[i-1].focus();
+          }
+        };
+        cell.onpaste = function (event) {
+          event.preventDefault();
+          insert(event.clipboardData.getData('text'), true);
+        };
+        cell.oninput = function () { insert(cell.value); };
+        function insert(raw, paste) {
+          if (busy) return;
+          var digits = raw.replace(/\D/g,'').slice(0,6);
+          if (!digits) { cell.value = ''; return; }
+          var start = digits.length === 6 ? 0 : i;
+          if (!paste && digits.length === 2 && raw.length === 2) digits = digits.slice(-1);
+          digits.split('').forEach(function (d,j) { if (cells[start+j]) cells[start+j].value = d; });
+          code = cells.map(function (el) { return el.value; }).join('');
+          if (code.length === 6) request('verify',{code:code},'emailCheckingCode');
+          else (cells[start+digits.length] || cells.find(function (el) { return !el.value; })).focus();
+        }
+        return cell;
       });
     }
-    if (registerModeBtn) {
-      registerModeBtn.addEventListener("click", function () {
-        authMode = authMode === "register" ? "login" : "register";
-        if (authMode !== "register") resetEmailRegisterVerification();
-        syncAuthModeUi();
-      });
+    function send(preferPassword) {
+      request('request',{preferPassword:preferPassword,confirmNewAccount:separate},'emailSendingCode');
     }
-    if (sendBtn) {
-      sendBtn.addEventListener("click", function () {
-        var email = normalizeEmailInput();
-        resetEmailRegisterVerification();
-        setEmailHint(pwaAuthT("emailSendingCode"), false);
-        pokerAuthFetch(base + "/api/auth-email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "request",
-            email: email,
-            confirmNewAccount: !!(newAccountConfirm && newAccountConfirm.checked),
-            dtIdHint: getEmailDtIdHint(),
-            memberIdHint: pokerReadLastMemberIdHint(),
-            referralStartParam: typeof pokerReadReferralStartParam === "function" ? pokerReadReferralStartParam() : "",
-          }),
-        })
-          .then(function (r) { return r.json().catch(function () { return {}; }); })
-          .then(function (data) {
-            if (data && data.code === "NEW_EMAIL_ACCOUNT_CONFIRMATION_REQUIRED" && newAccountRow) {
-              newAccountRow.hidden = false;
-            }
-            var okMsg = pwaAuthT("emailSentDefault");
-            if (data && data.ok) saveLastEmail(email);
-            if (data && data.ok && data.mode === "register") okMsg = pwaAuthT("emailSentRegister");
-            if (data && data.ok && data.mode === "login") okMsg = pwaAuthT("emailSentLogin");
-            setEmailHint(data && data.ok ? okMsg : ((data && data.error) || pwaAuthT("emailSendFailed")), !(data && data.ok), !!(data && data.ok));
-          })
-          .catch(function () {
-            setEmailHint(pwaAuthT("networkError"), true);
-          });
-      });
-    }
-    if (verifyBtn) {
-      verifyBtn.addEventListener("click", function () {
-        var email = normalizeEmailInput();
-        var code = String(codeInput && codeInput.value ? codeInput.value : "").trim();
-        setEmailHint(pwaAuthT("emailCheckingCode"), false);
-        pokerAuthFetch(base + "/api/auth-email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "verify",
-            email: email,
-            code: code,
-            dtIdHint: getEmailDtIdHint(),
-            memberIdHint: pokerReadLastMemberIdHint(),
-            referralStartParam: typeof pokerReadReferralStartParam === "function" ? pokerReadReferralStartParam() : "",
-          }),
-        })
-          .then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (data) { return { res: res, data: data || {} }; });
-          })
-          .then(function (pack) {
-            var data = pack.data || {};
-            if (pack.res.ok && data.ok) {
-              emailCodeConfirmed = true;
-              saveLastEmail(email);
-              setEmailHint(pwaAuthT("emailCodeConfirmed"), false);
-              if (passwordInput && passwordInput.focus) passwordInput.focus();
-              return;
-            }
-            setEmailHint((data && data.error) || pwaAuthT("emailLoginFailed"), true);
-          })
-          .catch(function () {
-            setEmailHint(pwaAuthT("networkError"), true);
-          });
-      });
-    }
-    if (registerSubmitBtn) {
-      registerSubmitBtn.addEventListener("click", function () {
-        var email = normalizeEmailInput();
-        var code = String(codeInput && codeInput.value ? codeInput.value : "").trim();
-        if (!passwordValue()) {
-          setEmailHint(pwaAuthT("passwordRequired"), true);
+    async function request(action,fields,message) {
+      if (busy) return;
+      if (!base) return hint(t('emailLoginFailed'),true);
+      busy = true;
+      var controls = wrap.querySelectorAll('button,input');
+      controls.forEach(function (el) { el.disabled = true; });
+      hint(t(message));
+      try {
+        var response = await pokerAuthFetch(base + "/api/auth-email",{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify(Object.assign({
+            action:action,email:email,dtIdHint:getEmailDtIdHint(),memberIdHint:pokerReadLastMemberIdHint(),
+            referralStartParam:typeof pokerReadReferralStartParam === 'function' ? pokerReadReferralStartParam() : ''
+          },fields))
+        });
+        var data = await response.json();
+        if (!wrap.isConnected) return;
+        if (data.code === 'NEW_EMAIL_ACCOUNT_CONFIRMATION_REQUIRED') return render('confirm');
+        if (!response.ok || !data.ok) {
+          if (step === 'code') render('code');
+          hint(data.error || t('emailLoginFailed'),true);
           return;
         }
-        if (passwordValue() !== passwordConfirmValue()) {
-          setEmailHint(pwaAuthT("passwordsMismatch"), true);
-          return;
-        }
-        setEmailHint(pwaAuthT("emailCheckingCode"), false);
-        pokerAuthFetch(base + "/api/auth-email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "verify",
-            email: email,
-            code: code,
-            password: passwordValue(),
-            dtIdHint: getEmailDtIdHint(),
-            memberIdHint: pokerReadLastMemberIdHint(),
-            referralStartParam: typeof pokerReadReferralStartParam === "function" ? pokerReadReferralStartParam() : "",
-          }),
-        })
-          .then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (data) { return { res: res, data: data || {} }; });
-          })
-          .then(function (pack) {
-            var data = pack.data || {};
-            if (pack.res.ok && completeEmailPasswordAuth(data, email)) {
-              return;
-            }
-            if (pack.res.ok && data.ok && data.passwordRequired) {
-              emailCodeConfirmed = true;
-              setEmailHint(pwaAuthT("passwordRequired"), true);
-              if (passwordInput && passwordInput.focus) passwordInput.focus();
-              return;
-            }
-            setEmailHint((data && data.error) || pwaAuthT("emailLoginFailed"), true);
-          })
-          .catch(function () {
-            setEmailHint(pwaAuthT("networkError"), true);
-          });
-      });
+        if (action === 'request') {
+          if (data.mode !== 'password') retryAt = Date.now()+45000;
+          existing = data.mode !== 'register';
+          render(data.mode === 'password' ? 'login' : 'code');
+        } else if (action === 'verify' && !fields.password && data.confirmed) {
+          render('password');
+        } else if (!completeEmailPasswordAuth(data,email)) hint(t('emailLoginFailed'),true);
+      } catch (err) {
+        if (step === 'code') render('code');
+        hint(t(action === 'request' ? 'emailSendFailed' : 'emailLoginFailed'),true);
+      } finally {
+        busy = false;
+        controls.forEach(function (el) { if (el.isConnected) el.disabled = false; });
+      }
     }
-    syncAuthModeUi();
+    wrap.refreshLocale = function () { if (!busy) render(step); };
+    render(initialMode === 'register' ? 'email' : 'login');
   }
-
   window.pokerMountPwaEmailLogin = pokerMountPwaEmailLogin;
 })();

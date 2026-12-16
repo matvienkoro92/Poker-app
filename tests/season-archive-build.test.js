@@ -14,6 +14,10 @@ function run(manifest, env = {}) {
   const shim = Object.assign({}, fs, {
     existsSync(p) { return p === path.join(root, 'season-archive.json') ? !!manifest : fs.existsSync(p); },
     readFileSync(p, options) { return p === path.join(root, 'season-archive.json') ? JSON.stringify(manifest) : fs.readFileSync(p, options); },
+    statSync(file, opts) {
+      const rel = path.relative(path.join(root,'public','assets'), file);
+      return fs.statSync(copied.includes(rel) ? path.join(root,'assets',rel) : file,opts);
+    },
     rmSync() {}, mkdirSync() {}, copyFileSync(src, dest) { copied.push(path.relative(path.join(root, 'assets'), src)); },
   });
   vm.runInNewContext(program, { require: name => name === 'fs' ? shim : require(name), __dirname: path.join(root, 'scripts'), process: { env }, console: { log() {} } });

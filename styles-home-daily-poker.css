@@ -366,3 +366,7 @@
   .winter-lights use:nth-child(3n+1) {animation-delay:-3.2s}
 }
 @keyframes winter-glow {0%,15%{opacity:.42}75%,100%{opacity:1}}
+.home-daily-poker #homeDealStatus.deal-locked .deal-ready {color:#ffe5a9;font-size:3.32cqw}
+.home-daily-poker #homeDealStatus.deal-locked .deal-ready::before {content:none}
+#app .home-daily-poker:has(.deal-locked) .daily-poker__spins {font-size:2.55cqw;white-space:normal;text-align:center;line-height:1.04}
+#app .home-daily-poker:has(.deal-locked) #dailyPokerAttemptsLeft {text-wrap:balance}

@@ -146,16 +146,16 @@
   --club-line:#a77b4280;
   .profile-header-row {display:none!important}
   #clubTools {position:relative;z-index:20}
-  #clubTools summary,#profileRespectOpenVotersBtn {display:flex!important;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;min-width:36px!important;min-height:30px!important;height:30px!important;border-radius:9px!important;border:1px solid var(--club-line)!important;background:#101012!important;color:var(--club-gold);cursor:pointer;font-size:19px}
+  #clubTools summary,#profilePassportOpen,#profileRespectOpenVotersBtn {display:flex!important;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;min-width:36px!important;min-height:30px!important;height:30px!important;border-radius:9px!important;border:1px solid var(--club-line)!important;background:#101012!important;color:var(--club-gold);cursor:pointer;font-size:19px}
   summary::-webkit-details-marker {display:none}
   #clubTools>div {position:absolute;right:0;top:36px;padding:12px;background:#141519;border:1px solid var(--club-line);border-radius:12px;box-shadow:0 12px 30px #000b;width:min(224px,calc(100vw - 48px));box-sizing:border-box;display:grid;gap:8px}
   #clubLevelTools {display:contents}
-  #clubTools :is(#profileLangSwitch,#clubLevelTools button,[data-account-settings],#profileExitBtn):not([hidden]) {
+  #clubTools :is(#profileLangSwitch,#clubLevelTools button,#clubTourReplay,[data-account-settings],#profileExitBtn):not([hidden]) {
     display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;
     width:100%!important;max-width:none!important;margin:0!important;height:auto!important;min-height:44px!important;
     padding:9px 10px!important;border-radius:10px!important;font-size:14px!important;line-height:1.25!important;
   }
-  #clubTools [data-account-settings],#clubLevelTools button:not([hidden]) {color:#ffe4ae;background:#282622;border:1px solid var(--club-line)}
+  #clubTools #clubTourReplay,#clubTools [data-account-settings],#clubLevelTools button:not([hidden]) {color:#ffe4ae;background:#282622;border:1px solid var(--club-line)}
   #clubTools #profileExitBtn {position:relative;text-align:center}
   #clubTools #profileExitBtn::before {position:absolute;left:10px;margin:0}
   #clubTools #profileLangSwitch:not([hidden]) {padding:3px!important;gap:4px}
@@ -330,3 +330,25 @@
 }
 .profile-owner-games[open] > summary::after {transform:translateY(2px) rotate(225deg)}
 .profile-owner-games .profile-cooler-flight {margin:10px 0 0;padding:0}
+
+#profilePassportOpen {padding:0;flex:none}
+dialog.profile-passport {
+  box-sizing:border-box;width:min(94vw,460px);max-height:96dvh;margin:auto;padding:14px;
+  background:linear-gradient(145deg,#2b251e,#0e0d0c 44%,#191611);color:#ffe7ac;border:1px solid #c89a51;border-radius:22px;
+  box-shadow:0 18px 65px #0009;overflow:auto;font:700 17px/1.25 system-ui;
+}
+.profile-passport::backdrop {background:#000b;backdrop-filter:blur(5px)}
+.profile-passport header,.profile-passport footer {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.profile-passport header {margin:0 0 10px 6px}
+.profile-passport img:not([hidden]) {display:block;margin:auto;width:min(100%,43dvh);border-radius:20px}
+.profile-passport button,.profile-passport a {display:grid;place-items:center;min-height:44px;border:1px solid #ca9d51;background:#14120f;color:#ffdf91;border-radius:13px;text-decoration:none;font:700 15px system-ui;cursor:pointer}
+.profile-passport header button {width:40px;min-height:40px;font-size:24px;border-radius:50%}
+.profile-passport footer>* {flex:1;margin-top:12px}
+.profile-passport footer button {background:linear-gradient(#fff1b5,#f2ae29);color:#201604}
+.profile-passport [hidden] {display:none!important}
+.profile-passport p {font:500 14px/1.4 system-ui;color:#fff6df}
+@media(max-width:385px) {
+  #app #profileView #profilePublicHero .profile-header-tools {gap:3px;flex-wrap:nowrap}
+  #app #profileView #profilePublicHero :is(#clubTools summary,#profilePassportOpen) {min-width:30px!important;width:30px;padding:0!important}
+  #app #profileView #profilePublicHero #profileRespectOpenVotersBtn {padding-inline:3px!important;gap:2px}
+}

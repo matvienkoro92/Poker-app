@@ -30,14 +30,56 @@ const root=path.resolve(__dirname,'..');
   });
   await page.evaluate(items=>window.testCups=items,require('../lib/home-cups').cups({accountId:'ID100001',nick:'ПокерМанки',bound:true},require('../lib/player-hall-tournament-results.json')));
   await page.addScriptTag({url:'/app-hall-trophies.js'});
+  await page.addStyleTag({url:'/styles-club-welcome.css'});
+  await page.addScriptTag({url:'/app-club-hints.js'});
+  await page.evaluate(()=>window.__pokerTelegramAuth.user={memberId:window.testAccount});
   await page.addScriptTag({url:'/app-player-hall.js'});
   await page.evaluate(()=>pokerOpenPlayerHall());
+  const intro=page.locator('.villa-key-intro[open]');
+  await intro.waitFor({timeout:2000});
+  assert.equal(await page.locator('.villa-hall-hint').count(),0);
+  for(const [width,height] of [[320,568],[390,844]]){
+   await page.setViewportSize({width,height});
+   await page.waitForTimeout(180);
+   assert.ok(await intro.evaluate(el=>el.scrollWidth<=el.clientWidth));
+   await page.screenshot({path:'tmp/villa-key-'+width+'.png'});
+  }
+  await intro.getByText('Забрать ключ').click();
+  const hint=page.locator('.villa-hall-hint');
+  await hint.waitFor({timeout:2500});
+  for(const [width,height] of [[320,568],[390,844]]){
+   await page.setViewportSize({width,height});
+   await page.waitForTimeout(520);
+   const frames=await page.locator('.club-focus > i').evaluateAll(items=>items.map(i=>i.getBoundingClientRect().toJSON()));
+   assert.equal(frames.length,2);
+   const box=await hint.boundingBox();
+   assert.ok(box.y>=0 && box.x>=0 && box.x+box.width<=width);
+   for(const selector of ['.player-hall__lounge-arrow','.player-hall__space-arrow--right']){
+    const arrow=await page.locator(selector).first().boundingBox();
+    assert.ok(arrow && box.y+box.height<arrow.y);
+    assert.ok(frames.some(f=>Math.abs(f.x-arrow.x+3)<1 && Math.abs(f.y-arrow.y+3)<1));
+   }
+   if(width===390)await page.screenshot({path:'tmp/villa-hint-preview.png'});
+  }
+  await hint.getByText('Понятно').click();
+  assert.equal(await page.locator('.club-focus').count(),0);
+  assert.equal(await hint.count(),0);
+  await page.evaluate(()=>pokerOpenPlayerHall());
+  assert.equal(await hint.count(),0);
+  assert.equal(await intro.count(),0);
   for(const width of [320,390,1000]){
    await page.setViewportSize({width,height:844});
    const positions=await page.evaluate(()=>{const shelf=document.querySelector('.player-hall__display-shelf--museum');return {button:shelf.querySelector('.hall-cups-view-all').getBoundingClientRect().toJSON(),labels:[...shelf.querySelectorAll('.player-hall__slot-title')].slice(0,3).map(e=>e.getBoundingClientRect().toJSON())};});
    assert.ok(positions.button.top>Math.max(...positions.labels.map(r=>r.bottom)),'Button below captions');
    fs.mkdirSync('output/cups-button-below',{recursive:true});await page.screenshot({path:'output/cups-button-below/'+width+'.png'});
   }
+  await page.setViewportSize({width:390,height:844});
+  await page.click('.player-hall__space-arrow--right',{timeout:2500});
+  const garage=page.locator('[data-hint="garage"]');
+  await garage.waitFor({timeout:3000});
+  await page.waitForTimeout(350);
+  await page.screenshot({path:'tmp/villa-garage-hint.png'});
+  await garage.getByText('Понятно').click({timeout:2000});
   assert.deepEqual(errors,[]);console.log('PASS button below captions at 320, 390, 1000px');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

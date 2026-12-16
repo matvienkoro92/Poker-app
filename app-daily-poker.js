@@ -197,6 +197,24 @@
     setLiveText($("dailyPokerReward"), "");
   }
 
+  function inviteGuest() {
+    window.dispatchEvent(new Event("daily-deal-login"));
+  }
+  function offerPokerLink() {
+    window.dispatchEvent(new Event("daily-deal-link"));
+  }
+  window.addEventListener("daily-deal-return", () => {
+    window.setView("home");
+    requestAnimationFrame(() => {
+      document.querySelector(".home-daily-poker")?.scrollIntoView({block:"nearest"});
+      getDealButton()?.focus({preventScroll:true});
+    });
+  });
+  window.addEventListener("poker-pokerplus-status-change", event => {
+    if (dailyPokerState.status && !dailyPokerState.status.subscriptionRequired && typeof event.detail?.linked === "boolean") {
+      dailyPokerState.status.requiresPoker21Profile = !event.detail.linked;
+    }
+  });
   function showLoginRequiredMessage(text, offerRegistration) {
     var resultEl = $("dailyPokerResult");
     if (!resultEl) return;
@@ -636,6 +654,10 @@
     outgoingReady = null;
   }
 
+  function homeDealGuest() {
+    return window.__pokerTelegramAuth?.status === "guest" || !hasCredential();
+  }
+
   function updateHomeDealStatus() {
     var badge = $("homeDealStatus");
     if (!badge) return;
@@ -648,6 +670,28 @@
     var remaining = Math.ceil((Date.parse(status.nextFreeAttemptAt) - currentServerMs()) / 1000);
     var ready = badge.querySelector(".deal-ready");
     var clock = badge.querySelector(".deal-clock");
+    const guest = homeDealGuest();
+    const caption = guest ? "🔒 Для игроков клуба" : "Доступно";
+    if (ready.textContent !== caption) ready.textContent = caption;
+    badge.classList.toggle("deal-locked",guest);
+    const rules = badge.closest(".home-daily-poker")?.querySelector("p [data-home-daily-rules]");
+    if (rules && rules.textContent !== (guest ? "i" : "?")) rules.textContent = guest ? "i" : "?";
+    if(guest){
+      const play=$("dailyPokerPlayBtn");
+      if(play?.closest(".home-daily-poker")){
+        play.hidden=false;
+        play.disabled=false;
+        if(play.textContent!=="Вступить в клуб")play.textContent="Вступить в клуб";
+        const extra=$("dailyPokerExtraBtn");
+        if(extra)extra.hidden=true;
+        const balance=$("homeDealBalance");
+        if(balance)balance.hidden=true;
+        syncSpinsCounter(status);
+      }
+      clock.hidden=true;
+      ready.hidden=badge.hidden=false;
+      return;
+    }
     ready.hidden = !status.canPlay;
     clock.hidden = !!status.canPlay || !(remaining > 0);
     if (!clock.hidden) {
@@ -696,7 +740,17 @@
     var count = data && Number(data.attemptsLeft);
     var text = "Круток осталось: " + (data && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : "—");
     if (el.closest && el.closest('.home-daily-poker')) {
-      var n = hasCredential() ? Math.max(0, Math.floor(count)) : 2;
+      if(homeDealGuest()){
+        const guestText="2 бесплатные попытки каждые 24 часа.";
+        if(el.textContent!==guestText)el.textContent=guestText;
+        return;
+      }
+      if (data?.subscriptionRequired) {
+        const note = "2 бесплатные попытки каждые 24 часа";
+        if (el.textContent !== note) el.textContent = note;
+        return;
+      }
+      var n = Math.max(0, Math.floor(count));
       text = data && Number.isFinite(count)
         ? n + " " + pluralRu(n, "бесплатная попытка", "бесплатные попытки", "бесплатных попыток")
         : "—";
@@ -745,11 +799,15 @@
     var playBtn = $("dailyPokerPlayBtn");
     var extraBtn = $("dailyPokerExtraBtn");
     if (balanceEl) {
-      balanceEl.innerHTML = buildDailyPokerBalanceHtml(data.bonusBalance);
+      balanceEl.innerHTML = data.bonusBalance == null ? "" : buildDailyPokerBalanceHtml(data.bonusBalance);
+    }
+    if(playBtn?.closest(".home-daily-poker") && homeDealGuest()){
+      updateHomeDealStatus();
+      return;
     }
     if (playBtn) {
       playBtn.hidden = !!(data.baseAttemptUsedToday && data.attemptsLeft > 0);
-      playBtn.disabled = !data.canPlay || dailyPokerState.revealing;
+      playBtn.disabled = (!data.canPlay && !data.subscriptionRequired) || dailyPokerState.revealing;
       playBtn.textContent = "Раздать";
     }
     if (extraBtn) {
@@ -1386,6 +1444,7 @@
     dailyPokerState.boardUntil = Date.now() + (hasDailyPokerWin(result) ? 4300 : 4000);
     syncStatus(result);
     showHandEffect(result, hole, board);
+    window.dispatchEvent(new Event("poker-daily-hand-finished"));
     dailyPokerWinnersCacheAt = 0;
     if (document.querySelector('[data-view="daily-poker"].view--active')) loadWinners({ force: true });
   }
@@ -1767,7 +1826,6 @@
 
   function openDailyPokerRequirementLink(data) {
     var url = data && data.openUrl ? String(data.openUrl) : "";
-    if (!url && data && data.code === "CHANNEL_REQUIRED") url = "https://t.me/Dva_tuza_club";
     if (!url && data && data.code === "BOT_REQUIRED") url = "https://t.me/Poker_dvatuza_bot";
     if (!url && data && data.code === "SUBSCRIPTION_REQUIRED") url = "https://t.me/Poker_dvatuza_bot";
     if (!url) return false;
@@ -1787,7 +1845,7 @@
   }
 
   function isDailyPokerRequirementCode(code) {
-    return code === "CHANNEL_REQUIRED" || code === "BOT_REQUIRED" || code === "SUBSCRIPTION_REQUIRED" || code === "TELEGRAM_REQUIRED";
+    return code === "BOT_REQUIRED" || code === "SUBSCRIPTION_REQUIRED" || code === "TELEGRAM_REQUIRED";
   }
 
   function isDailyPokerIdentityConflictCode(code) {
@@ -1999,8 +2057,10 @@
     dailyPokerState.lastStatusAt=Date.now();
     var base = apiBase();
     if (!base || !hasCredential()) {
-      showLoginRequiredMessage("Войдите в аккаунт, чтобы сыграть в Раздачу дня.", true);
+      const guestDeal=$("dailyPokerPlayBtn")?.closest(".home-daily-poker");
+      if(guestDeal)setResultText("",false);else showLoginRequiredMessage("Войдите в аккаунт, чтобы сыграть в Раздачу дня.", true);
       syncStatus({ canPlay: false, attemptsLeft: 0, bonusBalance: 0, nextFreeAttemptAt: "", serverTime: new Date().toISOString() });
+      if(guestDeal)$("dailyPokerPlayBtn").disabled=false;
       return Promise.resolve(false);
     }
     if (!dailyPokerState.status) setDealLoading(true);
@@ -2014,7 +2074,7 @@
         syncDealClock(data, early?.receivedAt);
         if ($("dailyPokerResult")?.querySelector("[data-daily-poker-status-retry]")) setResultText("", false);
         syncStatus(data);
-        restoreDailyPokerHand(data);
+        if (!data.subscriptionRequired) restoreDailyPokerHand(data);
         return true;
       })
       .catch(function (err) {
@@ -2141,17 +2201,71 @@
     frame = requestAnimationFrame(draw);
   }
 
+  let checkingBot = false, recheckBot = false;
+  async function checkDealAccess(status) {
+    if (checkingBot) return;
+    const epoch = dailyPokerState.sessionEpoch;
+    checkingBot = true;
+    try {
+      const tg = window.Telegram?.WebApp;
+      if (recheckBot) {
+        recheckBot = false;
+      } else if (status.code === "BOT_REQUIRED" && tg?.initData && tg.requestWriteAccess) {
+        const granted = await new Promise((resolve,reject)=>{
+          const timer = setTimeout(()=>reject(Error("Нет ответа Telegram. Попробуй ещё раз.")),30000);
+          try {
+            tg.requestWriteAccess(ok=>{clearTimeout(timer);resolve(ok);});
+          } catch (err) { clearTimeout(timer); reject(err); }
+        });
+        if (epoch !== dailyPokerState.sessionEpoch) return;
+        if (!granted) {
+          showMessage("Для раздачи разреши сообщения от бота. Попытка сохранена.",true);
+          return;
+        }
+      } else if (isDailyPokerRequirementCode(status.code)) {
+        recheckBot = openDailyPokerRequirementLink(status);
+        return;
+      }
+      showMessage("Проверяем доступ…",false);
+      // Telegram reports a new grant via a webhook. A client callback alone
+      // cannot authorize a deal or expose the player's Poker21 status.
+      for (const delay of [0,900,1800]) {
+        if (delay) await new Promise(resolve=>setTimeout(resolve,delay));
+        if (epoch !== dailyPokerState.sessionEpoch || !await loadStatus() || epoch !== dailyPokerState.sessionEpoch) return;
+        const current = dailyPokerState.status;
+        if (current.subscriptionRequired === false) {
+          showMessage("",false);
+          if (current.requiresPoker21Profile) offerPokerLink();
+          else syncStartPrompt(current);
+          return;
+        }
+        if (current.code !== "BOT_REQUIRED") break;
+      }
+      recheckBot = false;
+      showMessage("Подтверждение от бота ещё не получено. Нажми «Раздать» ещё раз.",true);
+    } catch {
+      if (epoch === dailyPokerState.sessionEpoch) showMessage("Не удалось запросить доступ. Попробуй ещё раз.",true);
+    } finally {
+      checkingBot = false;
+    }
+  }
+
   function play(evt) {
     var base = apiBase();
     if (dailyPokerState.revealing) return;
+    if($("dailyPokerPlayBtn")?.closest(".home-daily-poker") && homeDealGuest())return inviteGuest();
     if (dailyPokerState.stagedDealResult) {
       advanceManualDeal();
       return;
     }
     if (!base || !hasCredential()) {
+      if($("dailyPokerPlayBtn")?.closest(".home-daily-poker"))return inviteGuest();
       showLoginRequiredMessage("Войдите в аккаунт, чтобы сыграть.", true);
       return;
     }
+    if (checkingBot) return;
+    if (dailyPokerState.status?.subscriptionRequired || dailyPokerState.status?.requiresPoker21Profile)
+      return checkDealAccess(dailyPokerState.status);
     var epoch=dailyPokerState.sessionEpoch;
     dailyPokerState.statusRequest++;
     setDealReaction(null);
@@ -2229,12 +2343,18 @@
         } else {
           restoreOptimisticSpend();
         }
+        if (err?.data?.code === "POKER21_REQUIRED") {
+          if (dailyPokerState.status) dailyPokerState.status.requiresPoker21Profile = true;
+          return offerPokerLink();
+        }
+        window.dispatchEvent(new Event("poker-daily-hand-failed"));
         if (err && err.data && isDailyPokerIdentityConflictCode(err.data.code)) {
           setResultText("", false);
         } else if (err && err.data && isDailyPokerRequirementCode(err.data.code)) {
           setSubscribeRequirementsVisible(true);
-          showMessage(errorTextFrom(err, "Для игры нужно открыть бота и подписаться на канал."), true);
-          openDailyPokerRequirementLink(err.data);
+          showMessage(errorTextFrom(err, "Для игры запустите бота клуба в Telegram."), true);
+          syncStatus({...err.data,subscriptionRequired:true,canPlay:false});
+          checkDealAccess(err.data);
         } else {
           showMessage(errorTextFrom(err), true);
         }
@@ -2298,6 +2418,10 @@
     dailyPokerState.timer = setInterval(updateTimer, 1000);
   };
   document.addEventListener('click',function(e){if(e.target.closest('[data-daily-poker-status-retry]'))loadStatus();if(e.target.closest('[data-daily-poker-spins-info]'))showSpinsHelp();});
+  window.addEventListener('poker-guest-entered',updateHomeDealStatus);
+  window.addEventListener('poker-welcome-claimed',function(){
+    if (dailyPokerState.initialized) loadStatus();
+  });
   window.addEventListener('poker-telegram-auth',function(){
     if(!dailyPokerState.initialized)return;
     var identity=dailyPokerIdentity();
@@ -2306,6 +2430,7 @@
     if (stopDealFire) stopDealFire();
     removeOutgoingReady();
     dailyPokerState.identity=identity;
+    recheckBot = false;
     dailyPokerState.sessionEpoch++;dailyPokerState.statusRequest++;
     dailyPokerState.boardUntil=0;dailyPokerState.checkedDeadline=0;
     dailyPokerState.status=null;updateHomeDealStatus();syncSpinsCounter(null);dailyPokerState.revealing=false;

@@ -295,9 +295,7 @@
     var src = String(host.getAttribute("data-html-fragment") || "").trim();
     if (!src) return false;
     if (loading[src]) return loading[src];
-    var entry = viewName === "download" && document.getElementById("playEntryFragment");
-    loading[src] = (entry && entry.innerHTML ? Promise.resolve(entry.innerHTML) :
-      fetchFragmentText(src, "HTML fragment", ["download", "profile", "hall-of-fame"].includes(viewName) ? "high" : "auto"))
+    loading[src] = fetchFragmentText(src, "HTML fragment", ["download", "profile", "hall-of-fame"].includes(viewName) ? "high" : "auto")
       .then(function (html) {
         var currentHost = findFragmentHost(viewName);
         if (!currentHost) return true;

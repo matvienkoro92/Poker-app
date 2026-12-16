@@ -57,12 +57,12 @@ test('both profile refresh buttons share requests across repeated initialization
     });
     await page.waitForFunction(() => requests.length === 4);
     await page.evaluate(() => replies.shift()); // Ignore the aborted request.
-    await page.waitForFunction(() => document.getElementById('profileStatusRefreshBtn').textContent === 'Проверяем...');
+    await page.waitForFunction(() => document.getElementById('profileStatusRefreshBtn').textContent === 'Обновляем данные…');
     await page.waitForFunction(() => requests.length === 5);
     await page.evaluate(() => replies.shift()({nickname: 'Stale', pokerPlusUserId: '21', syncedAt: 1}));
     assert.match(await page.locator('#profilePokerPlusLinkedValue').textContent(), /Second update/);
     await page.waitForFunction(() => requests.length === 6);
-    await page.evaluate(() => reply('Late update'));
+    await page.evaluate(() => replies.shift()({nickname:'Late update',pokerPlusUserId:'21',syncedAt:Date.now(),syncRequestId:requests[3].syncRequestId}));
     await page.waitForFunction(() => document.getElementById('profilePokerPlusLinkedValue').textContent.includes('Late update'));
     assert.equal(await page.locator('#profileStatusRefreshBtn').textContent(), 'Обновлено');
     assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('poker_profile_pokerplus_last_linked_v1')).profile.nickname), 'Late update');

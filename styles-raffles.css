@@ -379,3 +379,51 @@ dialog.raffle-level-notice {
   border: 1px solid #ffe7a4; background: linear-gradient(#ffe79b,#efb238);
   color: #1c1307; font: inherit; font-weight: 800;
 }
+
+dialog.draw-checklist {
+  width:min(94vw,416px,46dvh);min-width:min(94vw,310px);max-width:none;max-height:94dvh;
+  padding:0;margin:auto;box-sizing:border-box;overflow:auto;container-type:inline-size;
+  border:2px solid #ffcf72;border-radius:30px;background:radial-gradient(ellipse at 48% 77%,#003c22,#00190e 55%,#000);
+  color:#ffe9bc;font:500 16px/1.2 system-ui,sans-serif;box-shadow:0 12px 48px #000b;
+}
+.draw-checklist::backdrop {background:#000b;backdrop-filter:blur(5px)}
+.draw-checklist button {cursor:pointer;font:inherit;background:none;border:none;color:inherit;padding:0}
+.draw-checklist .draw-scene {
+  position:relative;height:113cqw;background:url("./assets/raffle-participation.png") 13.49% 6.93% / 242.36% auto no-repeat;
+  mask-image:linear-gradient(black 89%,transparent);
+}
+.draw-checklist.is-joined .draw-scene {background:center/cover no-repeat url("./assets/raffle-joined.webp")}
+.draw-checklist.is-joined .draw-scene button::before {content:"×";font:30px/1 Arial;color:#ffdc8c;text-shadow:0 1px 4px #000}
+.draw-checklist .draw-scene button {position:absolute;right:0;top:0;width:50px;height:50px}
+.draw-checklist .draw-prize {position:relative;margin:-2cqw 5% 0;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  font-size:5.35cqw;font-weight:750;color:#ffda81;border-bottom:1px solid #fdd379;padding:0 1% 2cqw}
+.draw-checklist .draw-prize strong,.draw-checklist h2 {margin:0;font-size:7.6cqw;font-weight:900;white-space:nowrap;
+  background:linear-gradient(#fff8ca 15%,#ffca47 75%,#ffa925);background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px #000)}
+.draw-checklist .draw-steps {display:flex;flex-direction:column;min-height:75cqw;padding:2.5cqw 5% 11cqw;box-sizing:border-box;gap:1cqw}
+.draw-checklist h2 {font-size:6cqw;margin:0 2% 1cqw}
+.draw-checklist .draw-rule {display:flex;align-items:center;gap:5cqw;margin-left:4%;font-size:max(15px,4.8cqw);min-height:7cqw;text-align:left}
+.draw-checklist .draw-rule::before {content:"";flex:none;width:5.2cqw;height:5.2cqw;border:2px solid #ffc42d;border-radius:50%;display:grid;place-content:center}
+.draw-checklist .is-met::before {content:"✓";color:#56f4c4;border-color:currentColor;font-weight:bold;font-size:4cqw}
+.draw-checklist button.draw-rule {color:#ffda81;min-height:40px}
+.draw-checklist .draw-steps>button:not(.draw-rule) {
+  width:100%;min-height:17cqw;margin-top:auto;border-radius:4.5cqw;border:1px solid #ffed99;
+  background:radial-gradient(ellipse at center,#fff7bf,#ffc451 50%,#a15605 99%);color:#150e02;
+  box-shadow:inset 0 1px 6px #fff5bf,0 4px #734007,0 7px 12px #0009;font-size:6.4cqw;font-weight:850;
+}
+.draw-checklist.is-joined .draw-scene {height:clamp(63cqw,calc(94dvh - 105cqw - 38px),113cqw);background-position:center top}
+.draw-checklist.is-joined .draw-steps {gap:2cqw;padding-bottom:6cqw}
+.draw-checklist.is-joined h2 {text-align:center;font-size:10cqw}
+.draw-checklist.is-joined .draw-results {text-align:center;font-size:5cqw}
+.draw-checklist.is-joined :is(b,.draw-results) {color:#ffda78}
+.draw-checklist.is-joined p {font-size:max(14px,4.35cqw);line-height:1.32;margin:0 0 1cqw}
+.draw-checklist.is-joined p b {white-space:nowrap}
+.draw-checklist.is-joined:has(.draw-personal) .draw-scene {
+  height:clamp(60cqw,calc(94dvh - 121cqw - 50px),113cqw);
+}
+.draw-personal {
+  display:grid;gap:3px;text-align:center;padding:2cqw 0;
+  color:#fff0bc;font-weight:750;font-size:max(15px,4.9cqw);
+  border-block:1px solid #ebbc5f65;
+  background:linear-gradient(90deg,transparent,#14634185,transparent);
+}
+.draw-personal span {font-size:max(14px,4.3cqw);color:#ffda78;font-weight:600}

@@ -1,11 +1,186 @@
 // PWA Telegram username/code login form.
 (function initPwaAuthTelegramCodeLoginModule() {
+  function mountTelegramSteps(wrap, initialMode, deps, username, complete) {
+    const t = pwaAuthT;
+    let step, code = "", reset = false, busy = false, retryAt = 0;
+    function add(tag, cls, text, parent = wrap) {
+      const el = document.createElement(tag);
+      el.className = cls;
+      el.textContent = text || "";
+      parent.appendChild(el);
+      return el;
+    }
+    function button(key, click, id, cls = "res-link") {
+      const el = add("button", cls, t(key));
+      el.type = "button";
+      if (id) el.id = id;
+      el.onclick = click;
+      return el;
+    }
+    function field(id, label, autocomplete, submit, parent) {
+      const el = add("input", "", "", parent);
+      el.id = id;
+      el.placeholder = label;
+      el.setAttribute("aria-label", label);
+      el.autocomplete = autocomplete;
+      el.onkeydown = e => {
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); submit(); }
+      };
+      return el;
+    }
+    function password(confirm, submit) {
+      const row = add("div", "res-password");
+      const input = field(confirm ? "authPwaPasswordConfirmInput" : "authPwaPasswordInput",
+        t(confirm ? "repeatPassword" : reset ? "newPassword" : "tgPassword"),
+        step === "login" ? "current-password" : "new-password", submit, row);
+      input.type = "password";
+      const eye = add("button", "res-eye", "", row);
+      eye.type = "button";
+      eye.innerHTML = '<svg width="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+      eye.setAttribute("aria-label", t("showPassword"));
+      eye.onclick = () => {
+        input.type = input.type === "password" ? "text" : "password";
+        eye.setAttribute("aria-label", t(input.type === "password" ? "showPassword" : "hidePassword"));
+      };
+      return input;
+    }
+    function status(text, error = false) {
+      const el = wrap.querySelector("[role=status]");
+      el.textContent = text;
+      el.classList.toggle("is-error", error);
+    }
+    function render(next) {
+      step = next;
+      wrap.replaceChildren();
+      wrap.dataset.channel = "tg";
+      wrap.dataset.scene = step;
+      wrap.dataset.authMode = step === "login" ? "login" : "register";
+      wrap.closest("#pwaAuthScreen").scrollTop = 0;
+      const back = button("backToChoice", () => {
+        if (step === "login") return deps.remountCurrentAuthEnterScreen();
+        render({register:"login",code:"register",password:"code"}[step]);
+      }, "authPwaCodeBackBtn", "res-back");
+      back.setAttribute("aria-label", back.textContent);
+      back.textContent = "←";
+      if (step === "login") reset = false;
+      const stage = {register:1, code:2, password:3}[step];
+      if (stage) add("span", "res-step", t("tgStage").replace("#", stage));
+      add("h2", "", t({login:"tgTitle",register:reset ? "newPassword" : "emailTitle",
+        code:"codeFromTelegram",password:reset ? "newPassword" : "emailCreateTitle"}[step]));
+      if (step === "register") {
+        function instruction(tag, number, text) {
+          const line = add(tag, "res-instruction");
+          add("strong", "", t(number), line);
+          add("span", "", t(text), line);
+          return line;
+        }
+        instruction("p", "tgFirst", "tgStart");
+        const bot = add("a", "res-bot", t("tgBot"));
+        bot.href = "https://t.me/Poker_dvatuza_bot";
+        bot.target = "_blank";
+        bot.rel = "noopener noreferrer";
+        instruction("label", "tgSecond", "tgName").htmlFor = "authPwaUsernameInput";
+      }
+      if (step === "login" || step === "register") {
+        code = "";
+        const name = field("authPwaUsernameInput", "@username", "username", () => step === "login" ? login() : request("request"));
+        name.value = username ? "@" + username : "";
+        name.oninput = () => { username = name.value.trim().replace(/^@+/, "").toLowerCase(); };
+      }
+      let pass, repeat;
+      function login() {
+        if (!pass.value) return status(t("passwordRequired"), true);
+        request("login", {password:pass.value});
+      }
+      if (step === "login") {
+        pass = password(false, login);
+        pass.value = pokerReadSavedPassword() || "";
+        button("emailForgot", () => { reset = true; render("register"); });
+        button("login", login, "authPwaLoginModeBtn", "res-primary");
+        button("emailCreate", () => render("register"), "authPwaRegisterModeBtn");
+      } else if (step === "register") {
+        button("sendCode", () => request("request"), "authPwaCodeSendBtn", "res-primary");
+      } else if (step === "code") {
+        add("p", "", t("tgPrompt"));
+        const input = field("authPwaCodeInput", t("tgCode"), "one-time-code", verify);
+        input.inputMode = "numeric";
+        input.oninput = () => { input.value = input.value.replace(/\D/g, "").slice(0, 6); };
+        function verify() {
+          code = input.value;
+          if (!/^\d{6}$/.test(code)) return status(t("enterTelegramCode"), true);
+          request("verify", {code, checkOnly:true});
+        }
+        button("done", verify, "authPwaCodeVerifyBtn", "res-primary");
+        const resend = button("tgAgain", () => request("request"));
+        function tick() {
+          if (!resend.isConnected) return;
+          const seconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+          resend.disabled = busy || seconds > 0;
+          resend.textContent = t("tgAgain") + (seconds ? " · " + seconds : "");
+          if (seconds || busy) setTimeout(tick, 500);
+        }
+        setTimeout(tick, 0);
+        button("tgEdit", () => render("register"));
+      } else {
+        add("p", "res-confirmed", t(reset ? "codeDone" : "tgDone"));
+        if (!reset) add("p", "", t("tgTip"));
+        function save() {
+          if (!pass.value) return status(t("passwordRequired"), true);
+          if (pass.value !== repeat.value) return status(t("passwordsMismatch"), true);
+          request("verify", {password:pass.value, code});
+        }
+        pass = password(false, save);
+        repeat = password(true, save);
+        button(reset ? "emailSave" : "emailCreate", save, "authPwaRegisterSubmitBtn", "res-primary");
+      }
+      add("div", "").setAttribute("role", "status");
+    }
+    async function request(action, fields = {}) {
+      if (busy) return;
+      if (!/^[a-z0-9_]{5,32}$/.test(username)) return status(t("invalidUsernameLong"), true);
+      const controls = wrap.querySelectorAll("input:enabled,button:enabled");
+      controls.forEach(el => el.disabled = true);
+      busy = true;
+      status(t(action === "request" ? "sendingCode" : "verifying"));
+      try {
+        const payload = {action, username, ...fields};
+        const response = await pokerAuthFetch(getTelegramAuthApiBase() + "/api/auth-pwa-code", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify(typeof pokerApiAuthJsonBody === "function" ? pokerApiAuthJsonBody(payload) : payload)
+        });
+        const data = await response.json();
+        if (!wrap.isConnected) return;
+        if (data.passwordSetupRequired) render("register");
+        if (!response.ok || !data.ok) return status(data.error || t("loginFailed"), true);
+        if (action === "request") {
+          retryAt = Date.now() + 45000;
+          render("code");
+        } else if (fields.checkOnly) {
+          if (!data.confirmed) return status(t("codeNotVerified"), true);
+          render("password");
+        } else if (!complete(data, username)) status(t("loginFailed"), true);
+      } catch (err) {
+        status(t("networkRetry"), true);
+      } finally {
+        busy = false;
+        controls.forEach(el => el.disabled = false);
+      }
+    }
+    wrap.refreshLocale = () => { if (!busy) render(step); };
+    render(initialMode === "register" ? "register" : "login");
+  }
+
   function pokerMountPwaUsernameCodeLogin(mount, initialMode, deps) {
     deps = deps || {};
     if (!mount) return;
     if (mount.querySelector(".auth-banner__code-login")) return;
     var wrap = document.createElement("div");
     wrap.className = "auth-banner__code-login";
+    var TG_LOGIN_LAST_KEY = "poker_auth_last_tg_username";
+    if (mount.closest("#pwaAuthScreen")) {
+      mount.appendChild(wrap);
+      return mountTelegramSteps(wrap, initialMode, deps, readLastUsername(), completeTelegramPasswordAuth);
+    }
     var backRow =
       ((deps.shouldUseOverlayAuthScreen ? deps.shouldUseOverlayAuthScreen() : false) || (deps.isOverlayAuthScreenActive ? deps.isOverlayAuthScreenActive() : false))
         ? '<div class="auth-banner__code-row auth-banner__code-row--back">' +
@@ -88,7 +263,6 @@
     var hint = wrap.querySelector("#authPwaCodeHint");
     var base = getTelegramAuthApiBase();
     if (!base) return;
-    var TG_LOGIN_LAST_KEY = "poker_auth_last_tg_username";
 
     if (backBtn) {
       backBtn.addEventListener("click", function () {
@@ -230,7 +404,9 @@
         saveLastUsername(username);
       } catch (eSaveLastUsername) {}
       try {
-        persistPassword();
+        if (wrap.dataset.channel === "tg") {
+          if (wrap.dataset.scene !== "login") pokerPersistPasswordPreference("", false);
+        } else persistPassword();
       } catch (ePersistPassword) {}
       try {
         if (data.dtId) {
@@ -296,7 +472,7 @@
         (deps.loadHeaderAvatar || function () {})();
       } catch (eLoadAvatar) {}
       try {
-        window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u, pwa: true } }));
+        window.dispatchEvent(new CustomEvent("poker-telegram-auth", { detail: { verified: true, user: u, newAccount: data.newAccount === true, pwa: true } }));
       } catch (eDispatch) {}
       return true;
     }

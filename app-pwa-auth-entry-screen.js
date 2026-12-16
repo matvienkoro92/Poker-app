@@ -27,14 +27,14 @@ function initPwaAuthEntryScreenRuntime(deps) {
   function mountAuthEnterButtons(mount, opts) {
     opts = opts || {};
     var standaloneMode = !!opts.standaloneMode;
-    var includeGuest = !!opts.includeGuest;
+    var includeGuest = !!opts.includeGuest && !window.Telegram?.WebApp?.initData;
     var mountedAttr = opts.mountedAttr || "data-pwa-enter-mounted";
     var emailBtnId = opts.emailBtnId || "authEnterEmailBtn";
     var telegramBtnId = opts.telegramBtnId || "authEnterTelegramBtn";
     var guestBtnId = opts.guestBtnId || "authEnterGuestBtn";
     var guestBlock = includeGuest
       ? '<div class="pwa-auth-screen__guest-block">' +
-        '<button type="button" class="pwa-auth-screen__enter-btn pwa-auth-screen__enter-btn--secondary" id="' + guestBtnId + '">' + pwaAuthT("enterGuest") + "</button>" +
+        '<button type="button" class="pwa-auth-screen__enter-btn pwa-auth-screen__enter-btn--secondary" id="' + guestBtnId + '">' + pwaAuthT("enterGuest") + " →</button>" +
         '<p class="pwa-auth-screen__guest-note">' + pwaAuthT("guestNote") + "</p>" +
         "</div>"
       : "";
@@ -44,13 +44,25 @@ function initPwaAuthEntryScreenRuntime(deps) {
     mount.setAttribute(mountedAttr, "1");
     mount.innerHTML =
       '<div class="' + wrapperClass + '">' +
-        '<button type="button" class="pwa-auth-screen__enter-btn" id="' + emailBtnId + '">' + pwaAuthT("enterEmail") + "</button>" +
-        '<button type="button" class="pwa-auth-screen__enter-btn" id="' + telegramBtnId + '">' + pwaAuthT("enterTelegram") + "</button>" +
+        (includeGuest ? '<h2 class="pwa-auth-screen__welcome">' + pwaAuthT("entryWelcome") + '</h2><p class="entry-subtitle">' + pwaAuthT("entrySubtitle") + "</p>" : "") +
+        '<button type="button" class="pwa-auth-screen__enter-btn" id="' + telegramBtnId + '">' + (includeGuest ? '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M22 3 2 11q-2 1 0 1.7l5 1.6 11-7-8.5 8 7.4 5.4q1.6 1.1 2-1L23 4q.3-1.6-1-1Z"/></svg>' : '') + pwaAuthT("enterTelegram") + "</button>" +
+        '<button type="button" class="pwa-auth-screen__enter-btn" id="' + emailBtnId + '">' + (includeGuest ? '<svg aria-hidden="true" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="m2 6 10 7 10-7"/></g></svg>' : '') + pwaAuthT(includeGuest?"existingAccount":"enterEmail") + "</button>" +
         guestBlock +
       "</div>";
     var emailBtn = mount.querySelector("#" + emailBtnId);
     var btn = mount.querySelector("#" + telegramBtnId);
     var guestBtn = includeGuest ? mount.querySelector("#" + guestBtnId) : null;
+    if (includeGuest) {
+      const mail=document.createElement("button");
+      mail.type="button";mail.id="clubEmailJoin";mail.className="pwa-auth-screen__enter-btn";
+      mail.textContent=pwaAuthT("enterEmail");
+      mail.onclick=()=>{
+        deps.pokerSavePwaGuestMode?.(false);
+        mount.removeAttribute(mountedAttr);mount.replaceChildren();
+        mountPwaEmailLogin(mount,"register");
+      };
+      btn.after(mail);
+    }
     if (!emailBtn || !btn || (includeGuest && !guestBtn)) return true;
     emailBtn.addEventListener("click", function () {
       if (typeof deps.pokerSavePwaGuestMode === "function") deps.pokerSavePwaGuestMode(false);
@@ -58,7 +70,32 @@ function initPwaAuthEntryScreenRuntime(deps) {
         mount.removeAttribute(mountedAttr);
       } catch (e0) {}
       mount.innerHTML = "";
-      mountPwaEmailLogin(mount);
+      if (!includeGuest) return mountPwaEmailLogin(mount);
+      const choices = document.createElement("div");
+      choices.className = "pwa-auth-screen__enter-actions club-login-choice";
+      const heading = document.createElement("h2");
+      heading.className = "pwa-auth-screen__welcome";
+      heading.textContent = pwaAuthT("loginWelcome");
+      const description = document.createElement("p");
+      description.textContent = pwaAuthT("loginChoice");
+      choices.append(heading, description);
+      function choice(label, source, open) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = label;
+        const icon = source?.querySelector("svg");
+        if (icon) button.append(icon.cloneNode(true));
+        button.append((source ? "" : "← ") + pwaAuthT(label));
+        button.onclick = () => {
+          choices.remove();
+          open();
+        };
+        choices.append(button);
+      }
+      choice("loginTelegram", btn, () => mountPwaUsernameCodeLogin(ensurePwaVerificationForm(mount) || mount, "login"));
+      choice("loginEmail", emailBtn, () => mountPwaEmailLogin(mount, "login"));
+      choice("entryBack", null, () => mountAuthEnterButtons(mount, opts));
+      mount.append(choices);
     });
     btn.addEventListener("click", function () {
       if (typeof deps.pokerSavePwaGuestMode === "function") deps.pokerSavePwaGuestMode(false);
@@ -67,10 +104,11 @@ function initPwaAuthEntryScreenRuntime(deps) {
       } catch (e) {}
       mount.innerHTML = "";
       var actionsMount = ensurePwaVerificationForm(mount) || mount;
-      mountPwaUsernameCodeLogin(actionsMount);
+      mountPwaUsernameCodeLogin(actionsMount, includeGuest ? "register" : "login");
     });
     if (guestBtn) {
       guestBtn.addEventListener("click", function () {
+        window.clubTour?.entry("guest");
         if (typeof deps.pokerSavePwaGuestMode === "function") deps.pokerSavePwaGuestMode(true);
         try {
           window.__pokerTelegramAuth = { status: "guest", user: null, error: null };
@@ -92,6 +130,8 @@ function initPwaAuthEntryScreenRuntime(deps) {
         try {
           mount.innerHTML = "";
         } catch (eM) {}
+        window.dispatchEvent(new Event("poker-guest-entered"));
+        requestAnimationFrame(()=>window.clubTour?.guest?.());
       });
     }
     return true;

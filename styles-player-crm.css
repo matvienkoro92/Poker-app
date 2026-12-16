@@ -4332,3 +4332,181 @@ body > .admin-report-rakeback-totals-modal .admin-report-rakeback-totals-modal__
 [data-crm-link-calculation-status]:empty {display:none}
 
 .crm-category-access__grant .crm-category-access__url {flex:2 1 17rem;width:auto}
+
+/* Owner dashboard: registration and Telegram observations. */
+.player-crm .ci {
+  color: #edf3fc;
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  min-width: 0;
+  padding: 10px;
+}
+.ci h3,
+.ci h4 {
+  margin: 0;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.ci h3 {
+  font-size: 19px;
+}
+.ci h4 {
+  font-size: 16px;
+  margin-bottom: 10px;
+  color: #ffe1a0;
+}
+.ci p {
+  color: #a8bbd2;
+  font-size: 12px;
+  margin: 9px 0 13px;
+}
+.ci .ci-warning {
+  color: #ffda8a;
+}
+.ci-heading,
+.ci-filters,
+.ci-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.ci-filters {
+  margin-top: 14px;
+}
+.ci select,
+.ci button {
+  color: #f7da9d;
+  border: 1px solid #665738;
+  background: #171f2e;
+  border-radius: 9px;
+  min-width: 0;
+  padding: 9px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ci select {
+  flex: 1;
+  font-size: 14px;
+  color: #fff;
+}
+.ci-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ci-grid > div,
+.ci article {
+  border-radius: 14px;
+  border: 1px solid #2c415c;
+  background: linear-gradient(140deg, #172b41, #101b2b);
+  padding: 13px;
+}
+.ci-grid span {
+  color: #bacde1;
+  font-size: 12px;
+}
+.ci-grid strong {
+  display: block;
+  color: #fff;
+  font-size: 26px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.ci-grid > div:nth-child(3) strong,
+.ci-key {
+  color: #57e0bb;
+}
+.ci-grid > div:nth-child(4) strong,
+.ci-key span {
+  color: #ffce73;
+}
+.ci article {
+  margin: 12px 0 17px;
+  background: #101b2b;
+}
+.ci article p:last-child {
+  margin-bottom: 0;
+}
+.ci-row {
+  padding: 8px 0;
+  border-bottom: 1px solid #243345;
+  font-size: 13px;
+}
+.ci-row b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.ci-key {
+  font-size: 11px;
+  display: flex;
+  gap: 10px;
+}
+.ci-plot,
+.ci-scroll {
+  overflow-x: auto;
+}
+.ci-plot {
+  margin: 14px 0;
+  display: flex;
+  gap: 3px;
+}
+.ci-plot > div {
+  flex: 1;
+  min-width: 34px;
+  text-align: center;
+  color: #a8bbd2;
+  font-size: 12px;
+}
+.ci-plot > div > div {
+  height: 102px;
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  justify-content: center;
+  background: repeating-linear-gradient(to top, #33445a 0 1px, transparent 1px 33px);
+}
+.ci-plot i {
+  width: 23%;
+  max-width: 22px;
+  background: #57e0bb;
+  border-radius: 4px 4px 0 0;
+}
+.ci-plot i + i {
+  background: #ffce73;
+}
+.ci summary {
+  cursor: pointer;
+  color: #bfd8ff;
+  font-size: 13px;
+}
+.ci th,
+.ci td {
+  white-space: nowrap;
+  padding: 7px;
+  text-align: right;
+  font-size: 12px;
+}
+.ci th:first-child,
+.ci td:first-child {
+  position: sticky;
+  left: 0;
+  background: #101b2b;
+}
+@media (min-width: 800px) {
+  .ci-grid:has(> div:nth-child(4)) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.ci-switch{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;background:#070e1b;border-radius:13px;margin:10px 0}
+.ci .ci-switch button{font-weight:700;line-height:1.25;white-space:normal;padding:9px 5px;color:#adc1d8;background:transparent;border:1px solid transparent}
+.ci .ci-switch button[aria-pressed=true]{color:#ffdb8a;background:#203049;border-color:#926e38}
+.ci-status{color:#8ee7ce;font-size:13px;margin:14px 0 6px}
+.ci-product .ci-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ci-product .ci-grid>div{min-width:0;padding:10px 7px}
+.ci-product table{width:100%}
+.ci-product td:first-child,.ci-product th:first-child{text-align:left}
+.ci-freq{display:grid;grid-template-columns:48px minmax(0,1fr) 50px;align-items:center;gap:10px;margin:12px 0;font-size:13px}
+.ci-freq i{background:linear-gradient(90deg,#3386ca,#6de2d2);height:9px;border-radius:6px}
+.ci-freq b{text-align:right;color:#ffdc91}

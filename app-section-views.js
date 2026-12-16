@@ -73,14 +73,14 @@
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(fetchCounts, 400);
   };
-  window.pokerRecordSectionViewOpen = function (section) {
+  window.pokerRecordSectionViewOpen = function (section,mode) {
     var base = apiBase();
     if (!base || !section) return;
     try {
       if (typeof isLocalEnv === "function" && isLocalEnv() && !(document.getElementById("app") && document.getElementById("app").getAttribute("data-api-base"))) return;
     } catch (eL) {}
     try {
-      if (typeof pokerTrackAnalyticsEvent === "function") pokerTrackAnalyticsEvent("section_opened", { section: section });
+      if (typeof pokerTrackAnalyticsEvent === "function") pokerTrackAnalyticsEvent("section_opened", { section: section, mode: mode });
     } catch (ePost) {}
   };
   function recordCurrentViewOnce() {
@@ -89,7 +89,7 @@
       section = document.body && document.body.getAttribute ? document.body.getAttribute("data-view") || "" : "";
     } catch (eBody) {}
     if (!section) return;
-    window.pokerRecordSectionViewOpen(section);
+    window.pokerRecordSectionViewOpen(section,"auto");
   }
   window.pokerInitAdminSectionViewsUi = function () {
     window.__pokerShowAdminSectionViews = false;

@@ -1,6 +1,18 @@
 {
   "entrypoint": "index.html",
   "globals": [
+    {"name": "pokerActivityMode", "domain": "analytics", "exportedBy": ["app-analytics.js"], "consumedBy": ["app-chat-user-modal.js", "app-view-router.js", "app-garage-workshop.js", "app-hero-builder.js", "app-player-hall.js"]},
+    {"name": "pokerClubActivity", "domain": "analytics", "exportedBy": ["app-analytics.js"], "consumedBy": ["app-club-tour.js", "app-chat-user-modal.js", "app-profile-appearance.js", "app-garage-workshop.js", "app-hero-builder.js", "app-billiards.js", "app-villa-darts.js", "app-player-hall.js", "app-board-games.js"]},
+    {"name": "pokerHallSpotlight", "domain": "club-hints", "exportedBy": ["app-club-hints.js"], "consumedBy": ["app-player-hall.js"]},
+    {"name": "pokerClubHint", "domain": "club-hints", "exportedBy": ["app-club-hints.js"], "consumedBy": ["app-garage-showcase.js", "app-home-friend-news.js", "app-garage-workshop.js", "app-player-hall.js"]},
+    {"name": "clubTour", "domain": "club-tour", "exportedBy": ["app-club-tour.js"], "consumedBy": ["app-pwa-auth-entry-screen.js", "app-club-welcome.js", "app-welcome-bonus.js", "app-club-hints.js", "app-entry-music.js"]},
+    {"name": "__pokerChatDisplayName", "domain": "club-welcome", "exportedBy": ["app-club-welcome.js"], "consumedBy": ["app-profile-hero.js", "app-auth.js", "app-profile.js", "app-chat-identity-formatters.js", "app-profile-user-info.js", "app-pwa-auth-session.js"]},
+    {"name": "pokerOpenRosterGarage", "domain": "garage-showcase", "exportedBy": ["app-garage-showcase.js"], "consumedBy": ["app-hall-fame.js"]},
+    {"name": "pokerTakeFirstDealStatus", "domain": "home-daily-poker", "exportedBy": ["app-home-daily-poker.js"], "consumedBy": ["app-daily-poker.js"]},
+    {"name": "homeRewardRailStarted", "domain": "home-month", "exportedBy": ["app-home-month.js"], "consumedBy": ["app-hall-fame.js"]},
+    {"name": "pokerPrepareNewsModal", "domain": "lazy-loader", "exportedBy": ["app-lazy-loader.js"], "consumedBy": ["app-home-friend-news.js"]},
+    {"name": "pokerNewsOpening", "domain": "lazy-loader", "exportedBy": ["app-lazy-loader.js"], "consumedBy": ["app-home-friend-news.js"]},
+    {"name": "pendingRaffleConditions", "domain": "profile-pokerplus", "exportedBy": ["app-profile-pokerplus.js", "app-raffles.js", "app-welcome-bonus.js"], "consumedBy": [], "standaloneApi": "Raffle to reopen after linking."},
     {
       "name": "pokerBindVisitorDialogs",
       "domain": "visitors",
@@ -2958,16 +2970,7 @@
         "scripts/board-games/lobby.mjs"
       ]
     },
-    {
-      "name": "__pokerOpenRegistration",
-      "domain": "auth",
-      "exportedBy": [
-        "app-pwa-auth-runtime.js"
-      ],
-      "consumedBy": [
-        "app-my-summary.js"
-      ]
-    },
+    {"name": "__pokerOpenRegistration", "domain": "auth", "exportedBy": ["app-pwa-auth-runtime.js"], "consumedBy": ["app-club-tour.js", "app-welcome-bonus.js"]},
     {
       "name": "__pokerPendingPushOpenUrl",
       "domain": "home",
@@ -3906,18 +3909,8 @@
       "exportedBy": ["app-home-data.js"],
       "consumedBy": ["app-home-data.js"]
     },
-    {
-      "name": "pokerLoadClubNewsArchive",
-      "domain": "home-data",
-      "exportedBy": ["app-home-data.js"],
-      "consumedBy": ["app-home-deeplinks.js", "app-home-friend-news.js", "app-lazy-loader.js"]
-    },
-    {
-      "name": "pokerInitialNewsArchive",
-      "domain": "home-data",
-      "exportedBy": ["app-home-data.js"],
-      "consumedBy": ["index.html"]
-    },
+    {"name": "pokerLoadClubNewsArchive", "domain": "home-data", "exportedBy": ["app-home-data.js"], "consumedBy": [], "standaloneApi": "Lazy club news archive loader."},
+    {"name": "pokerInitialNewsArchive", "domain": "home-data", "exportedBy": ["app-home-data.js"], "consumedBy": [], "standaloneApi": "Initial archive snapshot for the news view."},
     {
       "name": "pokerClubNewsArchive",
       "domain": "home-data",
@@ -3936,12 +3929,7 @@
       "exportedBy": ["app-lazy-loader.js"],
       "consumedBy": ["app-home-friend-news.js"]
     },
-    {
-      "name": "pokerCreateNewsArchiveView",
-      "domain": "news-archive-view",
-      "exportedBy": ["app-news-archive-view.js"],
-      "consumedBy": ["app-home-friend-news.js"]
-    },
+    {"name": "pokerCreateNewsArchiveView", "domain": "news-archive-view", "exportedBy": ["app-news-archive-view.js"], "consumedBy": [], "standaloneApi": "Factory for the on-demand archive view."},
     {
       "name": "pokerExportNewsCard",
       "domain": "news-card-export",

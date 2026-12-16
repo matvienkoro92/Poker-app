@@ -16,7 +16,7 @@ const {chromium,webkit}=require('playwright'),fs=require('node:fs'),path=require
  await page.goto('http://daily-spins.test/fixture');
  for(const css of ['styles.css','styles-daily-poker.css'])await page.addStyleTag({url:'http://daily-spins.test/'+css});
  await page.evaluate(()=>{window.getApiBase=()=>location.origin;window.pokerApiHasCredential=()=>true;window.testIdentity=123;window.getPokerResolvedTelegramUser=()=>({id:testIdentity});window.POKER_NET_ERR='Ошибка сети';});
- await page.addScriptTag({path:'app-daily-poker.js'});await page.evaluate(()=>initDailyPoker());
+ await page.addScriptTag({path:'app-daily-poker.js'});await page.evaluate(()=>{initDailyPoker();const host=document.createElement('section');document.getElementById('app').prepend(host);window.pokerMountDailyPokerTable(host);});
  await page.waitForFunction(()=>document.getElementById('dailyPokerAttemptsLeft').textContent==='Круток осталось: 4'&&!document.getElementById('dailyPokerPlayBtn').disabled);
  await page.locator('#dailyPokerPlayBtn').click();await page.waitForFunction(()=>document.getElementById('dailyPokerAttemptsLeft').textContent==='Круток осталось: 3');
  while(!releasePlay)await page.waitForTimeout(10);releasePlay();await page.waitForFunction(()=>document.getElementById('dailyPokerAttemptsLeft').textContent==='Круток осталось: 4');

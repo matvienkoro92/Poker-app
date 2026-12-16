@@ -60,6 +60,8 @@ function initPwaAuthOverlayRuntime(ctx) {
       return;
     }
     if (runtime.syncPwaAuthLanguageUi) runtime.syncPwaAuthLanguageUi();
+    var current = mount.querySelector("[data-scene]");
+    if (current && current.refreshLocale) return current.refreshLocale();
     if (mount.querySelector(".auth-banner__email-login")) {
       var emailWrap = mount.querySelector(".auth-banner__email-login");
       var emailMode = emailWrap && emailWrap.getAttribute("data-auth-mode") === "register" ? "register" : "login";

@@ -30,8 +30,10 @@ test('record wizard writes each approved channel with the selected bound room an
   await f.click(f.buttons()[index].callback_data);
   assert.deepEqual(f.buttons().slice(0,4).map(b=>b.text),['Poker21 · ID 421508','X-Poker · ID 2335996','Suprema · ID 1611851','PPPoker · ID 1234567']);
   await f.click(f.buttons()[2].callback_data);await f.text('1500,50');assert.equal(f.state,null);
+  if(channel==='allfriends'){assert.match(f.calls.at(-1).body.text,/комментарий/);await f.text('Оплата игрока');}
   const confirm=f.buttons()[0].callback_data;await f.click(confirm);await f.click(confirm);
   assert.equal(f.state.channelOperations.length,1);const row=f.state.channelOperations[0];
+  if(channel==='allfriends')assert.equal(row.note,'Оплата игрока');
   assert.equal(row.channelId,channel==='allfriends'?'other':channel);assert.equal(row.counterparty,channel==='allfriends'?'allfriends':undefined);
   assert.equal(row.direction,'income');assert.equal(row.room,'Supr');assert.equal(row.playerId,'1611851');assert.equal(row.amount,150050);assert.equal(row.createdBy,'tg_2144406710');assert.equal(row.createdByName,'Аня');
   assert.ok(f.calls.every(c=>!c.body.chat_id||c.body.chat_id==='-100'));

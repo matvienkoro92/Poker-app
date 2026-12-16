@@ -1869,3 +1869,41 @@
     padding: 12px 6px 10px;
   }
 }
+
+/* Poker21 key walkthrough */
+#profileView:is([data-from-deal="1"],[data-from-bonus="1"]).profile-view--tab-poker21:has(#profilePokerPlusSection:not(.profile-pokerplus-card--linked)) #profileTabs {display:none!important}
+#profileView #profilePokerPlusSection:not(.profile-pokerplus-card--linked) {
+  container-type:inline-size;max-width:510px;margin:0 auto;padding:0 3.6% 5%;
+  background:radial-gradient(ellipse at center,#03361a,#001508 84%)!important;
+  border:1.5px solid #ffca48!important;border-radius:24px;color:#fff1d7;
+}
+#profilePokerPlusSection:not(.profile-pokerplus-card--linked) :is(#profilePokerPlusTitle,#profilePokerPlusText) {display:none}
+#profilePokerPlusSection .profile-pokerplus-key-guide {margin:0;padding:0;gap:0;max-width:none}
+#profilePokerPlusSection .key-intro {display:flex;position:relative;align-items:center;height:34cqw;padding-left:10cqw;font:900 6.3cqw/1 system-ui;letter-spacing:-.04em}
+.key-intro b {color:#ffce50;font-size:7.2cqw}
+.key-host {container-type:inline-size;width:39%;position:absolute;right:6%;top:5cqw}
+.key-host .wb-choice-art {top:0;clip-path:polygon(14% 100%,14% 44%,18% 30%,34% 28%,45% 6%,66% 0,76% 20%,76% 44%,95% 55%,94% 100%);mask-image:linear-gradient(black 80%,transparent)}
+#profilePokerPlusSection [data-key-back] {position:absolute;left:-4cqw;top:0;width:44px;height:44px;font:36px/1 system-ui;background:none!important;border:0;color:inherit}
+#profilePokerPlusSection .key-step {display:flex;align-items:center;gap:2.5cqw;font:720 4.45cqw/1.2 system-ui;color:#fff0d6}
+.key-step::before {content:attr(data-number);display:grid;place-items:center;flex:none;width:7cqw;height:7cqw;border-radius:50%;border:1px solid #ffc335;color:#ffd559;background:#553905}
+.key-help {margin:0 0 3.5cqw 10cqw;font:600 3.9cqw/1.25 system-ui}
+#profilePokerPlusSection .key-help button {padding:1cqw 0;color:#ffcd47;background:none!important;border:0;border-bottom:1px solid;font:inherit}
+#profilePokerPlusSection .key-zoom {display:block;position:relative;width:100%;padding:0;overflow:hidden;border:1.5px solid #ffce54;border-radius:3.6cqw;aspect-ratio:1.94;margin:4cqw 0 5cqw;background:black;cursor:zoom-in}
+.key-zoom img {transform:translateY(-10%)}
+.key-zoom::after {content:"⊕";position:absolute;right:1.5%;bottom:3%;color:white;font:7cqw/1 system-ui;background:#000b;border-radius:50%}
+.key-large {padding:0;border:1px solid #ffc43f;border-radius:14px;background:#001607;max-width:96vw}
+.key-large::backdrop {background:#000e}
+.key-large img {display:block;width:min(95vw,900px)}
+.key-large button {position:absolute;right:0;top:0;background:#000c;border:0;color:white;font-size:28px;width:44px;height:44px}
+#profilePokerPlusSection .key-entry {display:flex;align-items:center;border:1.5px solid #ffc345;border-radius:3.5cqw;background:#02150c;margin:3.5cqw 0 2cqw}
+#profilePokerPlusForm .key-entry #profilePokerPlusCiphertextInput {flex:1;width:0;min-width:0;margin:0;border:0;box-shadow:none;background:none!important;height:max(42px,11cqw);font-size:max(16px,4.4cqw)}
+#profilePokerPlusForm [data-key-paste] {background:none;border:none;border-left:1px solid #d1a839;color:#ffda62;font:700 4cqw system-ui;padding:0 3cqw}
+.key-hint:empty,.key-entry:has(input[hidden]) {display:none!important}
+#profilePokerPlusSection #profilePokerPlusBindBtn {background:linear-gradient(#fff5b2,#ffce52 55%,#e4a023);color:#0d1003;font:850 5.2cqw system-ui;width:100%;min-height:13cqw;border-radius:4cqw;box-shadow:0 0 5cqw #ffce4533}
+#profilePokerPlusSection .key-intro button,#profilePokerPlusSection .key-help button,#profilePokerPlusForm [data-key-paste] {box-shadow:none!important;background-color:transparent!important}
+#profilePokerPlusSection .key-step {font-size:4.65cqw}
+#profilePokerPlusSection .key-help {margin-top:1cqw;margin-bottom:5cqw}
+#profilePokerPlusSection .key-zoom {margin:4cqw 0 5cqw}
+#profilePokerPlusSection .key-entry {border-color:#ffbd33!important}
+#profilePokerPlusSection .key-entry:focus-within {outline:2px solid #ffda68}
+#profilePokerPlusSection.profile-pokerplus-card--needs-key {container-type:inline-size}

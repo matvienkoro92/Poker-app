@@ -33,3 +33,22 @@ test('player read uses only ready marker and saved totals, never the raffle arch
  assert.deepEqual(f.calls.map(c=>c[0]),['GET','HMGET']);
  f.strings.delete(index.READY);assert.deepEqual(await index.read('ID000009',777,f.pipeline),{available:false});
 });
+test('player history counts unique draws, issued amounts only, ignores expired and returned prizes',()=>{
+ const p={accountId:'ID123456'}, win={...p,winnerStatus:'ok',prize:'300 ₽'};
+ const raffle={participants:[p,p],winners:[win,{...win,prize:'500 ₽'},{...win,winnerStatus:''},{...win,winnerBurned:true},{...win,winnerSeatStatus:'not_seated'},{...win,cashSeatingMonitor:{status:'returned'}}]};
+ assert.deepEqual(index.playerFields(raffle),{'wins:ID123456':1,'issued:ID123456':80000});
+ assert.deepEqual(index.playerFields({...raffle,status:'cancelled'}),{});
+});
+test('only wins and issued amounts are read, no participation counters',()=>{
+ assert.deepEqual(index.playerRead('ID123456','tg_42'),['HMGET',index.TOTALS,index.PLAYER_READY,'wins:ID123456','issued:ID123456','wins:tg_42','issued:tg_42']);
+ assert.deepEqual(index.playerSummary({result:['1','1','30000',null,null]}),{wins:1,amount:300});
+ assert.equal(index.playerSummary({result:[null,null,null]}),null);
+ assert.deepEqual(index.playerSummary({result:['1',null,null]}),{wins:0,amount:0});
+});
+test('returning an issued prize reverses wins and rubles',async()=>{
+ const f=fixture();
+ f.strings.set(index.P+'raffle:refund',JSON.stringify({'wins:ID000001':1,'issued:ID000001':30000}));
+ const raffle={status:'drawn',winners:[{accountId:'ID000001',winnerStatus:'ok',prize:'300 ₽',cashSeatingMonitor:{status:'returned'}}]};
+ const delta=await index.prepare([['SET','poker_app:raffle:refund',JSON.stringify(raffle)]],{atomic:true},f.pipeline);
+ assert.deepEqual(delta.commands.filter(c=>c[0]==='HINCRBY'),[['HINCRBY',index.TOTALS,'wins:ID000001',-1],['HINCRBY',index.TOTALS,'issued:ID000001',-30000]]);
+});

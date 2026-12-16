@@ -4,6 +4,39 @@
   var SESSION_KEY = "poker_analytics_session_v1";
   var lastSessionFingerprint = "";
   var sectionThrottle = {};
+  var ciReady = Promise.resolve(false),ciSeen = new Set(),ciGesture = false;
+  // Only the originating trusted input task counts as direct navigation.
+  function gesture(e) {
+    if(!e.isTrusted)return;
+    ciGesture=true;
+    setTimeout(function(){ciGesture=false;},0);
+  }
+  window.addEventListener('click',gesture,true);
+  window.addEventListener('keydown',gesture,true);
+  window.pokerActivityMode=function(){return ciGesture?'manual':'unknown';};
+  var ciActive = false, activeFingerprint = "";
+  function sessionFingerprint(session){
+    var visitor=typeof getVisitorId==='function'?String(getVisitorId()||''):'';
+    return session.id + "|" + visitor;
+  }
+  function activityFingerprint(visitor){
+    return [visitor,window.__pokerTelegramAuth?.status||'',Math.floor((Date.now()-10800000)/86400000)].join('|');
+  }
+  window.pokerClubActivity=function(action,mode){
+    try {
+      mode=mode||window.pokerActivityMode();
+      if(!lastSessionFingerprint)return;
+      var who=activeFingerprint, ready=ciReady;
+      var key=who+'|'+action+'|'+mode+'|'+Math.floor((Date.now()-10800000)/86400000);
+      if(ciSeen.has(key))return;
+      ciSeen.add(key);
+      ciReady.then(function(on){
+        if(!on||ready!==ciReady||who!==activityFingerprint(sessionFingerprint(readSession()))){ciSeen.delete(key);return;}
+        return postEvent('club_activity',{action:action,mode:mode||window.pokerActivityMode()})
+          .then(function(result){if(!result.ok)ciSeen.delete(key);});
+      }).catch(function(){ciSeen.delete(key);});
+    } catch (_) {}
+  };
 
   function randomId(prefix) {
     try {
@@ -36,6 +69,8 @@
     var session = readSession();
     var body = {
       type: type,
+      surface: window.Telegram?.WebApp?.initData ? 'miniapp' :
+        (window.navigator?.standalone || window.matchMedia?.('(display-mode: standalone)').matches ? 'pwa' : 'web'),
       installation_id: install,
       session_id: session.id,
       event_id: randomId("evt_"),
@@ -60,17 +95,30 @@
 
   window.pokerAnalyticsEnsureSession = function () {
     var session = readSession();
-    var identity = typeof getVisitorId === "function" ? String(getVisitorId() || "") : "";
-    var fingerprint = session.id + "|" + identity;
-    if (fingerprint === lastSessionFingerprint) return Promise.resolve({ ok: true, skipped: true });
+    var fingerprint=sessionFingerprint(session);
+    var current = activityFingerprint(fingerprint);
+    if (fingerprint === lastSessionFingerprint && (!ciActive || current === activeFingerprint)) {
+      return Promise.resolve({ ok: true, skipped: true });
+    }
     lastSessionFingerprint = fingerprint;
-    return postEvent("session_started", {});
+    activeFingerprint = current;
+    ciActive = false;
+    ciSeen.clear();
+    var request = postEvent("session_started", {});
+    var ready = request.then(function (result) {
+      if (ready !== ciReady) return false;
+      ciActive = !!(result.ok && result.clubActivity);
+      return ciActive;
+    }, function () { return false; });
+    ciReady = ready;
+    return request;
   };
 
   window.pokerTrackAnalyticsEvent = function (type, details) {
     if (type === "section_opened") {
       var section = String(details && details.section || "");
-      var key = readSession().id + "|" + section;
+      details=Object.assign({},details,{mode:details?.mode||window.pokerActivityMode()});
+      var key = readSession().id + "|" + section + (ciActive ? "|" + details.mode : "");
       var now = Date.now();
       if (sectionThrottle[key] && now - sectionThrottle[key] < 1200) return Promise.resolve({ ok: true, skipped: true });
       sectionThrottle[key] = now;
@@ -99,6 +147,7 @@
   };
 
   window.addEventListener("poker-telegram-auth", function () {
+
     window.pokerAnalyticsEnsureSession();
   });
   window.addEventListener("focus", function () {

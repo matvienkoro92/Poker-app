@@ -1,0 +1,401 @@
+#pwaAuthScreen:not(.pwa-auth-screen--identifying) {
+  background: radial-gradient(ellipse at 50% 55%,#00382b,#001610 55%,#000806);
+  padding: 0 0 max(28px,env(safe-area-inset-bottom));
+  overflow-y:auto;
+}
+#pwaAuthScreen:not(.pwa-auth-screen--identifying)::before {
+  content:""; position:absolute; inset:0 0 auto; margin:auto; width:min(100%,540px);
+  aspect-ratio:530/519; pointer-events:none;
+  background:center top/100% auto no-repeat;
+  mask-image:linear-gradient(black 78%,transparent);
+}
+#pwaAuthScreen .pwa-auth-screen__inner {
+  position:relative; width:min(100%,540px); max-width:540px; box-sizing:border-box;
+  padding:0; display:flex; flex-direction:column; align-items:center; min-height:0; flex:none;
+}
+#pwaAuthScreen .pwa-auth-screen__inner > .pwa-auth-screen__logo {display:none}
+#pwaAuthScreen .pwa-auth-screen__inner > h1 {
+  display:none; margin:4px 0 0 5px; font:700 22px/40px Georgia,serif; letter-spacing:.09em;
+  text-align:left; color:#ffe5a8; text-shadow:0 2px 7px #000;
+}
+#pwaAuthScreen .pwa-auth-screen__lang-switch {position:static;order:2;margin-top:32px}
+#pwaAuthScreen #pwaAuthLoginMount {
+  box-sizing:border-box; width:90%; margin:min(83vw,448px) auto 0;
+  padding:23px 18px; background:linear-gradient(150deg,#211c1ac9,#0c0e14dc);
+  border:1px solid #eab96a78; border-radius:24px; box-shadow:0 18px 38px #0008,inset 0 1px #fff2;
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+}
+#pwaAuthLoginMount :is(.pwa-auth-screen__enter-actions,.auth-banner__code-login) {
+  display:flex; flex-direction:column; align-items:stretch; margin:0; padding:0; width:100%; gap:12px; position:relative;
+}
+#pwaAuthLoginMount h2 {font:700 clamp(20px,5.6vw,26px)/1.22 system-ui; color:#ffebbd;margin:0 0 6px;text-align:center}
+#pwaAuthLoginMount .auth-banner__code-login h2 {padding:0 23px}
+#pwaAuthLoginMount :is(.res-primary,.pwa-auth-screen__enter-btn,#pwaAuthEnterTelegramBtn) {
+  min-height:49px; width:100%; border-radius:14px; border:1px solid #f3ca8480; background:#ffffff0a;
+  color:#ffedcf; font:650 15px/1.2 system-ui; padding:10px 5px; cursor:pointer;
+}
+#pwaAuthLoginMount :is(.res-primary,#pwaAuthEnterTelegramBtn) {
+  background:linear-gradient(#ffe4a4,#e5ac52);color:#251607;text-shadow:none;box-shadow:0 3px 18px #edb05721;
+}
+#pwaAuthLoginMount .pwa-auth-screen__guest-block {margin:0}
+#pwaAuthLoginMount :is(.pwa-auth-screen__guest-note,.auth-banner__code-login p,[role=status]) {
+  font:400 14px/1.42 system-ui; color:#e0d5c5; margin:0; overflow-wrap:anywhere;
+}
+#pwaAuthLoginMount .pwa-auth-screen__guest-note {margin-top:11px;font-size:12px}
+#pwaAuthLoginMount .auth-banner__code-login input {
+  min-width:0; width:100%; box-sizing:border-box; height:50px; border-radius:13px; padding:0 13px;
+  border:1px solid #eccc8c66; background:#07080b99; color:white; font-size:16px;
+}
+#pwaAuthLoginMount .auth-banner__code-login input:focus {outline:2px solid #f7ce83}
+#pwaAuthLoginMount .res-digits {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#pwaAuthLoginMount .res-digits input {padding:0;text-align:center;font-size:22px}
+#pwaAuthLoginMount .res-password {position:relative}
+#pwaAuthLoginMount .res-password input {padding-right:48px}
+#pwaAuthLoginMount :is(.res-back,.res-link,.res-eye) {border:none;background:none;color:#ffdb95;font:600 14px system-ui;cursor:pointer;min-height:38px}
+#pwaAuthLoginMount .res-back {position:absolute;left:-10px;top:-6px;font-size:23px}
+#pwaAuthLoginMount .res-eye {position:absolute;right:0;top:0;width:46px;height:100%}
+#pwaAuthLoginMount .res-eye[aria-pressed=true] {color:white}
+#pwaAuthLoginMount [role=status]:empty {display:none}
+#pwaAuthLoginMount [role=status].is-error {color:#ffb097}
+#pwaAuthLoginMount button:disabled {opacity:.65}
+#pwaAuthScreen #pwaLoginScreenVersion {position:relative;margin:20px auto}
+#pwaAuthScreen #pwaAuthLoginMount:has(#pwaAuthEnterGuestBtn, .club-login-choice) {
+  margin-top:min(91vw,491px); padding:0; border:0; background:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+#pwaAuthLoginMount .pwa-auth-screen__enter-actions:has(#pwaAuthEnterGuestBtn) {gap:min(3vw,16px)}
+#pwaAuthLoginMount h2.pwa-auth-screen__welcome {
+  font:900 min(8.45vw,46px)/1.15 system-ui; letter-spacing:-.035em; margin:0;
+  background:linear-gradient(#ffedac,#ffbe42); background-clip:text; color:transparent;
+}
+#pwaAuthLoginMount .entry-subtitle {
+  color:#e3e2dc; font:600 min(4.3vw,23px)/1.2 system-ui; margin:max(-2vw,-11px) 0 min(4.3vw,23px);
+}
+#pwaAuthLoginMount #pwaAuthEnterTelegramBtn,#pwaAuthLoginMount #pwaAuthEnterEmailBtn {
+  display:flex; justify-content:center; align-items:center; gap:min(4vw,22px);
+  min-height:min(12.3vw,66px); font:700 min(4vw,22px)/1.1 system-ui;
+  padding:6px; border:0; border-radius:min(3.5vw,18px); box-shadow:inset 0 1px 2px #fff6;
+}
+#pwaAuthLoginMount #pwaAuthEnterTelegramBtn {background:linear-gradient(#00a0ee,#006dcd);color:white}
+#pwaAuthLoginMount #pwaAuthEnterEmailBtn {background:linear-gradient(#ffe18b,#dba641);color:#211302}
+#pwaAuthLoginMount .pwa-auth-screen__enter-btn svg {width:min(7.6vw,40px)}
+#pwaAuthLoginMount #pwaAuthEnterGuestBtn {
+  color:#ffc854; background:none; border:none; box-shadow:none; font:600 min(4vw,22px) system-ui;
+}
+#pwaAuthLoginMount .pwa-auth-screen__guest-note {display:none}
+
+/* Each supplied sheet contains four views. Only the scenery is visible.
+   Crop out the static navigation and forms. Controls remain native. */
+#pwaAuthScreen:not(.pwa-auth-screen--identifying)::before {
+  --art:url("./assets/auth-tg-atlas.webp");
+  --column:.6%;
+  aspect-ratio:1.08;
+  background-image:var(--art);
+  background-size:410% auto;
+  background-position:var(--column) 11.4%;
+  mask-image:linear-gradient(black 80%,transparent);
+}
+#pwaAuthScreen:has([data-channel="mail"])::before {--art:url("./assets/auth-mail-atlas.webp")}
+#pwaAuthScreen:has([data-channel="tg"][data-scene="login"],[data-scene="email"],[data-scene="confirm"])::before {--column:33.55%}
+#pwaAuthScreen:has([data-scene="register"],[data-channel="mail"][data-scene="code"])::before {--column:66.55%}
+#pwaAuthScreen:has([data-channel="tg"][data-scene="code"],[data-channel="mail"][data-scene="password"])::before {--column:99.5%}
+#pwaAuthScreen:has([data-channel="tg"][data-scene="password"])::before {
+  --art:url("./assets/auth-pass-atlas.webp");background-size:204% auto;--column:1%;
+}
+#pwaAuthScreen:has([data-scene]) .pwa-auth-screen__inner > h1 {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  position:absolute; inset:0 0 auto; margin:0; padding-top:env(safe-area-inset-top);
+  font:800 20px/46px system-ui; letter-spacing:0; background:linear-gradient(#000b,transparent); pointer-events:none;
+}
+#pwaAuthScreen:has([data-scene]) h1::before {content:"♠";font-size:34px;color:#ffcc61}
+#pwaAuthScreen:not(.pwa-auth-screen--identifying) .pwa-auth-screen__lang-switch {
+  position:absolute;top:env(safe-area-inset-top);right:8px; margin:0; background:none; padding:0; gap:0; border:0; box-shadow:none;
+}
+#pwaAuthScreen:not(.pwa-auth-screen--identifying) .pwa-auth-screen__lang-btn {
+  min-width:0; width:auto; height:46px; padding:0 4px; font-size:14px; color:white;
+  background:none; border:0; box-shadow:none; text-shadow:0 1px 4px black;
+}
+#pwaAuthScreen:has([data-scene]) #pwaAuthLangRuBtn::after {content:" /"}
+#pwaAuthScreen #pwaAuthLoginMount:has([data-scene]) {
+  position:static; margin-top:min(91vw,491px); width:88%; background:none; border:0; padding:0;
+  backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none;
+}
+#pwaAuthLoginMount .auth-banner__code-login[data-scene] {
+  position:static; max-width:none; gap:14px; text-align:center; color:#fff; font:500 16px/1.25 system-ui;
+}
+#pwaAuthLoginMount [data-scene] .res-back {
+  top:env(safe-area-inset-top); left:6px; width:50px;height:46px;
+  font-size:29px; line-height:1; z-index:3; text-shadow:0 1px 4px black;
+}
+#pwaAuthLoginMount [data-scene] h2 {
+  text-align:center; padding:0; margin:0 0 6px; font:850 clamp(23px,7.65vw,41px)/1.05 system-ui;
+  letter-spacing:-.035em; background:linear-gradient(#fff1b2,#ffc357);background-clip:text;color:transparent;
+}
+#pwaAuthLoginMount .res-step {margin-bottom:-8px;font-size:16px;color:#e3ece6}
+#pwaAuthLoginMount [data-scene] label {margin-bottom:-7px}
+#pwaAuthLoginMount [data-scene] input {background:#00332677;border:1.5px solid #efc045;font-weight:600}
+#pwaAuthLoginMount [data-scene] .res-primary {font:750 20px system-ui; min-height:54px;margin-top:6px}
+#pwaAuthLoginMount [data-scene] .res-link {text-decoration:underline;text-underline-offset:4px;font-size:17px;color:#ffda69}
+#pwaAuthLoginMount [data-scene] .res-link:disabled {text-decoration:none;opacity:1;color:white}
+#pwaAuthLoginMount [data-scene] p {white-space:pre-line; font:500 17px/1.3 system-ui;color:white}
+#pwaAuthLoginMount [data-scene] .res-tip {font-size:15px;padding-left:52px;position:relative}
+#pwaAuthLoginMount .res-tip::before {
+  content:"";position:absolute;left:6px;top:6px;width:38px;height:34px;background:#00aeef;
+  clip-path:polygon(0 44%,100% 0,82% 100%,42% 65%,82% 20%,30% 55%);
+}
+#pwaAuthLoginMount .res-confirmed::before {
+  content:"✓";display:inline-grid;place-items:center;background:#0bcd39;border-radius:50%;width:27px;height:27px;margin-right:10px;
+}
+#pwaAuthLoginMount [data-scene] .res-digits {margin:12px 0;gap:8px}
+#pwaAuthLoginMount [data-scene] .res-digits input {height:56px;font-size:26px}
+#pwaAuthLoginMount [data-scene] .res-digits input:focus {box-shadow:0 0 10px #ffbb00}
+#pwaAuthScreen:has([data-scene]) #pwaLoginScreenVersion {display:none}
+#pwaAuthScreen .pwa-auth-screen__inner > h1,
+#pwaAuthScreen:has([data-scene]) .pwa-auth-screen__inner > h1,
+#pwaAuthScreen #pwaLoginScreenVersion {display:none}
+#pwaAuthScreen .pwa-auth-screen__lang-switch {z-index:4}
+#pwaAuthScreen:not(.pwa-auth-screen--identifying) .pwa-auth-screen__lang-btn--active {color:#ffd16a}
+#pwaAuthScreen #pwaAuthLoginMount [data-scene] .res-back {color:#ffda71}
+#pwaAuthLoginMount [data-scene] input::placeholder {color:#c2c6c4;opacity:1}
+#pwaAuthLoginMount [data-scene] .res-primary,
+#pwaAuthLoginMount #pwaAuthEnterEmailBtn {
+  background:linear-gradient(#ffdf7e,#efb33d 55%,#c37b0d);border:1px solid #ffde79;color:#130e00;
+}
+#pwaAuthLoginMount .res-bot {
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  color:white;background:linear-gradient(#00a9ff,#005ac6);min-height:52px;
+  font:700 19px system-ui;border-radius:16px;text-decoration:none;
+}
+#pwaAuthLoginMount .res-bot::before {
+  content:"";width:27px;height:24px;background:white;
+  clip-path:polygon(0 44%,100% 0,82% 100%,42% 65%,82% 20%,30% 55%);
+}
+#pwaAuthLoginMount [data-scene] label {text-align:left;padding-left:6px}
+#pwaAuthLoginMount [data-channel="mail"] label {display:none}
+#pwaAuthLoginMount [data-scene] .res-tip {text-align:left;margin-top:10px}
+#pwaAuthLoginMount [data-scene] .res-link {min-height:32px}
+#pwaAuthLoginMount [data-scene] button {touch-action:manipulation}
+#pwaAuthLoginMount [data-scene] .is-error {font-weight:600}
+#pwaAuthScreen:not(.pwa-auth-screen--identifying)::before {
+  aspect-ratio:1; background-size:410% 225%;background-position-y:10.5%;
+}
+#pwaAuthScreen:has([data-channel="mail"])::before {
+  background-size:410% 237%;background-position-y:10%;
+  mask-image:linear-gradient(black 78%,transparent 96%);
+}
+#pwaAuthScreen:has([data-channel="mail"][data-scene="login"])::before {
+  background-position-y:13%;mask-image:linear-gradient(black 76%,transparent 94%);
+}
+#pwaAuthScreen:has([data-channel="tg"][data-scene="password"])::before {background-size:204% 226%}
+#pwaAuthScreen #pwaAuthLoginMount:has([data-scene],#pwaAuthEnterGuestBtn) {margin-top:min(99vw,535px)}
+#pwaAuthScreen #pwaAuthLoginMount .res-primary {
+  background:linear-gradient(#ffdf7e,#efb33d 55%,#bc770c);border:1px solid #ffde79;color:#130e00;
+}
+#pwaAuthScreen #pwaAuthLoginMount .pwa-auth-screen__enter-actions {text-align:center;gap:min(4vw,21px)}
+#pwaAuthLoginMount #pwaAuthEnterTelegramBtn,#pwaAuthLoginMount #pwaAuthEnterEmailBtn {min-height:min(14vw,72px);font-size:min(4.5vw,23px)}
+#pwaAuthLoginMount [data-scene] input {border-width:1.6px;font-weight:450;font-size:17px}
+#pwaAuthLoginMount [data-channel="mail"] input[type=email],
+#pwaAuthLoginMount [data-channel="mail"] .res-password input {padding-left:48px;background-repeat:no-repeat;background-position:14px center;background-size:22px}
+#pwaAuthLoginMount [data-channel="mail"] input[type=email] {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd462' stroke-width='1.6'%3E%3Crect x='1' y='4' width='22' height='16' rx='2'/%3E%3Cpath d='M2 6l10 7 10-7'/%3E%3C/svg%3E");
+}
+#pwaAuthLoginMount [data-channel="mail"] .res-password input {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd462' stroke-width='1.6'%3E%3Crect x='3' y='10' width='18' height='12' rx='2'/%3E%3Cpath d='M6 10V7a6 6 0 0 1 12 0v3M12 14v4'/%3E%3C/svg%3E");
+}
+#pwaAuthLoginMount [data-scene] .res-digits input {padding:0}
+#pwaAuthLoginMount [data-scene] .res-step {font-weight:650;color:#fff5d6}
+#pwaAuthLoginMount [data-scene] .res-link:disabled {border:1px solid #cca852;border-radius:14px;min-height:43px}
+#pwaAuthLoginMount [data-scene="register"] .res-instruction {
+  display:flex;align-items:center;gap:10px;margin:0;padding:0;text-align:left;
+  font:550 clamp(14px,3.95vw,18px)/1.28 system-ui;color:#fff;
+}
+#pwaAuthLoginMount .res-instruction strong {
+  flex:none;padding:6px 10px;border:1px solid #f4c15d85;border-radius:10px;
+  background:#ffce5512;color:#ffda72;white-space:nowrap;font-weight:800;
+}
+#pwaAuthLoginMount [data-scene="register"] label.res-instruction {
+  border-top:1px solid #eec06142;padding-top:15px;margin-top:3px;
+}
+#pwaAuthLoginMount [data-scene="register"] {gap:12px}
+
+/* Zoom the welcome view within the first panel of the supplied artwork. */
+#pwaAuthScreen:has(#pwaAuthEnterGuestBtn, .club-login-choice)::before {
+  background-size:451% 247.5%;
+  background-position:0.85% 9%;
+}
+#pwaAuthScreen:has([data-channel="tg"][data-scene="register"]) #pwaAuthLoginMount {
+  margin-top:min(95vw,513px);
+}
+html.pwa-auth-vv-lift #pwaAuthScreen:not(.pwa-auth-screen--hidden) {
+  padding-bottom:calc(max(28px,env(safe-area-inset-bottom)) + var(--pwa-auth-vv-inset,0px));
+}
+@media (prefers-reduced-motion:no-preference) {
+  #pwaAuthScreen:has([data-scene])::before {animation:villaApproach 500ms ease-out both}
+  #pwaAuthScreen:has([data-scene="email"],[data-scene="register"],[data-scene="password"])::before {
+    animation-name:villaApproachNext;
+  }
+}
+@keyframes villaApproach {
+  from {scale:.96;opacity:.72}
+  to {scale:1;opacity:1}
+}
+@keyframes villaApproachNext {
+  from {scale:.96;opacity:.72}
+  to {scale:1;opacity:1}
+}
+#pwaAuthLoginMount:has(#pwaAuthEnterGuestBtn) .pwa-auth-screen__guest-block{order:1}
+#pwaAuthLoginMount:has(#pwaAuthEnterGuestBtn) #pwaAuthEnterEmailBtn{order:2;background:none;border:none;box-shadow:none;color:#ffe5ad;min-height:42px;font-size:16px}
+#pwaAuthLoginMount:has(#pwaAuthEnterGuestBtn) #pwaAuthEnterEmailBtn svg{display:none}
+#pwaAuthLoginMount #pwaAuthEnterGuestBtn{width:100%;background:linear-gradient(#ffdf7e,#d1972e);color:#211302;min-height:min(14vw,72px);font-weight:750;font-size:min(4.5vw,23px)}
+
+/* A guest can reopen registration while the entry overlay is still mounting. */
+#pwaAuthLoginMount:has(.auth-banner__code-login, .auth-banner__email-login) .pwa-auth-screen__enter-actions {
+  display:none;
+}
+#pwaAuthScreen #pwaAuthLoginMount #clubEmailJoin {background:linear-gradient(#ffe89c,#eab040);color:#241804;box-shadow:0 3px 12px #0006}
+#pwaAuthScreen #pwaAuthLoginMount #pwaAuthEnterGuestBtn {background:#071914b0;color:#ffdd91;border:1px solid #eac36f;box-shadow:none}
+#pwaAuthScreen #pwaAuthLoginMount .pwa-auth-screen__enter-actions:has(#pwaAuthEnterGuestBtn) {gap:clamp(8px,1.45dvh,16px)}
+
+/* Telegram first visit */
+#pwaAuthScreen #pwaAuthLoginMount:has(#pwaAuthEnterGuestBtn):has(.club-entry-bubble) {
+  margin-top:clamp(228px,min(99vw,100dvh - 385px),535px);
+}
+#pwaAuthScreen:has(.club-entry-bubble, .club-login-choice)::before {
+  mask-image:linear-gradient(black min(80vw,42dvh),transparent min(100vw,60dvh));
+}
+#pwaAuthScreen #pwaAuthLoginMount .pwa-auth-screen__enter-actions:has(.club-entry-bubble) {
+  gap:clamp(10px,2dvh,21px);
+  min-height:min(54dvh,100dvh - min(99vw,535px) - max(22px,env(safe-area-inset-bottom)));
+  justify-content:center;
+  box-sizing:border-box;
+}
+.club-entry-bubble {
+  position:relative;isolation:isolate;text-align:center;border-radius:clamp(22px,7vw,38px);
+  border:1px solid #edc454;background:linear-gradient(#10351e,#041c13);
+  box-shadow:inset 0 0 22px #b4e34035,0 0 16px #ffc73826;
+  padding:clamp(12px,2.5dvh,25px) 10px;
+}
+.club-entry-bubble::before,.club-entry-bubble::after {
+  content:"";position:absolute;bottom:100%;left:48%;width:44px;height:36px;
+  background:#ffea86;clip-path:polygon(0 0,100% 100%,27% 100%);
+}
+.club-entry-bubble::after {bottom:calc(100% - 2px);background:#183c20;width:41px;height:34px;left:calc(48% + 2px)}
+#pwaAuthLoginMount .club-entry-bubble h2, .cw-entrance h2 {
+  font:900 clamp(26px,8.5vw,42px)/1.14 system-ui;color:#ffe39c;margin:0 0 6px;overflow-wrap:anywhere;
+}
+#pwaAuthLoginMount .club-entry-bubble p, .cw-entrance p {
+  color:#fff5db;font:650 clamp(15px,4.4vw,22px)/1.3 system-ui;margin:0;text-wrap:balance;
+}
+#pwaAuthLoginMount:has(.club-entry-bubble) #pwaAuthEnterEmailBtn {text-decoration:underline;text-underline-offset:4px;font-size:17px}
+#pwaAuthScreen #pwaAuthLoginMount:has(.club-entry-bubble) #pwaAuthEnterGuestBtn {border-width:2px}
+@media(max-height:740px){
+  #pwaAuthScreen #pwaAuthLoginMount:has(#pwaAuthEnterGuestBtn):has(.club-entry-bubble) {margin-top:max(210px,min(95vw,100dvh - 349px))}
+  #pwaAuthScreen #pwaAuthLoginMount .pwa-auth-screen__enter-actions:has(.club-entry-bubble) {gap:9px;min-height:0}
+  #pwaAuthScreen #pwaAuthLoginMount:has(.club-entry-bubble) .pwa-auth-screen__enter-btn {min-height:43px}
+  .club-entry-bubble {padding:10px 7px}
+}
+
+@media(prefers-reduced-motion:no-preference){
+  #pwaAuthScreen:has(.club-entry-intro)::after {
+    content:"";position:absolute;inset:0 0 auto;margin:auto;width:min(100%,540px);aspect-ratio:1;
+    pointer-events:none;background:url("./assets/auth-tg-atlas.webp") .85% 9% / 451% 247.5% no-repeat;
+    mask-image:radial-gradient(ellipse 17% 20% at 29% 29%,black 60%,transparent);
+    transform-origin:29% 44%;animation:clubHeadNod 390ms ease-in-out forwards;
+  }
+  .club-entry-intro {animation:clubEntryReveal 350ms 310ms backwards}
+  .club-entry-intro ~ :is(button,.pwa-auth-screen__guest-block) {animation:clubEntryReveal 350ms 550ms backwards}
+}
+@keyframes clubHeadNod {
+  0%,99% {transform:none}
+  48% {transform:perspective(800px) translateY(1%) rotateX(-9deg) rotate(2deg)}
+  100% {visibility:hidden}
+}
+@keyframes clubEntryReveal {
+  from {opacity:0;transform:translateY(8px)}
+  to {opacity:1;transform:none}
+}
+@media(min-height:741px) {
+  #pwaAuthScreen #pwaAuthLoginMount:has(.club-entry-bubble) #pwaAuthEnterTelegramBtn,
+  #pwaAuthScreen #pwaAuthLoginMount:has(.club-entry-bubble) #pwaAuthEnterGuestBtn {
+    min-height:clamp(52px,7dvh,66px);font-size:clamp(17px,4.8vw,22px);
+  }
+  #pwaAuthLoginMount .club-entry-bubble p, .cw-entrance p {font-size:clamp(17px,4.8vw,22px)}
+}
+
+#pwaAuthScreen #pwaAuthLoginMount:has(.club-login-choice) {
+  margin-top:clamp(210px,min(103vw,100dvh - 320px),555px);
+}
+#pwaAuthLoginMount .club-login-choice {
+  gap:clamp(10px,1.7dvh,16px);
+  text-align:center;
+}
+#pwaAuthLoginMount .club-login-choice p {
+  margin:0 0 8px;
+  color:#fff3d6;
+  font:550 clamp(16px,4.5vw,22px)/1.35 system-ui;
+  text-wrap:balance;
+}
+#pwaAuthLoginMount .club-login-choice button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  min-height:clamp(48px,14vw,66px);
+  font:750 clamp(16px,4.6vw,22px)/1.2 system-ui;
+  border-radius:16px;
+  cursor:pointer;
+}
+.club-login-choice svg {width:1.5em;height:1.5em}
+.club-login-choice .loginTelegram {
+  background:linear-gradient(#19adff,#007bdc);
+  box-shadow:inset 0 1px 2px #ffffff90;
+  color:white;
+  border:0;
+}
+.club-login-choice .loginEmail {
+  background:#052b20;
+  border:1.5px solid #f2c556;
+  color:#ffe4a2;
+}
+#pwaAuthLoginMount .club-login-choice .entryBack {
+  align-self:center;
+  min-height:44px;
+  background:none;
+  border:0;
+  color:#ffedc8;
+  box-shadow:none;
+  font-weight:500;
+  font-size:17px;
+}
+
+.club-welcome[data-page="entrance"] {
+  --entrance-height:clamp(min(86vw,440px),calc(100dvh - 296px - env(safe-area-inset-bottom)),min(140vw,700px));
+}
+.club-welcome[data-page="entrance"]::before,
+.club-welcome[data-page="entrance"]::after {
+  position:absolute;inset:0 0 auto;margin:auto;width:100%;height:var(--entrance-height);
+  background:url("./assets/club-entrance.webp") center 42% / cover no-repeat;
+  pointer-events:none;
+}
+.club-welcome[data-page="entrance"]::before {
+  content:"";
+  mask-image:linear-gradient(black 79%, transparent);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .club-welcome[data-page="entrance"]::after {
+    content:"";
+    mask-image:radial-gradient(ellipse 17% 18% at 25% 26%,black 60%,transparent);
+    transform-origin:25% 35%;
+    animation:clubHeadNod 390ms ease-in-out forwards;
+  }
+}
+.cw-entrance {
+  position:relative;width:90%;margin:0 auto;
+  padding:calc(var(--entrance-height) - 50px) 0 max(24px,env(safe-area-inset-bottom));
+}
+.cw-entrance .cw-primary {width:100%;margin-top:20px;min-height:56px;font-size:20px}
+.cw-languages {order:1;margin-left:auto}
+.cw-nav .cw-languages .cw-link {color:white;font-size:14px;font-weight:800}
+.cw-nav .cw-languages .cw-link[aria-pressed="true"] {color:#ffcf67}
+@media (max-height:740px) and (max-width:400px) {
+  .club-welcome[data-page="entrance"] {--entrance-height:calc(100dvh - 252px - env(safe-area-inset-bottom))}
+}

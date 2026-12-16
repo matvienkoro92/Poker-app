@@ -1388,3 +1388,77 @@ body:has(.board-games-shell.billiards-shell--overlay[open]) .living-board-focus 
 .villa-nards-awards article img{width:23%;background:radial-gradient(#e8a43a40,transparent 70%)}
 .villa-nards-awards small{display:block;color:#e3dbca;margin:5px 0}
 .villa-nards-awards b{color:#ffd579}
+
+.player-hall__room > .villa-hall-hint {
+  position:absolute; z-index:10; bottom:41%; left:50%; transform:translateX(-50%);
+  width:min(92%,380px); box-sizing:border-box; padding:14px 16px 12px;
+  background:linear-gradient(140deg,#07452f,#001e15 80%); border:1px solid #f3cf75;
+  border-radius:18px; color:#fff7df; box-shadow:0 8px 28px #0009;
+  font:600 15px/1.3 system-ui,sans-serif; text-align:left;
+}
+.villa-hall-hint::before {
+  content:""; position:absolute; top:-16px; left:0; width:86px; height:76px;
+  mask-image:linear-gradient(black 73%,transparent);
+}
+.villa-hall-hint strong {display:block;padding-left:76px;color:#ffe08b;font-size:21px}
+.villa-hall-hint p {margin:20px 0 10px}
+.player-hall-dialog .villa-hall-hint button {
+  display:block; margin-left:auto; border:1px solid #f9cb65; border-radius:15px;
+  background:transparent; color:#ffdc83; font:inherit; padding:9px 24px; min-height:44px;
+}
+@media (max-height:480px) {
+  .player-hall__room > .villa-hall-hint {bottom:45%;font-size:13px;padding:7px 12px}
+  .villa-hall-hint p {margin:18px 0 4px}
+}
+.player-hall__room > .villa-hall-hint {z-index:10000}
+
+dialog.villa-key-intro {
+  box-sizing:border-box; width:min(92vw,410px); max-width:none; max-height:94dvh;
+  overflow:auto; padding:0; margin:auto; border:1.5px solid #f6ca68; border-radius:26px;
+  background:radial-gradient(ellipse at 50% 27%,#15583b,#012517 54%,#00170e);
+  color:#fff6df; text-align:center; font:500 clamp(15px,4.2vw,18px)/1.35 system-ui,sans-serif;
+  box-shadow:0 10px 50px #0009,inset 0 0 28px #6ade8412;
+}
+.villa-key-intro::backdrop {background:#000a;backdrop-filter:blur(4px)}
+.villa-key-frame {display:none}
+.villa-key-intro.has-banner .villa-key-frame {display:block;position:absolute;inset:0;overflow:hidden}
+.villa-key-intro:not(.has-banner) {padding:24px 16px}
+.villa-key-intro section {position:relative;padding:0 5% 5%;margin-top:-3%}
+.villa-key-intro h2 {color:#ffdf87;font:900 clamp(21px,5.85vw,27px)/1.12 system-ui,sans-serif;margin:0;letter-spacing:-.04em}
+.villa-key-intro p {margin:.7em 0}
+.villa-key-intro strong {display:block;color:#ffe3a2;font-weight:800}
+.player-hall-dialog .villa-key-intro button {
+  display:block;width:100%;margin-top:1em;min-height:50px;border-radius:16px;
+  border:1px solid #ffe995;color:#251600;background:linear-gradient(#fff3ad,#ffce59 52%,#db9016);
+  font:850 18px/1.2 system-ui,sans-serif;box-shadow:0 3px 18px #ffbe3526;
+}
+/* The supplied banner includes its lettering. Keep the accessible copy and
+   native action, and show the HTML layout if the artwork cannot load. */
+dialog.villa-key-intro.has-banner {
+  container-type:inline-size; width:min(94vw,53dvh,440px); max-height:none; aspect-ratio:918/1615;
+  border:0; border-radius:7.3% / 4.15%; overflow:hidden; background:#002616;
+}
+.villa-key-intro.has-banner .villa-key-art {
+  display:block; position:absolute; inset:-1.424% auto auto -1.2%;
+  width:102.506%; max-width:none; height:auto;
+}
+.villa-key-intro.has-banner section {
+  position:absolute; inset:52% 1% 35% 1%; padding:0; margin:0;
+  display:grid; place-items:center;
+  background:radial-gradient(ellipse at center,#003c25,#002415 74%,#001b10);
+  mask-image:linear-gradient(transparent,#000 9% 91%,transparent);
+}
+.villa-key-intro.has-banner section p:first-of-type {
+  margin:0; padding:0 3%; font:700 4.35cqw/1.24 system-ui,sans-serif; text-wrap:balance;
+}
+.villa-key-intro.has-banner section > :not(p:first-of-type) {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); padding:0; margin:0;
+}
+.player-hall-dialog .villa-key-intro.has-banner button {
+  position:absolute; left:4.25%; top:84.27%; width:91.5%; height:11.1%; min-height:0;
+  margin:0; padding:0; border:0; border-radius:8% / 37%; cursor:pointer;
+  background:transparent; box-shadow:none; color:transparent; font-size:0;
+}
+.villa-key-intro.has-banner button:focus-visible {outline:3px solid white;outline-offset:2px}
+.villa-key-intro.has-banner button:active {background:#7c42002b}
+.villa-key-intro h2[tabindex="-1"]:focus {outline:none}
