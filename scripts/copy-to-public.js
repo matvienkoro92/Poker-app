@@ -417,13 +417,12 @@ fs.appendFileSync(releaseWorker, '\n// Release: ' + releaseId + '\n');
     fs.writeFileSync(path.join(lab,'city-v11.bin'),payload);
   }
 }
-require('esbuild').buildSync({
-  entryPoints:[path.join(root,'scripts/city-game/coast.mjs')],
-  outfile:path.join(publicDir,'coast-v14.js'),
-  bundle:true,format:'iife',globalName:'CoastEntry',minify:true,platform:'browser'
-});
 // Branch-only build of the original city with the Mayak neighbourhood.
 require('esbuild').buildSync({
   entryPoints:[path.join(root,'scripts/city-game/main.mjs')],
   outfile:path.join(publicDir,'app-city-game.js'),bundle:true,minify:true,format:'iife',platform:'browser'
 });
+for(const name of ['sky','asphalt_02','asphalt_02_n']){
+ const encoded=fs.readFileSync(path.join(root,'scripts/city-game/coast-media',name+'.b64'),'ascii');
+ fs.writeFileSync(path.join(publicDir,name+'.webp'),Buffer.from(encoded,'base64'));
+}

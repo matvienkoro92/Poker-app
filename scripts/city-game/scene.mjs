@@ -1,3 +1,4 @@
+import {installCoast} from './coastal-light.mjs';
 import {decorateMayak} from './mayak.mjs';
 import {buildStreetRouteDetails,finishStreetRoute} from './street-route-details.mjs';
 import {legacyCrossStreetEast,kremsGround} from './krems-plan.mjs';
@@ -42,7 +43,7 @@ export async function createCityScene(canvas,onProgress,garage={}){
  ]);
  const scene=new T.Scene();buildMetropolis(scene,trees,palms);scene.background=new T.Color('#ab919e');scene.fog=new T.Fog('#a995a2',145,395);
  const dusk=new T.TextureLoader().load('assets/last-buy-in/optimized/city-coastal-sky-v1.webp',map=>{
-  scene.background=map;
+  if(scene.background.isColor)scene.background=map;
  });
  dusk.mapping=T.EquirectangularReflectionMapping;dusk.colorSpace=T.SRGBColorSpace;
  const camera=new T.PerspectiveCamera(59,1,.15,420);const hemi=new T.HemisphereLight('#dfeaff','#71805b',1.8);scene.add(hemi);
@@ -198,7 +199,7 @@ export async function createCityScene(canvas,onProgress,garage={}){
  decorateMayak({box,cylinder,label},garage.hall);
  buildQuayBlock({box,cylinder,label,outdoors,glaze,cafeModel,
   buildShop:b=>buildQuayShop(b,{scene,box,cylinder,batch,label,glaze,textures,mergeParts})});
- buildVillaWaterfront({scene,box,cylinder,batch,label,roadSign,outdoors,mergeParts,registerSurface});
+ const waterfrontMeshes=buildVillaWaterfront({scene,box,cylinder,batch,label,roadSign,outdoors,mergeParts,registerSurface});
  buildStreetRouteDetails({scene,box,batch,cylinder,groundHeight});
  finishStreetRoute({box,cylinder,batch,outdoors,groundHeight});
  // Commit all static architecture to material/shape batches.
@@ -280,13 +281,15 @@ export async function createCityScene(canvas,onProgress,garage={}){
  function fit(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?64:58;camera.updateProjectionMatrix();}fit();
  let frameCount=0,lastShadowTime=-Infinity;
  const shadowOffset=new T.Vector3(-40,70,-35);
+ const coast=installCoast({scene,textures,mergeParts,sun,hemi,shadowOffset,sea,...waterfrontMeshes})
+ disposers.push(coast.dispose)
  const shadowRight=new T.Vector3(0,1,0).cross(shadowOffset).normalize();
  const shadowUp=shadowOffset.clone().cross(shadowRight).normalize();
  const shadowTarget=new T.Vector3(),shadowCar=new T.Vector3(Infinity,Infinity,Infinity);
  let shadowYaw,shadowSteer;
  const cameraSolids=SOLIDS.map(b=>({...b,h:b.h??(BUILDINGS.find(v=>Math.abs(v.x-(b.minX+b.maxX)/2)<.1&&Math.abs(v.z-(b.minZ+b.maxZ)/2)<.1)?.h||7)}));
  renderer.shadowMap.autoUpdate=false;
- function render(s,dt,objective,intro=false){if(disposed)return;updateCrossings(s.time);animateFountains(s.time);waiter.root.rotation.y=Math.PI+.48*Math.sin(s.time*.58);const simulationDt=Math.max(0,s.time-previousSimulationTime);previousSimulationTime=s.time;const pos=s.driving?s.car:s.player,moving=Math.hypot(pos.x-previousX,pos.z-previousZ)/Math.max(dt,.001);previousX=pos.x;previousZ=pos.z;if(simulationDt>0){
+ function render(s,dt,objective,intro=false){if(disposed)return;coast.update(s.time);updateCrossings(s.time);animateFountains(s.time);waiter.root.rotation.y=Math.PI+.48*Math.sin(s.time*.58);const simulationDt=Math.max(0,s.time-previousSimulationTime);previousSimulationTime=s.time;const pos=s.driving?s.car:s.player,moving=Math.hypot(pos.x-previousX,pos.z-previousZ)/Math.max(dt,.001);previousX=pos.x;previousZ=pos.z;if(simulationDt>0){
    const target=s.driving?0:Math.min(1,moving/4.5);
    stride+=(target-stride)*(1-Math.exp(-simulationDt*15));
    const running=s.driving?0:T.MathUtils.smoothstep(moving,4.8,7);
@@ -352,8 +355,8 @@ export async function createCityScene(canvas,onProgress,garage={}){
   const alongVoskhod=pos.z>=22&&pos.z<=65&&pos.x>=-128&&pos.x<=137;
   const northOfSquare=pos.x>=28&&pos.x<=137&&pos.z>=-255&&pos.z<22;
   const districtLight=!sheltered&&(alongVoskhod||northOfSquare);
-  hemi.intensity=T.MathUtils.damp(hemi.intensity,indoors?1.35:districtLight?1.19:waterfront?.96:1.45,4,dt);
-  sun.intensity=T.MathUtils.damp(sun.intensity,indoors?1.4:districtLight?1.72:waterfront?.78:1.9,4,dt);
+  hemi.intensity=T.MathUtils.damp(hemi.intensity,indoors?1.35:districtLight?1.19:coast.ambient,4,dt);
+  sun.intensity=T.MathUtils.damp(sun.intensity,indoors?1.4:districtLight?1.72:coast.direct,4,dt);
   scene.environmentIntensity=T.MathUtils.damp(scene.environmentIntensity,districtLight?.68:.55,3,dt);
   // Refresh the shadow from the same interpolated transform as the visible car.
   const carPoseChanged=s.driving&&(!shadowCar.equals(playerCar.root.position)||shadowYaw!==s.car.yaw||shadowSteer!==s.car.steer);
@@ -374,5 +377,5 @@ export async function createCityScene(canvas,onProgress,garage={}){
   }
   renderer.render(scene,camera);
  }
- camera.position.set(START.x,4.3,START.z-6.2);return {renderer,scene,camera,orbit,fit,render,awards,get villa(){return {...villa.status,gate:estate.status};},get metrics(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},dispose(){if(disposed)return;disposed=true;villa.root.userData.disposed=true;disposers.forEach(fn=>fn());const geometry=new Set(),mats=new Set();scene.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)for(const m of [].concat(o.material))mats.add(m);});geometry.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();}};
+ camera.position.set(START.x,4.3,START.z-6.2);return {setSky:coast.set,renderer,scene,camera,orbit,fit,render,awards,get villa(){return {...villa.status,gate:estate.status};},get metrics(){return {calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};},dispose(){if(disposed)return;disposed=true;villa.root.userData.disposed=true;disposers.forEach(fn=>fn());const geometry=new Set(),mats=new Set();scene.traverse(o=>{if(o.geometry)geometry.add(o.geometry);if(o.material)for(const m of [].concat(o.material))mats.add(m);});geometry.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());materials.forEach(m=>m.dispose());scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();});textures.forEach(t=>t.dispose());renderer.dispose();renderer.forceContextLoss();}};
 }

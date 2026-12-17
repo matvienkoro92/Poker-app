@@ -41,6 +41,15 @@ on($('cityStart'),'click',()=>{if(!view)return;started=true;$('cityIntro').hidde
 on($('cityPause'),'click',()=>{$('cityMapDialog').close();pause();});on($('cityResume'),'click',()=>{$('cityPauseDialog').close();resume();});
 on($('cityPauseDialog'),'cancel',e=>{e.preventDefault();$('cityPauseDialog').close();resume();});
 on($('cityRescue'),'click',()=>{rescue(state);$('cityPauseDialog').close();resume();});on($('cityRestart'),'click',reset);
+const skyButton=document.createElement('button')
+let skyMode=1
+skyButton.textContent='Свет · Закат'
+$('cityQuality').after(skyButton)
+on(skyButton,'click',()=>{
+ skyMode=(skyMode+1)%3
+ view?.setSky(skyMode)
+ skyButton.textContent='Свет · '+['День','Закат','Ночь'][skyMode]
+})
 on($('cityQuality'),'click',()=>{quality=quality==='standard'?'low':'standard';view.renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='low'?1:1.5));view.renderer.shadowMap.enabled=quality!=='low';view.fit();$('cityQuality').textContent='Графика: '+(quality==='low'?'экономная':'стандарт');});
 on($('cityMapButton'),'click',()=>{if(awardInspector.isOpen||!started||$('cityPauseDialog').open||$('cityResult').open)return;freeze();drawMap($('cityFullMap'),true);$('cityMapDialog').showModal();});
 function closeMap(){$('cityMapDialog').close();resume();}on($('cityMapClose'),'click',closeMap);on($('cityMapDialog'),'cancel',e=>{e.preventDefault();closeMap();});
