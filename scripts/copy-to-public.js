@@ -417,3 +417,8 @@ fs.appendFileSync(releaseWorker, '\n// Release: ' + releaseId + '\n');
     fs.writeFileSync(path.join(lab,'city-v11.bin'),payload);
   }
 }
+require('esbuild').buildSync({
+  entryPoints:[path.join(root,'scripts/city-game/coast.mjs')],
+  outfile:path.join(publicDir,'coast-v14.js'),
+  bundle:true,format:'iife',globalName:'CoastEntry',minify:true,platform:'browser'
+});
