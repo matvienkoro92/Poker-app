@@ -22,7 +22,7 @@ function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','thr
 function prizePreview(i){
  const api=parent.PokerLivingBoardPreview
  if(!api?.pieceSVG)return ''
- const row=side=>Array.from('prnbqk',t=>api.pieceSVG(t,side,'aces-'+i)).join('').replaceAll('href="./assets/','href="../assets/')
+ const row=side=>Array.from('prnbqk',t=>api.pieceSVG(t,side,'aces-'+i)).join('').replaceAll('href="./villa-collections/','href="./').replaceAll('href="./assets/','href="../assets/')
  const chess='<div style="background:#576165;border-radius:12px;display:grid;grid-template-columns:repeat(6,1fr);max-width:420px;margin:12px auto;padding:6px" aria-label="Шахматы">'+row('w')+row('b')+'</div>'
  if(!api.boardSeries||!api.cueFor)return chess
  const {pieces,inside}=api.boardSeries({checkers:i,backgammon:i},'long')

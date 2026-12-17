@@ -13,10 +13,6 @@ const crest='<path d="M-31 -14L-15 -3 0 -24 15 -3 31 -14 23 12H-23Z M-23 18H23V2
 function royalArt(w,h,parts){
  return art(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${royalGold}<linearGradient id="wood" x2=".95" y2=".24"><stop stop-color="#100f13"/><stop offset=".38" stop-color="#362129"/><stop offset=".6" stop-color="#160f16"/><stop offset="1" stop-color="#29161a"/></linearGradient></defs>${parts}</svg>`)
 }
-function royalPanel(closed=false){
- const scale=closed?2.45:1.03
- return royalArt(400,600,`<rect width="400" height="600" fill="url(#wood)"/><path d="M8 8H392V592H8Z M17 17H383V583H17Z" fill="none" stroke="url(#gold)" stroke-width="2"/><g transform="translate(200 300) scale(${scale})"><path d="M0 -63L75 0 0 63 -75 0Z M0 -54L64 0 0 54 -64 0Z" fill="#28141b" stroke="url(#gold)" stroke-width="1.5"/>${crest}</g>`)
-}
 function onyx(white){
  const colors=white?['#fffdf2','#f8eaca','#ad8051']:['#575362','#191921','#06060c']
  return royalArt(144,144,`<defs><radialGradient id="gem" cx=".28" cy=".2" r=".82">${colors.map((c,i)=>'<stop offset="'+[0,.43,1][i]+'" stop-color="'+c+'"/>').join('')}</radialGradient></defs><circle cx="72" cy="72" r="70" fill="url(#gold)"/><circle cx="72" cy="72" r="65" fill="url(#gem)"/><circle cx="72" cy="72" r="53" fill="none" stroke="url(#gold)" stroke-width="3"/><g transform="translate(72 72) scale(1.2)">${crest}</g>`)
@@ -49,25 +45,45 @@ export function cueFor(i){
  return {...p,grip:p.base,metal:a,art:svg}
 }
 export function tableFor(i,original){
- const p=series[i];return p?{...original,...p,felt:felt[i],body:p.base,wood:p.base,metal:inlay[i],level:50,ornament:5,crestPath:motifs[i]}:original
+ const p=series[i];return p?{...original,...p,felt:felt[i],body:p.base,wood:p.base,metal:inlay[i],level:50,ornament:5,crestPath:motifs[i],rail:railPattern(p)}:original
 }
 export function counter(p,white){
  if(p.i===7)return onyx(white)
  const i=p.i,a=inlay[i],face=white?'#fff5de':p.base
  return royalArt(144,144,`<defs>${gradient('rim',[p.base,a,'#fff',a,p.base])}<radialGradient id="stone" cx=".35" cy=".2" r=".85"><stop stop-color="${white?'white':p.color}"/><stop offset=".7" stop-color="${face}"/><stop offset="1" stop-color="${white?'#beab93':'#05040a'}"/></radialGradient></defs><circle cx="72" cy="72" r="70" fill="url(#rim)"/><circle cx="72" cy="72" r="64" fill="url(#stone)"/><circle cx="72" cy="72" r="53" fill="none" stroke="${white?p.color:a}" stroke-width="3"/>${emblem(i,72,72,1.02,white?p.base:a)}`)
 }
-function panel(p,closed=false){
- const i=p.i;if(i===7)return royalPanel(closed)
- const a=inlay[i],mark=closed?2:1
- const seal=['M-95 0L0 -56L95 0L0 56Z','M-60 0A60 60 0 1 0 60 0A60 60 0 1 0 -60 0','M-54 -42H54V12L0 57L-54 12Z','M0 -63L63 0L0 63L-63 0Z','M-51 -51H51V51H-51Z','M-84 30L-52 -30H84L52 30Z','M-78 -12L-42 -49H42L78 -12L0 60Z'][i]
- return royalArt(400,600,`<defs>${gradient('panel',[p.base,felt[i],p.base])}</defs><rect width="400" height="600" fill="url(#panel)"/><rect width="400" height="600" fill="#07050d" opacity=".5"/><g stroke="${a}" fill="none" opacity=".6"><path d="M8 5H392V595H8Z M15 12H385V588H15Z"/><g transform="translate(200 300) scale(${mark})"><path d="${seal}" stroke-width="2"/><path d="${seal}" transform="scale(1.09)"/><path d="M-180 0H-108M108 0H180"/></g></g>${emblem(i,200,300,mark*.67,a)}`)
+// A continuous 5:1 strip. Shared between the felt surrounds and the board case.
+export function railPattern(p){
+ const i=p.i,a=inlay[i],light=p.trim
+ const line=(d,stroke,w)=>'<path d="'+d+'" stroke="'+stroke+'" fill="none" stroke-width="'+w+'"/>'
+ const tile=[
+ '<path fill="'+a+'" d="M0 20L25 3L50 20L25 37ZM50 20L75 3L100 20L75 37Z"/><path fill="'+p.base+'" d="M9 20L25 9L41 20L25 31ZM59 20L75 9L91 20L75 31Z"/>',
+ '<path fill="'+a+'" d="M0 6H14L0 34H-14ZM24 6H38L24 34H10ZM48 6H62L48 34H34Z"/>'+emblem(i,80,20,.36,a),
+ '<path fill="'+light+'" d="M0 6H26L40 20L26 34H0L14 20ZM36 6H60L74 20L60 34H36L50 20Z"/><circle cx="87" cy="20" r="6" fill="'+a+'"/>',
+ line('M0 20Q25 -10 50 20T100 20M0 20Q25 50 50 20T100 20',light,4)+emblem(i,50,20,.42,a),
+ '<path fill="'+a+'" d="M0 8H100V14H0ZM0 26H100V32H0Z"/><path fill="'+p.color+'" d="M34 4H66V36H34Z"/><path fill="'+light+'" d="M43 4H57V36H43Z"/>',
+ '<path fill="#fff3dc" d="M0 4H16V20H0ZM16 20H32V36H16ZM32 4H48V20H32ZM48 20H64V36H48Z"/><path fill="'+a+'" d="M64 36L81 4H100L83 36Z"/>',
+ '<path fill="'+a+'" d="M0 4H14L30 20L14 36H0L16 20ZM100 4H86L70 20L86 36H100L84 20Z"/>'+emblem(i,50,20,.42,a),
+ line('M0 13H25L32 20L25 27H0M100 13H75L68 20L75 27H100',a,4)+emblem(7,50,20,.45,a)
+ ][i]
+ return art('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="80" viewBox="0 0 400 40"><rect width="400" height="40" fill="'+p.base+'"/>'+[0,100,200,300].map(x=>'<g transform="translate('+x+' 0)">'+tile+'</g>').join('')+line('M0 1H400M0 39H400',a,3)+'</svg>')
+}
+function panel(p,closed=false,right=false){
+ const i=p.i,a=inlay[i],name=p.name.toUpperCase()
+ const label=right?name:'TWO ACES'
+ const seals=['M-115 0L0 -66L115 0L0 66Z','M-69 0A69 69 0 1 0 69 0A69 69 0 1 0 -69 0','M-65 -53H65V15L0 73L-65 15Z','M0 -76L76 0L0 76L-76 0Z','M-60 -60H60V60H-60Z','M-97 42L-57 -42H97L57 42Z','M-95 -13L-52 -56H52L95 -13L0 67Z','M-82 0L0 -62L82 0L0 62Z']
+ const emblemArt=right?
+  `<path d="M85 259H315M85 342H315" stroke="${a}" stroke-width="2"/><text x="200" y="315" font-family="Arial,sans-serif" font-weight="bold" textLength="${Math.min(211,name.length*28)}" lengthAdjust="spacingAndGlyphs" font-size="${Math.min(41,318/name.length)}" fill="${p.trim}" text-anchor="middle">${label}</text>${emblem(i,200,221,.68,a)}`:
+  `<g transform="translate(200 276)" fill="${p.base}" stroke="${a}" stroke-width="3"><path d="${seals[i]}"/><path d="${seals[i]}" fill="none" opacity=".6" transform="scale(1.09)"/></g>${emblem(i,200,276,1.04,a)}<text x="200" y="395" text-anchor="middle" fill="${a}" font-family="serif" font-size="24" letter-spacing="5">TWO ACES</text>`
+ const weave=Array.from({length:10},(_,k)=>'<path d="M0 '+(k*22+200)+'L200 '+(k*22+95)+'L400 '+(k*22+200)+'" stroke="'+a+'" stroke-width="2" opacity=".055" fill="none"/>').join('')
+ return royalArt(400,600,`<defs>${gradient('panel',[p.base,felt[i],p.base])}</defs><rect width="400" height="600" fill="url(#panel)"/><rect width="400" height="600" fill="#060510" opacity=".47"/>${weave}<path d="M7 5H393V595H7Z M14 12H386V588H14Z" stroke="${a}" fill="none" opacity=".48"/>${emblemArt}`)
 }
 export function boardSeries(kit,game){
  const chess=game==='chess',b=series[chess?kit?.chess:kit?.backgammon],c=series[chess?kit?.chess:kit?.checkers]
  const surface=b&&!chess?panel(b):null
  return {
- board:b&&{id:b.id,name:b.name,frame:b.base,light:chess?['#ecdcfb','#f1e7c7','#d6e5f4','#cfeae5','#ffe1d1','#e1e4e6','#ffe5ac','#f7e6bf'][b.i]:b.trim,dark:chess?['#61477a','#345d4d','#355677','#206364','#813841','#4a5260','#824b29','#37424a'][b.i]:b.color,cover:chess?null:panel(b,true)},
+ board:b&&{id:b.id,name:b.name,rail:chess?null:railPattern(b),frame:b.base,light:chess?['#ecdcfb','#f1e7c7','#d6e5f4','#cfeae5','#ffe1d1','#e1e4e6','#ffe5ac','#f7e6bf'][b.i]:b.trim,dark:chess?['#61477a','#345d4d','#355677','#206364','#813841','#4a5260','#824b29','#37424a'][b.i]:b.color,cover:chess?null:panel(b,true)},
  pieces:c&&{id:c.id,name:c.name,white:c.trim,black:c.base,whiteArt:counter(c,true),blackArt:counter(c,false)},
- inside:b&&{id:b.id,name:b.name,revision:1,accent:b.trim,light:b.trim,dark:b.color,surface,leftSurface:surface,rightSurface:surface}
+ inside:b&&{id:b.id,name:b.name,revision:1,accent:b.trim,light:b.trim,dark:b.color,surface,leftSurface:surface,rightSurface:surface?panel(b,false,true):null}
  }
 }
