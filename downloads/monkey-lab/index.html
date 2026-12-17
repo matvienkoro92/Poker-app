@@ -1,15 +1,69 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Two Aces · Город</title><style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#051b16;color:#ffdda0;font:16px system-ui;text-align:center}p{color:#fff;padding:1em}h1{font-size:24px}</style><main><h1>♠ Two Aces · V11</h1><p id="msg">Открываем набережную…</p></main><script>
-(async()=>{
- const info=document.querySelector('#msg'),token=location.hash.slice(1)
- if(!/^[A-Za-z0-9_-]{43}$/.test(token)){info.textContent='Для входа нужна полная ссылка с ключом';return}
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Two Aces · Город</title>
+<style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#051b16;color:#ffdda0;font:16px system-ui;text-align:center}p{color:#fff;padding:.4em;max-width:330px}progress{width:80%;accent-color:#deb660}button,a{display:inline-block;background:#ffda8b;color:#08231e;padding:12px;border:0;border-radius:12px;font:inherit;text-decoration:none;margin:5px}[hidden]{display:none}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+<main><h1>♠ Two Aces · V11</h1><progress id="bar" max="13622926" value="0"></progress><p id="msg">Запускаем загрузчик…</p><button hidden id="again">Повторить</button><a id="save" hidden download="Two-Aces-v11.html">Скачать игру</a></main>
+<script>
+const msg=document.querySelector('#msg'),bar=document.querySelector('#bar'),again=document.querySelector('#again'),save=document.querySelector('#save')
+again.onclick=()=>location.reload()
+function fail(message){msg.textContent=message;again.hidden=false}
+async function read(file,size,base,attempt){
+ const ctrl=new AbortController()
+ let timer
+ function watch(){clearTimeout(timer);timer=setTimeout(()=>ctrl.abort(),18000)}
+ watch()
  try{
- const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
- const parts=await Promise.all(Array.from({length:19},async (_,i)=>{const r=await fetch('./part'+String(i).padStart(2,'0'),{cache:'no-store'});if(!r.ok)throw Error();return r.arrayBuffer()}));const response=new Response(new Blob(parts))
- if(!response.ok)throw Error()
- const packed=new Uint8Array(await response.arrayBuffer())
- const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.subarray(0,12)},key,packed.subarray(12))
- const html=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
- document.open();document.write(html);document.close()
- }catch{info.textContent='Не удалось открыть сборку. Проверь ссылку и подключение.'}
-})()
+  const r=await fetch('./'+file+'?v=11b-'+attempt,{cache:'no-store',signal:ctrl.signal})
+  if(!r.ok||r.headers.get('content-type')?.includes('text/html'))throw Error('Нет доступа к файлу '+file+' (HTTP '+r.status+')')
+  const reader=r.body.getReader(),out=new Uint8Array(size)
+  let n=0
+  for(;;){
+   const {value,done}=await reader.read()
+   if(done)break
+   watch();out.set(value,n);n+=value.length
+   bar.value=base+n
+   msg.textContent='Загружаем город · '+Math.floor(bar.value/bar.max*100)+'%'+(attempt?' · повтор '+attempt:'')
+  }
+  if(n!==size)throw Error('Файл загружен не полностью')
+  return out
+ }finally{clearTimeout(timer)}
+}
+async function load(){
+ const token=location.hash.slice(1)
+ if(!/^[A-Za-z0-9_-]{43}$/.test(token))return fail('Для входа нужна полная ссылка с ключом')
+ if(!window.DecompressionStream||!window.crypto?.subtle)return fail('Открой ссылку в актуальном Chrome или Safari')
+ msg.textContent='Загружаем город · 0%'
+ let packed
+ try{packed=await read('city-v11.bin',bar.max,0,0)}
+ catch{
+  packed=new Uint8Array(bar.max)
+  for(let i=0;i<19;i++){
+   const name='part'+String(i).padStart(2,'0')
+   for(let j=0;j<3;j++){
+    msg.textContent='Резервная загрузка · '+(i+1)+' из 19'
+    try{packed.set(await read(name,i===18?122926:750000,i*750000,j),i*750000);break}
+    catch(e){if(j===2)return fail('Не загрузилась часть '+(i+1)+' из 19. Проверь вход в Vercel и подключение.')}
+   }
+  }
+ }
+ msg.textContent='Проверяем сборку…'
+ let data
+ try{
+  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
+  data=await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.subarray(0,12)},key,packed.subarray(12))
+ }catch{return fail('Не удалось расшифровать игру. Открой полную ссылку с ключом.')}
+ const blob=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).blob()
+ const url=URL.createObjectURL(new Blob([blob],{type:'text/html;charset=utf-8'}))
+ save.href=url; save.hidden=false
+ msg.textContent='Готовим 3D-сцену…'
+ const frame=document.createElement('iframe')
+ frame.style.opacity=0;frame.style.pointerEvents='none';frame.src=url;frame.title='PokerMonkey World'
+ document.body.append(frame)
+ const start=Date.now(),check=setInterval(()=>{
+  if(frame.contentWindow.ready){
+   clearInterval(check);frame.style.opacity=1;frame.style.pointerEvents='auto';frame.focus();document.querySelector('main').hidden=true
+  }else if(Date.now()-start>60000){
+   clearInterval(check);fail('3D-сцена не запустилась за минуту. Проверь аппаратное ускорение или скачай игру.')
+  }else msg.textContent='Готовим 3D-сцену · '+Math.floor((Date.now()-start)/1000)+' с'
+ },300)
+}
+load().catch(()=>fail('Ошибка запуска. Повтори загрузку в Chrome.'))
 </script></html>

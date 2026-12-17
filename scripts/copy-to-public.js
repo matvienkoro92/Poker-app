@@ -407,3 +407,13 @@ for (const gamePage of ['board-games-play.html', 'billiards-play.html', 'nards-t
 fs.writeFileSync(path.join(publicDir, 'app-release.json'), JSON.stringify({ releaseId, whatsNew: releaseWhatsNew }));
 const releaseWorker = path.join(publicDir, 'sw.js');
 fs.appendFileSync(releaseWorker, '\n// Release: ' + releaseId + '\n');
+
+// V11 preview only. No private key or plaintext is present in the checkout.
+{
+  const lab=path.join(publicDir,'downloads','monkey-lab');
+  if(fs.existsSync(path.join(lab,'part00'))){
+    const payload=Buffer.concat(Array.from({length:19},(_,i)=>fs.readFileSync(path.join(lab,'part'+String(i).padStart(2,'0')))));
+    if(payload.length!==13622926)throw Error('Incomplete V11 preview');
+    fs.writeFileSync(path.join(lab,'city-v11.bin'),payload);
+  }
+}
