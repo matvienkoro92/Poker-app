@@ -1497,6 +1497,108 @@ function locateRoad(a,b){
  return {dist:Math.sqrt(best),edge,nx,nz}
 }
 const roadY=(a,b)=>a< -400&&b< -355?bridgeRise(a,b):0
+// Neighbourhood loop in both directions. Each stop belongs to its approach.
+function nearJ(a,b,r=16){return junctions.some(([u,w])=>Math.hypot(a-u,b-w)<r)}
+const cityCorners=[South,East,North,Square],parking=[]
+for(const side of [-1,1])for(const offset of [49,57,125,133,173]){
+ parking.push([South[0]+side*5.61,South[1]-offset,side])
+}
+function parkedAt(a,b,r){
+ return b< -450&&b> -620&&Math.abs(a-South[0])<8&&parking.some(([u,w])=>Math.abs(a-u)<1.02+r&&Math.abs(b-w)<2.36+r)
+}
+function makeLane(sign){
+ const corners=(sign>0?cityCorners:cityCorners.slice().reverse()).map(([a,b])=>[a+(a<-80?-1:1)*2.65*sign,b+(b<-540?-1:1)*2.65*sign])
+ const pts=[],stops=[]
+ let length=0
+ function add(a,b){
+  const last=pts.at(-1)
+  if(last)length+=Math.hypot(a-last.a,b-last.b)
+  pts.push({a,b,d:length})
+ }
+ for(let i=0;i<4;i++){
+  const [a,b]=corners[i],[pa,pb]=corners[(i+3)%4],[na,nb]=corners[(i+1)%4]
+  const sl=Math.hypot(pa-a,pb-b),tl=Math.hypot(na-a,nb-b)
+  const dx=(pa-a)/sl,dz=(pb-b)/sl,ex=(na-a)/tl,ez=(nb-b)/tl
+  const rad=9+sign*2.65
+  add(a+dx*rad,b+dz*rad)
+  stops.push(length-10)
+  for(let j=1;j<=20;j++){
+   const k=j/20
+   add(a+rad*(dx*(1-k)**2+ex*k*k),b+rad*(dz*(1-k)**2+ez*k*k))
+  }
+ }
+ add(pts[0].a,pts[0].b)
+ function at(d){
+  d=(d%length+length)%length
+  let i=1
+  while(i<pts.length-1&&pts[i].d<d)i++
+  const p=pts[i-1],q=pts[i],f=(d-p.d)/(q.d-p.d)
+  return [p.a+(q.a-p.a)*f,p.b+(q.b-p.b)*f]
+ }
+ return {length,at,stops}
+}
+const lanes=[makeLane(1),makeLane(-1)]
+function phase(t){
+ const s=(t+3)%42
+ return {s,green:s<18,amber:s>=18&&s<21,walk:s>=26&&s<41}
+}
+function advanceCars(cars,dt,t,obstacles){
+ const signal=phase(t)
+ for(const car of cars){
+  const {lane,d}=car
+  let room=Infinity
+  const ahead=pos=>(pos-d+2*lane.length)%lane.length
+  if(!signal.green)for(const stop of lane.stops){
+   const gap=lane.length-ahead(stop)<.25?0:ahead(stop)
+   if(gap<50)room=Math.min(room,gap)
+  }
+  for(const other of cars)if(other!==car&&other.lane===lane)room=Math.min(room,ahead(other.d)-6.3)
+  const [a,b]=lane.at(d),[u,w]=lane.at(d+1)
+  for(const [ox,oz,pad] of obstacles){
+   const forward=(ox-a)*(u-a)+(oz-b)*(w-b)
+   if(forward>0&&Math.abs((ox-a)*(w-b)-(oz-b)*(u-a))<pad)room=Math.min(room,forward-4.9)
+  }
+  const corner=lane.stops.some(q=>ahead(q+35)<28)
+  const desired=Math.min(corner?6.3:car.cruise,Math.sqrt(Math.max(0,room)*6))
+  car.speed=Math.min(car.speed+dt*2.8,desired)
+  car.step=Math.max(0,Math.min(room,car.speed*dt))
+ }
+ for(const car of cars)car.d=(car.d+car.step)%car.lane.length
+}
+const crossingUsers=[]
+function walkPermit(site,t,vehicles){
+ const cycle=Math.floor((t+3)/42),q=phase(t)
+ if(site.cycle!==cycle&&q.s>=26){
+  site.cycle=cycle
+  const [a,b,ux,uz]=site
+  site.blocked=vehicles.some(([x,z])=>Math.abs((x-a)*ux+(z-b)*uz)<9.6&&Math.abs((x-a)*uz-(z-b)*ux)<4.4)
+  if(site.blocked)site.skip=(site.skip||0)+1
+ }
+ return !site.blocked&&q.walk
+}
+function enteringCrosswalk(x,z,a,b){
+ return crossingUsers.some(([u,w])=>{
+  const ds=(u-a)**2+(w-b)**2
+  return ds<8.41&&ds<(u-x)**2+(w-z)**2
+ })
+}
+
+const movingTraffic=[]
+function approachingVehicle(x,z,a,b,foot=false){
+ if(b> -390||a< -170)return false
+ for(const car of movingTraffic){
+  const u=car.n.position.x,w=car.n.position.z,theta=car.n.rotation.y
+  if(Math.abs(u-a)>5||Math.abs(w-b)>5)continue
+  const dx=Math.sin(theta),dz=Math.cos(theta)
+  const along=(a-u)*dx+(b-w)*dz,lateral=(a-u)*dz-(b-w)*dx
+  const r=foot?1.38:2.17,l=foot?2.75:4.65
+  if(Math.abs(along)>=l||Math.abs(lateral)>=r)continue
+  const before=Math.max(Math.abs((x-u)*dx+(z-w)*dz)/l,Math.abs((x-u)*dz-(z-w)*dx)/r)
+  if(Math.max(Math.abs(along)/l,Math.abs(lateral)/r)<before)return true
+ }
+ return false
+}
+
 const newWater=mesh(new T.PlaneGeometry(2600,1600,152,90),waterMat,-820,-1.15,-1000)
 newWater.rotation.x=-pi/2;newWater.castShadow=false
 const bank=mat(0x467246),quartz=mat(0xe4c89e)
@@ -1561,12 +1663,64 @@ function strip(path,start,end,level,m){
  g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
  const o=mesh(g,m,0,0,0);o.castShadow=false
 }
-function nearJ(a,b,r=16){return junctions.some(([u,w])=>Math.hypot(a-u,b-w)<r)}
 function beamLine(a,b,w,h,m){
  const mid=a.clone().lerp(b,.5),o=box(m,mid.x,mid.y,mid.z,w,h,a.distanceTo(b)+.01)
  o.quaternion.setFromUnitVectors(V(0,0,1),b.clone().sub(a).normalize())
  return o
 }
+const lampRoof=new T.ConeGeometry(.53,.32,6)
+// Shared phases for approach lamps and pedestrian indicators.
+const trafficGlass=[0xff3322,0xffac20,0x32ff96].map(c=>basic(c))
+
+const crossingSites=[]
+const tactile=mat(0xe4b458),curbStone=mat(0xd2c7af),darkKerb=mat(0x70685d)
+function crossingAt(x,z,dx,dz){
+ const crossingGlass=[basic(0xff402a),basic(0x66ffb0)]
+ const ux=dz,uz=-dx
+ const local=(m,r,d,h,w,l,y)=>{
+  const o=box(m,x+ux*r+dx*d,h,z+uz*r+dz*d,w,y,l)
+  o.rotation.y=Math.atan2(dx,dz);return o
+ }
+ for(let k=-6;k<=6;k++)local(paint,k*1.03,13,.033,.56,3.55,.018)
+ local(paint,3.47,16.18,.032,6.42,.34,.018)
+ for(let s of [-1,1]){
+  local(pavingMat,s*9.15,13,.004,3.85,4.7,.044)
+  local(tactile,s*7.68,13,.035,.56,3.5,.034)
+  for(let k=-6;k<=6;k++)local(brass,s*7.68,13+k*.248,.059,.42,.055,.022)
+  local(iron,s*8.46,10.38,1.97,.14,.14,4.02)
+  local(brass,s*8.46,10.38,.29,.29,.29,.57)
+  local(iron,s*8.46,10.38,1.97,.31,.52,.86)
+  for(let j=0;j<2;j++)put(ball,crossingGlass[j],x+ux*s*8.28+dx*10.38,2.14-j*.34,z+uz*s*8.28+dz*10.38,.122,.122,.122)
+ }
+ local(iron,8.46,10.38,3.68,.78,.54,1.93)
+ local(brass,8.46,10.38,4.69,.84,.59,.09)
+ for(let j=0;j<3;j++){
+  local(iron,8.46,10.79,4.53-j*.59,.66,.42,.06)
+  put(ball,trafficGlass[j],x+ux*8.46+dx*10.67,4.27-j*.59,z+uz*8.46+dz*10.67,.239,.239,.239)
+ }
+ crossingSites.push([x+dx*13,z+dz*13,ux,uz,crossingGlass])
+}
+for(const [a,b] of cityCorners){
+ for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-1,0]]){
+  if(locateRoad(a+dx*17,b+dz*17).dist<2)crossingAt(a,b,dx,dz)
+ }
+}
+for(const [a,b] of parking){
+ for(const s of [-1,1])box(paint,a,.028,b+3.1*s,2.25,.014,.1)
+ box(paint,a-Math.sign(a-South[0])*1.26,.028,b,.09,.014,6.24)
+}
+function streetLamp(x,z,y){
+ pole(iron,x,y+2.7,z,.091,5.4)
+ for(const [h,r,d] of [[.25,.28,.5],[.68,.19,.4],[4.58,.15,.23],[4.99,.41,.13],[5.87,.45,.12],[6.26,.085,.22]])pole(iron,x,y+h,z,r,d)
+ for(const h of [.48,.91,4.72,5.02,5.91])pole(brass,x,y+h,z,h>4.9?.414:.208,.055)
+ pole(lamp,x,y+5.44,z,.338,.78)
+ for(let k=0;k<6;k++)pole(iron,x+.35*Math.cos(k*pi/3),y+5.44,z+.35*Math.sin(k*pi/3),.032,.84)
+ put(lampRoof,iron,x,y+6.07,z,1,1,1)
+ streetLights.push(V(x,y+5.44,z))
+ glow(x,y+5.44,z,4.9,5.3,0xffb459,.8)
+}
+
+
 for(const [id,path] of districtRoutes.entries()){
  const isBridge=path===crossing
  strip(path,-11,11,-.023-id*.001,stone)
@@ -1580,7 +1734,15 @@ for(const [id,path] of districtRoutes.entries()){
   if(!nearJ(a,b,13)&&path!==circle)beamLine(P(.13,0,.028),P(.55,0,.028),.145,.012,paint)
   for(const s of [-1,1]){
    const d=s*9.65
-   if(nearJ(a,b,14)||path===circle)continue
+   if(path===circle)continue
+   const middle=P(.5,0,0)
+   if(!isBridge&&!nearJ(middle.x,middle.z,16)){
+    beamLine(P(0,7.26*s,.068),P(1,7.26*s,.068),.33,.16,curbStone)
+    beamLine(P(0,7.6*s,.108),P(1,7.6*s,.108),.3,.069,darkKerb)
+    beamLine(P(0,9.43*s,.046),P(1,9.43*s,.046),3.42,.176,pavingMat)
+    for(let k=1;k<=4;k++)beamLine(P(k/4,7.09*s,.083),P(k/4,7.44*s,.083),.022,.146,darkKerb)
+   }
+   if(nearJ(middle.x,middle.z,16))continue
    beamLine(P(0,6.81*s,.027),P(1,6.81*s,.027),.072,.012,paint)
    if(isBridge){
     beamLine(P(-.02,s*10.67,-.58),P(1.02,s*10.67,-.58),.56,1.64,white)
@@ -1593,20 +1755,19 @@ for(const [id,path] of districtRoutes.entries()){
    }
    if(j%4===0){
     const c=P(.5,d,0)
-    pole(iron,c.x,c.y+2.76,c.z,.097,5.52)
-    pole(brass,c.x,c.y+.54,c.z,.18,1.08)
-    streetLights.push(V(c.x,c.y+5.33,c.z))
-    pole(lamp,c.x,c.y+5.33,c.z,.245,.78)
-    for(let k=0;k<4;k++)pole(iron,c.x+.24*Math.cos(k*pi/2),c.y+5.33,c.z+.24*Math.sin(k*pi/2),.026,.85)
-    pole(brass,c.x,c.y+4.91,c.z,.33,.13)
-    pole(brass,c.x,c.y+5.96,c.z,.09,.33)
-    if(!isBridge)glow(c.x,c.y+5.33,c.z,4.7,5.6,0xffac54,.85)
-    pole(iron,c.x,c.y+5.79,c.z,.34,.14)
+    streetLamp(c.x,c.z,c.y)
    }else if(!isBridge&&j%3===1){
     const c=P(.5,11.86*s,0)
-    pole(white,c.x,.29,c.z,1.2,.78);pole(leaf,c.x,.73,c.z,1.08,.29)
-    put(trunk,bark,c.x,.77,c.z,.94,7.4,1)
-    put(leaves,frond,c.x,8.17,c.z,.89,.92,.89).rotation.y=j
+    const h=7.6+1.24*Math.sin(c.x*.56+c.z),lean=.045*Math.cos(c.z)
+    pole(white,c.x,.36,c.z,1.14,.86);pole(brass,c.x,.78,c.z,1.15,.064)
+    pole(leaf,c.x,.89,c.z,1.09,.23)
+    put(trunk,bark,c.x,.82,c.z,1,h,1).rotation.z=lean
+    crown(c.x-h*Math.sin(lean),h+.82,c.z,1.04+.12*Math.sin(c.z*.18))
+    for(let f=0;f<18;f++){
+     const a=f*2.4,r=.7+.36*Math.sin(f*13)
+     const u=c.x+r*Math.sin(a),w=c.z+r*Math.cos(a)
+     put(petal,f%4?flower:lilac,u,1.03+.16*Math.cos(a*4),w,.21,.18,.22)
+    }
    }
   }
  }
@@ -1621,9 +1782,7 @@ for(const [a,b] of junctions){
    glow(X,4.52,Z,4,5,0xffbd66,.76)
  }
 }
-for(const [a,b] of [South,North,East,Square]){
- for(let j=-5;j<=5;j++)box(paint,a+j*1.1,.027,b+12,.64,.018,2.84)
-}
+
 const [cx,cz]=Port
 pole(white,cx-23,.22,cz,13.8,.52);pole(leaf,cx-23,.57,cz,13.44,.24)
 for(let i=0;i<8;i++)planted(cx-23+10*Math.sin(i*pi/4),cz+10*Math.cos(i*pi/4),8+i%3)
@@ -2028,12 +2187,13 @@ for (let k = 0; k < 3; k++) {
   );
   profiles.push({ waist, top, roofStart, roofEnd, shellBody, cabin, roof });
 }
-for (let i = 0; i < 6; i++) {
+const cityCars=movingTraffic
+for (let i = 0; i < 6+12+parking.length; i++) {
   let n = group(),
     side = i % 2 ? 1 : -1,
-    z0 = -[53, 62, 145, 162, 257, 280][i],
-    m = colors[i],
-    k = i % 3;
+    z0 = -[53, 62, 145, 162, 257, 280][i%6],
+    m = colors[i<6?i:(i*5)%6],
+    k = i<6?i%3:1+(Math.floor(i/2)%2);
   n.position.set(side * 3.39, 0, z0);
   n.rotation.y = side === 1 ? Math.PI : 0;
   if(k===0){autos.push({n,z0,side,speed:side===1?10:8,wheels:[],sport:true});continue}
@@ -2218,9 +2378,68 @@ for (let i = 0; i < 6; i++) {
       }
     }
   }
-  autos.push({ n, z0, side, speed: side === 1 ? 10 : 8, wheels });
+  if(i<6)autos.push({ n, z0, side, speed: side === 1 ? 10 : 8, wheels });
+  else if(i<18){
+   const lane=lanes[i%2],index=Math.floor((i-6)/2)
+   cityCars.push({n,wheels,lane,d:(lane.length+lane.stops[0]-5+index*lane.length/6)%lane.length,speed:5,step:0,cruise:8.6+(i%3)*.65})
+  }else{
+   const [u,w,dir]=parking[i-18]
+   n.position.set(u,.016,w);n.rotation.y=dir>0?pi:0
+  }
 }
 const people=[]
+function cityLife(t,dt){
+ const lights=phase(t)
+ const active=lights.green?2:lights.amber?1:0
+ for(const [j,m] of trafficGlass.entries())m.color.set([0xff3322,0xffac20,0x32ff96][j]).multiplyScalar(j===active?3.5:.05)
+ const vehicles=[[x,z],...cityCars.map(c=>c.lane.at(c.d))]
+ crossingUsers.length=0
+ for(const site of crossingSites){
+  const go=walkPermit(site,t,vehicles)
+  site[4].forEach((m,j)=>m.color.set(j?0x66ffb0:0xff402a).multiplyScalar(j===+go?2.8:.05))
+ }
+ const obstacles=[[x,z,2.18]]
+ if(walking)obstacles.push([px,pz,1.75])
+ for(const p of people){
+  if(p.offset<32)continue
+  const j=p.offset-32,o=p.n
+  let speed=1
+  if(j<crossingSites.length*2){
+   const site=crossingSites[Math.floor(j/2)],[a,b,ux,uz]=site
+   const delay=(j%2)*.75
+   const f=site.cycle===Math.floor((t+3)/42)&&site.blocked?1:Math.min(1,Math.max(0,(lights.s-26-delay)/13.2))
+   const sign=((Math.floor((t+3)/42)+j-(site.skip||0))%2?1:-1)
+   const d=(f*2-1)*8.12*sign
+   o.position.set(a+ux*d-uz*(j%2?1:-1)*.68,.044,b+uz*d+ux*(j%2?1:-1)*.68)
+   o.rotation.y=Math.atan2(sign*ux,sign*uz)
+   speed=f>0&&f<1?1.23:0
+   if(Math.abs(d)<7.2){
+    obstacles.push([o.position.x,o.position.z,1.7])
+    crossingUsers.push([o.position.x,o.position.z])
+   }
+  }else{
+   const k=j-crossingSites.length*2,side=k%2?1:-1
+   const u=(t*1.18+k*7.8)%32
+   const center=k<12?South[0]:Square[0]
+   o.position.set(center+side*8.45,.155,-462-32*(Math.floor(k/2)%6)+Math.abs(u-16)-8)
+   o.rotation.y=pi*(1-T.MathUtils.smoothstep(u,15.6,16.4)+T.MathUtils.smoothstep(u,31.4,32))
+  }
+  const dist=Math.hypot(o.position.x-(walking?px:x),o.position.z-(walking?pz:z))
+  o.visible=!gallery&&dist<53
+  if(!o.visible)continue
+  for(const [m,full,low] of p.levels)m.geometry=dist<15?full:low
+  for(const m of p.ornaments)m.visible=dist<15
+  p.Walk.weight=speed?1:0;p.Idle.weight=1-p.Walk.weight
+  p.mix.setTime(t*(speed||.68)/(p.size*1.1278)+j*.34)
+ }
+ if(!gallery&&!atlasPanel.open)advanceCars(cityCars,dt,t,obstacles)
+ for(const a of cityCars){
+  const [u,w]=a.lane.at(a.d),[m,n]=a.lane.at(a.d+1.5)
+  a.n.position.set(u,.015,w);a.n.rotation.y=Math.atan2(m-u,n-w)
+  for(const wheel of a.wheels)wheel.rotation.x+=a.step/.376
+ }
+}
+
 let parade=false,trio=0
 function featured(i){return [1,2,3].some(j=>(j+trio)%8===i)}
 // Yachts on the bay
@@ -2328,7 +2547,9 @@ let gallery = 0,
   backup,
   orbit = 0;
 function updateStreet(t, dt, look=0) {
+  cityLife(t,dt)
   for (let p of people) {
+    if(p.offset>=32)continue
     const pace = .92 + 0.09 * (p.offset % 4),
       u = (t * pace + p.offset * 0.76) % 16,
       phase = gallery?0:t * pace * 5.85 + p.offset;
@@ -2362,7 +2583,7 @@ function updateStreet(t, dt, look=0) {
     }
   }
   for (let n of moving) {
-    n.visible = Math.abs(n.position.z - z) < (n.scale.x !== 1 ? 35 : 112);
+    n.visible = Math.hypot(n.position.x-(walking&&!gallery?px:x),n.position.z-(walking&&!gallery?pz:z)) < (n.scale.x !== 1 ? 66 : 125);
     if (n.visible) n.updateMatrixWorld(true);
   }
   for (let b of parts.values()) {
@@ -2510,9 +2731,11 @@ let hero,walking=true,route='walk',door=0,distance=0
 let px=44,pz=14,yaw=Math.PI
 const nearCar=()=>Math.hypot(px-x,pz-z)<3.55
 function roadOK(a,b){
+ if(parkedAt(a,b,1.1))return false
  return (b< -329&&locateRoad(a,b).dist<5.96)||Math.abs(a)<5.86&&b>-341&&b<46 || a>0&&a<50.9&&Math.abs(b-24)<3.06
 }
 function free(a,b,cam=false){
+ if(!cam&&(parkedAt(a,b,.38)||approachingVehicle(px,pz,a,b,true)))return false
  if(b< -329&&locateRoad(a,b).dist<(cam?11.2:8.72))return true
  if(!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
    a>7&&a<42&&b>19.5&&b<28.5||
@@ -2563,7 +2786,7 @@ function movePlayer(dt){
   const dx=force*dt*3.1*Math.sin(yaw),dz=-force*dt*3.1*Math.cos(yaw)
   if(free(px+dx,pz))px+=dx
   if(free(px,pz+dz))pz+=dz
-  hero.position.set(px,roadY(px,pz)+(pz>-340&&Math.abs(px)>7&&(px<11||pz< -11)&&pz<19?.18:.035),pz)
+  hero.position.set(px,roadY(px,pz)+(pz< -340&&locateRoad(px,pz).dist>7.25&&!nearJ(px,pz,16)?.15:(pz>-340&&Math.abs(px)>7&&(px<11||pz< -11)&&pz<19?.18:.035)),pz)
   hero.rotation.y=pi-yaw
   hero.Walk.weight+=(Math.abs(force)-hero.Walk.weight)*Math.min(1,dt*11)
   hero.Idle.weight=1-hero.Walk.weight;hero.mix.update(dt*(force?1.56:1))
@@ -2576,6 +2799,7 @@ function movePlayer(dt){
   const n=Math.ceil(Math.abs(dt*v)*5)||1
   for(let i=0;i<n;i++){
    let a=x+v*dt*Math.sin(angle)/n,b=z-v*dt*Math.cos(angle)/n
+   if(enteringCrosswalk(x,z,a,b)||approachingVehicle(x,z,a,b)){v=0;break}
    if(!roadOK(a,b)){
     // Slide along the curb without snapping yaw or the view to the road axis.
     let tx=0,tz=1
@@ -2739,7 +2963,7 @@ async function prepareAssets(){
    }
  }
  const coats=[[1,1,1],[4.4,.62,.34],[1,1,1],[.57,.54,1.48],[.5,.38,.35],[4.6,1.25,1.32],[3.9,.26,.35],[1.6,.47,1.76]]
- for(let i=0;i<32;i++){
+ for(let i=0;i<32+crossingSites.length*2+20;i++){
  const n=new T.Group(),k=(i+2*Math.floor(i/8))%8,h=cloneSkin(source.scene)
  scene.add(n);n.add(h);n.position.set(i%2?8.33:-8.33,.176,-i*9.56-4)
  let size=[1.01,.95,1,.92,1.047,.965,1.02,.97][k]
