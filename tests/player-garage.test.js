@@ -188,8 +188,10 @@ test('summer separates and hats save independently at their exact levels',()=>{
  assert.equal(G.normalize({}, {level:0}).hat,'none');
 });
 
-test('13 hairstyles and five physiques persist without changing clothes or trusting forged IDs',()=>{
- assert.equal(G.hairStyles.length,13);assert.deepEqual(G.bodyTypes,[['bodySlim','Худой'],['bodyNormal','Спортивный'],['bodyBelly','Толстый']]);
+test('Saved hairstyles and three physiques persist without changing clothes or trusting forged IDs',()=>{
+ assert.equal(G.hairStyles.filter(([id])=>G.curatedWardrobeItem(G.item('hair',id))).length,16);
+ assert.equal(G.temporarilyHiddenWardrobeItem(G.item('hair','hairBlue')),true);
+ assert.deepEqual(G.bodyTypes,[['bodySlim','Худой'],['bodyNormal','Спортивный'],['bodyBelly','Толстый']]);
  for(const [hair]of G.hairStyles)for(const [body]of G.bodyTypes){
   const saved=Garage.choose({...G.defaults,hair,body,suit:'palmTank',pants:'sandShorts'},{stats:{level:0}});
   assert.equal(saved.hair,hair);assert.equal(saved.body,body);assert.equal(saved.suit,'palmTank');assert.equal(saved.pants,'sandShorts');
@@ -284,14 +286,14 @@ test('brand wardrobe sprites are distinct and stay below the per-item budget',()
 
 test('replacement hairstyles use individual hair-only sprites within the size budget',()=>{
  const fs=require('node:fs'),path=require('node:path'),hashes=new Set();let total=0;
- assert.equal(Object.keys(G.hairOverlayFits).length,11);
+ assert.equal(Object.keys(G.hairOverlayFits).length,15);
  for(const [id,[width,height]]of Object.entries(G.hairOverlayFits)){
   assert.ok(G.hairStyles.some(([hair])=>hair===id));assert.ok(width>=220&&width<=320);assert.ok(height>0&&height<=240);
-  const bytes=fs.readFileSync(path.join(__dirname,'../assets/player-hall/wardrobe/summer',id+'-hair-only-v2.webp'));
+  const bytes=fs.readFileSync(path.join(__dirname,'../assets/player-hall/wardrobe/summer',G.wardrobeSourceFor('hair',id).slice(7)+'.webp'));
   assert.ok(bytes.length<160000,id+' exceeds sprite budget');total+=bytes.length;
   hashes.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
  }
- assert.equal(hashes.size,11);assert.ok(total<1500000);
+ assert.equal(hashes.size,15);assert.ok(total<1500000);
 });
 
 test('custom wheel paint persists independently of wheel geometry and accepts any RGB color',()=>{

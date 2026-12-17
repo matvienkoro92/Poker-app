@@ -32,7 +32,7 @@
     if (!look || window.PokerGarage || window.pokerGaragePreviewCache) return;
     const bodies = { bodySlim: "Slim", bodyNormal: "Normal", bodyBelly: "Belly" };
     const body = bodies[look.body || "bodySlim"];
-    if (typeof body === "string") window.pokerProfileLayerImage("bodyBase" + body + "-v3");
+    if (typeof body === "string") window.pokerProfileLayerImage("bodyBase" + body + "-v4");
     if (look.body || look.suit || look.detailHand) window.pokerProfileLayerImage("hand-detail-v3");
   };
   // Share the request started by navigation with the portrait renderer.
