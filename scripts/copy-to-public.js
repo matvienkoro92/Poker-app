@@ -426,3 +426,19 @@ for(const name of ['sky','asphalt_02','asphalt_02_n','lounge','frond','beige_wal
  const encoded=fs.readFileSync(path.join(root,'scripts/city-game/coast-media',name+'.b64'),'ascii');
  fs.writeFileSync(path.join(publicDir,name+'.webp'),Buffer.from(encoded,'base64'));
 }
+
+// Isolated guest tour, emitted only for this branch's preview deployment.
+if(process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='monkey-v11'){
+ const template=fs.readFileSync(path.join(root,'city-play.html'),'utf8');
+ const html=template.slice(0,template.indexOf('<script ')).replace('ОТКРЫТЫЙ ГОРОД / ПЕРВАЯ ДОСТАВКА','V17 · ГОСТЕВОЙ ЗАЕЗД')+
+ `<script src="app-garage-radio.js"></script><script src="app-hall-trophies.js"></script><script src="app-garage-catalog.js"></script>
+ <script>
+ const start=document.getElementById('cityStart');
+ const ready=new MutationObserver(()=>{if(!start.disabled){ready.disconnect();start.click()}});
+ ready.observe(start,{attributes:true,attributeFilter:['disabled']});
+ function retryTour(){ready.disconnect();document.getElementById('cityLoading').textContent='Ошибка загрузки';start.textContent='Повторить';start.onclick=()=>location.reload();start.disabled=false}
+ </script><script defer src="tour-v17.js" onerror="retryTour()"></script></body></html>`;
+ fs.writeFileSync(path.join(publicDir,'villa-17-b39f7ec6.html'),html);
+ const code=fs.readFileSync(path.join(publicDir,'app-city-game.js'),'utf8');
+ fs.writeFileSync(path.join(publicDir,'tour-v17.js'),code.replaceAll('poker21-city:v1','poker21-tour:v17'));
+}
