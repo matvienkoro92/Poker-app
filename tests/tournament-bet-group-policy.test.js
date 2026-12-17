@@ -40,7 +40,10 @@ test('event scope permits only messages in the configured club group',async t=>{
  assert.equal((await send('-100123','sendPhoto','tournament-bet-joined')).ok,true);
  assert.equal((await send('-100999','sendPhoto','tournament-bet-joined')).ok,false);
  assert.equal((await send('-100123','sendMessage','tournament-bet-joined')).ok,false);
- assert.equal(sends,2);
+ assert.equal((await send('-100123','sendPhoto','tournament-bet-winner')).ok,true);
+ assert.equal((await send('-100999','sendPhoto','tournament-bet-winner')).ok,false);
+ assert.equal((await send('-100123','sendMessage','tournament-bet-winner')).ok,false);
+ assert.equal(sends,3);
 });
 test('SNG scope permits photo and text only in the configured club group',async t=>{
  const old=global.fetch,oldId=process.env.TELEGRAM_TOURNAMENT_BET_CHAT_ID;

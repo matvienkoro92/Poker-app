@@ -1,8 +1,9 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-function setup(){
+function setup(photo = async (id, winner) => [id, winner.name, winner.amount].join("/")){
  const keys=new Map(),messages=[];let ok=true;
  const deps={
+  "./tournament-bet-garage":{participantPhoto:photo},
   './redis':{pipeline:async commands=>commands.map(([cmd,key,value,...args])=>{if(cmd==='DEL'){keys.delete(key);return {result:1};}if(args.includes('NX')&&keys.has(key))return {result:null};keys.set(key,value);return {result:'OK'};})},
   './account-id':{},'./telegram-participation-gate':{},'./bot-subscription-events':{},
   './telegram-group-policy':{eventChatId:async()=>'-100123'},
@@ -15,7 +16,8 @@ function setup(){
 const event={id:'tb_done',status:'settled',title:'Тракторист',winnerPaidAt:'2026-09-15T19:00:00Z',winnerPaidAmount:7100,winnerAccountId:'winner',entries:[{accountId:'winner',name:'Baldendi',stake:300},{accountId:'other',name:'Другой'}]};
 test('completion announces the actual winner and payout once to the event group',async()=>{
  const s=setup();await Promise.all([s.api.notifySettled(event,'token'),s.api.notifySettled(event,'token')]);await s.api.notifySettled(event,'token');
- assert.equal(s.messages.length,1);const m=s.messages[0];assert.equal(m.chat_id,'-100123');assert.equal(m.notificationScope,'tournament-bet');
+ assert.equal(s.messages.length,1);const m=s.messages[0];assert.equal(m.chat_id,'-100123');assert.equal(m.notificationScope,'tournament-bet-winner');
+ assert.equal(m.photoBase64,'winner/Baldendi/7100');assert.equal(m.photoMimeType,'image/jpeg');
  assert.match(m.text,/Событие «Ставка на себя» завершено/);assert.match(m.text,/Тракторист/);assert.match(m.text,/Победитель: Baldendi/);assert.match(m.text,/Поставил: 300 ₽/);assert.match(m.text,/Забрал: 7\s100 ₽/);assert.match(m.text,/Участников: 2/);
  assert.equal(new URL(m.buttonUrl).searchParams.get('startapp'),'tournament_bet_tb_done');assert.equal(s.keys.get('poker_app:tournament_bet:settled_notice:tb_done'),'sent');
 });
@@ -38,4 +40,12 @@ test('completion notice follows successful payout and state persistence',async()
 });
 test('retry of settled event never repeats payout; notification error preserves settlement',async()=>{
  assert.deepEqual(await settle({already:true}),['notify']);assert.deepEqual(await settle({noticeFails:true}),['pay','save','notify']);
+});
+
+test('winner announcement falls back to text if the garage fails',async()=>{
+ const s=setup(async()=>{throw Error('garage unavailable')});
+ await s.api.notifySettled(event,'token');
+ assert.equal(s.messages.length,1);
+ assert.equal(s.messages[0].notificationScope,'tournament-bet');
+ assert.match(s.messages[0].text,/Забрал: 7\s100 ₽/);
 });
