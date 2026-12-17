@@ -169,7 +169,7 @@ function aim(e){if(superShot.active()){if(!superShot.canAim())return;const p=roo
 $('room').onselectstart=$('room').oncontextmenu=e=>e.preventDefault();
 $('room').onpointerdown=e=>{e.preventDefault();window.getSelection()?.removeAllRanges();dragging=true;$('room').setPointerCapture(e.pointerId);aim(e);};$('room').onpointermove=e=>{if(dragging)aim(e);};$('room').onpointerup=$('room').onpointercancel=()=>dragging=false;
 $('closeRules').onclick=()=>$('rules').close();$('back').onclick=()=>leaveGame(true);
-function decoratedCue(cue,own){return {...cue,effect:(sharedEquipment?roomCueEffect:own.effect)||cue.effect};}
+function decoratedCue(cue,own){return {...(own.prize||cue),effect:(sharedEquipment?roomCueEffect:own.effect)||cue.effect};}
 function paintText(node,value){if(node.textContent!==value)node.textContent=value;}
 const frameBudget=createFrameBudget(mobileGraphics().fps);
 function frame(now){reactionPocketPicker.update();gameReactions.refresh();

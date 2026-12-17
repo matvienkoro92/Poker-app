@@ -16,6 +16,28 @@ const titles=['Mystery','Тракторист','Боевой Касарь','Magi
 const days=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье','Royal']
 const themes=['Гиперкар-хамелеон|Маска и плащ|Аметист|Кристалл|Чёрное стекло|Фигуры в капюшонах','Спортивный трактор|Комбинезон и кепка|Изумруд|Гаечный ключ|Шестерёнки|Фермеры','Бронемаслкар|Бронежилет|Сапфир|Карбон|Стальной кейс|Роботы','Парящий родстер|Мантия мага|Голубой топаз|Посох|Книга заклинаний|Драконы','Пикап 6×6|Халат и пояс|Рубин|Красная кожа|Боксёрский ринг|Боксёры','Болид № 21|Комбинезон и шлем|Янтарь|Тахометр|Гоночные колёса|Пилоты','Золотой гиперкар|Шуба и костюм|Жёлтый бриллиант|Красное дерево|Сейф|Банкиры','Купе Royal|Корона и смокинг|Чёрный бриллиант|Чёрное дерево|Оникс|Королевская армия']
 const values=[1,5,10,25,50,100,250,500],names=['Бронза','Серебро','Золото','Бриллиант','Аметист','Чёрный бриллиант','Королевский','Легендарный'],colors=['#ba7141','#b6c4ce','#eab436','#83d5fe','#9656e3','#394352','#fa5355','#15c9b1']
+let kit={},pending=false
+const rewards={vehicle:'Транспорт',paint:'Золотая окраска',outfit:'Образ',ring:'Перстень',cue:'Кий',table:'Бильярдный стол',backgammon:'Нарды',checkers:'Фишки',chess:'Шахматы',frame:'Рамка профиля',watch:'Часы Royal',villa:'Оформление виллы',throne:'Трон в гостиной'}
+function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','throne'].includes(k)||i===7).filter(k=>k!=='paint'||n>=2)}
+function kitView(i,n){
+ const row=(k,label,on)=>'<button class="chip" data-slot="'+k+'" '+(!owner||!n||pending?'disabled':'')+' style="color:inherit;text-align:left;'+(on?'border-color:#e6bc68;background:#49351e':'')+'"><b>'+label+'</b><br><small class="gold">'+(!n?'Закрыто':on?'✓ '+(owner?'Снять':'Выбрано'):owner?'Применить':'—')+'</small></button>'
+ return '<h2>Состав коллекции</h2><p role="status" id="kitStatus" class="muted">'+(pending?'Сохраняю…':'Можно сочетать вещи разных турниров.')+'</p><div class=subgrid>'+slots(i,n).map(k=>row(k,k==='vehicle'?themes[i].split('|')[0]:rewards[k],(k==='ring'?ring:kit[k])===i)).join('')+'</div>'+(n&&owner?'<div class=row><button class=btn data-slot="all">Применить всё</button><button class=mini data-slot="clear">Снять серию</button></div>':'')
+}
+function toggle(k){
+ if(!owner||pending||card<0||!profile[card+2])return
+ const i=card,next={...kit,ring}
+ for(const slot of slots(i,profile[i+2])){
+ if(k==='clear'){if(next[slot]===i)delete next[slot]}
+ else if(k==='all'||slot===k){
+ if(k!=='all'&&next[slot]===i)delete next[slot]
+ else{next[slot]=i;if(slot==='paint')next.vehicle=i}
+ }
+ }
+ if(next.paint!==next.vehicle)delete next.paint
+ const jewels={arms,ring:next.ring??null};delete next.ring
+ pending=true;render()
+ parent.postMessage({type:'aces-save',kit:next,jewels},location.origin)
+}
 let ring=null,saved=null;let profile,arms,side=0,tab=0,card=-1,key,owner=true
 const total=a=>a.flat().reduce((s,n)=>s+n,0)
 function validate(a){return Array.isArray(a)&&a.length===2&&a.every(b=>Array.isArray(b)&&b.length<=5&&b.every(n=>values.includes(n)))&&total(a)<=profile[1]}
@@ -32,7 +54,7 @@ function render(){
  $('cups').className=tab?'':'on';$('hands').className=tab?'on':''
  if(tab){wrists();return wear()}
  if(card>=0){let i=card,n=profile[i+2]
- $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div><h2>Состав коллекции</h2><div class=subgrid>'+themes[i].split('|').map((t,j)=>'<div class=chip><small>'+['Транспорт','Образ','Перстень','Кий','Нарды','Шахматы'][j]+'</small><br>'+t+'</div>').join('')+'</div><p class=muted>Также в комплекте — бильярдный стол, фишки и рамка аватара.'+(i===7?' В Royal входят часы, трон и оформление виллы.':'')+'</p>';return}
+ $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);return}
  let week=profile.slice(2,9),n=week.filter(Boolean).length
  $('out').innerHTML='<div class=panel><div class=row><b>Гранд-слэм</b><b class=gold>'+n+' / 7</b></div><div class=track>'+week.map((n,i)=>'<i class="'+(n?'yes':'')+'">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]+'</i>').join('')+'</div><p class=muted>'+(n===7?(profile[9]?'Абсолютный чемпион · 8/8':'Все семь кубков собраны'):'Следующая награда · '+['Кепка','Очки','Куртка','Часы','Гиперкар','Мантия','Яхта и корона'][n])+'</p></div><div class=cards>'+week.map((_,i)=>drawCard(i)).join('')+drawCard(7)+'</div>'
 }
@@ -41,7 +63,7 @@ function wrists(){
  $('out').innerHTML='<div class=panel><div class=row><b>Побед · '+profile[1]+'</b><span class=gold>В резерве · '+free+'</span></div><div class=row style="margin-top:14px">'+arms.map((a,i)=>'<button class="wrist '+(side===i?'active':'')+'" data-side="'+i+'"><span class=arm>'+a.map(n=>'<span class=band style="--c:'+colors[values.indexOf(n)]+'">'+n+'</span>').join('')+'</span><small>'+(i?'Правая':'Левая')+' · '+a.length+'/5</small></button>').join('')+'</div><div class=controls><button class=mini data-a="best">Автосборка</button><button class=mini data-a="undo">Снять последний</button><button class=mini data-a="empty">Снять все</button></div><p class=muted>Выбери руку и номинал. Снятые браслеты возвращают всю стоимость в резерв.</p></div><h2>Мастерская</h2><div id=msg role=status></div><div class=bank>'+values.map((n,i)=>'<button data-value="'+n+'" '+(n>free||arms[side].length===5?'disabled':'')+'><i style="--c:'+colors[i]+'"></i>'+names[i]+'<span class=gold>'+n+' · '+(n>profile[1]?'не хватает '+(n-profile[1]):'номинал')+'</span></button>').join('')+'</div>'
  $('msg').textContent=arms[side].length===5?'Рука заполнена. Выбери другую или сними браслет.':free?'Доступно для сборки: '+free:'Сними браслет, чтобы собрать другую комбинацию.'
 }
-$('out').onclick=e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset
+$('out').onclick=e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset;if(d.slot)return toggle(d.slot)
  if(d.id!=null||d.a==='back'){card=d.id!=null?+d.id:-1;render();window.scrollTo(0,0);return}
  if(d.side!=null)side=+d.side
  if(d.a==='best')arms=best()
@@ -112,16 +134,18 @@ function wear(){
  function update(){paint();$('save').disabled=!owner||saved===JSON.stringify({arms,ring});$('result').textContent=!owner?'Только примерка':$('save').disabled?'Текущий комплект':'Примерка · базовый образ'}
  update()
  $('save').onclick=()=>{
- const jewels={arms,ring};if(!owner||!validate(arms))return
+ const jewels={arms,ring};if(!owner||pending||!validate(arms))return
  if(profiles){try{localStorage.setItem(key,JSON.stringify(jewels));saved=JSON.stringify(jewels);update();$('result').textContent='Сохранено в браузере'}catch{$('result').textContent='Хранилище недоступно'}}
- else{$('save').disabled=true;$('result').textContent='Сохранение…';parent.postMessage({type:'aces-save',jewels},location.origin)}
+ else{pending=true;$('save').disabled=true;$('result').textContent='Сохранение…';parent.postMessage({type:'aces-save',jewels},location.origin)}
  }
 }
 if(profiles){profiles.forEach((p,i)=>$('profiles').add(new Option(p[0],i)));$('profiles').onchange=()=>select(profiles[+$('profiles').value],'archive:'+ $('profiles').value);select(profiles[0],'archive:0')}
 else{$('profiles').hidden=true;window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent)return
  const m=e.data
- if(m?.type==='aces-villa')select(m.p,'live',m.owner,m.equipped)
- else if(m?.ok||m?.error){if(m.ok)saved=JSON.stringify(m.equipped);if(tab){render();$('result').textContent=m.error||'Сохранено на вилле'}}
+ if(m?.type==='aces-villa'){kit=m.kit||{};select(m.p,'live',m.owner,m.equipped)}
+ else if(m?.ok||m?.error){pending=false
+ if(m.ok){kit=m.kit||kit;ring=m.equipped.ring;arms=m.equipped.arms;saved=JSON.stringify({arms,ring})}
+ render();const info=$(tab?'result':'kitStatus');if(info)info.textContent=m.error||'Сохранено на вилле'}
 })}
 </script></html>

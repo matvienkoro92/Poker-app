@@ -1,3 +1,4 @@
+import {boardSeries,cueFor} from '../shared/prize-series.mjs';
 import {paintEditorBoard} from './editor-preview.mjs';
 import {NARDS_BOARDS,CHECKERS,BOARDS,PIECES,NARDS_INTERIORS,NARDS_DICE} from './catalog.mjs';
 import {pieceSVG,pieceNames} from './pieces.mjs';
@@ -15,10 +16,12 @@ export async function preload(game,equipment={}){
  for(const color of ['w','b'])for(const type of ['p','r','n','b','q','k']){const href=pieceSVG(type,color,style.id).match(/href="([^"]+)"/);if(href)urls.add(href[1]);}
  await Promise.all([...urls].map(url=>{if(!readyImages.has(url)){const image=new Image();image.src=url;readyImages.set(url,image.decode().catch(()=>{readyImages.delete(url);}));}return readyImages.get(url);}));
 }
+export {cueFor};
 export function paint(root,game,equipment={}){
+ const prize=boardSeries(equipment.villaKit,game);
   const chess=game==='chess';
-  const board=(chess?BOARDS:NARDS_BOARDS).find(b=>b.id===(chess?equipment.board:equipment.nardsBoard))||(chess?BOARDS:NARDS_BOARDS)[0];
-  const set=(chess?PIECES:CHECKERS).find(s=>s.id===(chess?equipment.pieces:equipment.checkers))||(chess?PIECES:CHECKERS)[0];
+  const board=prize.board||(chess?BOARDS:NARDS_BOARDS).find(b=>b.id===(chess?equipment.board:equipment.nardsBoard))||(chess?BOARDS:NARDS_BOARDS)[0];
+  const set=prize.pieces||(chess?PIECES:CHECKERS).find(s=>s.id===(chess?equipment.pieces:equipment.checkers))||(chess?PIECES:CHECKERS)[0];
   const paintKey=[game,board.id,set.id,equipment.nardsInterior,equipment.nardsHome,equipment.nardsHomeFull,equipment.nardsPoints,equipment.nardsPointsFor,equipment.nardsRailsHidden,equipment.nardsRailTop,equipment.nardsRailBottom,equipment.nardsWells,equipment.nardsDice,equipment.nardsDiceSize].join(':');
   if(root.dataset.paintKey===paintKey&&root.firstElementChild)return {board:board.name,pieces:set.name};
   root._boardResize?.disconnect();
@@ -43,7 +46,7 @@ export function paint(root,game,equipment={}){
   }else{
     // Clip two copies of the actual editor board at its hinge. Each half uses
     // the game's stylesheet in a shadow root, so villa CSS cannot restyle it.
-    const inside=NARDS_INTERIORS.find(b=>b.id===equipment.nardsInterior)||NARDS_INTERIORS[0];
+    const inside=prize.inside||NARDS_INTERIORS.find(b=>b.id===equipment.nardsInterior)||NARDS_INTERIORS[0];
     const dice=NARDS_DICE.find(b=>b.id===equipment.nardsDice)||NARDS_DICE[0];
     root.dataset.interior=inside.id;
     const box=document.createElement('div'),base=document.createElement('div'),lid=document.createElement('div'),front=document.createElement('div'),back=document.createElement('div');

@@ -1,3 +1,4 @@
+import {prizeVehicle} from './prize-vehicles.mjs';
 import {prepareMicroTransport,createMicroTransport} from './micro-transport-asset.mjs';
 import {prepareBicycle,createBicycle} from './bicycle-asset.mjs';
 import {prepareImportedCar,createImportedCar,applyBodyLacquer} from './imported-car-asset.mjs';
@@ -22,6 +23,7 @@ window.pokerPaintSeatPreview=paintSeatPreview;
 import * as T from '../../vendor/three/three.module.min.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function makeModel(scene,look,options={}){
+ if(look.villaKit?.vehicle!=null&&(!look.transport||look.transport==='kart'))return prizeVehicle(scene,look);
  if(['scooter','hoverboard'].includes(look.transport))return createMicroTransport(scene,look);
  if(look.transport==='bicycle')return createBicycle(scene,look);
  if(window.PokerGarage.adminTransport(look.transport))return createImportedCar(scene,look);
