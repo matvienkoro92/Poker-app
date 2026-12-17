@@ -373,40 +373,6 @@ void main(){
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
 }`
-let shimmerMat = new T.ShaderMaterial({
-  transparent: true,
-  blending: T.AdditiveBlending,
-  depthWrite: false,
-  uniforms: { grain: { value: asphalt } },
-  vertexShader: `varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-  fragmentShader: `varying vec3 p;uniform sampler2D grain;
-void main(){float n=texture2D(grain,p.xz*vec2(.07,.38)).r;float q=abs(p.x)+1.2*(n-.19);float a=exp(-abs(q-5.3)*2.8)+0.4*exp(-abs(q-4.)*2.7)+.22*exp(-abs(q-6.2)*2.);float f=pow(.5+.5*cos((p.z-4.)*.349066),2.);gl_FragColor=vec4(1.,.61,.26,clamp(a*(.22+f)*n*2.7,0.,.85));}`,
-});
-shimmerMat.fragmentShader=`varying vec3 p;uniform sampler2D grain;
-void main(){
-vec2 uv=p.xz*vec2(.16,.76);
-float n=texture2D(grain,uv).r;
-float f=fract(sin(dot(floor(p.xz*vec2(61.,139.)),vec2(165.7,311.7)))*43758.);
-float distortion=(n-.17)*2.1+(f-.5)*.14+.14*sin(p.z*36.+n*9.);
-float fall=0.;
-float depth=cameraPosition.z-p.z;
-for(int j=0;j<4;j++){
- float dz=mod(cameraPosition.z-4.,18.)+float(j)*18.;
- float q=depth/max(dz,.2);
- float a=abs(p.x-mix(cameraPosition.x,7.49,q)+distortion);
- float b=abs(p.x-mix(cameraPosition.x,-7.49,q)+distortion);
- float e=min(a,b);
- fall+=exp(-abs(q-cameraPosition.y/(cameraPosition.y+5.2))*8.)*(exp(-e*7.)+.4*exp(-e*1.7));
-}
-float curb=smoothstep(7.2,7.6,abs(p.x));
-fall+=curb*(.19+.23*sin(p.z*.41))*exp(-abs(abs(p.x)-8.1+distortion)*.74);
-gl_FragColor=vec4(1.,.685,.37,min(.91,fall*(.21+2.05*n+.39*f)));
-}`;
-let shimmer = mesh(new T.PlaneGeometry(25, 364, 160,1), shimmerMat, 0, 0.027, -162);
-shimmer.rotation.x = -pi / 2;
-{let attr=shimmer.geometry.attributes.position
-for(let i=0;i<attr.count;i++)if(Math.abs(attr.getX(i))>7.16)attr.setZ(i,.153)}
-shimmer.castShadow = false;
 let sea = mesh(
   new T.PlaneGeometry(400, 540, 96, 142),
   waterMat,
@@ -446,7 +412,7 @@ void main(){
 }`
 function reflectedView(){
  const port=gallery===6
- reflection.visible=!!mirrors&&ultra&&(port||mode===2)
+ reflection.visible=!!mirrors&&ultra&&port
  reflection.scale.x=port?400/14:1
  reflection.scale.y=1
  reflection.position.set(port?-212:0,port?-.735:.011,-162)
@@ -1567,7 +1533,7 @@ function wetSurface(m){
  vec3 h=normalize(E+normalize(delta));
  vec2 slope=h.xz+grain*.56;
  float shine=exp(-dot(slope,slope)*145.);
- pool+=(1.24+step(1.5,streetPeriod)*175.*shine)/(distSq+1.)*(1.-smoothstep(600.,1500.,distSq));
+ pool+=(1.24+step(1.5,streetPeriod)*22.*shine)/(distSq+1.)*(1.-smoothstep(600.,1500.,distSq));
  }
  outgoingLight+=vec3(1.,.49,.14)*pool*clamp(.65+grain.x*5.,.13,1.48)*mix(.24,1.,step(1.5,streetPeriod));
  }
@@ -2463,9 +2429,8 @@ function lighting(i) {
   waterMat.uniforms.ink.value.set(ink);
   waterMat.uniforms.foam.value.set(i === 2 ? 0x6da4b4 : 0xe6ffff);
   red.emissive.set(i === 2 ? 0xa52b18 : 0x160500);
-  pavingMat.roughness=i===2?.22:.74
-  pavingMat.metalness=i===2?.49:.04
-  shimmer.visible=i===2
+  pavingMat.roughness=i===2?.49:.74
+  pavingMat.metalness=.04
   limestone.emissive.set(i===2?0x52321b:0)
   white.emissive.set(i===2?0x291e15:0)
   stone.emissive.set(i===2?0x100e0b:0)
@@ -2474,9 +2439,9 @@ function lighting(i) {
   lamp.color.set(i === 0 ? 0xfff1cd : 0xffce88);
   windows.emissive.set(i === 2 ? 0x544131 : 0x040505);
   glass.emissive.set(i === 2 ? 0xd27826 : 0x050405);
-  road.roughness = [0.87, 0.77, 0.29][i];
-  road.metalness = i === 2 ? 0.37 : 0.03;
-  highway.roughness=[.84,.66,.27][i];highway.metalness=[.025,.07,.29][i]
+  road.roughness = [0.87, 0.77, 0.81][i];
+  road.metalness = 0.03;
+  highway.roughness=[.84,.66,.8][i];highway.metalness=[.025,.07,.025][i]
   bronzeGlass.emissive.set([0x07121c,0x201b1a,0x151d27][i])
   bronzeGlass.roughness=.15
   lamp.color.multiplyScalar([1,1.9,3.8][i])
@@ -3049,21 +3014,47 @@ async function start() {
   );
   shadow.rotation.x = -pi / 2;
   shadow.castShadow = false;
-  let beam = mesh(
-    new T.PlaneGeometry(9, 20),
-    basic(0xffefbf, {
-      map: glowtex,
-      transparent: true,
-      opacity: 0.59,
-      blending: T.AdditiveBlending,
-      depthWrite: false,
-    }),
-    0,
-    0.032,
-    0,
-  );
-  beam.rotation.x = -pi / 2;
-  beam.castShadow = false;
+  // Light positions and aim are in world space, including the bridge grade.
+  const beams=[-1,1].map(side=>{
+    const light=new T.SpotLight(0xfff1d8,0,29,.36,.78,1)
+    scene.add(light,light.target)
+    return {side,light}
+  })
+  let highBeam=false
+  const headSwitch=$('#headSwitch')
+  function configureLights(high){
+    highBeam=high
+    headSwitch.setAttribute('aria-pressed',String(high))
+    headSwitch.querySelector('span').textContent=high?'Дальний':'Ближний'
+    for(const {light} of beams){
+      light.angle=high?.154:.39
+      light.decay=high?.55:1
+      light.distance=high?74:28
+      light.penumbra=high?.65:.78
+      light.color.set(high?0xf3f8ff:0xfff1d8)
+    }
+  }
+  configureLights(false)
+  const toggleLight=()=>{
+    if(mode===2&&!walking&&!gallery&&!atlasPanel.open)configureLights(!highBeam)
+  }
+  headSwitch.onclick=toggleLight
+  addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey)toggleLight()})
+  function aimLights(elevation){
+    const on=mode===2&&!walking&&!gallery
+    if(!on&&highBeam)configureLights(false)
+    if(headSwitch.hidden===on)headSwitch.hidden=!on
+    const dx=Math.sin(angle),dz=-Math.cos(angle)
+    for(const {light,side} of beams){
+      light.intensity=on?(highBeam?104:118):0
+      if(!on)continue
+      const far=highBeam?24:9
+      const lateral=side*.61
+      light.position.set(x+dx*1.76-dz*lateral,elevation+.76,z+dz*1.76+dx*lateral)
+      const grade=(roadY(x+dx*3,z+dz*3)-roadY(x-dx*3,z-dz*3))/6
+      light.target.position.set(x+dx*far-dz*side*.92,elevation+far*grade-.12,z+dz*far+dx*side*.92)
+    }
+  }
   const note = $("#note");
   const clean=()=>document.body.classList.toggle('clean')
   document.querySelector('#photo').onclick=clean
@@ -3192,8 +3183,7 @@ async function start() {
     driveRig(dt);
     shadow.position.set(x, elevation+.043, z);
     shadow.rotation.z = -angle;
-    beam.position.set(x + Math.sin(angle) * 5, 0.032, z - 6);
-    beam.visible = mode === 2;
+    aimLights(elevation)
     if(!gallery){
       hero.visible=walking; driver.visible=!walking&&!owned?.closedCabin
       for(const a of arms)for(const o of [a.palm,a.upper,a.lower,a.cuff])o.visible=driver.visible
@@ -3201,9 +3191,6 @@ async function start() {
       const opening=T.MathUtils.clamp((25-Math.abs(ax-10))/12,0,1)*T.MathUtils.clamp((18-Math.abs(az-24))/9,0,1)
       gatePanels.forEach((g,i)=>g.position.set(10,0,24+(i?1:-1)*(2.47+opening*4.86)))
       garageDoor.position.y=2.18+4.5*T.MathUtils.clamp((23-Math.abs(ax-39))/10,0,1)
-      beam.visible=mode===2&&!walking
-      beam.position.set(x+Math.sin(angle)*5,elevation+.044,z-Math.cos(angle)*5)
-      beam.rotation.z=angle
       if(dirty){tilt=0;look=0;pan=null;dirty=false}
       if(!pan&&now>release){look*=Math.exp(-dt*3.5);tilt*=Math.exp(-dt*3)}
       const dir=(walking?yaw:angle)-look
@@ -3226,7 +3213,6 @@ async function start() {
 
     car.visible = shadow.visible = !gallery;
     if (gallery) {
-      beam.visible = false;
       photo();
     }
     sky.position.copy(camera.position);
