@@ -634,6 +634,40 @@ for(let s of [-1,1]){
  box(amber,7.23*s,.28,-84.5,.12,.07,19)
  for(let z=-76;z>-94;z-=3)box(iron,s*7.23,.43,z,.12,.45,.12)
 }
+// Wrap both sides of the canal around the marina rather than ending the water in the sky.
+for(let side of [-1,1]){
+ const edgeZ=side>0?-75:-94
+ box(stone,106,-.7,edgeZ+side*32,169,1.66,64)
+ box(leaf,127,.23,edgeZ+side*36,127,.2,66)
+ box(pavings,105,.17,edgeZ+side*1.52,168,.17,3.04)
+ for(let i=0;i<18;i++){
+  const ax=27+i*8.15,az=edgeZ+side*(4+.7*Math.sin(i))
+  pole(iron,ax,1.93,edgeZ+side, .07,3.6)
+  pole(lamp,ax,3.84,edgeZ+side,.24,.63)
+  put(ball,leaf,ax,1.3,az,3.7,1.32+.41*Math.cos(i),1.81)
+  if(i%2===0){
+    const h=7.6+Math.sin(i)*1.32
+    put(trunk,bark,ax,0,az,h*.12,h,1)
+    put(leaves,frond,ax,h,az,.89,.97,.89).rotation.y=i
+  }
+  if(i>1){
+   const floors=2+Math.floor((1+Math.sin(i*37+side)) * 2.4)
+   const level=3.22*floors
+   box(i%2?white:limestone,ax,level*.5,edgeZ+side*13,7.83,level,9)
+   for(let j=0;j<floors;j++){
+     box(j%3?windows:rooms,ax,j*3.22+1.6,edgeZ+side*8.43,6.65,2.38,.22)
+     box(white,ax,j*3.22+3,edgeZ+side*8.08,8.12,.28,1.42)
+     box(amber,ax,j*3.22+2.86,edgeZ+side*7.39,7.82,.05,.06)
+   }
+  }
+ }
+}
+box(stone,171,-.53,-84,17,1.67,31)
+for(let i=0;i<9;i++){
+ const h=7+5*Math.sin(i*15)
+ box(aqua,170,h/2,-102+i*4.5,10,h,4.23)
+ box(white,170,h,-102+i*4.5,10.43,.31,4.41)
+}
 
 function tower(X, Z, r, levels, finish, club) {
   const ring = (m, y, h, rad) =>
@@ -1076,10 +1110,17 @@ for (let z of [-226.4, -237.6]) {
 for (let z = -3; z > -320; z -= 9)
   for (let s of [-1, 1]) box(lamp, s * 6.6, 0.02, z, 0.11, 0.025, 0.21);
 
-box(stone, -206, -0.45, -232, 140, 1.9, 430);
-box(leaf, -205, 0.55, -232, 136, 0.52, 430);
+box(stone, -206, -0.45, -183, 140, 1.9, 528);
+box(leaf, -205, 0.55, -183, 136, 0.52, 528);
 for (let i = 0; i < 100; i++) {
   let zz = 58 - i * 4.2;
+  if(i<21){
+    box(stone,-136,.14,zz,3.5,1.97,4.25)
+    if(i%3===0){
+      put(trunk,bark,-139,.7,zz,1,7,1)
+      put(leaves,frond,-139,7.7,zz,1,1,1).rotation.y=i
+    }
+  }
   put(ball, leaf, -138, 1.38, zz, 2, 1.4 + R() * 2, 2.4);
   if (i % 4 === 0) pole(lamp, -135, 1.05, zz, 0.12, 1.1);
 }
