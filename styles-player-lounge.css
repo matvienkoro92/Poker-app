@@ -1363,3 +1363,10 @@
  & .garage-workshop__header [data-reset] {font:22px/1 system-ui}
  & .garage-workshop__header [data-reset]::before {content:none}
 }
+
+.player-hall__camera-ui .garage-vehicle-switch > button.garage-guest-login {
+  position:absolute; top:calc(100% + 4px); left:0; width:100%; height:42px;
+  padding:0 6px; border:1px solid #d5aa5e; border-radius:22px;
+  background:#102a20; color:#ffe3a5; font:700 14px/1.2 system-ui,sans-serif;
+  pointer-events:auto;
+}

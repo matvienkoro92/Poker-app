@@ -347,16 +347,28 @@ window.clubTour=(()=>{
       outline(r,top,bottom);
       if(villa)tip.style.maxHeight=Math.max(100,top-28)+"px";
       const h=tip.offsetHeight;
-      const y=innerHeight-bottom>=top?bottom+12:top-h-12;
-      tip.style.top=Math.max(8,Math.min(y,innerHeight-h-12))+"px";
+      const limit=visibleBottom();
+      const y=limit-bottom>=top?bottom+12:top-h-12;
+      tip.style.top=Math.max(8,Math.min(y,limit-h-12))+"px";
     }
-    const rect=bounds();
-    if(!villa&&(!preview||rect.top<7||rect.bottom>innerHeight))
-      target.scrollIntoView({block:"center",behavior:preview?"smooth":"instant"});
+    const nav=document.querySelector(".bottom-nav");
+    function visibleBottom(){
+      const bar=nav?.getBoundingClientRect();
+      return !villa&&bar?.height&&bar.top>0?Math.min(innerHeight,bar.top):innerHeight;
+    }
+    function reveal(){
+      if(villa)return;
+      const rect=bounds();
+      if(rect.top<7||rect.bottom+8>visibleBottom())
+        target.scrollIntoView({block:"center",behavior:"instant"});
+    }
+    if(!preview&&!villa)target.scrollIntoView({block:"center",behavior:"instant"});
+    else reveal();
     place();
-    const ro=new ResizeObserver(place);ro.observe(target);ro.observe(tip);
+    const ro=new ResizeObserver(()=>{reveal();place();});ro.observe(target);ro.observe(tip);
+    if(nav&&!villa)ro.observe(nav);
     signal.addEventListener("abort",()=>ro.disconnect());
-    window.addEventListener("resize",place,{signal});
+    window.addEventListener("resize",()=>{reveal();place();},{signal});
     window.addEventListener("scroll",place,{capture:true,signal});
     if(!preview)document.addEventListener("keydown",e=>{if(e.key==="Escape")finish("skip");},{signal});
     if(!linkOnly)main.focus({preventScroll:true});
