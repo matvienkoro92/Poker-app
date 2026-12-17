@@ -11,7 +11,7 @@
     ["old-school","Старая школа"], ["final-table","За финальным столом"], ["evening-poker21","Вечерний"]
   ];
   const rooms = [
-    ["Гостиная",45,41,"./assets/player-hall/villa-living-games-v6.webp","Здесь можно сыграть в шахматы или нарды с друзьями."],
+    ["Гостиная",45,41,"./assets/player-hall/living-ocean-v1.webp","Здесь можно сыграть в шахматы или нарды с друзьями."],
     ["Бильярдная",72,43,"./assets/player-hall/billiards-table-classic-v4.webp","За этим столом играют в русский бильярд и пул."],
     ["Гараж",66,68,"./assets/player-hall/friends-hall-garage-panorama-v5-hd.webp","Здесь можно выбрать транспорт и подготовиться к заезду."],
     ["Покерная «Свои»",28,61,"./assets/player-hall/friends-lounge-two-aces-v1.webp","Место за общим столом для встреч с друзьями клуба."],
