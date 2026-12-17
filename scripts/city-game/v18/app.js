@@ -1526,7 +1526,7 @@ const roadY=(a,b)=>a< -400&&b< -355?bridgeRise(a,b):0
 const newWater=mesh(new T.PlaneGeometry(2600,1600,152,90),waterMat,-820,-1.15,-1000)
 newWater.rotation.x=-pi/2;newWater.castShadow=false
 const bank=mat(0x467246),quartz=mat(0xe4c89e)
-box(bank,-196,-.76,-559,424,1.12,350)
+box(bank,-183,-.76,-559,398,1.12,350)
 box(bank,-12,-.74,-393,87,1.1,103)
 box(bank,-1617,-.85,Port[1],280,1.43,312)
 const highwayMap=road.map.clone();highwayMap.repeat.set(1,1);highwayMap.needsUpdate=true
@@ -1636,21 +1636,161 @@ for(const s of [-1,1]){
   prev=p
  }
 }
-for(let [X,Z,w,d,h] of [[-98,-539,92,155,15],[-232,-539,99,148,11],[-290,-547,37,96,9],[-202,-737,344,52,16],[47,-570,50,327,13]]){
- const across=w>d
- for(let j=0;j<Math.floor(Math.max(w,d)/22);j++){
-  const a=across?X-w/2+12+j*22:X,b=across?Z:Z-d/2+12+j*22,H=h+(j%4)*3
-  if(locateRoad(a,b).dist<26)continue
-  box(j%3?limestone:white,a,H/2,b,19,H,19)
-  for(let y=2;y<H-1;y+=3.4)for(let s of [-1,1]){
-   box(windows,a+9.54*s,y,b,.13,2.34,17);box(windows,a,y,b+9.54*s,17,2.34,.13)
-   box(white,a,y+1.4,b,20.44,.28,20.44)
-   for(let k=-2;k<=2;k++)box(brass,a+9.68*s,y,b+k*3.47,.15,2.67,.1)
-  }
-  box(teal,a,H+.35,b,18,.73,18)
+// Seafront blocks. Local +Z points towards the pavement.
+{
+const savedSeed=seed
+const tile=mat(0xcbbda6,{map:sidewalkTex}),terracotta=mat(0xb96949),marine=mat(0x08515a)
+function signboard(title,x,y,z,angle,w){
+ const t=tex(768,128,c=>{
+  c.fillStyle='#063833';c.fillRect(0,0,768,128)
+  c.strokeStyle='#c09954';c.lineWidth=5;c.strokeRect(5,5,758,118)
+  c.font='bold 72px Georgia';c.fillStyle='#ffe5a7';c.textAlign='center';c.fillText(title,384,89,720)
+ })
+ const plate=mesh(new T.PlaneGeometry(w,w/6),basic(0xffffff,{map:t}),x,y,z)
+ plate.rotation.y=angle;plate.castShadow=false
+}
+function bed(a,b,n){
+ box(limestone,a,.35,b,3,.74,2)
+ box(hedge,a,.86,b,2.95,.58,1.94)
+ for(let k=0;k<4;k++)crown(a+Math.sin(k*1.6),1,b+Math.cos(k*1.6)*.57,.23)
+ for(let k=0;k<28;k++)put(petal,k%4?flower:lilac,a+2.7*(R()-.5),1.2+R()*.38,b+1.6*(R()-.5),.22,.19,.21)
+ if(n%2===0){
+  const h=7+R()*5
+  put(trunk,bark,a,1,b,1,h,1)
+  crown(a,h+1,b,1.13)
  }
 }
-
+function hotel(x,z,rot,i,name){
+ const c=Math.cos(rot),s=Math.sin(rot),F=3+(i*7%5),H=4+3.3*F
+ const shell=[limestone,white,sand,porcelain][i%4],trim=[marine,terracotta,velvet][i%3]
+ function part(m,u,y,v,w,h,d){
+  const o=box(m,x+u*c+v*s,y,z-u*s+v*c,w,h,d)
+  o.rotation.y=rot;return o
+ }
+ part(tile,0,-.119,2,24,.18,22)
+ part(shell,0,H/2,0,21,H,14)
+ part(bronzeGlass,0,2,7.03,20,3.98,.14)
+ for(let k=-2;k<=2;k++){
+  part(rooms,k*4,1.9,7.15,3.52,3.72,.1)
+  part(brass,k*4,1.9,7.28,.074,3.72,.14)
+  part(trim,k*4,3.36,8.13,3.92,.17,2.06).rotateX(.3)
+  part(trim,k*4,2.96,9.08,3.94,.29,.12)
+ }
+ for(let k=-10;k<=10;k+=4){
+  part(shell,k,2,8,.52,4,2)
+  part(amber,k,2.34,9.05,.14,1.22,.14)
+ }
+ for(let l=0;l<F;l++){
+  const y=4+3.3*l
+  part(white,0,y,1,21.9,.32,16.9)
+  part(l%3?bronzeGlass:rooms,0,y+1.61,7.1,20.1,2.83,.21)
+  for(const side of [-1,1]){
+   part(windows,10.54*side,y+1.65,0,.12,2.6,12.4)
+   for(let j=-4;j<=4;j+=4)part(shell,10.63*side,y+1.6,j,.33,3,.7)
+  }
+  for(let k=-10;k<=10;k+=4){
+   part(shell,k,y+1.65,7.34,.38,3.2,.73)
+   part(iron,k,y+.62,9.19,.078,1.17,.078)
+  }
+  for(let t of [.45,.79,1.22])part(t>1?brass:iron,0,y+t,9.2,20.2,.065,.09)
+  for(let k of [-7,7]){
+   part(trim,k,y+.43,9.28,3,.48,.52)
+   part(hedge,k,y+.78,9.28,3.06,.36,.61)
+   if(l%2===0)for(let f=-2;f<=2;f++)part(f%2?flower:lilac,k+f*.57,y+.77+R()*.28,9.58,.48,.26+R()*.5,.34)
+  }
+ }
+ part(shell,0,H,1,22.3,.51,17.4)
+ part(brass,0,H+.31,1,22.32,.11,17.45)
+ part(trim,0,H+1,-1,13,2,9)
+ if(i%3===0){
+  part(shell,0,H/2+1,8.68,3.18,H-2,1.8)
+  for(let j=-1;j<=1;j++)part(trim,j*.82,H/2+1.9,9.66,.59,H-4-Math.abs(j)*1.6,.33)
+ }
+ if(name)signboard(name,x+s*9.97,4.35,z+c*9.97,rot,9.45)
+}
+// Keep building edges clear of all the drivable junctions.
+for(const [a,b,r,n,k,label] of [
+ [1,-422,-1,10,0,'TWO ACES'],[-48,-420,1,10,1,'MARINA'],
+ [-177,-463,1,8,2,'RIVIERA'],[-127,-463,-1,8,3,'CAFFÈ'],
+ [-76,-453,0,2,4,'PALMS'],[-206,-453,0,5,5,'CLUB 21'],
+ [-36,-681,0,14,6,'GRAND HOTEL'],[-329,-625,-1,3,7,'YACHT CLUB']
+]){
+ for(let j=0;j<n;j++){
+  const x=a-(r?0:j*23),z=b-(r?j*23:0)
+  if(locateRoad(x,z).dist<22)continue
+  hotel(x,z,r*pi/2,j+k,j===0?label:null)
+ }
+}
+for(const [a,b,w,d] of [[-98,-539,57,139],[-249,-548,103,141],[60,-539,105,338],[-187,-735,402,84]]){
+ box(turf,a,-.36,b,w,.49,d)
+ for(let i=0;i<32;i++){
+  const x=a+(R()-.5)*w,z=b+(R()-.5)*d,h=7+R()*12
+  if(locateRoad(x,z).dist<37)continue
+  put(trunk,bark,x,0,z,1,h,1);crown(x,h,z,1.32)
+ }
+}
+for(let id of [0,1,2,3,4,5]){
+ const path=districtRoutes[id]
+ for(let j=1;j<path.length;j+=2){
+  const [x,z]=path[j],[u,w]=path[j-1],len=Math.hypot(x-u,z-w)
+  for(let s of [-1,1]){
+   const a=x+s*13.4*(z-w)/len,b=z-s*13.4*(x-u)/len
+   if(locateRoad(a,b).dist<11||nearJ(a,b,15))continue
+   bed(a,b,j%4===1?2:1)
+  }
+ }
+}
+// Floating finger docks along the western marina.
+box(tile,-376,-.12,-588,14,.18,131)
+for(let i=0;i<10;i++){const z=-643+12*i;box(walnut,-380,.56,z,1,.25,3);box(walnut,-379.5,.92,z,.14,.67,3);for(let t of [-1,1])box(iron,-380,.23,z+t,.87,.53,.13)}
+for(let j=0;j<7;j++){bed(-363+j*2,-488+j*4,2);bed(-309+j*7,-503-j*2,2)}
+box(walnut,-385,-.29,-588,6,.83,130)
+for(let i=0;i<6;i++){
+ const z=-641+i*21
+ box(walnut,-402,-.4,z,32,.65,2.1)
+ for(let j=0;j<5;j++){
+  pole(iron,-387-j*7,.04,z,.23,2.3)
+  pole(white,-387-j*7,1.22,z,.24,.21)
+ }
+}
+// Terminal forecourt, warehouse sheds, crane trusses and stacked cargo.
+box(stone,cx-72,-.34,cz,236,.51,218)
+for(let s of [-1,1]){
+ const X=cx-48,Z=cz+69*s
+ for(let k=-1;k<=1;k+=2){
+  line(V(X+9*k,0,Z-5),V(X,27,Z),.47,brass)
+  line(V(X+9*k,0,Z+5),V(X,27,Z),.47,brass)
+ }
+ line(V(X,27,Z),V(X,36,Z),.37,iron)
+ line(V(X-13,28,Z),V(X,36,Z),.12,iron)
+ box(white,X+5,25,Z,4,4,4);box(windows,X+7.05,25.6,Z,.14,2,3.7)
+ for(let j=0;j<12;j++)line(V(X-13+4*j,28,Z),V(X-9+4*j,31,Z),.14,brass)
+ box(brass,X+11,31,Z,49,.31,.52)
+ for(let i=0;i<5;i++){
+  const a=cx-35+i*16,b=cz+s*43
+  if(locateRoad(a,b).dist<16)continue
+  for(let l=0;l<1+i%3;l++){
+   box([marine,red,terracotta][(i+l)%3],a,1.6+l*3.2,b,14.4,3.2,4.1)
+   for(let j=-6;j<=6;j++)box(iron,a+j,1.6+l*3.2,b-s*2.08,.12,3,.1)
+  }
+ }
+}
+for(let k=-1;k<=1;k++){
+ const a=cx-62,b=cz+k*25
+ box(marine,a,6,b,14,12,24)
+ box(white,a,12,b,15,.53,24)
+ for(let j=-1;j<=1;j++){
+  box(iron,a+7.1,3.5,b+j*7,.3,7,6.1)
+  box(rooms,a+7.1,9,b+j*7,.3,1.5,6.1)
+ }
+}
+signboard('PORT  21',cx-54.75,11,cz,pi/2,10)
+pole(white,cx-23,5,cz,2,10)
+for(let j of [3,7])pole(red,cx-23,j,cz,2.05,1.4)
+pole(iron,cx-23,10,cz,2.72,.47);pole(lamp,cx-23,11.1,cz,1.58,2)
+pole(red,cx-23,12.34,cz,2.1,.52)
+seed=savedSeed
+}
 finish();
 // One set of instanced buffers per shape and finish for the whole moving street
 const lowSphere = new T.SphereGeometry(1, 7, 5);
@@ -2049,6 +2189,19 @@ for (let i = 0; i < 4; i++) {
   rail(V(-.9,4.86,-2.52),V(.9,4.86,-2.52),.071)
   piece(n,ball,lamp,0,6.2,-2.64,.077,.077,.077)
 }
+// Copy the actual instanced pieces, not just the transform hierarchy.
+const yachtKit=[]
+for(const {nodes,g,m} of parts.values())for(const item of nodes)if(item.parent===fleet[0])yachtKit.push({item,g,m})
+for(let i=0;i<6;i++){
+ const yacht=group()
+ for(const {item,g,m} of yachtKit){
+  const copy=piece(yacht,g,m,...item.position.toArray(),...item.scale.toArray())
+  copy.quaternion.copy(item.quaternion)
+ }
+ yacht.position.set(i===5?82:-402,-.66,i===5?69:-630+i*21)
+ yacht.rotation.y=i===5?-.91:-1.39;yacht.scale.setScalar(i===5?1:1.04+i%3*.15)
+ fleet.push(yacht)
+}
 for (let b of parts.values()) {
   b.obj = new T.InstancedMesh(b.g, b.m, b.nodes.length);
   scene.add(b.obj);
@@ -2091,9 +2244,6 @@ function traffic(dt) {
   }
 }
 
-const moored=fleet[0].clone()
-moored.position.set(82,-.66,69);moored.rotation.y=-.91
-scene.add(moored);fleet.push(moored)
 let gallery = 0,
   backup,
   orbit = 0;
