@@ -1038,9 +1038,8 @@ function royalPortrait(look,scale=1){
  c.drawImage(sprite,0,0,1024,1536)
  // Keep the jacket and cuffs. Compose the same face and hand layers as the wardrobe.
  c.clearRect(325,0,380,234)
- for(const x of [190,834]){
-  c.save();c.beginPath();c.moveTo(x-95,766);c.quadraticCurveTo(x,720,x+95,766);c.lineTo(x+95,980);c.lineTo(x-95,980);c.closePath();c.clip();c.clearRect(x-95,730,190,250);c.restore()
- }
+ // Cut the original cuffs above the white fabric.
+ for(const x of [190,834])c.clearRect(x-95,716,190,258)
  c.drawImage(head,358,-5,308,308)
  c.save();c.clip(new Path2D('M425 0H599V27L613 27L603 77Q512 40 419 77L411 27H425Z'));c.drawImage(sprite,0,0,1024,1536);c.restore()
  const [, ,hands,metal]=assets.layers
@@ -1050,31 +1049,47 @@ function royalPortrait(look,scale=1){
   const watch=side&&look.watch&&look.watch!=='none'&&wardrobeImage(wornWatchSource(look.watch))
   c.save()
   if(!side){c.translate(1024,0);c.scale(-1,1)}
-  c.translate(side?835:837,750);c.rotate(-.218)
-  c.save();c.globalCompositeOperation='destination-over'
-  c.drawImage(hands,630,0,624,1254,-84,-16,156,214);c.restore()
-  // Shade the wrist underneath the shirt cuff, behind the jewellery.
-  c.save();c.globalCompositeOperation='source-atop'
-  c.rotate(.218)
-  const shade=c.createLinearGradient(0,-6,0,10)
-  shade.addColorStop(0,'rgba(24,10,5,.80)');shade.addColorStop(1,'rgba(24,10,5,0)')
-  c.fillStyle=shade;c.beginPath();c.moveTo(-44,-3);c.quadraticCurveTo(-3,-11,39,-3);c.lineTo(39,10);c.lineTo(-44,10);c.fill();c.restore()
+  // Sleeve, wrist and accessories share a local axis. The cuff overlaps the wrist.
+  c.translate(side?825:833,736);c.rotate(-.242)
+  c.drawImage(hands,630,0,624,1254,-80,-15,156,214)
+  c.save()
+  c.globalCompositeOperation='source-atop'
+  const shade=c.createLinearGradient(0,-5,0,14)
+  shade.addColorStop(0,'#100806ed');shade.addColorStop(1,'#10080600')
+  c.fillStyle=shade;c.fillRect(-41,-5,82,19);c.restore()
+  const fabric=(colors)=>{
+   const g=c.createLinearGradient(-42,0,42,0)
+   colors.forEach(([stop,color])=>g.addColorStop(stop,color))
+   return g
+  }
+  c.fillStyle=fabric([[0,'#322c2c'],[.08,'#a8a2a3'],[.22,'#eee9e6'],[.56,'#fffdfa'],[.87,'#d7d3d5'],[1,'#443e41']])
+  c.fill(new Path2D('M-39 -25H39V1Q0 8 -39 1Z'))
+  const fold=c.createLinearGradient(0,-10,0,1)
+  fold.addColorStop(0,'#1b1215aa');fold.addColorStop(.55,'#1b121514');fold.addColorStop(1,'#1b121500')
+  c.fillStyle=fold;c.fillRect(-39,-17,78,18);c.save()
+  // Reuse the original jacket texture down to its curved hem.
+  c.beginPath();c.moveTo(-70,-92);c.lineTo(70,-92);c.lineTo(70,-13)
+  c.quadraticCurveTo(0,-2,-70,-13);c.closePath();c.clip()
+  c.rotate(.242);c.translate(side?-825:-833,-736)
+  if(!side){c.translate(1024,0);c.scale(-1,1)}
+  const sx=side?740:100
+  c.drawImage(sprite,sx,634,186,124,sx,634,186,124);c.restore()
   c.shadowColor='#170c09ce';c.shadowBlur=3*scale;c.shadowOffsetY=2*scale
-  const gap=Math.min(17,(watch?.naturalWidth?37:62)/Math.max(stack.length,1))
+  const gap=Math.min(17,(watch?.naturalWidth?31:62)/Math.max(stack.length,1))
   stack.forEach((value,i)=>{
-   const y=3+(stack.length-i-.5)*gap
-   const w=83+Math.max(0,y-33)*.41
+   const y=9+(stack.length-i-.5)*gap
+   const w=77+Math.max(0,y-35)*.38
    c.save()
    c.filter=({1:'hue-rotate(-19deg) saturate(.66) brightness(.8)',5:'grayscale(1) brightness(.93)',25:'sepia(.4) hue-rotate(155deg)',50:'hue-rotate(235deg)',100:'grayscale(1) brightness(.55)',250:'hue-rotate(-52deg)',500:'hue-rotate(115deg)'})[value]||'none'
-   c.translate(-4,y);c.rotate(.085);c.drawImage(metal,0,value===5||value===25?380:80,1254,300,-w/2,-gap*.57,w,gap*1.14)
+   c.translate(-.5,y);c.drawImage(metal,0,value===5||value===25?380:80,1254,300,-w/2,-gap*.57,w,gap*1.14)
    c.restore()
   })
   if(watch?.naturalWidth){
-   const y=25+gap*stack.length,w=75+Math.max(0,y-33)*.39,h=w*watch.naturalHeight/watch.naturalWidth
-   c.save();c.translate(-2.5,y);c.rotate(.06);c.drawImage(watch,-w/2,-h/2,w,h);c.restore()
+   const y=33+gap*stack.length+(stack.length?6:0),w=76+Math.max(0,y-37)*.42,h=w*watch.naturalHeight/watch.naturalWidth
+   c.save();c.globalCompositeOperation='source-atop';c.translate(0,y);c.drawImage(watch,-w/2,-h/2,w,h);c.restore()
   }
   if(side&&set.ring!=null){
-   c.translate(-30,125);c.rotate(.19)
+   c.translate(-26,126);c.rotate(.19)
    if(!set.gold)c.filter='grayscale(1)'
    c.drawImage(metal,245,700,745,535,-18,-13,36,26)
    if(set.ring!==7){c.filter='none';c.shadowColor='transparent';c.globalAlpha=.68;c.fillStyle=['#a745db','#12925d','#155fc4','#1bd5ea','#e4273a','#fa8510','#f4bd21'][set.ring];c.beginPath();c.roundRect(-9,-10,18,18,4);c.fill()}
