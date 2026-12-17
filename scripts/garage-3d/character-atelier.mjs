@@ -18,6 +18,7 @@ const noise=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v
 
 export async function buildSculptedCharacter(G,look,{streetFinish=false,streetSilhouette=false}={}){
  const root=new T.Group(),rig=createCharacterRig(root),geometries=[],materials=[],textures=[],shape=characterShape(look.body),shorts=G.wardrobeSubcategory('pants',look.pants)==='shorts',tee=look.suit?.endsWith('Tee'),tank=look.suit?.endsWith('Tank'),helmet=look.helmet&&look.helmet!=='none';
+ const prize=look.villaKit?.outfit
  const showFace=!helmet||look.visor==='open';
  const sculptPending=Promise.all(['head','face-v2','hand-left','hand-right','shirt-'+(tank?'tank':tee?'tee':'jacket'),shorts?'shorts':'pants',...(helmet?['helmet-shell']:[])].map(sculptGeometry));
  const material=(color,roughness=.8,metalness=0,physical=false)=>{const Type=physical?T.MeshPhysicalMaterial:T.MeshStandardMaterial;const m=new Type({color,roughness,metalness});materials.push(m);return m;};
@@ -217,6 +218,15 @@ for(let i=0;i<shirtPoints.count;i++)seamRegion.push(Math.abs(shirtPoints.getX(i)
  function stitch(points,mat,name,front=true,r=.0016){return line(points.map(([x,y])=>[x,y,clothZ(x,y,front)+(front?.0025:-.0065)]),r,mat,4,name);}
  // The shorts/pants fork is a continuous manifold, with stitched real pockets.
  add(sourceMeshes[5],pants,4,'pants-body');
+ if(prize!=null){
+  const band=material('#19181b',.42,.16)
+  loft([[0,.122,.003,.383,.207],[0,.058,.003,.411,.212],[0,-.015,.002,.434,.221]],band,4,'champion-waistband',{rings:9,sides:48})
+  const buckle=new T.BoxGeometry(.152,.078,.023)
+  buckle.translate(0,.041,.225);add(buckle,gold,4,'champion-buckle')
+  const insert=new T.BoxGeometry(.117,.047,.024)
+  insert.translate(0,.041,.23);add(insert,band,4,'champion-buckle-inset')
+ }
+
  for(const s of [-1,1]){
   if(shorts)hemBand(s*.245,-.676,-.020,.183,.174,pants,4,'sewn-shorts-hem',.018);else hemBand(s*.41,-1.548,-.020,.102,.092,pantsEdge,4,'sewn-pants-hem',.020);
   stitch([[s*.32,-.035],[s*.36,-.13],[s*.392,-.23]],pantsEdge,'front-pocket');
@@ -227,7 +237,7 @@ for(let i=0;i<shirtPoints.count;i++)seamRegion.push(Math.abs(shirtPoints.getX(i)
  }
  stitch([[0,.08],[0,-.06],[.019,-.19]],pantsEdge,'fly-stitch');
  // Distinct jacket details are authored geometry, not front-view photographs.
- if(!tee&&!tank&&!/Knit|Puffer|Hoodie/i.test(look.suit)){
+ if(prize==null&&!tee&&!tank&&!/Knit|Puffer|Hoodie/i.test(look.suit)){
   const bomber=/Bomber/i.test(look.suit),inner=bomber?clothEdge:material('#171b1d',.92),trim=material('#303432',.84);
   const pos=[],uv=[],idx=[],nx=8,ny=36;
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const y=.20+j/ny*.96,x=(i/nx-.5)*(bomber?.031:(.15+.055*j/ny));pos.push(x,y,clothZ(x,y,true)+.006);uv.push(i/nx,j/ny);if(i<nx&&j<ny){const k=j*(nx+1)+i;idx.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1);}}
@@ -286,24 +296,40 @@ for(let i=0;i<shirtPoints.count;i++)seamRegion.push(Math.abs(shirtPoints.getX(i)
   const flap=new T.BoxGeometry(.17,.045,.015);flap.translate(x,y+.08,z+.024);add(flap,pantsEdge,4,'cargo-pocket-flap',false);
  }
  // The patch follows the actual cloth surface and is available on jackets as well as tees.
- if(look.patch&&look.patch!=='none'){
+ if(prize==null&&look.patch&&look.patch!=='none'){
   const map=new T.CanvasTexture(G.patchCanvas(look));map.colorSpace=T.SRGBColorSpace;textures.push(map);const mat=new T.MeshStandardMaterial({map,roughness:.94,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});materials.push(mat);
   const vertices=[],uv=[],faces=[],cols=12,rows=6;for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const x=-.285+i/cols*.235,y=.91-j/rows*.088;vertices.push(x,y,clothZ(x,y,true)+.004);uv.push(i/cols,1-j/rows);if(i<cols&&j<rows){const k=j*(cols+1)+i;faces.push(k,k+cols+1,k+1,k+1,k+cols+1,k+cols+2);}}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(faces);geo.computeVertexNormals();add(geo,mat,1,'sewn-word-patch',false);
  }
- const prize=look.villaKit?.outfit
+
  if(prize!=null&&G.paintPrizeVest){
   const fabric=document.createElement('canvas');fabric.width=1024;fabric.height=1536
   const ctx=fabric.getContext('2d')
   ctx.fillStyle=G.item('suit',look.suit).color;ctx.fillRect(0,0,1024,1536)
   G.paintPrizeVest(ctx,prize)
+  sewnCloth.sheen=.42;sewnCloth.sheenColor.set('#a39b9b');sewnCloth.sheenRoughness=.65
+  sewnCloth.roughness=[.72,.8,.42,.56,.58,.47,.68,.58][prize]
+  const braid=material([0xc3b9e8,0xc69843,0x899fba,0xb8a674,0xd7ae60,0xe5cc90,0xcdab61,0xb79859][prize],.34,.53)
+  for(const sign of [-1,1]){
+   if(prize===7||prize===6){
+    const seam=[[.211,1.173],[.174,1.02],[.115,.84],[.061,.675],[.003,.502]]
+    line(seam.map(([u,y])=>[u*sign,y,clothZ(u*sign,y)+.006]),.005,braid,1,'tuxedo-edge')
+   }
+  }
+  if(prize!==4&&prize!==1)for(const y of [.43,.31,.19]){
+   const button=new T.SphereGeometry(.021,14,9)
+   button.scale(1,1,.48);button.translate(0,y,clothZ(0,y)+.005)
+   add(button,braid,1,'champion-stud',false)
+  }
   const map=new T.CanvasTexture(fabric);map.colorSpace=T.SRGBColorSpace;map.flipY=false
   textures.push(map);sewnCloth.color.set(0xffffff);sewnCloth.map=map
   const coords=garment.geometry.getAttribute('bodyUv').clone()
   for(let j=0;j<coords.count;j++){
    const x=shirtPoints.getX(j),y=shirtPoints.getY(j),z=shirtPoints.getZ(j)
-   coords.setXY(j,z>0 ? .5+x*.385 : (x<0 ? .1 : .9),(710-370*y)/1536)
+   coords.setXY(j,Math.abs(x)<.485&&z>0 ? .5+x*.385 : (x<0 ? .1 : .9),(710-370*y)/1536)
   }
+  // Keep the back and sleeves on plain cloth; never interpolate across the chest artwork.
+  for(let j=0;j<coords.count;j++)if(shirtPoints.getZ(j)<=0)coords.setY(j,.07)
   garment.geometry.setAttribute('uv',coords)
  }
  if(streetFinish&&!tank&&prize==null){
@@ -375,7 +401,7 @@ for(let i=0;i<shirtPoints.count;i++)seamRegion.push(Math.abs(shirtPoints.getX(i)
  const limbMeshes=root.children.filter(m=>m.name.startsWith('fur-arm-')||m.name.startsWith('fur-leg-'));
  for(const mesh of limbMeshes){const arm=mesh.name.startsWith('fur-arm');furOn(mesh,1800,arm?2:4,a=>arm?a.y<(tank?1.10:tee?.80:.015):shorts&&a.y<-.68,.021);}
  // Wardrobe art is used solely as a print decal on the curved shirt surface.
- if(tee||tank){
+ if(prize==null&&(tee||tank)){
   const printLook={...look,hair:'hairNatural',glasses:'none',watch:'none',ring:'none',necklace:'none',body:'bodyNormal',helmet:'none',hat:'none',patch:'none'};await G.loadWardrobe(printLook);const image=new Image();image.src='./assets/player-hall/standing-monkey-v1.webp';await image.decode();const art=G.renderCharacter(image,printLook),canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1536;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(art,0,1536-art.height);const pixels=ctx.getImageData(0,0,1024,1536);
   for(let y=0;y<1536;y++)for(let x=0;x<1024;x++){const i=(y*1024+x)*4,r=pixels.data[i]/255,g=pixels.data[i+1]/255,b=pixels.data[i+2]/255,lum=(r+g+b)/3,ink=Math.max(smooth(.23,.50,lum),smooth(.15,.30,r)*smooth(.02,.12,r-g));pixels.data[i+3]*=x>340&&x<684&&y>315&&y<663?ink:0;}
   ctx.putImageData(pixels,0,0);const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;textures.push(map);const decal=new T.MeshStandardMaterial({map,transparent:true,alphaTest:.03,depthWrite:false,roughness:.96,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-1});materials.push(decal);

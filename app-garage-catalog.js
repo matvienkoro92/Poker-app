@@ -893,8 +893,8 @@ function paintPrizeVest(c,i){
  const colors=[
  ['#301b50','#8143b7','#e3c9ff'],['#1b493b','#368360','#ffd571'],
  ['#172431','#354d69','#9ad5ff'],['#073348','#057f89','#ffe4a0'],
- ['#551624','#cb3039','#fff2c2'],['#242334','#ea5a16','#fff1d2'],
- ['#46171d','#af5d27','#ffdc78'],['#161922','#842944','#fbe5b3']
+ ['#551624','#cb3039','#fff2c2'],['#242334','#d34e15','#fff1d2'],
+ ['#46171d','#af5d27','#ffdc78'],['#161922','#68233e','#fbe5b3']
  ][i]
  if(!colors)return
  c.save()
@@ -902,7 +902,7 @@ function paintPrizeVest(c,i){
  function path(d,fill,edge,width=4){const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke(p)}return p}
  const shade=c.createLinearGradient(330,0,700,25)
  ;[dark,mid,dark,mid,dark].forEach((s,j)=>shade.addColorStop(j/4,s))
- const bib='M334 277L399 248Q510 345 625 248L690 277Q626 396 656 510L662 664Q512 697 362 664L368 510Q398 396 334 277Z'
+ const bib='M334 277L399 248Q510 365 625 248L690 277Q626 396 656 510L662 664Q512 697 362 664L368 510Q398 396 334 277Z'
  c.lineJoin='round'
  c.clip(path(bib,shade,dark,10))
  function pair(fn){for(const k of [-1,1]){c.save();c.translate(512,0);c.scale(k,1);fn();c.restore()}}
@@ -929,13 +929,50 @@ function paintPrizeVest(c,i){
  if(i===4){path('M325 547Q512 585 699 547V647Q512 676 325 647Z',dark,light,7);path('M450 557H574L598 608L574 652H450L426 608Z',light);c.fillStyle=dark;c.font='900 57px sans-serif';c.textAlign='center';c.fillText('KO',512,626)}
  else for(let j=0;j<3;j++){c.beginPath();c.arc(512,551+j*44,10,0,Math.PI*2);c.fillStyle=light;c.fill()}
  }
- path(bib,null,light,9)
+  // Broad satin highlights and recessed seams survive the small profile crop.
+ const drape=c.createLinearGradient(352,0,671,0)
+ for(const [x,a] of [[0,.5],[.09,.04],[.18,.27],[.26,.04],[.47,.15],[.5,.36],[.54,.12],[.72,0],[.82,.19],[.94,.04],[1,.49]])drape.addColorStop(x,'rgba(8,5,12,'+a+')')
+ c.fillStyle=drape;c.fillRect(320,220,400,480)
+ const gleam=c.createLinearGradient(335,300,667,607)
+ ;['#704320','#fff5c7','#a97036','#fff6cb','#ad763d'].forEach((col,j)=>gleam.addColorStop(j/4,col))
+ const edge=i===2||i===0?'#b4cde1':gleam
+ c.shadowColor='#080812bb';c.shadowBlur=6;c.shadowOffsetY=4
+ pair(()=>{
+  path('M82 435Q65 557 105 676',null,'#0b0c1966',5)
+  path('M85 435Q68 557 108 676',null,'#ffffff2e',2)
+  if([0,2,3,6,7].includes(i)){
+   path('M51 554L131 533L133 546L55 567Z',dark,'#0d0e18',2)
+   path('M52 554L130 534',null,edge,2)
+  }
+ })
+ if(i===7||i===6){
+  const satin=c.createLinearGradient(366,0,656,0)
+  ;['#101321','#363843','#171621','#090c16','#303442','#10101b'].forEach((v,j)=>satin.addColorStop(j/5,v))
+  pair(()=>{path('M0 526L85 252L148 310L88 333L129 355Z',satin,edge,3)})
+  if(i===7){
+   pair(()=>{path('M0 335Q35 301 62 317L56 371Q36 380 0 352Z',shade,'#260d1b',3)})
+   path('M495 326Q512 320 529 326L527 359Q512 365 497 359Z',dark)
+   path('M603 425L638 410L642 428Z','#fffcf0')
+   path('M588 430L651 424',null,edge,5)
+  }
+ }
+ if(i!==4&&i!==1){
+  for(const y of [551,595,639]){
+   const stud=c.createRadialGradient(509,y-3,1,512,y,11)
+   stud.addColorStop(0,'#fffada');stud.addColorStop(.52,i===2?'#8b99a5':'#d7ad60');stud.addColorStop(1,'#4d3724')
+   c.fillStyle=stud;c.beginPath();c.arc(512,y,9,0,Math.PI*2);c.fill()
+  }
+ }
+ c.shadowBlur=0;c.shadowOffsetY=0
+ path(bib,null,edge,5)
+ c.setLineDash([6,5]);path('M365 650Q510 684 660 650',null,'#fff6d780',2)
+
  c.restore()
 }
 function applyVillaLook(v){
  const kit=v.villaKit
  if(!kit)return v
- const styles=['charcoalHoodie blackDenim combatBlack none','stoneOvershirt indigoJeans hikingBrown pokerClassicCap','leatherBiker stoneCargo combatBlack none','navyBusiness navyBusinessPants blackOxford italianFedora','poker21RedTank oceanShorts jordanChicago none','outfit_enduro_suit outfit_enduro_pants outfit_enduro_shoes outfit_enduro_hat','sovietShearling ivoryLinen brownLoafers furBoyar','charcoalBusiness charcoalBusinessPants blackOxford none']
+ const styles=['charcoalHoodie blackDenim combatBlack none','stoneOvershirt indigoJeans hikingBrown pokerClassicCap','leatherBiker stoneCargo combatBlack none','navyBusiness navyBusinessPants blackOxford italianFedora','velvetDinner blackDenim combatBlack none','outfit_enduro_suit outfit_enduro_pants outfit_enduro_shoes outfit_enduro_hat','sovietShearling ivoryLinen brownLoafers furBoyar','charcoalBusiness charcoalBusinessPants blackOxford none']
  const result={...v}
  if(styles[kit.outfit]){
   const [suit,pants,shoes,hat]=styles[kit.outfit].split(' ')

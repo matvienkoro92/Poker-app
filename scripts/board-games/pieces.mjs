@@ -36,16 +36,16 @@ const heads={
 function tournamentPiece(type,color,p){
  const i=p.i,white=color==='w',edge=white?'#161222':'#fff0c8',fill=white?'#fff5dc':p.base,ink=white?p.base:p.trim
  let detail=''
- if(type==='b')detail='<path d="M37 10L29 20" fill="none" stroke-width="3"/>'
+ if(type==='b')detail='<path d="M37 10L29 20" style="fill:none;stroke-width:3"/>'
  if(type==='q')detail='<circle cx="12" cy="11" r="3"/><circle cx="48" cy="11" r="3"/><circle cx="30" cy="6" r="3"/>'
  if(type==='n')detail='<circle cx="24" cy="16" r="1.7" fill="'+edge+'"/>'
  if(i===3&&type==='n')detail+='<path d="M36 13L45 4L42 17M39 19L52 14L44 25Z"/>'
- if(i===2&&type==='p')detail='<rect x="22" y="17" width="16" height="7" rx="2" fill="'+ink+'"/>'
- if(i===0&&type==='p')detail='<path d="M18 22Q30 -5 42 22L37 28H23Z"/><path fill="'+ink+'" d="M24 21Q30 13 36 21L34 25H26Z"/>'
+ if(i===2&&type==='p')detail='<rect x="22" y="17" width="16" height="7" rx="2" style="fill:'+ink+'"/>'
+ if(i===0&&type==='p')detail='<path d="M18 22Q30 -5 42 22L37 28H23Z"/><path style="fill:'+ink+'" d="M24 21Q30 13 36 21L34 25H26Z"/>'
  if(i===1&&type==='p')detail='<path d="M14 20H46L39 17L36 10H24L21 17Z"/>'
  if(i===4&&type==='p')detail='<path d="M20 25L17 17Q15 7 28 8L35 10L38 16Q46 13 41 22L36 27Z"/>'
- if(i===5&&type==='p')detail='<path d="M19 18H39L36 24H19Z" fill="'+ink+'"/>'
- return `<svg viewBox="0 0 60 60" class="piece tournament-piece" aria-hidden="true"><g transform="${type==='p'?'translate(6 10) scale(.8)':'translate(0 0)'}" style="fill:${fill};stroke:${edge};stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round"><path d="${bodies[i]}"/><path d="${heads[type]}"/>${detail}<path d="M15 46H45L49 53V56H11V53Z"/><path d="M16 50H44" stroke="${p.color}" stroke-width="4"/><path d="${crests[i]}" fill="${ink}" stroke="none"/></g></svg>`
+ if(i===5&&type==='p')detail='<path d="M19 18H39L36 24H19Z" style="fill:'+ink+'"/>'
+ return `<svg viewBox="0 0 60 60" class="piece tournament-piece${white?'':' black'}" style="--piece-fill:${fill};--piece-stroke:${edge}" aria-hidden="true"><g transform="${type==='p'?'translate(6 10) scale(.8)':'translate(0 0)'}" style="fill:${fill};stroke:${edge};stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round"><path d="${bodies[i]}"/><path d="${heads[type]}"/>${detail}<path d="M15 46H45L49 53V56H11V53Z"/><path d="M16 50H44" style="stroke:${p.color};stroke-width:4"/><path d="${crests[i]}" style="fill:${ink};stroke:none"/></g></svg>`
 }
 export function pieceSVG(type,color,style='classic'){const prize=series.find(s=>s.id===style)
  if(prize)return tournamentPiece(type,color,prize)
