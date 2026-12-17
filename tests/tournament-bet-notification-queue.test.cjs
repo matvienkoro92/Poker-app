@@ -37,3 +37,13 @@ test('batch deadline pauses before sending another recipient and continues next 
 test('personal registration is retried independently of the broadcast',async()=>{
  const f=fixture();f.state.creationNotification.createdByPlayer=true;f.state.creationNotification.entries=[{stake:100}];let registrations=0;f.subscriptions.notifyRegistration=async()=>{registrations++;return {ok:true};};await f.queue.drain('token');f.setFail(null);await f.queue.drain('token');assert.equal(registrations,1);
 });
+test('immediate delivery targets only the new event and cron skips completed delivery',async()=>{
+ const f=fixture();
+ f.setFail(null);
+ await f.queue.drain('token','another-event');
+ assert.deepEqual(f.sent,[]);
+ await f.queue.drain('token',f.state.id);
+ assert.deepEqual(f.sent,['group','a','b']);
+ await f.queue.drain('token');
+ assert.deepEqual(f.sent,['group','a','b']);
+});
