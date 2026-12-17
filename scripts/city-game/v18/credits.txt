@@ -1,0 +1,16 @@
+PokerMonkey World V14 | Asset attribution
+Apex.glb derived from CarConcept © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick.
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Creative Commons Attribution 4.0 International https://creativecommons.org/licenses/by/4.0/
+Adapted for traffic with simplified exterior geometry, reduced textures, interior and engine parts removed, opaque glass, modified paint and moving wheels. No endorsement implied. Trademarks remain with their owners.
+
+Poly Haven | CC0
+https://polyhaven.com/a/venice_sunset
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/beige_wall_001
+https://creativecommons.org/publicdomain/zero/1.0/
+Three.js | MIT license embedded in HTML
+Leo, Elena, Max | MakeHuman and MPFB community, CC0 base, morphs, clothing, footwear, eyes and hair. Adapted skinning, textures, rig, custom motion tracks and GLB assembly.
+https://github.com/makehumancommunity/mpfb2/tree/master/src/mpfb/data
+https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+V14 • Palm frond and lounge window textures generated for this demo with OpenAI. Yacht, palm crown and architectural geometry generated in app.js.

@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Two Aces · Город</title>
 <style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#051b16;color:#ffdda0;font:16px system-ui;text-align:center}p{color:#fff;padding:.4em;max-width:330px}progress{width:80%;accent-color:#deb660}button,a{display:inline-block;background:#ffda8b;color:#08231e;padding:12px;border:0;border-radius:12px;font:inherit;text-decoration:none;margin:5px}[hidden]{display:none}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
-<main><h1>♠ Two Aces · V14</h1><progress id="bar" max="13622926" value="0"></progress><p id="msg">Запускаем загрузчик…</p><button hidden id="again">Повторить</button><a id="save" hidden download="Two-Aces-v14.html">Скачать игру</a></main>
+<main><h1>♠ Two Aces · V18</h1><progress id="bar" max="13622926" value="0"></progress><p id="msg">Запускаем загрузчик…</p><button hidden id="again">Повторить</button><a id="save" hidden download="Two-Aces-v18.html">Скачать игру</a></main>
 <script>
 const msg=document.querySelector('#msg'),bar=document.querySelector('#bar'),again=document.querySelector('#again'),save=document.querySelector('#save')
 again.onclick=()=>location.reload()
@@ -27,7 +27,7 @@ async function read(file,size,base,attempt){
  }finally{clearTimeout(timer)}
 }
 async function load(){
- const token=location.hash.slice(1)
+ const token=location.hash.slice(1)||sessionStorage.getItem('monkey-coast-preview')||''
  if(!/^[A-Za-z0-9_-]{43}$/.test(token))return fail('Для входа нужна полная ссылка с ключом')
  if(!window.DecompressionStream||!window.crypto?.subtle)return fail('Открой ссылку в актуальном Chrome или Safari')
  msg.textContent='Загружаем город · 0%'
@@ -60,12 +60,12 @@ async function load(){
  }catch{return fail('Не удалось расшифровать игру. Открой полную ссылку с ключом.')}
  const blob=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).blob()
  msg.textContent='Обновляем город…'
- const patch=await fetch('./v14.txt',{cache:'no-store',signal:AbortSignal.timeout(25000)})
- if(!patch.ok)throw Error('V14')
+ const patch=await fetch('./v18.txt',{cache:'no-store',signal:AbortSignal.timeout(25000)})
+ if(!patch.ok)throw Error('V18')
  const buf=Uint8Array.from(atob(await patch.text()),c=>c.charCodeAt(0))
  const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12))
  const [head,end,script,from]=await new Response(new Blob([decoded]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
- try{sessionStorage.setItem('monkey-coast-preview',location.hash.slice(1))}catch{}
+ try{sessionStorage.setItem('monkey-coast-preview',token)}catch{}
  const url=URL.createObjectURL(new Blob([head,(await blob.text()).slice(from,end),script],{type:'text/html;charset=utf-8'}))
  save.href=url; save.hidden=false
  msg.textContent='Готовим 3D-сцену…'
@@ -75,8 +75,8 @@ async function load(){
  const start=Date.now(),check=setInterval(()=>{
   if(frame.contentWindow.ready){
    clearInterval(check);frame.style.opacity=1;frame.style.pointerEvents='auto';frame.focus();document.querySelector('main').hidden=true
-  }else if(Date.now()-start>60000){
-   clearInterval(check);fail('3D-сцена не запустилась за минуту. Проверь аппаратное ускорение или скачай игру.')
+  }else if(Date.now()-start>150000){
+   clearInterval(check);fail('3D-сцена не запустилась за 150 секунд. Проверь аппаратное ускорение или скачай игру.')
   }else msg.textContent='Готовим 3D-сцену · '+Math.floor((Date.now()-start)/1000)+' с'
  },300)
 }
