@@ -19,9 +19,15 @@ const values=[1,5,10,25,50,100,250,500],names=['Бронза','Серебро','
 let kit={},pending=false
 const rewards={vehicle:'Транспорт',paint:'Золотая окраска',outfit:'Образ',ring:'Перстень',cue:'Кий',table:'Бильярдный стол',backgammon:'Нарды',checkers:'Фишки',chess:'Шахматы',frame:'Рамка профиля',watch:'Часы Royal',villa:'Оформление виллы',throne:'Трон в гостиной'}
 function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','throne'].includes(k)||i===7).filter(k=>k!=='paint'||n>=2)}
+function prizePreview(i){
+ const pieces=parent.PokerLivingBoardPreview?.pieceSVG
+ if(!pieces)return ''
+ const row=side=>Array.from('prnbqk',t=>pieces(t,side,'aces-'+i)).join('')
+ return '<div style="background:#576165;border-radius:12px;display:grid;grid-template-columns:repeat(6,1fr);max-width:420px;margin:12px auto;padding:6px" aria-label="Шахматы">'+row('w')+row('b')+'</div>'
+}
 function kitView(i,n){
  const row=(k,label,on)=>'<button class="chip" data-slot="'+k+'" '+(!owner||!n||pending?'disabled':'')+' style="color:inherit;text-align:left;'+(on?'border-color:#e6bc68;background:#49351e':'')+'"><b>'+label+'</b><br><small class="gold">'+(!n?'Закрыто':on?'✓ '+(owner?'Снять':'Выбрано'):owner?'Применить':'—')+'</small></button>'
- return '<h2>Состав коллекции</h2><p role="status" id="kitStatus" class="muted">'+(pending?'Сохраняю…':'Можно сочетать вещи разных турниров.')+'</p><div class=subgrid>'+slots(i,n).map(k=>row(k,k==='vehicle'?themes[i].split('|')[0]:rewards[k],(k==='ring'?ring:kit[k])===i)).join('')+'</div>'+(n&&owner?'<div class=row><button class=btn data-slot="all">Применить всё</button><button class=mini data-slot="clear">Снять серию</button></div>':'')
+ return prizePreview(i)+'<h2>Состав коллекции</h2><p role="status" id="kitStatus" class="muted">'+(pending?'Сохраняю…':'Можно сочетать вещи разных турниров.')+'</p><div class=subgrid>'+slots(i,n).map(k=>row(k,k==='vehicle'?themes[i].split('|')[0]:rewards[k],(k==='ring'?ring:kit[k])===i)).join('')+'</div>'+(n&&owner?'<div class=row><button class=btn data-slot="all">Применить всё</button><button class=mini data-slot="clear">Снять серию</button></div>':'')
 }
 function toggle(k){
  if(!owner||pending||card<0||!profile[card+2])return
@@ -119,6 +125,7 @@ function paintVillaJewels(c,look,standing=true){
 function paint(){
  const cv=$('look');if(!cv||!model.naturalWidth)return
  const c=cv.getContext('2d');c.clearRect(0,0,1024,1536);c.drawImage(model,0,0,1024,1536)
+ parent.PokerGarage?.paintPrizeVest?.(c,kit.outfit)
  paintVillaJewels(c,{body:'bodySlim',watch:'none',villaJewels:{arms,ring,gold:ring!=null&&profile[2+ring]>=2}})
  document.querySelectorAll('.wrist').forEach((el,k)=>{
  const zoom=document.createElement('canvas');zoom.width=252;zoom.height=315

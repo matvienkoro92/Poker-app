@@ -889,6 +889,49 @@ const rgb=color=>[1,3,5].map(n=>parseInt(color.slice(n,n+2),16));const colors={p
 for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){const n=(y*canvas.width+x)*4;if(d[n+3]<10)continue;const r=d[n],g=d[n+1],b=d[n+2],localY=y%550;let color=null;if(g>r*1.08&&g>b*1.08&&g>8&&g-Math.min(r,b)>4){const group=greenMaterial(x,y,canvas.width,canvas.height,role);if(v[group]!=='classic')color=colors[group];}else if(b>r*1.45&&g>r*1.4&&g>100&&v.light!=='cyan')color=colors.light;else if((v.wheelColor||v.wheels!=='classic')&&r>b*1.5&&g>b*1.15&&(role==='vehicle'?((x-canvas.width*.08)**2+(y-canvas.height*.44)**2<(canvas.width*.09)**2||(x-canvas.width*.44)**2+(y-canvas.height*.77)**2<(canvas.width*.13)**2):canvas.width<1000?y>canvas.height*.57:((x-455)**2+(localY-440)**2<78**2||(x-1080)**2+(localY-440)**2<78**2)))color=colors.wheels;else if(v.shoes!=='classic'&&localY>285&&localY<352&&x>850&&x<980&&r>120&&Math.max(r,g,b)-Math.min(r,g,b)<50)color=colors.shoes;if(color){const light=Math.max(r,g,b)/(color===colors.wheels?255:Math.max(...color));d[n]=Math.min(255,color[0]*light);d[n+1]=Math.min(255,color[1]*light);d[n+2]=Math.min(255,color[2]*light);}}
 ctx.putImageData(pixels,0,0);if(role==='vehicle')decorateVehicle(ctx,v);if(artCache.size>8)artCache.clear();artCache.set(key,canvas);return canvas;}
 function draw(ctx,v){v={...defaults,...v};ctx.save();ctx.font='bold 4.5px Arial';ctx.textAlign='center';ctx.fillStyle='#fff0ba';ctx.shadowColor='#000';ctx.shadowBlur=1;ctx.drawImage(plateCanvas(v),-4,21,16,9.38);ctx.shadowBlur=0;const helmetImage=v.helmet!=='none'?loadHelmet(false,v.visor,false,v.helmet):null;if(helmetImage&&helmetImage.naturalWidth){ctx.drawImage(helmetArt(false,v),-12,-20,25,25);ctx.font='bold 2px Arial';ctx.fillStyle='#e1c27a';ctx.fillText('POKER21',-3,-8);} ctx.restore();}
+function paintPrizeVest(c,i){
+ const colors=[
+ ['#301b50','#8143b7','#e3c9ff'],['#1b493b','#368360','#ffd571'],
+ ['#172431','#354d69','#9ad5ff'],['#073348','#057f89','#ffe4a0'],
+ ['#551624','#cb3039','#fff2c2'],['#242334','#ea5a16','#fff1d2'],
+ ['#46171d','#af5d27','#ffdc78'],['#161922','#842944','#fbe5b3']
+ ][i]
+ if(!colors)return
+ c.save()
+ const [dark,mid,light]=colors
+ function path(d,fill,edge,width=4){const p=new Path2D(d);if(fill){c.fillStyle=fill;c.fill(p)}if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke(p)}return p}
+ const shade=c.createLinearGradient(330,0,700,25)
+ ;[dark,mid,dark,mid,dark].forEach((s,j)=>shade.addColorStop(j/4,s))
+ const bib='M334 277L399 248Q510 345 625 248L690 277Q626 396 656 510L662 664Q512 697 362 664L368 510Q398 396 334 277Z'
+ c.lineJoin='round'
+ c.clip(path(bib,shade,dark,10))
+ function pair(fn){for(const k of [-1,1]){c.save();c.translate(512,0);c.scale(k,1);fn();c.restore()}}
+ if(i===0||i===3){
+ pair(()=>{path('M0 495L182 259H70L0 373Z',dark,light,6);path('M30 501L156 336V359Z',light)})
+ path(i===0?'M512 385L575 461 512 541 449 461Z':'M512 379Q522 448 586 462Q521 475 512 551Q502 474 438 462Q504 449 512 379Z',mid,light,7)
+ if(!i){c.fillStyle=light;c.font='bold 86px Georgia';c.textAlign='center';c.fillText('?',512,489)}
+ }else if(i===1){
+ pair(()=>{path('M71 254L83 441H140L117 254Z',dark,light,5);path('M84 361H137V395H84Z',light);path('M99 369H122V387H99Z',dark)})
+ path('M365 404H660V674H365Z',dark,light,5);path('M414 446H610V547L512 587L414 547Z',mid,light,4)
+ path('M471 497L512 527L553 497M471 473L512 503L553 473',null,light,12)
+ }else if(i===2){
+ path('M368 334L512 383L656 334V488L512 552L368 488Z',dark,mid,10)
+ pair(()=>{path('M12 396L144 353V438L12 490Z',mid);path('M18 500L136 452',null,light,9);path('M11 557L144 527V613L11 635Z',dark,mid,6)})
+ }else if(i===5){
+ path('M302 323L696 483V613L302 453Z',light)
+ path('M302 339L696 499V597L302 437Z',mid)
+ c.fillStyle=dark;c.textAlign='center';c.font='italic 1000 130px sans-serif';c.fillText('21',512,520)
+ pair(()=>path('M117 249L161 291 115 345 76 331Z',light))
+ }else{
+ path('M407 258L512 531L617 258Z',i===4?dark:'#ffefdb')
+ pair(()=>{path('M0 526L85 252L148 310L88 333L129 355Z',i===6?'#ebd3a9':dark,light,5)
+ if(i===7)path('M0 348L63 315V379Z',mid,dark,5)})
+ if(i===4){path('M325 547Q512 585 699 547V647Q512 676 325 647Z',dark,light,7);path('M450 557H574L598 608L574 652H450L426 608Z',light);c.fillStyle=dark;c.font='900 57px sans-serif';c.textAlign='center';c.fillText('KO',512,626)}
+ else for(let j=0;j<3;j++){c.beginPath();c.arc(512,551+j*44,10,0,Math.PI*2);c.fillStyle=light;c.fill()}
+ }
+ path(bib,null,light,9)
+ c.restore()
+}
 function applyVillaLook(v){
  const kit=v.villaKit
  if(!kit)return v
@@ -933,7 +976,7 @@ function renderCharacter(image,v,detailScale=1){
  v=applyVillaLook({...defaults,...v});if(v.villaJewels?.ring!=null)v.ring='none';if(v.villaJewels?.arms?.[0]?.length)v.bracelet='none';const selectedBody=wardrobeImage('body',v.body);if((image.src.includes('standing-monkey')||image.src.includes('bodyBaseSlim-v4.webp'))&&selectedBody?.naturalWidth)image=selectedBody;const standing=image.src.includes('standing-monkey')||image.src.includes('bodyBase');const helmetImage=v.helmet!=='none'?loadHelmet(true,v.visor,true,v.helmet):null;
  const face=standing&&wardrobeImages.get(faceSource);
  const torso=standing&&detailScale===2&&v.suit==='none'&&wardrobeImages.get(wardrobeSourceFor('body',v.body)+'-detail');
- const key='character:'+JSON.stringify(v.villaJewels||null)+(torso?.naturalWidth||0)+':'+(wardrobeImages.get('summer-hairNatural')?.naturalWidth||0)+':'+(face?.naturalWidth||0)+':'+detailScale+':'+(wardrobeImages.get('summer-hand-detail-v3')?.naturalWidth||0)+':'+image.src+JSON.stringify([v.suit,v.pants,v.patch,v.patchText,v.shoes,v.helmet,v.visor,v.glasses,v.watch,v.necklace,v.ring,v.bracelet,v.gloves,v.belt,v.hat,v.hair,v.body,wardrobeImages.get('summer-shavedHead-v2')?.naturalWidth||0,wardrobeImages.get('summer-'+v.body.replace('body','legs'))?.naturalWidth||0,wardrobeImages.get('summer-belly'+v.suit[0].toUpperCase()+v.suit.slice(1))?.naturalWidth||0,...['suit','pants','shoes','glasses','watch','bracelet','gloves','necklace','hat','hair','body'].map(k=>wardrobeImages.get(wardrobeSourceFor(k,v[k]))?.naturalWidth||0)])+(helmetImage&&helmetImage.naturalWidth||0);
+ const key='character:'+JSON.stringify([v.villaJewels,v.villaKit])+(torso?.naturalWidth||0)+':'+(wardrobeImages.get('summer-hairNatural')?.naturalWidth||0)+':'+(face?.naturalWidth||0)+':'+detailScale+':'+(wardrobeImages.get('summer-hand-detail-v3')?.naturalWidth||0)+':'+image.src+JSON.stringify([v.suit,v.pants,v.patch,v.patchText,v.shoes,v.helmet,v.visor,v.glasses,v.watch,v.necklace,v.ring,v.bracelet,v.gloves,v.belt,v.hat,v.hair,v.body,wardrobeImages.get('summer-shavedHead-v2')?.naturalWidth||0,wardrobeImages.get('summer-'+v.body.replace('body','legs'))?.naturalWidth||0,wardrobeImages.get('summer-belly'+v.suit[0].toUpperCase()+v.suit.slice(1))?.naturalWidth||0,...['suit','pants','shoes','glasses','watch','bracelet','gloves','necklace','hat','hair','body'].map(k=>wardrobeImages.get(wardrobeSourceFor(k,v[k]))?.naturalWidth||0)])+(helmetImage&&helmetImage.naturalWidth||0);
  if(artCache.has(key))return artCache.get(key);
  let canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
  let c=canvas.getContext('2d',{willReadFrequently:true});
@@ -1059,6 +1102,10 @@ function renderCharacter(image,v,detailScale=1){
    const forehead=(standing?90:95)-baseline;if(!newHairArt.has(v.hair)){c.beginPath();c.moveTo(-w/2,-h-1);c.lineTo(w/2,-h-1);c.lineTo(w/2,20);c.bezierCurveTo(w*.3,15,w*.28,forehead,0,forehead);c.bezierCurveTo(-w*.28,forehead,-w*.3,15,-w/2,20);c.closePath();c.clip();}c.drawImage(hair,-w/2,-h,w,h);c.restore();
   }
   if(hair&&standing&&!face?.naturalWidth){c.save();c.scale(canvas.width/1024,bodyHeight/1536);c.beginPath();c.rect(320,0,384,230);c.clip();c.beginPath();c.moveTo(423,92);c.quadraticCurveTo(512,72,600,97);c.lineTo(624,170);c.lineTo(637,258);c.lineTo(588,306);c.lineTo(434,306);c.lineTo(383,248);c.lineTo(402,161);c.closePath();c.clip();c.drawImage(image,0,0,1024,1536);c.restore();}
+ }
+ if(standing&&v.villaKit?.outfit!=null){
+  c.save();c.translate(0,canvas.height-bodyHeight);c.scale(canvas.width/1024,bodyHeight/1536)
+  paintPrizeVest(c,v.villaKit.outfit);c.restore()
  }
  // Ordinary eyewear sits beneath hat brims; motocross goggles sit over the helmet opening.
  if(v.hat!=='outfit_enduro_hat')paintCharacterGlasses(c,image,v,standing,detailScale);
@@ -1291,4 +1338,4 @@ function portraitApi(){
 }
 // END shared catalog implementation
 if(typeof POKER_PORTRAIT_ONLY!=='undefined'&&POKER_PORTRAIT_ONLY)return portraitApi();
-return {CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,groups,items,defaults,stats,catalog,normalize,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
+return {paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,groups,items,defaults,stats,catalog,normalize,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});

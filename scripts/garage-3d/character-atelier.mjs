@@ -291,7 +291,22 @@ for(let i=0;i<shirtPoints.count;i++)seamRegion.push(Math.abs(shirtPoints.getX(i)
   const vertices=[],uv=[],faces=[],cols=12,rows=6;for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const x=-.285+i/cols*.235,y=.91-j/rows*.088;vertices.push(x,y,clothZ(x,y,true)+.004);uv.push(i/cols,1-j/rows);if(i<cols&&j<rows){const k=j*(cols+1)+i;faces.push(k,k+cols+1,k+1,k+1,k+cols+1,k+cols+2);}}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(faces);geo.computeVertexNormals();add(geo,mat,1,'sewn-word-patch',false);
  }
- if(streetFinish&&!tank){
+ const prize=look.villaKit?.outfit
+ if(prize!=null&&G.paintPrizeVest){
+  const fabric=document.createElement('canvas');fabric.width=1024;fabric.height=1536
+  const ctx=fabric.getContext('2d')
+  ctx.fillStyle=G.item('suit',look.suit).color;ctx.fillRect(0,0,1024,1536)
+  G.paintPrizeVest(ctx,prize)
+  const map=new T.CanvasTexture(fabric);map.colorSpace=T.SRGBColorSpace;map.flipY=false
+  textures.push(map);sewnCloth.color.set(0xffffff);sewnCloth.map=map
+  const coords=garment.geometry.getAttribute('bodyUv').clone()
+  for(let j=0;j<coords.count;j++){
+   const x=shirtPoints.getX(j),y=shirtPoints.getY(j),z=shirtPoints.getZ(j)
+   coords.setXY(j,z>0 ? .5+x*.385 : (x<0 ? .1 : .9),(710-370*y)/1536)
+  }
+  garment.geometry.setAttribute('uv',coords)
+ }
+ if(streetFinish&&!tank&&prize==null){
   const top=.975,bottom=.64,halfWidth=.242;
   const canvas=document.createElement('canvas');
   canvas.width=256;canvas.height=192;
