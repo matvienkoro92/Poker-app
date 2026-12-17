@@ -1,3 +1,5 @@
+import {walkRoute,stops,localWalk,headline} from './mayak.mjs';
+import {quayHouses,quayKiosk} from './quayside-block.mjs';
 import {kremsDestination,kremsNavigation} from './krems-navigation.mjs';
 import {bahetle,kremsEntrance,kremsDriveways,kremsGround,kremsNeighbours,kremsParking,kremsStreets,legacyCrossStreetEast} from './krems-plan.mjs';
 import {library} from './pimenov-plan.mjs';
@@ -44,7 +46,7 @@ on($('cityMapButton'),'click',()=>{if(awardInspector.isOpen||!started||$('cityPa
 function closeMap(){$('cityMapDialog').close();resume();}on($('cityMapClose'),'click',closeMap);on($('cityMapDialog'),'cancel',e=>{e.preventDefault();closeMap();});
 on($('cityResult'),'cancel',e=>e.preventDefault());on($('cityResultRestart'),'click',reset);
 on($('cityResultContinue'),'click',()=>{const failed=state.failed;$('cityResult').close();if(failed){state=create(checkpoint(state));showedResult=false;document.body.classList.remove('city-failed');view.orbit.yaw=state.carrying?Math.PI:0;savePhase=state.phase;save();}else{state.win=false;showedResult=false;}resume();updateUI();});
-function action(){if(paused||!started)return;if(awardInspector.open(awardInspector.near()))return;if(interact(state)){if(state.openRadio){state.openRadio=false;openCityRadio();clearInput();return;}if(state.openVilla){state.openVilla=false;returnToVilla();return;}audio.beep(state.carrying?660:420);clearInput();save();}updateUI();}
+function action(){if(paused||!started)return;if(awardInspector.open(awardInspector.near()))return;const spot=nearStory();if(spot){readStory(spot);return;}if(interact(state)){if(state.openRadio){state.openRadio=false;openCityRadio();clearInput();return;}if(state.openVilla){state.openVilla=false;returnToVilla();return;}audio.beep(state.carrying?660:420);clearInput();save();}updateUI();}
 on($('cityAction'),'click',action);
 on(window,'keydown',e=>{if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight','KeyE','KeyR','Escape'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&!e.repeat){if(awardInspector.isOpen){awardInspector.close();return;}if(radioDialog?.open){radioDialog.close();return;}if($('cityPauseDialog').open){$('cityPauseDialog').close();resume();}else if($('cityMapDialog').open)closeMap();else pause();return;}if(paused)return;if(e.code==='KeyE'&&!e.repeat){action();return;}if(e.code==='KeyR'&&!e.repeat){rescue(state);return;}keys.add(e.code);});on(window,'keyup',e=>keys.delete(e.code));
 const joy=$('cityStick');
@@ -89,36 +91,52 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 function input(){const f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-stick.y,r=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+stick.x;const forward=Math.max(-1,Math.min(1,f+(state.driving&&held.gas?1:0))),turn=Math.max(-1,Math.min(1,r));const yaw=view.orbit.yaw;return {forward,turn,brake:held.brake||keys.has('Space'),x:Math.sin(yaw)*forward-Math.cos(yaw)*turn,z:Math.cos(yaw)*forward+Math.sin(yaw)*turn,run:held.gas||keys.has('ShiftLeft')||keys.has('ShiftRight')};}
 let lastUI='';
 function navigationObjective(){
+ if(isWalk()){const spot=stops.find(p=>p.id===destination.id),path=walkRoute(subject(state),spot,state.driving);if(path)return {title:spot.name,detail:spot.detail,target:spot,path}}
  if(destination?.id===kremsDestination.id)return {title:destination.title,...kremsNavigation(subject(state),state.driving)};
  return destination?{title:destination.title||destination.name,detail:destination.detail||(destination.approach?'Подъезд · '+destination.name:'Маршрут на карте · можно сменить пункт назначения'),target:destination.approach||destination}:objective(state);}
 let cachedNavigation=null;
 function navigationFrom(p,{target,path:plannedPath}){
- if(cachedNavigation&&cachedNavigation.tx===target.x&&cachedNavigation.tz===target.z&&Math.hypot(p.x-cachedNavigation.x,p.z-cachedNavigation.z)<1)return cachedNavigation;
+ if(cachedNavigation&&!plannedPath&&cachedNavigation.tx===target.x&&cachedNavigation.tz===target.z&&Math.hypot(p.x-cachedNavigation.x,p.z-cachedNavigation.z)<1)return cachedNavigation;
  const path=plannedPath??roadRoute(p,target);
  cachedNavigation={x:p.x,z:p.z,tx:target.x,tz:target.z,path,text:navigationText(drivingDirections(p,path,target))};
  return cachedNavigation;
 }
 function updateUI(){const o=navigationObjective(),p=subject(state);
  $('cityMission').hidden=!o.target&&!state.heat&&!state.failed;
- const d=o.target?Math.round(o.path?drivingDirections(p,o.path,o.target).distance:Math.hypot(p.x-o.target.x,p.z-o.target.z)):0,distanceText=!o.target?'':state.driving?navigationFrom(p,o).text:'◆ '+d+' м до цели',key=[o.title,o.detail,distanceText,state.driving,Math.round(state.health),Math.round(Math.abs(state.car.speed)),state.heat,Math.floor(state.escape),(awardInspector.near()?.item.id||prompt(state)),Math.ceil(state.noticeTime)].join('|');if(key===lastUI)return;lastUI=key;
+ const d=o.target?Math.round(o.path?drivingDirections(p,o.path,o.target).distance:Math.hypot(p.x-o.target.x,p.z-o.target.z)):0,distanceText=!o.target?'':state.driving?navigationFrom(p,o).text:'◆ '+d+' м до цели',key=[o.title,o.detail,distanceText,state.driving,Math.round(state.health),Math.round(Math.abs(state.car.speed)),state.heat,Math.floor(state.escape),(awardInspector.near()?.item.id||nearStory()?.id||prompt(state)),Math.ceil(state.noticeTime)].join('|');if(key===lastUI)return;lastUI=key;
  $('cityObjective').textContent=o.target?o.title:'';$('cityDistance').textContent=distanceText;$('cityHeat').hidden=!state.heat;$('cityHeat').querySelector('progress').value=state.escape;
  const radio=$('cityRadio');radio.classList.toggle('is-hidden',state.noticeTime<=0);radio.querySelector('p').textContent=state.notice;
  const info=document.querySelector('.city-drive-info');info.hidden=!state.driving;$('citySpeed').textContent=Math.round(Math.abs(state.car.speed)*3.6);$('cityCondition').style.width=state.health+'%';$('cityCondition').style.background=state.health<35?'#ed9a74':'#d3d9ad';const showDamage=state.driving&&Math.round(state.health)<100;
  $('cityConditionPanel').hidden=!showDamage;
  $('cityConditionText').hidden=!showDamage;
  $('cityConditionText').textContent='Кузов '+Math.round(state.health)+'%';
- const actionText=awardInspector.near()?'Рассмотреть награду · E':prompt(state),actionButton=$('cityAction');actionButton.classList.toggle('is-ready',!!actionText);actionButton.hidden=!actionText||state.driving&&Math.abs(state.car.speed)>2;
- actionButton.disabled=actionButton.hidden;actionButton.querySelector('span').textContent=actionText?(actionText.includes('награду')?'Осмотреть':actionText.includes('Магнитофон')?'Музыка':actionText.includes('Выйти')?'Выйти':actionText.includes('руль')?'В машину':actionText.includes('Ромой')?'Рома':actionText.includes('виллу')?'Домой':actionText.includes('Вернуть')?'Передать':actionText.includes('кейс')?'Кейс':'Действие'):'Действие';actionButton.setAttribute('aria-label',actionText||'Действие недоступно');$('cityGas').querySelector('span').textContent=state.driving?'Газ':'Бежать';$('cityBrake').hidden=!state.driving;$('cityStick').setAttribute('aria-label',state.driving?'Джойстик управления машиной':'Джойстик движения');
+ const actionText=awardInspector.near()?'Рассмотреть награду · E':nearStory()?.action||prompt(state),actionButton=$('cityAction');actionButton.classList.toggle('is-ready',!!actionText);actionButton.hidden=!actionText||state.driving&&Math.abs(state.car.speed)>2;
+ actionButton.disabled=actionButton.hidden;actionButton.querySelector('span').textContent=nearStory()?.action||(actionText?(actionText.includes('награду')?'Осмотреть':actionText.includes('Магнитофон')?'Музыка':actionText.includes('Выйти')?'Выйти':actionText.includes('руль')?'В машину':actionText.includes('Ромой')?'Рома':actionText.includes('виллу')?'Домой':actionText.includes('Вернуть')?'Передать':actionText.includes('кейс')?'Кейс':'Действие'):'Действие');actionButton.setAttribute('aria-label',actionText||'Действие недоступно');$('cityGas').querySelector('span').textContent=state.driving?'Газ':'Бежать';$('cityBrake').hidden=!state.driving;$('cityStick').setAttribute('aria-label',state.driving?'Джойстик управления машиной':'Джойстик движения');
  if(state.phase!==savePhase){savePhase=state.phase;save();}
  if((state.win||state.failed)&&!showedResult){showedResult=true;freeze();const won=state.win;$('cityResultBadge').textContent=won?'ДОСТАВКА / ВЫПОЛНЕНО':'ДОСТАВКА / ЕЩЁ ПОПЫТКА';$('cityResultTitle').textContent=won?'Все свои на месте.':'Рома уже выезжает.';const time=Math.floor(state.elapsed);if(won){saved.best=Math.min(saved.best||Infinity,time);save();}$('cityResultText').textContent=won?'Кейс с билетами вернулся в TWO ACES. Время: '+Math.floor(time/60)+' мин '+time%60+' с. Можно остаться в городе и свободно покататься.':'Машина повреждена. Продолжение вернёт тебя к последнему этапу доставки с целой машиной.';$('cityResultContinue').textContent=won?'Остаться в городе':'Продолжить доставку';document.body.classList.toggle('city-failed',!won);$('cityResult').showModal();audio.beep(won?880:180);}
 }
-let destination=null;
+let destination=null,walk=localWalk(null);
+const isWalk=()=>stops.some(p=>p.id===destination?.id);
+function nearStory(){return !prompt(state)&&walk.near(state)}
+function readStory(spot){
+ const result=walk.read(spot),next=walk.next()
+ if(!destination||isWalk()){
+  destination=next||null
+  destinationSelect.value=next?JSON.stringify(next):''
+ }
+ const badge=result.complete?(result.fresh?'♠ Открыто «Свой у Маяка»':'♠ Свой у Маяка'):result.count+' / 3'
+ const line=spot===stops[2]?' • '+headline(garage?.hall):''
+ notice(state,badge+' · '+spot.story+line,11)
+ clearInput();audio.beep(result.complete?780:540);updateUI()
+}
+
 const destinationSelect=$('cityDestination');
 function destinations(label,spots){
  const group=document.createElement('optgroup');group.label=label;
  for(const spot of spots){const opt=document.createElement('option');opt.textContent=spot.number?spot.number+'. '+spot.name:spot.name;opt.value=JSON.stringify(spot);group.append(opt);}
  destinationSelect.append(group);
 }
+destinations('Маяк · район у виллы',stops);
 destinations('Миссии Poker21',missionSites);
 destinations('Город',[kremsDestination,...landmarks,{...GATE,name:'ВИЛЛА'},{...HOME,name:'TWO ACES'},{...PICKUP,name:'ПОРТ'},{...lunaSite,approach:metroNearest(lunaSite)}]);
 on(destinationSelect,'change',()=>{destination=destinationSelect.value?JSON.parse(destinationSelect.value):null;drawMap($('cityFullMap'),true);});
@@ -128,7 +146,8 @@ cityAtlas.onload=()=>{if($('cityMapDialog').open)drawMap($('cityFullMap'),true);
 cityAtlas.src='assets/last-buy-in/optimized/poker21-city-map-locations-v5.webp';
 function drawMap(canvas,full=false){
  const ctx=canvas.getContext('2d'),size=canvas.width,focus=subject(state);
- const route=full&&destination?.id===kremsDestination.id?kremsNavigation(focus,state.driving).path:null;
+ const local=full&&isWalk()&&Math.hypot(focus.x-65,focus.z-109)<145
+ const route=local?[GATE,...stops,VILLA]:full&&destination?.id===kremsDestination.id?kremsNavigation(focus,state.driving).path:null;
  const routePoints=route?[focus,...route]:null;
  const xs=routePoints?.map(point=>point.x),zs=routePoints?.map(point=>point.z);
  const span=route?Math.max(110,Math.max(...xs)-Math.min(...xs)+50,Math.max(...zs)-Math.min(...zs)+50):full?3760:370;
@@ -180,7 +199,16 @@ function drawMap(canvas,full=false){
  for(const [,ring] of [...districtBlocks,...kremsNeighbours]){
   ctx.beginPath();ring.forEach(([x,z],i)=>i?ctx.lineTo(X(x),Z(z)):ctx.moveTo(X(x),Z(z)));ctx.closePath();ctx.fill();
  }
- const o=navigationObjective(),p=subject(state);if(full)$('cityObjectiveDetail').textContent=o.target?o.detail:'';if(o.target){const route=navigationFrom(p,o).path;ctx.strokeStyle=full?'#102e39':'#ffda8d';ctx.lineWidth=full?6:2;ctx.setLineDash(full?[5,4]:[3,3]);ctx.beginPath();ctx.moveTo(X(p.x),Z(p.z));for(const v of route)ctx.lineTo(X(v.x),Z(v.z));ctx.lineTo(X(o.target.x),Z(o.target.z));ctx.stroke();if(full){ctx.lineWidth=3;ctx.strokeStyle='#ffda8d';ctx.stroke();}ctx.setLineDash([]);ctx.fillStyle='#ffe6a4';ctx.save();ctx.translate(X(o.target.x),Z(o.target.z));ctx.rotate(Math.PI/4);ctx.fillRect(-4,-4,8,8);ctx.restore();}
+ if(local){
+  ctx.fillStyle='#efe2b8'
+  for(const b of [...quayHouses,quayKiosk])rect(b.x,b.z,b.w,b.d)
+ }
+ const o=navigationObjective(),p=subject(state);if(full){
+  const count=stops.filter(p=>walk.has(p)).length
+  $('cityMapDialog').querySelector('h2').textContent=local?'У Маяка · '+count+'/3':'Твой город'
+  $('cityObjectiveDetail').textContent=(local&&count===3?'♠ Свой у Маяка · ':'')+(o.target?o.detail:'')
+ }
+ if(o.target){const route=navigationFrom(p,o).path;ctx.strokeStyle=full?'#102e39':'#ffda8d';ctx.lineWidth=full?6:2;ctx.setLineDash(full?[5,4]:[3,3]);ctx.beginPath();ctx.moveTo(X(p.x),Z(p.z));for(const v of route)ctx.lineTo(X(v.x),Z(v.z));ctx.lineTo(X(o.target.x),Z(o.target.z));ctx.stroke();if(full){ctx.lineWidth=3;ctx.strokeStyle='#ffda8d';ctx.stroke();}ctx.setLineDash([]);ctx.fillStyle='#ffe6a4';ctx.save();ctx.translate(X(o.target.x),Z(o.target.z));ctx.rotate(Math.PI/4);ctx.fillRect(-4,-4,8,8);ctx.restore();}
  ctx.fillStyle='#364955';for(const vehicle of [...state.traffic,...state.metroTraffic]){ctx.save();ctx.translate(X(vehicle.x),Z(vehicle.z));ctx.rotate(-vehicle.yaw);ctx.fillRect(-Math.max(1,1.1*k),-2.3*k,Math.max(2,2.2*k),4.6*k);ctx.restore();}
  ctx.fillStyle='#a8e8d5';ctx.beginPath();ctx.arc(X(state.car.x),Z(state.car.z),full?5:3.5,0,Math.PI*2);ctx.fill();if(state.heat){ctx.fillStyle='#f79778';ctx.font='bold '+(full?20:13)+'px Arial';ctx.fillText('★',X(state.police.x)-5,Z(state.police.z)+5);}
 
@@ -197,7 +225,20 @@ function drawMap(canvas,full=false){
   }
   ctx.textBaseline='alphabetic';
  }
- if(route){
+ if(local){
+  ctx.save();ctx.textBaseline='middle';ctx.font='bold 24px Arial'
+  stops.forEach((p,i)=>{
+   const x=X(p.x),y=Z(p.z),left=i!==2
+   ctx.beginPath();ctx.arc(x,y,16,0,Math.PI*2);ctx.fillStyle=walk.has(p)?'#147855':'#152b25';ctx.fill()
+   ctx.strokeStyle=p.id===destination?.id?'#ffd056':'#ffe6b4';ctx.lineWidth=2;ctx.stroke()
+   ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText(walk.has(p)?'✓':i+1,x,y)
+   ctx.textAlign=left?'right':'left';ctx.strokeStyle='#142822';ctx.lineWidth=7
+   const label=p.name.split(' · ')[0],tx=x+(left?-22:22)
+   ctx.strokeText(label,tx,y);ctx.fillText(label,tx,y)
+  })
+  ctx.restore()
+ }
+ if(route&&!local){
   const landmarks=[
    [library,'ГПНТБ',13,7],
    [bahetle,'Бахетле',13,23],
@@ -243,4 +284,6 @@ function dispose(){if(disposed)return;disposed=true;syncCityRadio(false);awardIn
 renderLoop=createRenderScheduler({render:tick,fps:Infinity,active:()=>!paused});
 for(const event of ['pointermove','pointerup','keydown','click'])on(document,event,()=>renderLoop.request());on(window,'resize',()=>renderLoop.request());
 window.PokerCity={inspect(){return {player:{...state.player},car:{...state.car},phase:state.phase,carrying:state.carrying,driving:state.driving,paused,health:state.health,heat:state.heat,escape:state.escape,elapsed:state.elapsed,completed:state.completed,objective:objective(state),prompt:prompt(state),metrics:view?.metrics,villa:view?.villa,garage:garage?{source:garage.source,owner:garage.owner,look:{...garage.look}}:null};}};
-(async()=>{try{garage=await loadCityGarage();view=await createCityScene($('cityCanvas'),text=>$('cityLoading').textContent=text,garage);if(disposed){view.dispose();return;}$('cityLoading').textContent=(garage.look.transport==='bmw-e60'?'Ваш BMW M5 E60':garage.look.transport==='mustang-gt500'?'Ваш Shelby GT500':garage.owner?'Ваш сохранённый МанкиCar Two ACES':'Клубный МанкиCar · гостевой заезд')+' · WASD или джойстик';$('cityStart').textContent=saved.carrying?'Продолжить доставку':'Начать с виллы →';$('cityStart').disabled=false;renderLoop.request();}catch(error){console.error('City failed to load',error);$('cityLoading').textContent=error.userMessage||'Не удалось загрузить 3D-сцену. Проверь соединение и поддержку WebGL в браузере.';$('cityStart').textContent='Повторить загрузку';$('cityStart').disabled=false;$('cityStart').onclick=()=>location.reload();}})();
+(async()=>{try{garage=await loadCityGarage();
+ try{walk=localWalk(garage.owner,localStorage)}catch{}
+ view=await createCityScene($('cityCanvas'),text=>$('cityLoading').textContent=text,garage);if(disposed){view.dispose();return;}$('cityLoading').textContent=(garage.look.transport==='bmw-e60'?'Ваш BMW M5 E60':garage.look.transport==='mustang-gt500'?'Ваш Shelby GT500':garage.owner?'Ваш сохранённый МанкиCar Two ACES':'Клубный МанкиCar · гостевой заезд')+' · WASD или джойстик';$('cityStart').textContent=saved.carrying?'Продолжить доставку':'Начать с виллы →';$('cityStart').disabled=false;renderLoop.request();}catch(error){console.error('City failed to load',error);$('cityLoading').textContent=error.userMessage||'Не удалось загрузить 3D-сцену. Проверь соединение и поддержку WebGL в браузере.';$('cityStart').textContent='Повторить загрузку';$('cityStart').disabled=false;$('cityStart').onclick=()=>location.reload();}})();

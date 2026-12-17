@@ -422,3 +422,8 @@ require('esbuild').buildSync({
   outfile:path.join(publicDir,'coast-v14.js'),
   bundle:true,format:'iife',globalName:'CoastEntry',minify:true,platform:'browser'
 });
+// Branch-only build of the original city with the Mayak neighbourhood.
+require('esbuild').buildSync({
+  entryPoints:[path.join(root,'scripts/city-game/main.mjs')],
+  outfile:path.join(publicDir,'app-city-game.js'),bundle:true,minify:true,format:'iife',platform:'browser'
+});

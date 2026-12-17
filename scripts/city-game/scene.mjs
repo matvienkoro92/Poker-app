@@ -1,3 +1,4 @@
+import {decorateMayak} from './mayak.mjs';
 import {buildStreetRouteDetails,finishStreetRoute} from './street-route-details.mjs';
 import {legacyCrossStreetEast,kremsGround} from './krems-plan.mjs';
 import {buildVoskhodDistrict} from './voskhod-district.mjs';
@@ -194,6 +195,7 @@ export async function createCityScene(canvas,onProgress,garage={}){
   scene.add(cafeModel);
  }
  const updateCrossings=furnishCrossings({scene,box,cylinder});
+ decorateMayak({box,cylinder,label},garage.hall);
  buildQuayBlock({box,cylinder,label,outdoors,glaze,cafeModel,
   buildShop:b=>buildQuayShop(b,{scene,box,cylinder,batch,label,glaze,textures,mergeParts})});
  buildVillaWaterfront({scene,box,cylinder,batch,label,roadSign,outdoors,mergeParts,registerSurface});
