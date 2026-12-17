@@ -117,7 +117,7 @@
       "maxDuration": 60
     },
     "api/[[...slug]].js": {
-      "includeFiles": "{html-fragments/sch*,app-{g*3d,r*core,t*y-data}.js,assets/{play-card/m*ring.webp,t*bet-st*.jpg,garage/models/{*-mobile,[bs]*-v1}.glb,player-hall/{tr*-v[12]-thumb-v2.webp,billiards-[tc]*.webp,wardrobe/**,helmets/**,g*helmet*,st*-v[14]*,lev*-g*,vinyl*}}}",
+      "includeFiles": "{html-fragments/sch*,app-{g*3d,r*core,t*y-data}.js,assets/{play-card/m*ring*,t*bet-st*.jpg,garage/models/{*-mobile,[bs]*-v1}.glb,player-hall/{tr*-v[12]-thumb-v2.webp,billiards-[tc]*bp,wardrobe/**,helmets/**,g*helmet*,g*kart*v2*,st*-v[14]*,lev*-g*,vinyl*}}}",
       "maxDuration": 60
     }
   },

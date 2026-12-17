@@ -167,10 +167,10 @@ test("club photo uses the new participant only and keeps the task on a long capt
   assert.equal(messages.filter(m => m.photoBase64).length, 1);
 });
 
-test("club registration keeps the participant portrait if the vehicle render stalls", async () => {
+test("club registration keeps the reserve vehicle if the vehicle render stalls", async () => {
   const page = {
     route: async () => {}, goto: async () => {}, addScriptTag: async () => {},
-    evaluate: async fn => fn.name === "drawGarage" ? "portrait-jpeg" : new Promise(() => {})
+    evaluate: async fn => fn.name === "drawGarage" ? "reserve-vehicle-jpeg" : new Promise(() => {})
   };
   let closed = false;
   const browser = { newPage: async () => page, close: async () => { closed = true; } };
@@ -185,7 +185,7 @@ test("club registration keeps the participant portrait if the vehicle render sta
   assert.equal(closed,true);
   assert.equal(messages.length,1);
   assert.equal(messages[0].notificationScope,"tournament-bet-joined");
-  assert.equal(messages[0].photoBase64,"portrait-jpeg");
+  assert.equal(messages[0].photoBase64,"reserve-vehicle-jpeg");
   assert.equal(messages[0].buttonText,"Открыть событие");
   assert.match(messages[0].text,/Игрок/);
 });

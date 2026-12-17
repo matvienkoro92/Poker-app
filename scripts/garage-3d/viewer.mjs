@@ -664,7 +664,7 @@ window.pokerCreateGarage3D=function(host,look,state={}){
  state.yaw??=.90;state.pitch??=.25;state.manual??=true;let disposed=false,drag=null,scheduler=null;
  const fit=()=>{const w=host.clientWidth,h=host.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(!state.snapshotOnly)scheduler?.request();}else if(!host.isConnected){dispose();}};const resize=new ResizeObserver(fit);resize.observe(host);fit();
  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true});
- target.samples=notification?0:mobileCar?2:4;
+ target.samples=notification?4:mobileCar?2:4;
  const postScene=new T.Scene(),postCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const postMat=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:true,uniforms:{source:{value:target.texture},stepSize:{value:new T.Vector2()}},vertexShader:'varying vec2 uvPass;void main(){uvPass=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D source;uniform vec2 stepSize;varying vec2 uvPass;
  void main(){vec4 base=texture2D(source,uvPass);vec3 glow=vec3(0.);for(int i=0;i<12;i++){float a=float(i)*6.2831853/12.;vec2 off=vec2(cos(a),sin(a))*stepSize;glow+=max(texture2D(source,uvPass+off).rgb-vec3(1.1),vec3(0.));}glow/=12.;gl_FragColor=vec4(base.rgb+glow*.24,max(base.a,min(.65,max(glow.r,max(glow.g,glow.b))*.12)));
