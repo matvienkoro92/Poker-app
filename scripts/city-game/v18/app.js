@@ -77,7 +77,7 @@ function put(g, m, x, y, z, w, h, d) {
   let o = new T.Object3D();
   o.position.set(x, y, z);
   o.scale.set(w, h, d);
-  let k = g.uuid + m.uuid + Math.floor(z / 95);
+  let k = g.uuid + m.uuid + Math.floor(z / 95)+(z < -350 ? ":"+Math.floor((x+90)/220) : "");
   if (!batches.has(k)) batches.set(k, [g, m, []]);
   batches.get(k)[2].push(o);
   return o;
@@ -448,7 +448,15 @@ function reflectedView(){
  const port=gallery===6
  reflection.visible=!!mirrors&&ultra&&(port||mode===2)
  reflection.scale.x=port?400/14:1
+ reflection.scale.y=1
  reflection.position.set(port?-212:0,port?-.735:.011,-162)
+ if(!gallery&&camera.position.z< -356){
+  const west=camera.position.x< -87
+  const roadX=west?North[0]:East[0]
+  reflection.visible=reflection.visible&&Math.abs(camera.position.x-roadX)<40
+  reflection.scale.y=(South[1]-East[1])/364
+  reflection.position.set(roadX,.016,(South[1]+East[1])/2)
+ }
  rm.uniforms.clock.value=performance.now()*.001
  rm.uniforms.marine.value=port?1:0
 }
@@ -1529,8 +1537,47 @@ const bank=mat(0x467246),quartz=mat(0xe4c89e)
 box(bank,-183,-.76,-559,398,1.12,350)
 box(bank,-12,-.74,-393,87,1.1,103)
 box(bank,-1617,-.85,Port[1],280,1.43,312)
+const streetLights=[],nearLights={value:Array.from({length:10},()=>V(0,-100,0))}
+let oldLightX=Infinity,oldLightZ=Infinity
+function updateLights(pos){
+ if(Math.hypot(pos.x-oldLightX,pos.z-oldLightZ)<5)return
+ oldLightX=pos.x;oldLightZ=pos.z
+ const d=p=>(p.x-pos.x)**2+(p.z-pos.z)**2
+ streetLights.sort((a,b)=>d(a)-d(b))
+ nearLights.value.forEach((v,i)=>v.copy(streetLights[i]))
+}
+function wetSurface(m){
+ m.onBeforeCompile=shader=>{
+ shader.uniforms.streetPeriod=oceanMode;shader.uniforms.lampPos=nearLights
+ shader.vertexShader='varying vec3 streetPt;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+ vec4 deck=vec4(transformed,1.);
+ #ifdef USE_INSTANCING
+ deck=instanceMatrix*deck;
+ #endif
+ streetPt=(modelMatrix*deck).xyz;
+ #include <project_vertex>`)
+ shader.fragmentShader='varying vec3 streetPt;uniform float streetPeriod;uniform vec3 lampPos[10];\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+ if(streetPeriod>.5){
+ vec3 E=normalize(cameraPosition-streetPt);
+ vec2 grain=texture2D(normalMap,streetPt.xz*.19).rg-.5;
+ float pool=0.;
+ for(int i=0;i<10;i++){
+ vec3 delta=lampPos[i]-streetPt;
+ float distSq=dot(delta,delta);
+ vec3 h=normalize(E+normalize(delta));
+ vec2 slope=h.xz+grain*.56;
+ float shine=exp(-dot(slope,slope)*145.);
+ pool+=(1.24+step(1.5,streetPeriod)*175.*shine)/(distSq+1.)*(1.-smoothstep(600.,1500.,distSq));
+ }
+ outgoingLight+=vec3(1.,.49,.14)*pool*clamp(.65+grain.x*5.,.13,1.48)*mix(.24,1.,step(1.5,streetPeriod));
+ }
+ #include <opaque_fragment>`)
+ }
+}
+
 const highwayMap=road.map.clone();highwayMap.repeat.set(1,1);highwayMap.needsUpdate=true
 const highway=mat(0xa6a5a2,{map:highwayMap,roughness:.82})
+wetSurface(highway)
 function strip(path,start,end,level,m){
  const vs=[],uv=[],idx=[]
  let len=0
@@ -1582,7 +1629,12 @@ for(const [id,path] of districtRoutes.entries()){
     const c=P(.5,d,0)
     pole(iron,c.x,c.y+2.76,c.z,.097,5.52)
     pole(brass,c.x,c.y+.54,c.z,.18,1.08)
-    pole(lamp,c.x,c.y+5.33,c.z,.244,.78)
+    streetLights.push(V(c.x,c.y+5.33,c.z))
+    pole(lamp,c.x,c.y+5.33,c.z,.245,.78)
+    for(let k=0;k<4;k++)pole(iron,c.x+.24*Math.cos(k*pi/2),c.y+5.33,c.z+.24*Math.sin(k*pi/2),.026,.85)
+    pole(brass,c.x,c.y+4.91,c.z,.33,.13)
+    pole(brass,c.x,c.y+5.96,c.z,.09,.33)
+    if(!isBridge)glow(c.x,c.y+5.33,c.z,4.7,5.6,0xffac54,.85)
     pole(iron,c.x,c.y+5.79,c.z,.34,.14)
    }else if(!isBridge&&j%3===1){
     const c=P(.5,11.86*s,0)
@@ -1599,6 +1651,8 @@ for(const [a,b] of junctions){
    const X=a+s*9.72,Z=b+t*9.72
    if(locateRoad(X,Z).dist<8)continue
    pole(iron,X,2.4,Z,.11,4.8);box(lamp,X,4.52,Z,.53,.69,.52)
+   streetLights.push(V(X,4.52,Z));box(brass,X,4.95,Z,.72,.15,.72)
+   glow(X,4.52,Z,4,5,0xffbd66,.76)
  }
 }
 for(const [a,b] of [South,North,East,Square]){
@@ -1639,6 +1693,16 @@ for(const s of [-1,1]){
 // Seafront blocks. Local +Z points towards the pavement.
 {
 const savedSeed=seed
+const travertine=mat(0xe2cbae),ochre=mat(0xce9b74),clay=mat(0x964d31),pearl=mat(0xffefd7)
+const localStone=[travertine,ochre,pearl]
+limestone.userData.facades=localStone
+const slats=tex(256,256,c=>{
+ c.fillStyle='#77462a';c.fillRect(0,0,256,256)
+ for(let j=0;j<20;j++){c.fillStyle=j%3?'#ac7550':'#b9895b';c.fillRect(j*13,0,10,256)}
+})
+const cedar=mat(0xffe6c6,{map:slats,bumpMap:slats,bumpScale:.043})
+const vault=new T.TorusGeometry(1,.105,6,24,Math.PI)
+
 const tile=mat(0xcbbda6,{map:sidewalkTex}),terracotta=mat(0xb96949),marine=mat(0x08515a)
 function signboard(title,x,y,z,angle,w){
  const t=tex(768,128,c=>{
@@ -1662,17 +1726,58 @@ function bed(a,b,n){
 }
 function hotel(x,z,rot,i,name){
  const c=Math.cos(rot),s=Math.sin(rot),F=3+(i*7%5),H=4+3.3*F
- const shell=[limestone,white,sand,porcelain][i%4],trim=[marine,terracotta,velvet][i%3]
+ const kind=(i+Math.round(x/37)+16)%4
+ const shell=[travertine,pearl,ochre,limestone][kind],trim=[marine,terracotta,velvet,brass][kind]
  function part(m,u,y,v,w,h,d){
   const o=box(m,x+u*c+v*s,y,z-u*s+v*c,w,h,d)
   o.rotation.y=rot;return o
  }
  part(tile,0,-.119,2,24,.18,22)
+ if(name==='TWO ACES'){
+  tower(x-4,z,7.77,4,limestone,true)
+  box(tile,x-3,-.12,z+1,24,.18,24)
+  for(const t of [-1,1]){
+   const X=x-9+t*4.2,Z=z+7.7+t*3.1
+   put(urn,white,X,.01,Z,1.3,1.4,1.3)
+   crown(X,1.35,Z,.46)
+   glow(X,1.76,Z,3,4,0xffb042,.84)
+  }
+  return
+ }
+ if(name==='MARINA'||name==='YACHT CLUB'){
+  tower(x,z,8.45,5,shell,false)
+  for(let h of [4,8,12,16,20]){
+   pole(white,x,h,z,9.34,.42);pole(amber,x,h-.24,z,9.29,.073)
+  }
+  signboard(name,x+s*9.41,4.4,z+c*9.41,rot,9)
+  for(let k=-2;k<=2;k++)part(trim,k*3.14,3.24,8.3-k*k*.59,3.09,.17,2.21).rotateX(.3)
+  return
+ }
+ if(kind===2){
+  for(let k=-2;k<=2;k++){
+   const o=put(vault,shell,x+4*k*c+9*s,2.1,z-4*k*s+9*c,1.84,1.7,2)
+   o.rotation.y=rot
+  }
+  for(const d of [-1,1])part(clay,0,H+1.54,d*4,22,.45,8.6).rotateX(.24*d)
+  part(clay,0,H+2.56,0,22,.31,.52)
+ }
+ if(kind===1){
+  for(let j of [-9,-3,3,9])part(cedar,j,H+2.37,0,.32,4.9,9)
+  for(let j=-4;j<=4;j++)part(walnut,0,H+4.78,j,20,.21,.23)
+ }
+ if(kind===3){
+  for(let k of [-8,8]){
+   part(shell,k,H/2+1,8.52,2.2,H+2,2)
+   for(let d of [-1,0,1])part(marine,k+d*.6,H/2+1.7,9.61,.38,H-.5-Math.abs(d)*1.8,.26)
+  }
+ }
+
  part(shell,0,H/2,0,21,H,14)
  part(bronzeGlass,0,2,7.03,20,3.98,.14)
  for(let k=-2;k<=2;k++){
   part(rooms,k*4,1.9,7.15,3.52,3.72,.1)
   part(brass,k*4,1.9,7.28,.074,3.72,.14)
+  if(kind===2)continue
   part(trim,k*4,3.36,8.13,3.92,.17,2.06).rotateX(.3)
   part(trim,k*4,2.96,9.08,3.94,.29,.12)
  }
@@ -1682,7 +1787,16 @@ function hotel(x,z,rot,i,name){
  }
  for(let l=0;l<F;l++){
   const y=4+3.3*l
-  part(white,0,y,1,21.9,.32,16.9)
+  part(kind===1?walnut:white,0,y,1,21.9,kind===1?.21:.35,16.9)
+  if(kind===0||kind===3)part(amber,0,y-.18,9.43,21.86,.048,.075)
+  if(kind===1){
+   for(let j=-2;j<=2;j++)part(cedar,j*4+(l%2?1:-1),y+1.67,8.94,1.48,3.04,.22)
+   part(aqua,0,y+.61,9.09,20.53,.92,.07)
+  }
+  if(kind===2)for(let k of [-8,0,8]){
+   part(shell,k,y+1.67,8.61,.48,3.2,1.7)
+   part(clay,k,y+3,9.42,.84,.22,.38)
+  }
   part(l%3?bronzeGlass:rooms,0,y+1.61,7.1,20.1,2.83,.21)
   for(const side of [-1,1]){
    part(windows,10.54*side,y+1.65,0,.12,2.6,12.4)
@@ -1693,7 +1807,7 @@ function hotel(x,z,rot,i,name){
    part(iron,k,y+.62,9.19,.078,1.17,.078)
   }
   for(let t of [.45,.79,1.22])part(t>1?brass:iron,0,y+t,9.2,20.2,.065,.09)
-  for(let k of [-7,7]){
+  if(kind!==1)for(let k of [-7,7]){
    part(trim,k,y+.43,9.28,3,.48,.52)
    part(hedge,k,y+.78,9.28,3.06,.36,.61)
    if(l%2===0)for(let f=-2;f<=2;f++)part(f%2?flower:lilac,k+f*.57,y+.77+R()*.28,9.58,.48,.26+R()*.5,.34)
@@ -1702,7 +1816,7 @@ function hotel(x,z,rot,i,name){
  part(shell,0,H,1,22.3,.51,17.4)
  part(brass,0,H+.31,1,22.32,.11,17.45)
  part(trim,0,H+1,-1,13,2,9)
- if(i%3===0){
+ if(kind===0){
   part(shell,0,H/2+1,8.68,3.18,H-2,1.8)
   for(let j=-1;j<=1;j++)part(trim,j*.82,H/2+1.9,9.66,.59,H-4-Math.abs(j)*1.6,.33)
  }
@@ -2233,7 +2347,7 @@ function traffic(dt) {
             v = a.side === 1 ? Math.min(v, limit / Math.max(0.001, dt)) : 0;
         } else {
           x = p.x - Math.sign(dx || p.x) * 2.57;
-          angle = 0;
+          v*=.72;
         }
       }
     }
@@ -2332,7 +2446,7 @@ function drawCity(){
 
 let modes = [
   ["#d9efff", "#b8aca0", 1.8, "#fff0c8", 3.15, "#92cfff", 0.00222, "#00a4a8"],
-  ["#b2c7ff", "#b4928e", 1.23, "#ffc084", 4.85, "#efb493", 0.00205, "#106883"],
+  ["#b2c7ff", "#b4928e", 1.48, "#ffbd80", 5.18, "#efb493", 0.00205, "#106883"],
   ["#718bd6", "#405271", 0.9, "#9ccfff", 0.55, "#233c61", 0.00265, "#04314a"],
 ];
 let mode = 1;
@@ -2362,9 +2476,15 @@ function lighting(i) {
   glass.emissive.set(i === 2 ? 0xd27826 : 0x050405);
   road.roughness = [0.87, 0.77, 0.29][i];
   road.metalness = i === 2 ? 0.37 : 0.03;
+  highway.roughness=[.84,.66,.27][i];highway.metalness=[.025,.07,.29][i]
+  bronzeGlass.emissive.set([0x07121c,0x201b1a,0x151d27][i])
+  bronzeGlass.roughness=.15
+  lamp.color.multiplyScalar([1,1.9,3.8][i])
+
   scene.environmentIntensity = [0.59, 0.53, 0.15][i];
   rooms.emissiveIntensity = [0.49, 1.22, 3.25][i];
   amber.color.set(i === 0 ? 0xeac288 : 0xffdc94);
+  amber.color.multiplyScalar([1,1.35,2.1][i])
   skyPaint(i);
   document
     .querySelectorAll("nav button")
@@ -2486,37 +2606,22 @@ function movePlayer(dt){
   steer+=(turn-steer)*(1-Math.exp(-dt*10))
   v=T.MathUtils.clamp(v+(force*(force*v<0?25:10)-v*(force?.34:1.55))*dt,-7,26)
   if(x>6)v=Math.min(9,v)
-  if(!turn&&Math.abs(steer)<.15&&Math.abs(v)>1){
-   let axis=Math.round(angle/(pi/2))*pi/2
-   if(z<-338){
-    const {edge:e,nx,nz}=locateRoad(x,z)
-    const forward=e.dx*Math.sin(angle)-e.dz*Math.cos(angle)
-    if(Math.abs(forward)>.89){
-     const dir=forward>0?1:-1
-     const ideal=Math.atan2(e.dx*dir+(nx-x)*.032,-e.dz*dir+(z-nz)*.032)
-     const delta=Math.atan2(Math.sin(ideal-angle),Math.cos(ideal-angle))
-     angle+=delta*Math.min(1,dt*4.8)
-    }
-    axis=angle
-   }
-   if(Math.abs(axis-angle)<.12)angle+=(axis-angle)*Math.min(1,dt*6)
-  }
+  // Only wheel input changes heading. Releasing it centres the wheels.
   angle+=dt*steer*Math.sign(v)*Math.min(1.62,Math.abs(v)*.28)
   const n=Math.ceil(Math.abs(dt*v)*5)||1
   for(let i=0;i<n;i++){
    let a=x+v*dt*Math.sin(angle)/n,b=z-v*dt*Math.cos(angle)/n
    if(!roadOK(a,b)){
+    // Slide along the curb without snapping yaw or the view to the road axis.
+    let tx=0,tz=1
     if(z<-335){
-     const {edge:e,nx,nz}=locateRoad(x,z)
-     let dot=e.dx*Math.sin(angle)-e.dz*Math.cos(angle)
-     if(Math.abs(dot)>.55){
-      const sign=Math.sign(dot)
-      x+=.08*(nx-x);z+=.08*(nz-z)
-      angle=Math.atan2(e.dx*sign,-e.dz*sign)
-      v*=.85;continue
-     }
+     const {edge}=locateRoad(x,z)
+     tx=edge.dx;tz=edge.dz
+    }else if(x>6){tx=1;tz=0}
+    const step=(a-x)*tx+(b-z)*tz
+    if(Math.abs(step)>.55*Math.abs(v*dt/n)&&roadOK(x+tx*step,z+tz*step)){
+     x+=tx*step;z+=tz*step;v*=Math.exp(-dt*2/n);continue
     }
-    if(Math.abs(x)>5.5&&Math.abs(a)>5.85&&z<20&&b>-302&&Math.abs(Math.cos(angle))>.7){angle=Math.round(angle/pi)*pi;z=b;v*=.84;continue}
     v=0;break
    }
    x=a;z=b
@@ -2614,6 +2719,12 @@ async function prepareAssets(){
  await Promise.all([finish(road,'asphalt_02',59),finish(limestone,'beige_wall_001',2)])
  for(const slot of ['map','normalMap']){highway[slot]=road[slot].clone();highway[slot].repeat.set(2.3,1.8);highway[slot].needsUpdate=true}
  highway.color.copy(road.color);highway.normalScale.copy(road.normalScale);highway.needsUpdate=true
+ for(const m of limestone.userData.facades){
+  for(const slot of ['map','normalMap']){
+   m[slot]=limestone[slot].clone();m[slot].repeat.set(3,3);m[slot].needsUpdate=true
+  }
+  m.normalScale.set(.44,.44);m.needsUpdate=true
+ }
  rm.uniforms.noiseMap.value=road.normalMap;
  for(let a of autos)if(a.sport){
  const car=sport.scene.clone(true)
@@ -3107,7 +3218,7 @@ async function start() {
         if(walking&&gap<1.2)hero.visible=false
         const height=walking?1.54+gap*.226:1.48+gap*(camera.aspect>1?.211:.313)
         camera.position.set(ax-sx*gap,height,az-sz*gap)
-        camera.lookAt(ax+sx*5,height-(gap+5)*(walking?.158:.146),az+sz*5)
+        camera.lookAt(ax+sx*5,height-(gap+5)*(walking?.158:camera.aspect>1?.106:.146),az+sz*5)
         if(walking)camera.rotateX(tilt)
       }
       camera.position.y+=roadY(ax,az)
@@ -3119,12 +3230,12 @@ async function start() {
       photo();
     }
     sky.position.copy(camera.position);
-    const focus=gallery>=7?48:gallery?0:walking?px:x;const fz=walking&&!gallery?pz:z;sun.position.set(focus-49, mode === 1 ? 23 : 47, fz - 42);
+    const focus=gallery>=7?48:gallery?0:walking?px:x;const fz=walking&&!gallery?pz:z;sun.position.set(focus-49, mode === 1 ? 30 : 47, fz - (mode===1?12:42));
     sun.target.position.set(focus, 0, fz - 8);
     wind.value=now*.001;waterMat.uniforms.time.value = gallery?now*.001:time;
     $("#speed").textContent = Math.round(Math.abs(v) * 3.6);
-    for (let a of night.children) a.visible = Math.abs(a.position.z - fz) < 77;
-    reflectedView();drawCity();
+    for (let a of night.children) a.visible = Math.abs(a.position.z - fz) < 90 && Math.abs(a.position.x-focus)<95;
+    updateLights(camera.position);reflectedView();drawCity();
     window.ready = true;
     window.stats = { ...renderer.info.render, route,distance,px,pz,yaw,angle,z,v,x,driverView,steer,rim:steeringHub.quaternion.z,axles:wheels.map(w=>w.rotation.y) };
     requestAnimationFrame(frame);
