@@ -48,6 +48,7 @@ function tournamentPiece(type,color,p){
  return `<svg viewBox="0 0 60 60" class="piece tournament-piece${white?'':' black'}" style="--piece-fill:${fill};--piece-stroke:${edge}" aria-hidden="true"><g transform="${type==='p'?'translate(6 10) scale(.8)':'translate(0 0)'}" style="fill:${fill};stroke:${edge};stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round"><path d="${bodies[i]}"/><path d="${heads[type]}"/>${detail}<path d="M15 46H45L49 53V56H11V53Z"/><path d="M16 50H44" style="stroke:${p.color};stroke-width:4"/><path d="${crests[i]}" style="fill:${ink};stroke:none"/></g></svg>`
 }
 export function pieceSVG(type,color,style='classic'){const prize=series.find(s=>s.id===style)
+ if(prize?.i===7)return collectionPiece(type,color,'regalia')
  if(prize)return tournamentPiece(type,color,prize)
  if(style==='meme-reactions')return memePiece(type,color);const reference=referencePiece(type,color,style);if(reference)return reference;const luxury=collectionPiece(type,color,style);if(luxury)return luxury;if(style==='minimal')return '<svg viewBox="0 0 60 60" class="piece flat '+(color==='b'?'black ':'')+style+'" aria-hidden="true">'+(shapes[type]||shapes.p)+'</svg>';const detailed=detailedPiece(type,color,style);if(detailed)return detailed;return '<svg viewBox="0 0 60 60" class="piece '+(color==='b'?'black ':'')+style+'" aria-hidden="true">'+(shapes[type]||shapes.p)+'</svg>';}
 export const pieceNames={p:'пешка',r:'ладья',n:'конь',b:'слон',q:'ферзь',k:'король'};

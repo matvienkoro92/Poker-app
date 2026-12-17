@@ -22,7 +22,7 @@ function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','thr
 function prizePreview(i){
  const pieces=parent.PokerLivingBoardPreview?.pieceSVG
  if(!pieces)return ''
- const row=side=>Array.from('prnbqk',t=>pieces(t,side,'aces-'+i)).join('')
+ const row=side=>Array.from('prnbqk',t=>pieces(t,side,'aces-'+i)).join('').replaceAll('href="./assets/','href="../assets/')
  return '<div style="background:#576165;border-radius:12px;display:grid;grid-template-columns:repeat(6,1fr);max-width:420px;margin:12px auto;padding:6px" aria-label="Шахматы">'+row('w')+row('b')+'</div>'
 }
 function kitView(i,n){
@@ -56,11 +56,35 @@ $('caption').textContent=p[0]+'  ·  Побед: '+p[1]+(profiles?'  ·  Арх�
 $('note').textContent=(profiles?'Архив до 15.12.2026 по никам. Примерка сохраняется только в этом браузере.':'Награды рассчитываются по истории клуба.')+' Royal учитывается отдельно от семи дней недели. Иллюстрации показывают концепты наград.'
 render()}
 function drawCard(i){let n=profile[i+2];return '<button class="card '+(n?'':'locked')+'" data-id="'+i+'"><div class=pic style="background-image:url('+images[i]+')"><span class=badge>'+days[i].toUpperCase()+'</span></div><div class=info><strong>'+titles[i]+'</strong><small class="'+(n?'gold':'')+'">'+(n?'✓ Открыто · ×'+n:'Нужна победа')+'</small></div></button>'}
+async function previewRoyal(n){
+ const poster=document.querySelector('#out .poster'),studio=parent.PokerGarage
+ if(!poster||!studio?.royalPortrait)return
+ const v={villaKit:{outfit:7,watch:7},villaJewels:{arms,ring:7,gold:n>=2}}
+ await studio.loadWardrobe(v)
+ if(!poster.isConnected)return
+ const art=studio.royalPortrait({...v,watch:'diamondRoyal'},2)
+ if(!art)return
+ const box=document.createElement('section')
+ box.className='panel'
+ box.innerHTML='<div class="row"><b>Примерка Royal</b><button class="mini">Лицо и руки</button></div><canvas style="display:block;margin:10px auto 0;max-height:54vh;max-width:100%;background:radial-gradient(#574940,#18171a);border-radius:14px"></canvas>'
+ const cv=box.querySelector('canvas'),btn=box.querySelector('button')
+ function draw(close){
+  cv.width=close?960:1024;cv.height=close?1152:1536
+  const c=cv.getContext('2d')
+  if(close){
+   c.drawImage(art,530,0,990,620,0,0,960,601)
+   for(let i=0;i<2;i++)c.drawImage(art,i?1400:168,1350,480,551,480*i,601,480,551)
+  }else c.drawImage(art,0,0,1024,1536)
+  btn.textContent=close?'Весь образ':'Лицо и руки'
+  btn.onclick=e=>{e.stopPropagation();draw(!close)}
+ }
+ draw(false);poster.before(box)
+}
 function render(){
  $('cups').className=tab?'':'on';$('hands').className=tab?'on':''
  if(tab){wrists();return wear()}
  if(card>=0){let i=card,n=profile[i+2]
- $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);return}
+ $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);if(i===7)previewRoyal(n);return}
  let week=profile.slice(2,9),n=week.filter(Boolean).length
  $('out').innerHTML='<div class=panel><div class=row><b>Гранд-слэм</b><b class=gold>'+n+' / 7</b></div><div class=track>'+week.map((n,i)=>'<i class="'+(n?'yes':'')+'">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]+'</i>').join('')+'</div><p class=muted>'+(n===7?(profile[9]?'Абсолютный чемпион · 8/8':'Все семь кубков собраны'):'Следующая награда · '+['Кепка','Очки','Куртка','Часы','Гиперкар','Мантия','Яхта и корона'][n])+'</p></div><div class=cards>'+week.map((_,i)=>drawCard(i)).join('')+drawCard(7)+'</div>'
 }
@@ -122,10 +146,23 @@ function paintVillaJewels(c,look,standing=true){
  c.restore()
 }
 
+let drawId=0
 function paint(){
  const cv=$('look');if(!cv||!model.naturalWidth)return
  const c=cv.getContext('2d');c.clearRect(0,0,1024,1536);c.drawImage(model,0,0,1024,1536)
- parent.PokerGarage?.paintPrizeVest?.(c,kit.outfit)
+ const studio=parent.PokerGarage,revision=++drawId
+ if(kit.outfit===7&&studio?.royalPortrait){
+  const v={villaKit:kit,villaJewels:{arms,ring,gold:ring!=null&&profile[2+ring]>=2}}
+  studio.loadWardrobe(v).then(()=>{
+   if(drawId!==revision||!cv.isConnected)return
+   const art=studio.renderCharacter(model,v,2);if(!art)return
+   c.clearRect(0,0,1024,1536);c.drawImage(art,0,0,1024,1536)
+   document.querySelectorAll('.wrist canvas').forEach((zoom,k)=>{
+    zoom.getContext('2d').clearRect(0,0,252,315)
+    zoom.getContext('2d').drawImage(cv,k?695:77,650,252,315,0,0,252,315)
+   })
+  })
+ }else studio?.paintPrizeVest?.(c,kit.outfit)
  paintVillaJewels(c,{body:'bodySlim',watch:'none',villaJewels:{arms,ring,gold:ring!=null&&profile[2+ring]>=2}})
  document.querySelectorAll('.wrist').forEach((el,k)=>{
  const zoom=document.createElement('canvas');zoom.width=252;zoom.height=315
