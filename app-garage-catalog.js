@@ -1498,9 +1498,64 @@ function canEnterVilla(auth){
  return !!auth&&(['verified','dev_skip','guest','no_telegram','no_init_data','invalid'].includes(auth.status)||auth.adminAccess===true);
 }
 function canAccessHall(auth){return auth?.adminAccess===true||auth?.status==='verified';}
+// Display bounds in the transparent 1536 x 1024 vehicle artwork.
+const prizeBounds=[[283,776],[14,1003],[209,868],[221,734],[167,922],[215,847],[263,786],[237,836]]
+async function prizeImage(name){
+ const img=new Image()
+ img.src='./villa-collections/'+name+'.webp'
+ await img.decode()
+ return img
+}
+async function prizeCar(id){
+ if(!Number.isInteger(id)||!prizeBounds[id])throw Error('Unknown vehicle')
+ const img=await prizeImage('car-'+id)
+ const [top,bottom]=prizeBounds[id],pad=12
+ const cv=document.createElement('canvas')
+ cv.width=1536;cv.height=bottom-top+2*pad
+ cv.getContext('2d').drawImage(img,0,pad-top)
+ return cv
+}
+async function prizeGarage(id,character){
+ const [room,car]=await Promise.all([prizeImage('garage'),prizeCar(id)])
+ const cv=document.createElement('canvas')
+ cv.width=1600;cv.height=900
+ const c=cv.getContext('2d')
+ c.imageSmoothingQuality='high'
+ c.drawImage(room,0,0,1600,900)
+ const w=[1250,970,1200,1210,1250,1230,1250,1230][id]
+ const h=car.height*w/car.width,x=(id===1?950:900)-w/2,y=id===3?673:783
+ function glow(cx,cy,rx,ry,color,angle=0){
+  c.save();c.translate(cx,cy);c.rotate(angle);c.scale(rx,ry)
+  const g=c.createRadialGradient(0,0,0,0,0,1)
+  g.addColorStop(0,color);if(id!==3||ry!==38)g.addColorStop(.45,color);g.addColorStop(1,'transparent')
+  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+ }
+ function floor(img,left,bottom,width,height,opacity){
+  c.save();c.translate(left,bottom);c.scale(1,-.55);c.globalAlpha=opacity;c.filter='blur(8px)'
+  c.drawImage(img,0,-height,width,height);c.restore()
+ }
+ floor(car,x,id===3?804:y-11,w,h,.14)
+ glow(x+w*.51,731,w*.59,105,'#080506b0',.045)
+ if(id===3){
+  for(const f of [.16,.36,.59,.85])glow(x+w*f,735+f*35,175,38,'#2eece774')
+ }else{
+  glow(x+w*.51,728,w*.52,65,'#040304ce',.05)
+  const contacts=[[[.11,69],[.48,0]],[[.18,26],[.54,0],[.87,26]],[[.11,74],[.49,0]],[],[[.08,69],[.21,54],[.6,0],[.9,42]],[[.07,140],[.44,15],[.77,57]],[[.09,65],[.49,0]],[[.09,58],[.59,0]]]
+  for(const [u,dy] of contacts[id])glow(x+w*u,y-dy-12,106,18,'#030202e8')
+ }
+ c.drawImage(car,x,y-h,w,h)
+ if(character){
+  const ph=[665,566,659,665,610,632,671,678][id],pw=ph*2/3,cx=id===1?284:234
+  floor(character,cx-pw/2,834,pw,ph,.17)
+  glow(cx,827,191,27,'#0c0608aa')
+  for(const f of [-1,1])glow(cx+f*pw*.19,830,62,12,'#090407eb')
+  c.drawImage(character,cx-pw/2,840-ph,pw,ph)
+ }
+ return cv
+}
 function portraitApi(){
- return {activeOutfit,adminTransport,badgeCanvas,badgeDefinitions,canAccessHall,characterBasePath,characterFields,defaults,item,loadHelmet,loadWardrobe,portraitBodyImage:look=>wardrobeImage('body',look.body||defaults.body),renderCharacter};
+ return {prizeCar,prizeGarage,activeOutfit,adminTransport,badgeCanvas,badgeDefinitions,canAccessHall,characterBasePath,characterFields,defaults,item,loadHelmet,loadWardrobe,portraitBodyImage:look=>wardrobeImage('body',look.body||defaults.body),renderCharacter};
 }
 // END shared catalog implementation
 if(typeof POKER_PORTRAIT_ONLY!=='undefined'&&POKER_PORTRAIT_ONLY)return portraitApi();
-return {royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,groups,items,defaults,stats,catalog,normalize,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
+return {prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,groups,items,defaults,stats,catalog,normalize,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});

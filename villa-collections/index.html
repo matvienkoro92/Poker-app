@@ -79,6 +79,25 @@ async function previewOutfit(i,n){
   btn.onclick=e=>{e.stopPropagation();draw(!close)}
  }
  draw(false);poster.before(box)
+ if(!studio.prizeGarage)return
+ const scene=document.createElement('section')
+ scene.className='panel'
+ scene.innerHTML='<div class="row"><b>Гараж</b><button class="mini">Сменить машину</button></div><canvas style="width:100%;margin-top:10px;border-radius:12px;display:block"></canvas><small></small>'
+ const surface=scene.querySelector('canvas'),change=scene.querySelector('button')
+ surface.width=1600;surface.height=900
+ let car=i
+ async function swap(){
+  change.disabled=true
+  try{
+   const shot=await studio.prizeGarage(car,art)
+   if(!box.isConnected)return
+   surface.getContext('2d').drawImage(shot,0,0)
+   scene.querySelector('small').textContent=titles[car]+' · '+themes[car].split('|')[0]
+   box.before(scene)
+  }catch{scene.remove()}finally{change.disabled=false}
+ }
+ change.onclick=e=>{e.stopPropagation();car=(car+1)%8;swap()}
+ swap()
 }
 function render(){
  $('cups').className=tab?'':'on';$('hands').className=tab?'on':''
