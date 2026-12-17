@@ -47,7 +47,7 @@ export function buildVilla({scene,textures,label,box:rawBox,cylinder:rawCylinder
  for(const x of [-21.5,-6.8,3.2,20.5]){B('dark',x,2.65,16.45,.65,5.3,.65);sconce(x,2.9,16.84);}
  // Two real open portals, with a rolled-up garage shutter and dark lintels.
  for(const x of [-3.2,3.2,7.1,20])B('gold',x,2.4,16.36,.12,4.8,.12);B('dark',0,4.9,16.35,6.5,.7,.6);B('dark',13.5,5,16.35,13,.8,.7);for(let i=0;i<5;i++)B('dark',13.5,4.75+i*.09,16.6,12.6,.045,.25);
- B('dark',-12.5,4.88,16.49,13.5,.85,.12);sign('TWO ACES · ВИЛЛА',-12.5,4.88,16.56,13,.65);sign('МАНКИCAR · TWO ACES',13.5,5.02,16.74,11,.55);
+ B('dark',-12.5,4.88,16.49,13.5,.85,.12);
  // Wood-paneled partitions leave the original broad room openings clear.
  for(const [x,z,w,d]of [[6,4,.35,6],[6,14,.35,4],[-6,2.5,.35,5],[-6,14,.35,4],[-18,1,8,.35],[-9,1,2,.35],[9.5,1,3,.35],[19.5,1,5,.35]]){B('wood',x,2.45,z,w,4.9,d);B('gold',x,1.05,z,w+.03,.04,d+.03);B('gold',x,4.7,z,w+.06,.05,d+.06);}
  // Central trophy wall, green inset and the villa's recognizable club chair.

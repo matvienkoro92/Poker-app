@@ -284,8 +284,5 @@ export function buildVillaWaterfront({scene,box,cylinder,batch,label,roadSign,ou
  }
  glow.computeBoundingSphere();scene.add(glow);
 
- for(const z of [110,118,127,135,143,153,163]){
-  outdoors.palm(31.8,z,7.8+1.6*Math.sin(z),.21)
- }
  return {basin:water,asphalt}
 }

@@ -1,3 +1,4 @@
+import {residence} from "./residence.mjs"
 import {installCoast} from './coastal-light.mjs';
 import {decorateMayak} from './mayak.mjs';
 import {buildStreetRouteDetails,finishStreetRoute} from './street-route-details.mjs';
@@ -281,6 +282,7 @@ export async function createCityScene(canvas,onProgress,garage={}){
  function fit(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?64:58;camera.updateProjectionMatrix();}fit();
  let frameCount=0,lastShadowTime=-Infinity;
  const shadowOffset=new T.Vector3(-40,70,-35);
+ const updateResidence=residence(scene,textures)
  const coast=installCoast({scene,textures,mergeParts,sun,hemi,shadowOffset,sea,...waterfrontMeshes})
  disposers.push(coast.dispose)
  const shadowRight=new T.Vector3(0,1,0).cross(shadowOffset).normalize();
@@ -289,7 +291,7 @@ export async function createCityScene(canvas,onProgress,garage={}){
  let shadowYaw,shadowSteer;
  const cameraSolids=SOLIDS.map(b=>({...b,h:b.h??(BUILDINGS.find(v=>Math.abs(v.x-(b.minX+b.maxX)/2)<.1&&Math.abs(v.z-(b.minZ+b.maxZ)/2)<.1)?.h||7)}));
  renderer.shadowMap.autoUpdate=false;
- function render(s,dt,objective,intro=false){if(disposed)return;coast.update(s.time);updateCrossings(s.time);animateFountains(s.time);waiter.root.rotation.y=Math.PI+.48*Math.sin(s.time*.58);const simulationDt=Math.max(0,s.time-previousSimulationTime);previousSimulationTime=s.time;const pos=s.driving?s.car:s.player,moving=Math.hypot(pos.x-previousX,pos.z-previousZ)/Math.max(dt,.001);previousX=pos.x;previousZ=pos.z;if(simulationDt>0){
+ function render(s,dt,objective,intro=false){if(disposed)return;coast.update(s.time);updateResidence(s.driving?s.car:s.player,coast.mode);updateCrossings(s.time);animateFountains(s.time);waiter.root.rotation.y=Math.PI+.48*Math.sin(s.time*.58);const simulationDt=Math.max(0,s.time-previousSimulationTime);previousSimulationTime=s.time;const pos=s.driving?s.car:s.player,moving=Math.hypot(pos.x-previousX,pos.z-previousZ)/Math.max(dt,.001);previousX=pos.x;previousZ=pos.z;if(simulationDt>0){
    const target=s.driving?0:Math.min(1,moving/4.5);
    stride+=(target-stride)*(1-Math.exp(-simulationDt*15));
    const running=s.driving?0:T.MathUtils.smoothstep(moving,4.8,7);

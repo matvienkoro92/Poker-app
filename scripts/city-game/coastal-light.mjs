@@ -149,7 +149,7 @@ void main(){
   asphalt.roughness=[.79,.65,.34][i]
  }
  set(1)
- return {set,update(time){water.uniforms.time.value=time;fleet.forEach((v,i)=>{v.position.y=.045*Math.sin(time+i);v.rotation.z=.017*Math.sin(.82*time+i)})},
+ return {get mode(){return mode},set,update(time){water.uniforms.time.value=time;fleet.forEach((v,i)=>{v.position.y=.045*Math.sin(time+i);v.rotation.z=.017*Math.sin(.82*time+i)})},
   get direct(){return [2.4,1.85,.64][mode]},get ambient(){return [1.48,1.16,.83][mode]},
   dispose(){disposed=true;atlas.onload=null;skyTex?.dispose()}}
 }

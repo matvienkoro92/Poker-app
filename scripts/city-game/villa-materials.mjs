@@ -3,7 +3,7 @@ import * as T from '../../vendor/three/three.module.min.js';
 export function villaMaterials(textures){
  let seed=91;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  function surface(kind){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
- const colors={stone:'#795437',wood:'#35271f',felt:'#144333',leather:'#8d201b',rug:'#782e25',roof:'#263532',plaster:'#303235',cabinet:'#202225',deck:'#846449'};
+ const colors={stone:'#594f44',wood:'#35271f',felt:'#144333',leather:'#134536',rug:'#173e34',roof:'#263532',plaster:'#303235',cabinet:'#202225',deck:'#846449'};
  g.fillStyle=colors[kind];g.fillRect(0,0,512,512);
  for(let i=0;i<14000;i++){const x=random()*512,y=random()*512;g.fillStyle=random()>.5?'#ffffff0a':'#00000010';g.fillRect(x,y,kind==='wood'||kind==='deck'?40:2,1);}
  if(kind==='stone'){
@@ -13,9 +13,9 @@ export function villaMaterials(textures){
  }
  if(kind==='wood'||kind==='deck'){for(let y=0;y<512;y+=64){g.fillStyle='#00000026';g.fillRect(0,y,512,2);for(let x=(y%128?128:0);x<512;x+=256){g.fillRect(x,y,1,64);g.fillStyle='#c5916330';g.fillRect(x+3,y+3,250,1);g.fillStyle='#00000026';}}}
  if(kind==='rug'){
- g.fillStyle='#7d2225';g.fillRect(0,0,512,512);
+ g.fillStyle='#163932';g.fillRect(0,0,512,512);
  for(let i=0;i<12000;i++){g.fillStyle=i%2?'#e4b48718':'#0000000d';g.fillRect(random()*512,random()*512,1,2);}
- for(const [inset,width,color]of [[12,3,'#3c2626'],[21,1,'#b07058'],[35,2,'#242322'],[45,1,'#b07058']]){g.strokeStyle=color;g.lineWidth=width;g.strokeRect(inset,inset,512-inset*2,512-inset*2);}
+ for(const [inset,width,color]of [[12,3,'#101e1c'],[21,1,'#967d4d'],[35,2,'#242322'],[45,1,'#967d4d']]){g.strokeStyle=color;g.lineWidth=width;g.strokeRect(inset,inset,512-inset*2,512-inset*2);}
  g.strokeStyle='#a8946155';g.lineWidth=1;
  for(let y=65;y<460;y+=32)for(let x=65;x<460;x+=32){g.beginPath();g.moveTo(x-5,y);g.quadraticCurveTo(x,y-9,x+5,y);g.quadraticCurveTo(x,y+9,x-5,y);g.stroke();}
  g.save();g.translate(256,256);for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.strokeStyle='#b6a16c';g.beginPath();g.moveTo(0,0);g.bezierCurveTo(25,-26,65,-23,88,0);g.bezierCurveTo(65,23,25,26,0,0);g.stroke();}for(const r of [28,94,104]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();}g.fillStyle='#c2ac78';g.font='44px Georgia';g.textAlign='center';g.fillText('♠',0,16);g.restore();

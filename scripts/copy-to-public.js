@@ -422,7 +422,7 @@ require('esbuild').buildSync({
   entryPoints:[path.join(root,'scripts/city-game/main.mjs')],
   outfile:path.join(publicDir,'app-city-game.js'),bundle:true,minify:true,format:'iife',platform:'browser'
 });
-for(const name of ['sky','asphalt_02','asphalt_02_n']){
+for(const name of ['sky','asphalt_02','asphalt_02_n','lounge','frond','beige_wall_001']){
  const encoded=fs.readFileSync(path.join(root,'scripts/city-game/coast-media',name+'.b64'),'ascii');
  fs.writeFileSync(path.join(publicDir,name+'.webp'),Buffer.from(encoded,'base64'));
 }
