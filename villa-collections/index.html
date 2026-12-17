@@ -56,17 +56,17 @@ $('caption').textContent=p[0]+'  ·  Побед: '+p[1]+(profiles?'  ·  Арх�
 $('note').textContent=(profiles?'Архив до 15.12.2026 по никам. Примерка сохраняется только в этом браузере.':'Награды рассчитываются по истории клуба.')+' Royal учитывается отдельно от семи дней недели. Иллюстрации показывают концепты наград.'
 render()}
 function drawCard(i){let n=profile[i+2];return '<button class="card '+(n?'':'locked')+'" data-id="'+i+'"><div class=pic style="background-image:url('+images[i]+')"><span class=badge>'+days[i].toUpperCase()+'</span></div><div class=info><strong>'+titles[i]+'</strong><small class="'+(n?'gold':'')+'">'+(n?'✓ Открыто · ×'+n:'Нужна победа')+'</small></div></button>'}
-async function previewRoyal(n){
+async function previewOutfit(i,n){
  const poster=document.querySelector('#out .poster'),studio=parent.PokerGarage
  if(!poster||!studio?.royalPortrait)return
- const v={villaKit:{outfit:7,watch:7},villaJewels:{arms,ring:7,gold:n>=2}}
+ const v={villaKit:{outfit:i,watch:i===7?7:null},villaJewels:{arms,ring:i,gold:n>=2}}
  await studio.loadWardrobe(v)
  if(!poster.isConnected)return
- const art=studio.royalPortrait({...v,watch:'diamondRoyal'},2)
+ const art=studio.royalPortrait({...v,watch:i===7?'diamondRoyal':'none'},2)
  if(!art)return
  const box=document.createElement('section')
  box.className='panel'
- box.innerHTML='<div class="row"><b>Примерка Royal</b><button class="mini">Лицо и руки</button></div><canvas style="display:block;margin:10px auto 0;max-height:54vh;max-width:100%;background:radial-gradient(#574940,#18171a);border-radius:14px"></canvas>'
+ box.innerHTML='<div class="row"><b>Примерка · '+titles[i]+'</b><button class="mini">Лицо и руки</button></div><canvas style="display:block;margin:10px auto 0;max-height:54vh;max-width:100%;background:radial-gradient(#574940,#18171a);border-radius:14px"></canvas>'
  const cv=box.querySelector('canvas'),btn=box.querySelector('button')
  function draw(close){
   cv.width=close?960:1024;cv.height=close?1152:1536
@@ -84,7 +84,7 @@ function render(){
  $('cups').className=tab?'':'on';$('hands').className=tab?'on':''
  if(tab){wrists();return wear()}
  if(card>=0){let i=card,n=profile[i+2]
- $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);if(i===7)previewRoyal(n);return}
+ $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);previewOutfit(i,n);return}
  let week=profile.slice(2,9),n=week.filter(Boolean).length
  $('out').innerHTML='<div class=panel><div class=row><b>Гранд-слэм</b><b class=gold>'+n+' / 7</b></div><div class=track>'+week.map((n,i)=>'<i class="'+(n?'yes':'')+'">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]+'</i>').join('')+'</div><p class=muted>'+(n===7?(profile[9]?'Абсолютный чемпион · 8/8':'Все семь кубков собраны'):'Следующая награда · '+['Кепка','Очки','Куртка','Часы','Гиперкар','Мантия','Яхта и корона'][n])+'</p></div><div class=cards>'+week.map((_,i)=>drawCard(i)).join('')+drawCard(7)+'</div>'
 }
@@ -151,7 +151,7 @@ function paint(){
  const cv=$('look');if(!cv||!model.naturalWidth)return
  const c=cv.getContext('2d');c.clearRect(0,0,1024,1536);c.drawImage(model,0,0,1024,1536)
  const studio=parent.PokerGarage,revision=++drawId
- if(kit.outfit===7&&studio?.royalPortrait){
+ if(Number.isInteger(kit.outfit)&&studio?.royalPortrait){
   const v={villaKit:kit,villaJewels:{arms,ring,gold:ring!=null&&profile[2+ring]>=2}}
   studio.loadWardrobe(v).then(()=>{
    if(drawId!==revision||!cv.isConnected)return
