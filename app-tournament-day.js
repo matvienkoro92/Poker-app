@@ -2471,7 +2471,7 @@ function playTournamentCupImage(weekday) {
   return "./assets/play-card/evening-" + weekday + ".webp?v=cups2";
 }
 
-function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
+function pokerEveningCupsHtml(nick, title, showCollectionPrize, tournamentWins) {
   var normalize = function (value) {
     var name = typeof normalizeWinterNick === "function" ? normalizeWinterNick(value) : String(value || "").trim();
     return name.normalize("NFKC").toLowerCase();
@@ -2494,11 +2494,16 @@ function pokerEveningCupsHtml(nick, title, showCollectionPrize) {
       (showCollectionPrize ? playTournamentCupImage(weekday) : window.PokerHallTrophies.thumbnailForTournament(TOURNAMENT_OF_DAY_BY_WEEKDAY[weekday].name)) + '" alt="" loading="lazy" decoding="async"><small aria-hidden="true">' + day +
       '</small>' + (count > 1 ? '<b class="evening-cups__count" aria-hidden="true">×' + count + '</b>' : '') + '</button></li>';
   }).join("");
+  var profile = tournamentWins != null && !!player && !showCollectionPrize;
+  var wins = Number(tournamentWins) || 0;
+  var labels = profile ? window.PokerHallTrophies.playerTitles(wins, 0, 0) : [];
+  if (profile && known && earnedCount) labels.push(earnedCount + "/7 кубков");
+  var strip = profile ? '<div class="evening-cups__titles" data-wins="' + wins + '" data-cups="' + earnedCount + '">' + labels.join(" · ") + '</div>' : "";
   return '<div class="evening-cups" data-evening-cups-nick="' + encodeURIComponent(nick || "") + '"><div class="evening-cups__heading"><strong>' + title + '</strong><span>' +
-    (known ? earnedCount : '—') + (showCollectionPrize ? ' из 7' : ' / 7') + '</span></div><ul class="evening-cups__list">' + cups +
+    (profile && known ? '' : (known ? earnedCount : '—') + (showCollectionPrize ? ' из 7' : ' / 7')) + '</span></div><ul class="evening-cups__list">' + cups +
     '<li class="evening-cups__item evening-cups__item--ring">' +
     '<button type="button" data-evening-ring aria-label="Перстень «Игрок месяца»"><img src="./assets/play-card/month-champion-ring.webp" alt="" loading="lazy" decoding="async"><small aria-hidden="true">МЕС</small></button></li></ul>' +
-    (showCollectionPrize ? '<p class="evening-cups__prize">Собери все 7 кубков первым и получи <strong>50 000 ₽</strong></p>' : '') + '</div>';
+    strip + (showCollectionPrize ? '<p class="evening-cups__prize">Собери все 7 кубков первым и получи <strong>50 000 ₽</strong></p>' : '') + '</div>';
 }
 
 function renderPlayPersonalCups() {

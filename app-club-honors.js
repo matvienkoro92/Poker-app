@@ -171,6 +171,13 @@
     const nick=row && decodeURIComponent(row.dataset.eveningCupsNick);
     if(!nick)continue;
     const count=findPersonalRings(d,nick).length;
+    const strip=row.querySelector('.evening-cups__titles');
+    if(strip){
+     const years=(d.seasons||[]).filter(s=>s.final&&s.winners.some(w=>nickKey(w.nick)===nickKey(nick))).length;
+     const labels=window.PokerHallTrophies.playerTitles(Number(strip.dataset.wins),count,years);
+     if(Number(strip.dataset.cups))labels.push(strip.dataset.cups+'/7 кубков');
+     strip.textContent=labels.join(' · ');
+    }
     button.closest('li').classList.toggle('evening-cups__item--earned',count>0);
     button.setAttribute('aria-label','Перстень «Игрок месяца» · получено: '+count);
     button.querySelector('.evening-cups__count')?.remove();

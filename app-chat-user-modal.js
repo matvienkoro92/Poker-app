@@ -2562,7 +2562,7 @@ if (chatUserModalEl) {
     var monthChampionRows = chatUserModalMonthChampionRows(tournamentStats && tournamentStats.monthlyChampions);
     var viceMonthChampionRows = chatUserModalMonthChampionRows(tournamentStats && tournamentStats.viceMonthlyChampions);
     var cupsHtml =
-      (typeof window.pokerEveningCupsHtml === "function" ? window.pokerEveningCupsHtml(ratingNick, "Кубки вечера") : "") +
+      (typeof window.pokerEveningCupsHtml === "function" ? window.pokerEveningCupsHtml(ratingNick, "Кубки вечера", false, tournamentKingWins) : "") +
       chatUserModalAchievementCardHtml("🏆", "Кубок зимы", chatUserModalSeasonCupRows("winter", results && results[2]), {
         extraClass: "chat-user-modal__achievement--season-cup",
       }) +

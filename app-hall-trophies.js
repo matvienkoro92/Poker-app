@@ -187,5 +187,14 @@ function forTournament(name, blue) {
 function thumbnailForTournament(name){return forTournament(name).replace(/\.webp\?/, '-thumb-v2.webp?');}
 function forItem(item){var result=item&&item.history&&item.history.results&&item.history.results[0];if(!item||item.kind!=='cups'||!result||Number(result.place)!==1)return '';return forTournament(item.history.tournament, item.history.blue);}
 function thumbnailForItem(item){return forItem(item).replace(/\.webp\?/, '-thumb-v2.webp?');}
-return {thumbnailForTournament:thumbnailForTournament,forItem:forItem,thumbnailForItem:thumbnailForItem,family:family,assets:assets};
+// The first victory has its own profile card. The compact strip starts at the next tier.
+function playerTitles(wins,months,years){
+ const tier=[250,100,50,15].find(n=>wins>=n);
+ const labels=[];
+ if(tier)labels.push(tier+' побед');
+ if(months>0)labels.push('Игрок месяца'+(months>1?' ×'+months:''));
+ if(years>0)labels.push('Чемпион года'+(years>1?' ×'+years:''));
+ return labels;
+}
+return {playerTitles:playerTitles,thumbnailForTournament:thumbnailForTournament,forItem:forItem,thumbnailForItem:thumbnailForItem,family:family,assets:assets};
 });
