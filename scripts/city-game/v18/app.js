@@ -933,6 +933,119 @@ for(let z=-22;z>-310;z-=25){
 tower(17.85, -51, 6.78, 4, limestone, true);
 tower(21, -102, 6.6, 5, aqua, false);
 tower(20, -221, 6.3, 3, white, false);
+// Promenade retail bays. All dimensions in metres. Only the signs need individual textures.
+const archTrim=new T.TorusGeometry(1.59,.12,6,24,Math.PI),brushed=mat(0xb67848,{roughness:.48,metalness:.34})
+const velvet=mat(0x153539,{emissive:0x011315}),sand=mat(0xe4cfa8,{roughness:.81})
+const bronzeGlass=mat(0x56666c,{metalness:.51,roughness:.24,emissive:0x07121c})
+const canopy=new T.CylinderGeometry(1,1,1,32)
+function lettering(title,x,y,z,w,h,bg='#073532'){
+ const art=tex(1024,160,c=>{
+ c.fillStyle=bg;c.fillRect(0,0,1024,160)
+ c.fillStyle='#ffe2a6';c.textAlign='center';c.font='bold 99px Georgia';c.fillText(title,512,112,932)
+ for(const i of [5,151])c.fillRect(0,i,1024,4)
+ })
+ const plate=mesh(new T.PlaneGeometry(w,h),basic(0xffffff,{map:art}),x,y,z)
+ plate.rotation.y=-pi/2;plate.castShadow=false
+}
+function arcade(front,z,hotel){
+ const finish=hotel?white:sand,accent=hotel?velvet:brushed
+ const w=20,top=hotel?20:12
+
+ box(finish,front+6,top/2+2,z,12,top-4,w)
+ box(velvet,front+8,2,z,8,4,w)
+ box(pavingMat,front+1.6,.18,z,5,.1,w)
+ for(let s of [-1,1]){
+  box(finish,front+2,2,z+s*9.88,4,4,.24)
+  for(let l=0;l<top/4;l++){
+   for(let j=0;j<3;j++){
+    const u=front+1.92+j*4
+    box((j+l)%3?bronzeGlass:rooms,u,l*4+2,z+s*10,3.22,2.95,.15)
+    box(brass,u,l*4+2,z+s*10.1,.08,3,.08)
+   }
+   box(white,front+5.73,l*4+3.89,z+s*10.12,12.7,.24,.68)
+  }
+ }
+ for(let j=-2;j<=2;j++){
+  const t=z+j*4
+  for(let a of [-1,1]){
+   const b=t+a*1.91
+   box(finish,front,2.02,b,.87,3.98,.43)
+   box(accent,front-.46,2,b,.11,3.76,.17)
+   box(brass,front,.54,b,1.03,.12,.67)
+   box(amber,front-.54,2.12,b,.05,1.01,.087)
+  }
+  if(!hotel){
+   const rim=put(archTrim,white,front-.41,2.11,t,1,1,1)
+   rim.rotation.y=-pi/2
+   for(let s of [-1,1])pole(white,front-.4,1.14,t+s*1.59,.117,2)
+  }
+  box(rooms,front+3.86,2,t,.12,3.55,3.8)
+  for(let k of [-1,0,1])box(brass,front+3.7,2,t+1.47*k,.12,3.55,.069)
+  box(amber,front+1.8,3.86,t,3.74,.07,.07)
+  pole(brass,front+1.55,3.56,t,.036,.86)
+  pole(velvet,front+1.55,3.11,t,.48,.21)
+  pole(lamp,front+1.55,2.97,t,.43,.09)
+  if(j===0){
+   for(let k of [-1,1]){
+    box(bronzeGlass,front+.18,1.84,t+k*.79,.09,3.2,1.54)
+    box(brass,front+.09,1.84,t+k*.08,.1,3.2,.087)
+    box(gold,front-.02,1.69,t+k*.23,.13,1.06,.062)
+   }
+  }else if(!hotel){
+   box(velvet,front+1.51,.67,t,1.22,.91,3.48)
+   box(white,front+1.51,1.15,t,1.33,.12,3.62)
+   for(let n=-1;n<=1;n++){
+    pole(brass,front+1.42,1.28,t+n,.39,.09)
+    pole(n?brushed:terracotta,front+1.42,1.47,t+n,.31,.32)
+    pole(white,front+1.42,1.63,t+n,.316,.057)
+    put(ball,red,front+1.42,1.71,t+n,.085,.08,.08)
+   }
+  }else{
+   pole(iron,front+1.54,.78,t,.86,1.15)
+   pole(gold,front+1.54,1.38,t,.89,.09)
+   crown(front+1.54,1.67,t,.52)
+  }
+  for(let l=1;l<top/4;l++){
+   const h=l*4
+   box((l*7+j*3)%5===0?rooms:bronzeGlass,front-.08,h+1.98,t,.2,3.34,3.48)
+   for(let s of [-1,1]){
+    box(accent,front-.21,h+1.96,t+s*.81,.095,3.32,.08)
+    box(white,front-.45,h+1.97,t+s*1.91,1.09,3.95,.25)
+   }
+   box(white,front-.64,h-.07,t,1.65,.26,4.02)
+   box(brass,front-1.42,h+.93,t,.066,.076,4)
+   for(let k=-6;k<=6;k++)box(iron,front-1.42,h+.45,t+k*.31,.039,.91,.039)
+   if((j+l)%2===0){
+    box(velvet,front-1.54,h+.72,t,.43,.39,2.84)
+    for(let k=-4;k<=4;k++){
+     put(ball,leaf,front-1.63,h+.97,t+k*.32,.23,.26,.25)
+     put(petal,flower,front-1.83,h+.96+.18*Math.sin(k*2),t+k*.32,.17,.22,.21)
+    }
+   }
+  }
+ }
+ for(let y of [4,top]){
+  box(white,front-.77,y,z,2.04,.46,20.66)
+  box(amber,front-1.81,y-.09,z,.055,.061,20.46)
+ }
+ for(let j of [-2,-1,1,2])box(accent,front-.69,top+.96,z+j*4,.32,1.6,3.97)
+ box(velvet,front-.91,top+1,z,.88,2.4,4.18)
+ const badge=mesh(new T.PlaneGeometry(1.87,1.87),ace,front-1.38,top+1,z)
+ badge.rotation.y=-pi/2
+ if(hotel){
+  for(let j=-2;j<=2;j++){
+    const h=5.1-Math.abs(j)*1.13
+    box(white,front+1,top+h/2,z+j*1.55,2.3,h,1.49)
+    box(brass,front-.18,top+h/2,z+j*1.55,.09,h,.17)
+  }
+  put(canopy,velvet,front,3.47,z,3.5,.4,4.9)
+  put(canopy,gold,front,3.26,z,3.52,.07,4.92)
+ }
+ lettering(hotel?'М А Я К   ·   H O T E L':'К А Ф Е   П Р Я Н И К',front-1.89,4.39,z,9.42,1.16,hotel?'#083431':'#54281b')
+}
+arcade(17.3,-29,false)
+arcade(15.7,-142,true)
+
 const fabrics = [teal, terracotta, iron];
 for (let [z, floors, width, kind] of [
 
@@ -948,6 +1061,27 @@ for (let [z, floors, width, kind] of [
   let front = 13.7 + kind * 1.17,
     wall = [white, limestone, aqua][kind],
     fabric = fabrics[kind];
+  const shutters=kind===1?teal:brushed
+  const crownY=floors*4
+  box(white,front+8.74,crownY+.12,z,19.5,.4,width+.5)
+  for(let s of [-1,1]){
+    box(wall,front-.32,crownY/2,z+s*(width/2-.29),1.25,crownY,.55)
+    box(brass,front-1,crownY/2,z+s*(width/2-.29),.14,crownY,.11)
+  }
+  if(kind===1){
+    for(let i=0;i<5;i++)box(white,front-.15,crownY+.37+i*.34,z,.87,.38,width*(.65-i*.111))
+  }else if(kind===2){
+    box(velvet,front+4,crownY+1.25,z,7,2.4,width*.71)
+    box(white,front+4,crownY+2.55,z,8,.31,width*.78)
+    for(let n=-4;n<=4;n++)box(brass,front+.29,crownY+1.22,z+n*1.03,.22,2.36,.1)
+  }else{
+    for(let j=-2;j<=2;j++){
+      box(white,front+.21,crownY+1.61,z+j*3,1,3.2,.34)
+      box(shutters,front+.4,crownY+3.26,z+j*3,2,.19,3.15)
+    }
+  }
+  const shopName=({'-121':'М А Р И Н А','-164':'T W O   A C E S   •   A T E L I E R','-186':'Б А Р   В И С К И','-203':'P O K E R   2 1'})[z]
+  if(shopName)lettering(shopName,front-2.27,3.48,z,8.34,.93)
   box(wall, front + 9, 2 * floors, z, 18, 4 * floors, width);
   for (let l = 0; l < floors; l++) {
     let h = l * 4;
@@ -974,7 +1108,7 @@ for (let [z, floors, width, kind] of [
     for (let j = 0; j < count; j++) {
       let t = z - width / 2 + (j + 0.5) * bay;
       box(
-        l === 0 || j % 3 === 0 ? rooms : windows,
+        l===0 ? (j%2?rooms:bronzeGlass) : ((j+2*l)%5===0?rooms:windows),
         front - 0.075,
         h + 1.94,
         t,
@@ -2024,7 +2158,7 @@ function roadOK(a,b){
  return Math.abs(a)<5.86&&b>-302&&b<46 || a>0&&a<50.9&&Math.abs(b-24)<3.06
 }
 function free(a,b,cam=false){
- if(!(Math.abs(a)<(a<0?11.2:9.33)&&b>-305&&b<50.8||
+ if(!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-305&&b<50.8||
    a>7&&a<42&&b>19.5&&b<28.5||
    a>11.4&&a<70.65&&b>-10.4&&b<50||
    a>38&&a<73.7&&b>=36&&b<51))return false
@@ -2032,6 +2166,7 @@ function free(a,b,cam=false){
  if(walls.some(([u,w,r,h])=>Math.abs(u-a)<r+pad&&Math.abs(w-b)<h+pad))return false
  if(a>38&&a<40&&b>16&&b<31&&Math.abs(b-24)>3.96)return false
  if(!cam){
+  if((b< -18&&b> -39)&&Math.hypot(a-14.1,Math.min(Math.abs(b+32),Math.abs(b+38)))<1.53)return false
   if(Math.abs(Math.abs(a)-8.94)<.83&&Math.abs(Math.abs(b+84.5)-9.5)<.83)return false
   if(Math.abs(Math.abs(a)-7.49)<.52 && b<5 && Math.abs(4-b-18*Math.round((4-b)/18))<.51)return false
   if(a<0&&Math.abs(a)>10.85&&b<18)return false
@@ -2072,7 +2207,7 @@ function movePlayer(dt){
   const dx=force*dt*3.1*Math.sin(yaw),dz=-force*dt*3.1*Math.cos(yaw)
   if(free(px+dx,pz))px+=dx
   if(free(px,pz+dz))pz+=dz
-  hero.position.set(px,Math.abs(px)>7&&px<11&&pz<19?.18:.025,pz)
+  hero.position.set(px,Math.abs(px)>7&&(px<11||pz< -11)&&pz<19?.18:.025,pz)
   hero.rotation.y=pi-yaw
   hero.Walk.weight+=(Math.abs(force)-hero.Walk.weight)*Math.min(1,dt*11)
   hero.Idle.weight=1-hero.Walk.weight;hero.mix.update(dt*(force?1.56:1))
@@ -2521,15 +2656,16 @@ async function start() {
   x=44;z=24;angle=-pi/2
   let prev = performance.now(),
     time = 0;
-  let look = 0,
+  let look = 0, tilt = 0,
     pan = null,
     release = 0;
   const canvas = renderer.domElement;
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
-    pan = [e.clientX, look, e.pointerId];
+    pan = [e.clientX, look, e.pointerId,e.clientY,tilt];
   };
   canvas.onpointermove = (e) => {
+    if (pan && e.pointerId === pan[2] && walking && !gallery) tilt=T.MathUtils.clamp(pan[4]+(e.clientY-pan[3])*1.34/innerHeight,-.31,.87)
     if (pan && e.pointerId === pan[2])
       look = T.MathUtils.clamp(
         pan[1] + ((e.clientX - pan[0]) / innerWidth) * 3.4,
@@ -2644,8 +2780,8 @@ async function start() {
       beam.visible=mode===2&&!walking
       beam.position.set(x+Math.sin(angle)*5,.032,z-Math.cos(angle)*5)
       beam.rotation.z=angle
-      if(dirty){look=0;pan=null;dirty=false}
-      if(!pan&&now>release)look*=Math.exp(-dt*3.5)
+      if(dirty){tilt=0;look=0;pan=null;dirty=false}
+      if(!pan&&now>release){look*=Math.exp(-dt*3.5);tilt*=Math.exp(-dt*3)}
       const dir=(walking?yaw:angle)-look
       const sx=Math.sin(dir),sz=-Math.cos(dir)
       if(!walking&&driverView){
@@ -2658,7 +2794,8 @@ async function start() {
         if(walking&&gap<1.2)hero.visible=false
         const height=walking?1.54+gap*.226:1.48+gap*(camera.aspect>1?.211:.313)
         camera.position.set(ax-sx*gap,height,az-sz*gap)
-        camera.lookAt(ax+sx*5,height-(gap+5)*(walking?.233:.146),az+sz*5)
+        camera.lookAt(ax+sx*5,height-(gap+5)*(walking?.158:.146),az+sz*5)
+        if(walking)camera.rotateX(tilt)
       }
     }else hero.visible=false
 
