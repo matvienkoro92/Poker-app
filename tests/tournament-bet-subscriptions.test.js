@@ -205,4 +205,6 @@ test("garage photo reuses only complete scenes with unchanged profile settings",
   assert.equal(await render(data),"scene2");
   data.selectedTransport="bmw-e60";
   assert.equal(await render(data),"scene3");
+  data.level=63;
+  assert.equal(await render(data),"scene4");
 });
