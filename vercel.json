@@ -117,7 +117,7 @@
       "maxDuration": 60
     },
     "api/[[...slug]].js": {
-      "includeFiles": "{html-fragments/schedule.html,app-garage-3d.js,app-rating-core.js,app-tournament-history-data.js,assets/{play-card/month-champion-ring.webp,player-hall/trophy-{monday,tuesday,wednesday,thursday,friday,boss,sunday}-v*-thumb-v2.webp,tournament-bet-start.jpg,garage/models/{*-mobile,[bs]*-v1}.glb,player-hall/{billiards-{table,cue,club}-*.webp,wardrobe/**,helmets/**,garage-helmet*,standing-*-v[14]*,level-bay-g*,vinyl*}}}",
+      "includeFiles": "{html-fragments/sch*,app-{g*3d,r*core,t*y-data}.js,assets/{play-card/m*ring.webp,t*bet-st*.jpg,garage/models/{*-mobile,[bs]*-v1}.glb,player-hall/{tr*-v[12]-thumb-v2.webp,billiards-[tc]*.webp,wardrobe/**,helmets/**,g*helmet*,st*-v[14]*,lev*-g*,vinyl*}}}",
       "maxDuration": 60
     }
   },
