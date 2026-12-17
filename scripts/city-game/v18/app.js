@@ -2760,7 +2760,7 @@ function interact(){
    if(!nearCar())return
    walking=false
  }else{
-   if(Math.abs(v)>.65){v=0;return}
+   if(Math.abs(v)>.65){v=throttle=0;return}
    let found=false
    for(let side of [-1,1])for(let s of [0,1,-1,2,-2]){
     let a=x+side*1.97*Math.cos(angle)+s*Math.sin(angle),b=z+side*1.97*Math.sin(angle)-s*Math.cos(angle)
@@ -2770,15 +2770,45 @@ function interact(){
    if(!found)return
    yaw=angle;walking=true
  }
- v=steer=0;dirty=true;keys.clear();route=walking?'walk':'road'
+ v=steer=throttle=braking=reverseDelay=0;dirty=true;keys.clear();route=walking?'walk':'road'
 }
 $('#action').onclick=interact
 addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')interact()})
-$('#reset').onclick=()=>{walking=true;route='walk';px=44;pz=14;yaw=pi;x=44;z=24;angle=-pi/2;steer=v=0;dirty=true;keys.clear()}
+$('#reset').onclick=()=>{walking=true;route='walk';px=44;pz=14;yaw=pi;x=44;z=24;angle=-pi/2;steer=v=throttle=braking=reverseDelay=0;dirty=true;keys.clear()}
 $('#home').hidden=true
 $('#classic').hidden=true
 $('#villa').hidden=!bridge
 $('#villa').onclick=()=>bridge?.leave()
+let throttle=0,braking=0,reverseDelay=0,footBrake=false
+addEventListener('keydown',e=>{if(e.code==='Space')footBrake=true})
+addEventListener('keyup',e=>{if(e.code==='Space')footBrake=false})
+addEventListener('blur',()=>{footBrake=false;reverseDelay=0})
+function drivetrain(dt,force,turn){
+ const stepCount=Math.max(1,Math.ceil(dt*120)),h=dt/stepCount
+ for(let j=0;j<stepCount;j++){
+  const speed=Math.abs(v),dir=Math.sign(v)
+  const stop=footBrake||force*dir<0
+  if(force>=0||footBrake)reverseDelay=0
+  if(force<0&&v>0)reverseDelay=.36
+  const waiting=force<0&&v===0&&reverseDelay>0
+  if(waiting)reverseDelay=Math.max(0,reverseDelay-h)
+  throttle+=((stop||waiting?0:force)-throttle)*(1-Math.exp(-h*(force?9:16)))
+  braking+=(+stop-braking)*(1-Math.exp(-h*21))
+  const slope=(roadY(x+Math.sin(angle),z-Math.cos(angle))-roadY(x-Math.sin(angle),z+Math.cos(angle)))*.5
+  const drag=.65+.044*speed+.0026*speed*speed+.72*Math.abs(steer)*Math.min(1,speed/9)
+  if(stop||waiting)v=dir*Math.max(0,speed-h*(drag+braking*10.4))
+  else{
+   const torque=force&&throttle*force>0?throttle*(force<0?4.6:7.45-.0049*speed*speed):0
+   const rolling=dir*Math.max(0,speed-h*drag)
+   v=T.MathUtils.clamp(rolling+h*(torque-9.81*slope*Math.min(1,speed)), -6.5,26)
+  }
+  if(x>6&&v>9)v=Math.max(9,v-12*h)
+  steer+=(turn-steer)*(1-Math.exp(-h*10))
+  const rate=Math.min(1.62,Math.abs(v)*.28,18/Math.max(1,Math.abs(v)))
+  angle+=h*steer*Math.sign(v)*rate
+ }
+}
+
 function movePlayer(dt){
  const force=+keys.has('up')-keys.has('down'),turn=+keys.has('right')-keys.has('left')
  if(walking){
@@ -2791,11 +2821,7 @@ function movePlayer(dt){
   hero.Walk.weight+=(Math.abs(force)-hero.Walk.weight)*Math.min(1,dt*11)
   hero.Idle.weight=1-hero.Walk.weight;hero.mix.update(dt*(force?1.56:1))
  }else{
-  steer+=(turn-steer)*(1-Math.exp(-dt*10))
-  v=T.MathUtils.clamp(v+(force*(force*v<0?25:10)-v*(force?.34:1.55))*dt,-7,26)
-  if(x>6)v=Math.min(9,v)
-  // Only wheel input changes heading. Releasing it centres the wheels.
-  angle+=dt*steer*Math.sign(v)*Math.min(1.62,Math.abs(v)*.28)
+  drivetrain(dt,force,turn)
   const n=Math.ceil(Math.abs(dt*v)*5)||1
   for(let i=0;i<n;i++){
    let a=x+v*dt*Math.sin(angle)/n,b=z-v*dt*Math.cos(angle)/n
@@ -3314,6 +3340,116 @@ async function start() {
     release = performance.now() + 900;
   };
   let driverView = false;
+  // All voices are synthesised locally. Create the context on a user gesture.
+  const soundButton=$('#sound')
+  let cityAudio=null,muted=false
+  try{muted=localStorage.getItem('twoaces.world.muted')==='1'}catch{}
+  function displaySound(){
+    soundButton.setAttribute('aria-pressed',String(!muted))
+    soundButton.title=(muted?'Включить звук':'Выключить звук')+' · M'
+  }
+  function createSound(){
+    const ctx=new (window.AudioContext||window.webkitAudioContext)()
+    const master=ctx.createGain(),limiter=ctx.createDynamicsCompressor()
+    master.gain.value=0;limiter.threshold.value=-12;limiter.ratio.value=5
+    master.connect(limiter).connect(ctx.destination)
+    const smooth=(p,v,t=.07)=>p.setTargetAtTime(v,ctx.currentTime,t)
+    const buf=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate),data=buf.getChannelData(0)
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+    function voice(hz,type,pan=0){
+      const f=ctx.createBiquadFilter(),amp=ctx.createGain(),pos=ctx.createStereoPanner()
+      f.type=type;f.frequency.value=hz;f.Q.value=.72
+      amp.gain.value=0;pos.pan.value=pan
+      f.connect(amp).connect(pos).connect(master)
+      return {f,amp,pos}
+    }
+    function noise(hz,type,pan){
+      const n=ctx.createBufferSource(),o=voice(hz,type,pan)
+      n.buffer=buf;n.loop=true;n.connect(o.f);n.start(0,Math.random()*4.7)
+      return o
+    }
+    const harmonic=ctx.createPeriodicWave(new Float32Array(11),new Float32Array([0,.31,.8,.36,.19,.28,.14,.12,.075,.05,.058]))
+    function motor(){
+      const osc=ctx.createOscillator(),o=voice(500,'lowpass')
+      osc.setPeriodicWave(harmonic);osc.frequency.value=38;osc.connect(o.f);osc.start()
+      return {...o,osc}
+    }
+    const engine=motor(),pass=motor(),tyres=noise(680,'bandpass'),air=noise(260,'lowpass'),rub=noise(1800,'bandpass')
+    const surf=[noise(330,'lowpass',-.68),noise(1450,'bandpass',-.48)],feet=noise(330,'lowpass')
+    const tunnel=ctx.createDelay(.2),echo=ctx.createGain()
+    tunnel.delayTime.value=.064;echo.gain.value=0;engine.amp.connect(tunnel).connect(echo).connect(master)
+    let gear=0,shift=0,lastFoot=-1
+    const level=(o,v,t)=>smooth(o.amp.gain,v,t)
+    function tick(t,dt){
+      const a=walking?px:x,b=walking?pz:z,speed=Math.abs(v),load=Math.abs(throttle)
+      const garage=Math.max(0,Math.min(1,(a-31)/12))*Math.max(0,1-Math.abs(b-24)/11)
+      const span=Math.min(1,roadY(a,b)/7)
+      const sea=Math.max(span,Math.exp(-Math.abs(a+12)/35)*Math.max(0,Math.min(1,(b+370)/45)),Math.exp(-Math.hypot(a+382,b+580)/94))
+      const outside=walking?1:driverView?.48:.76
+      smooth(master.gain,muted||gallery||atlasPanel.open||document.hidden?0:.62,.042)
+      if(!dt)return
+      if(walking||speed<1)gear=0
+      else if(v>0&&gear<3&&speed>[8,15,22][gear]){gear++;shift=.16}
+      else if(gear&&speed<[6,12,19][gear-1]){gear--;shift=.09}
+      shift=Math.max(0,shift-dt)
+      const pitch=32+speed*[9.4,6.1,4.7,3.8][gear]+load*8+Math.sin(13*t)*.46
+      smooth(engine.osc.frequency,pitch,.068)
+      smooth(engine.f.frequency,240+load*760+speed*17)
+      level(engine,walking?0:(.069+.065*load+.024*speed/26)*(driverView?1.18:1)*(shift?.57:1))
+      smooth(echo.gain,garage*.48)
+      level(tyres,.135*speed/26*(1+.5*span));smooth(tyres.f.frequency,420+speed*25)
+      level(air,(.035+.24*(speed/26)**2+.08*span)*outside)
+      const slip=Math.max(0,Math.abs(steer)*speed-11)/15
+      level(rub,.09*slip+.042*braking*Math.min(speed/6,1),.06)
+      const wash=(.5+.5*Math.sin(t*1.12+.55*Math.sin(.63*t)))**2
+      level(surf[0],(.07+.3*wash)*sea*outside,.2);level(surf[1],(.013+.058*wash)*sea*outside,.18)
+      smooth(surf[1].f.frequency,650+wash*1050,.24)
+      const heading=walking?yaw:angle
+      for(const o of surf)smooth(o.pos.pan,-.67*Math.cos(heading))
+      const step=Math.floor(t*2.7)
+      if(walking&&(keys.has('up')||keys.has('down'))&&step!==lastFoot){
+        lastFoot=step;const now=ctx.currentTime
+        feet.f.frequency.value=step%2?460:395
+        feet.amp.gain.cancelScheduledValues(now);feet.amp.gain.setTargetAtTime(.42,now,.007)
+        feet.amp.gain.setTargetAtTime(0,now+.017,.034)
+      }
+      let nearest=39,dx=0,dz=0,velocity=0
+      for(const car of [...autos,...cityCars]){
+        const u=car.n.position.x-a,w=car.n.position.z-b,d=Math.hypot(u,w)
+        if(d<nearest){nearest=d;dx=u;dz=w;velocity=car.speed}
+      }
+      const pan=(dx*Math.cos(heading)+dz*Math.sin(heading))/Math.max(.5,nearest)
+      smooth(pass.pos.pan,Math.max(-1,Math.min(1,pan)),.12)
+      smooth(pass.osc.frequency,36+velocity*3.1,.18)
+      level(pass,.123*(1-nearest/39)**3*outside,.12)
+    }
+    return {ctx,tick,quiet(){smooth(master.gain,0,.018)}}
+  }
+  function wakeSound(){
+    if(muted||document.hidden)return
+    try{
+      cityAudio??=createSound()
+      if(cityAudio.ctx.state!=='running')cityAudio.ctx.resume().catch(()=>{})
+    }catch{muted=true;displaySound()}
+  }
+  function toggleSound(){
+    muted=!muted
+    try{localStorage.setItem('twoaces.world.muted',muted?'1':'0')}catch{}
+    displaySound()
+    if(muted)cityAudio?.quiet();else wakeSound()
+  }
+  displaySound();soundButton.onclick=toggleSound
+  addEventListener('pointerdown',e=>{if(!soundButton.contains(e.target))wakeSound()},{passive:true})
+  addEventListener('keydown',e=>{
+    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
+    if(e.code==='KeyM')toggleSound()
+    else if(bindings[e.code]||e.code==='KeyE')wakeSound()
+  })
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){keys.clear();cityAudio?.quiet();cityAudio?.ctx.suspend().catch(()=>{})}
+    else if(cityAudio)wakeSound()
+  })
+
   $("#view").onclick = () => {
     driverView = !driverView;
     $("#view").textContent = driverView ? "Сзади" : "За руль";
@@ -3399,6 +3535,7 @@ async function start() {
     time += dt;
     if(!gallery&&!atlasPanel.open)movePlayer(dt)
     updateStreet(time, dt, look);
+    if(cityAudio)cityAudio.tick(time,dt);
     const elevation=roadY(x,z)
     car.position.set(x, elevation-bounds.min.y + 0.016, z);
     car.rotation.order='YXZ'
