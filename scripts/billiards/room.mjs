@@ -60,6 +60,21 @@ export function createRoom(canvas){
  const tableMetal=m.gold.clone(),tableBody=m.dark.clone();let selectedTableSkin=null;
  function setTableSkin(s){dirty=true;renderer.shadowMap.needsUpdate=true;
   selectedTableSkin=s;const level=s.level||0,ornament=s.ornament||0;
+  brandPaint.clearRect(0,0,1024,256)
+  brandPaint.save()
+  if(s.crestPath){
+   clothBrand.rotation.z=0;clothBrand.position.z=-1.42;brandMaterial.opacity=.24
+   brandPaint.fillStyle=s.metal
+   brandPaint.save();brandPaint.translate(174,128);brandPaint.scale(2.1,2.1)
+   brandPaint.fill(new Path2D(s.crestPath),'evenodd');brandPaint.restore()
+   brandPaint.font='bold 92px Arial, sans-serif'
+   brandPaint.fillText(s.name.toUpperCase(),607,133,630)
+   brandPaint.fillRect(295,55,624,4);brandPaint.fillRect(295,201,624,4)
+  }else{
+   clothBrand.rotation.z=-Math.PI/2;clothBrand.position.z=0;brandMaterial.opacity=.13
+   brandPaint.fillText('Two Aces',512,132,970)
+  }
+  brandPaint.restore();brandTexture.needsUpdate=true
   m.felt.color.set(s.felt);m.felt.map=cloth;m.felt.needsUpdate=true;
   m.wood.map=walnut;m.wood.color.set(s.wood);m.wood.roughness=level<10?.72:level<25?.4:level<50?.26:.16;m.wood.clearcoat=level<10?.06:level<25?.3:level<50?.65:1;m.wood.needsUpdate=true;
   tableMetal.color.set(s.metal);tableMetal.metalness=level<10?0:.86;tableMetal.roughness=level<10?.8:level<30?.4:.2;

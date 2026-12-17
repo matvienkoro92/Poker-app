@@ -16,7 +16,7 @@ export async function preload(game,equipment={}){
  for(const color of ['w','b'])for(const type of ['p','r','n','b','q','k']){const href=pieceSVG(type,color,style.id).match(/href="([^"]+)"/);if(href)urls.add(href[1]);}
  await Promise.all([...urls].map(url=>{if(!readyImages.has(url)){const image=new Image();image.src=url;readyImages.set(url,image.decode().catch(()=>{readyImages.delete(url);}));}return readyImages.get(url);}));
 }
-export {cueFor,pieceSVG};
+export {cueFor,pieceSVG,boardSeries};
 export function paint(root,game,equipment={}){
  const prize=boardSeries(equipment.villaKit,game);
   const chess=game==='chess';

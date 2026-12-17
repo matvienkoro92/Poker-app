@@ -33,6 +33,7 @@ const heads={
  q:'M12 12L23 20L30 7L37 20L48 12L42 27H18Z',
  k:'M27 3H33V9H39V15H33V20Q49 15 42 28H18Q11 15 27 20V15H21V9H27Z'
 }
+let serial=0
 function tournamentPiece(type,color,p){
  const i=p.i,white=color==='w',edge=white?'#161222':'#fff0c8',fill=white?'#fff5dc':p.base,ink=white?p.base:p.trim
  let detail=''
@@ -45,7 +46,15 @@ function tournamentPiece(type,color,p){
  if(i===1&&type==='p')detail='<path d="M14 20H46L39 17L36 10H24L21 17Z"/>'
  if(i===4&&type==='p')detail='<path d="M20 25L17 17Q15 7 28 8L35 10L38 16Q46 13 41 22L36 27Z"/>'
  if(i===5&&type==='p')detail='<path d="M19 18H39L36 24H19Z" style="fill:'+ink+'"/>'
- return `<svg viewBox="0 0 60 60" class="piece tournament-piece${white?'':' black'}" style="--piece-fill:${fill};--piece-stroke:${edge}" aria-hidden="true"><g transform="${type==='p'?'translate(6 10) scale(.8)':'translate(0 0)'}" style="fill:${fill};stroke:${edge};stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round"><path d="${bodies[i]}"/><path d="${heads[type]}"/>${detail}<path d="M15 46H45L49 53V56H11V53Z"/><path d="M16 50H44" style="stroke:${p.color};stroke-width:4"/><path d="${crests[i]}" style="fill:${ink};stroke:none"/></g></svg>`
+ const id='aces-metal-'+(++serial),material=white?['#937653','#f3d9aa','#fffdf7','#ffefcc','#a88761']:[p.base,p.color,'#625f74',p.base,'#080810']
+ const stops=material.map((c,k)=>'<stop offset="'+k/4+'" stop-color="'+c+'"/>').join('')
+ const accent=white?p.color:p.trim
+ if(type==='n')detail+='<path d="M37 15Q42 22 42 27M33 16L38 24" style="fill:none;stroke:'+accent+';stroke-width:2"/>'
+ if(i===6&&type==='p')detail='<path d="M19 11L30 19L41 11L38 8H22Z"/><path d="M22 30L30 39L38 30L30 33Z" style="fill:'+accent+'"/>'
+ if(i===2&&type==='p')detail+='<path d="M25 20H35" style="stroke:'+p.color+';stroke-width:2"/>'
+ if(i===4&&type==='p')detail+='<path d="M22 25H38V29H22Z" style="fill:'+accent+'"/>'
+ const figure=type==='p'?'translate(6 10) scale(.8)':'translate(0 0)'
+ return `<svg viewBox="0 0 60 60" class="piece tournament-piece${white?'':' black'}" style="--piece-fill:url(#${id});--piece-stroke:${edge}" aria-hidden="true"><defs><linearGradient id="${id}">${stops}</linearGradient></defs><g transform="${figure}" style="fill:url(#${id});stroke:${edge};stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round"><path d="${bodies[i]}"/><path d="${heads[type]}"/>${detail}<path d="M18 29H42L40 32H20Z" style="fill:${accent};stroke-width:1"/><path d="M15 45H45L49 51V55Q30 59 11 55V51Z"/><path d="M13 51Q30 54 47 51" style="fill:none;stroke:${accent};stroke-width:3"/><path d="M30 33L34 38L30 43L26 38Z" style="fill:${accent};stroke-width:.7"/></g></svg>`
 }
 export function pieceSVG(type,color,style='classic'){const prize=series.find(s=>s.id===style)
  if(prize?.i===7)return collectionPiece(type,color,'regalia')

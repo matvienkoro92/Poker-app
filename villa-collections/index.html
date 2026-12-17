@@ -20,10 +20,14 @@ let kit={},pending=false
 const rewards={vehicle:'Транспорт',paint:'Золотая окраска',outfit:'Образ',ring:'Перстень',cue:'Кий',table:'Бильярдный стол',backgammon:'Нарды',checkers:'Фишки',chess:'Шахматы',frame:'Рамка профиля',watch:'Часы Royal',villa:'Оформление виллы',throne:'Трон в гостиной'}
 function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','throne'].includes(k)||i===7).filter(k=>k!=='paint'||n>=2)}
 function prizePreview(i){
- const pieces=parent.PokerLivingBoardPreview?.pieceSVG
- if(!pieces)return ''
- const row=side=>Array.from('prnbqk',t=>pieces(t,side,'aces-'+i)).join('').replaceAll('href="./assets/','href="../assets/')
- return '<div style="background:#576165;border-radius:12px;display:grid;grid-template-columns:repeat(6,1fr);max-width:420px;margin:12px auto;padding:6px" aria-label="Шахматы">'+row('w')+row('b')+'</div>'
+ const api=parent.PokerLivingBoardPreview
+ if(!api?.pieceSVG)return ''
+ const row=side=>Array.from('prnbqk',t=>api.pieceSVG(t,side,'aces-'+i)).join('').replaceAll('href="./assets/','href="../assets/')
+ const chess='<div style="background:#576165;border-radius:12px;display:grid;grid-template-columns:repeat(6,1fr);max-width:420px;margin:12px auto;padding:6px" aria-label="Шахматы">'+row('w')+row('b')+'</div>'
+ if(!api.boardSeries||!api.cueFor)return chess
+ const {pieces,inside}=api.boardSeries({checkers:i,backgammon:i},'long')
+ const cue=api.cueFor(i)
+ return '<section class="panel"><b>Кий · '+themes[i].split('|')[3]+'</b><svg style="width:100%;display:block;margin:15px auto" viewBox="0 0 1000 48"><image width="40" height="1000" transform="translate(1000 4) rotate(90)" href="'+cue.art+'"/></svg><div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;border-radius:10px;background:center/50% auto url(&quot;'+inside.surface+'&quot;)"><img height="50" alt="Белые шашки" src="'+pieces.whiteArt+'"><img height="50" alt="Чёрные шашки" src="'+pieces.blackArt+'"></div>'+chess+'</section>'
 }
 function kitView(i,n){
  const row=(k,label,on)=>'<button class="chip" data-slot="'+k+'" '+(!owner||!n||pending?'disabled':'')+' style="color:inherit;text-align:left;'+(on?'border-color:#e6bc68;background:#49351e':'')+'"><b>'+label+'</b><br><small class="gold">'+(!n?'Закрыто':on?'✓ '+(owner?'Снять':'Выбрано'):owner?'Применить':'—')+'</small></button>'
