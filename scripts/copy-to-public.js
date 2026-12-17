@@ -407,3 +407,5 @@ for (const gamePage of ['board-games-play.html', 'billiards-play.html', 'nards-t
 fs.writeFileSync(path.join(publicDir, 'app-release.json'), JSON.stringify({ releaseId, whatsNew: releaseWhatsNew }));
 const releaseWorker = path.join(publicDir, 'sw.js');
 fs.appendFileSync(releaseWorker, '\n// Release: ' + releaseId + '\n');
+
+fs.cpSync(path.join(__dirname,'..','villa-collections'),path.join(publicDir,'villa-collections'),{recursive:true});

@@ -28,7 +28,7 @@ async function ensurePortraitRenderer(){
 }
 async function characterArt(look){
  await ensurePortraitRenderer();
- const fields=garage().characterFields;const key='character-fit-20261017-v2:'+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ const fields=garage().characterFields;const key='character-fit-villa:'+JSON.stringify(look.villaJewels||null)+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});

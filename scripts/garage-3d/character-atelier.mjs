@@ -407,7 +407,23 @@ for(let i=0;i<shirtPoints.count;i++)seamRegion.push(Math.abs(shirtPoints.getX(i)
  }
  const headwear=addSculptedHeadwear(rig,look,G),hair=addCharacterHair(rig,{...look,sculptHairOffset:.025,sculptHairDepth:-.075,sculptHairTexture:furMap}),eyewear=addCharacterEyewear(rig,{...look,helmet:showFace?'none':look.helmet,sculptEyewearDepth:-.025},G);
  const watch=look.watch&&look.watch!=='none'?wristWatch(look.watch,G.item('watch',look.watch).color):null;if(watch){root.add(watch.group);rig.attach(watch.group,'rightWrist');}
- const ring=look.ring&&look.ring!=='none'?fingerRing(G.item('ring',look.ring).color,look.ring):null;if(ring){root.add(ring.group);rig.attach(ring.group,'rightHand');}
+  const jewels=look.villaJewels
+ if(jewels){
+  const metals={1:0xb47243,5:0xbecbdb,10:0xffbd38,25:0x74d9ff,50:0xa14bea,100:0x37445d,250:0xfc4059,500:0x18ebb8}
+  jewels.arms.forEach((list,k)=>list.forEach((value,i)=>{
+   const s=k?1:-1,y=.012+i*.036+(k&&watch? .092:0)
+   const holder=new T.Group();holder.name='champion-'+value
+   holder.position.set(s*(.747-.18*y),y,.031);holder.rotation.z=s*.16
+   const band=new T.TorusGeometry(.098+y*.064,.015,10,40);band.rotateX(Math.PI/2)
+   const metal=new T.MeshStandardMaterial({color:metals[value],metalness:.61,roughness:.25})
+   const trim=new T.MeshStandardMaterial({color:0xffdf96,metalness:.55,roughness:.21})
+   const gem=new T.OctahedronGeometry(.012)
+   geometries.push(band,gem);materials.push(metal,trim);holder.add(new T.Mesh(band,metal))
+   for(let j=-2;j<=2;j++){let bead=new T.Mesh(gem,trim);bead.position.set(.103*Math.sin(j*.36),0,(.101+y*.064)*Math.cos(j*.36));holder.add(bead)}
+   root.add(holder);rig.attach(holder,k?'rightWrist':'leftWrist')
+  }))
+ }
+const ring=jewels?.ring!=null?fingerRing(['#ac38df','#159858','#2567df','#23dbf7','#eb253c','#ff8313','#ffcc23','#111c23'][jewels.ring],'villa'+jewels.ring):look.ring&&look.ring!=='none'?fingerRing(G.item('ring',look.ring).color,look.ring):null;if(ring){if(jewels?.ring!=null)ring.group.children[0].material.color.set(jewels.gold?'#ffbf35':'#cbd7df');root.add(ring.group);rig.attach(ring.group,'rightHand');}
  if(streetSilhouette&&!helmet)rig.bones.head.scale.set(.78,.81,.80);
  rig.setRelaxedPose(true);
  return {root,rig,geometries,materials,textures,dispose(){headwear.dispose();hair.dispose();eyewear.dispose();watch?.dispose();ring?.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());rig.dispose();}};
