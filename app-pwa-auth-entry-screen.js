@@ -40,7 +40,7 @@ function initPwaAuthEntryScreenRuntime(deps) {
       : "";
     var wrapperClass = standaloneMode ? "pwa-auth-screen__enter-actions" : "auth-banner__verify-actions pwa-auth-screen__enter-actions";
     if (!mount) return false;
-    if (mount.getAttribute(mountedAttr) === "1") return true;
+    if (mount.getAttribute(mountedAttr) === "1" && mount.querySelector("#" + telegramBtnId)) return true;
     mount.setAttribute(mountedAttr, "1");
     mount.innerHTML =
       '<div class="' + wrapperClass + '">' +
@@ -128,6 +128,7 @@ function initPwaAuthEntryScreenRuntime(deps) {
           }
         } catch (eB) {}
         try {
+          mount.removeAttribute(mountedAttr);
           mount.innerHTML = "";
         } catch (eM) {}
         window.dispatchEvent(new Event("poker-guest-entered"));
@@ -224,6 +225,26 @@ function initPwaAuthEntryScreenRuntime(deps) {
     try {
       remountPwaStandaloneEnterScreen();
     } catch (eRemount) {}
+  }
+
+  // Recover an empty standalone screen after session restoration or guest exit.
+  // Wait for synchronous form switches to finish and never replace an active form.
+  if (typeof MutationObserver === "function" && deps.shouldUseOverlayAuthScreen?.()) {
+    const screen = document.getElementById("pwaAuthScreen");
+    const mount = getPwaAuthLoginMountEl();
+    if (screen && mount) {
+      function recoverEmptyEntry() {
+        if (screen.getAttribute("aria-hidden") !== "false" ||
+            screen.classList.contains("pwa-auth-screen--hidden") ||
+            screen.classList.contains("pwa-auth-screen--identifying") ||
+            screen.getAttribute("aria-busy") === "true" || mount.childElementCount) return;
+        remountPwaStandaloneEnterScreen();
+      }
+      const observer = new MutationObserver(recoverEmptyEntry);
+      observer.observe(screen, { attributeFilter: ["class", "aria-hidden", "aria-busy"] });
+      observer.observe(mount, { childList: true });
+      queueMicrotask(recoverEmptyEntry);
+    }
   }
 
   return {
