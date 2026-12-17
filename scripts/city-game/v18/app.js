@@ -1166,33 +1166,12 @@ for (let [z, floors, width, kind] of [
   }
 }
 
-for (let s of [-1, 1]) {
-  let prev;
-  for (let j = 0; j <= 42; j++) {
-    let x = (j / 42) * 70 - 35,
-      y = 5 + 23 * (1 - (x / 35) ** 2),
-      v = V(x, y, -232 + s * 5);
-    if (prev) {
-      line(prev, v, 0.91, red);
-      line(
-        prev.clone().add(V(0, 0.5, 0.72)),
-        v.clone().add(V(0, 0.5, 0.72)),
-        0.13,
-        lamp,
-      );
-    }
-    if (j % 2 === 0) line(v, V(x*.58, 5, -232 - s * 5), 0.052, lamp);
-    if(j%2===0)line(v,V(x*.77+Math.sign(x)*6,5,-232+s*5),.041,lamp);
-    prev = v;
-  }
-}
-for (let x of [-35, 35]) box(stone, x, 2.5, -232, 5, 5, 13);
-for (let x of [-1, 1]) line(V(x * 8, 0, -232), V(x * 35, 5, -232), 0.3, red);
+
 for (let i = 0; i < 90; i++) {
   let h = 6 + R() ** 3 * 28,
     x = i < 50 ? -154 - R() * 85 : R() * 300 - 150,
     z = i < 50 ? R() * 310 - 290 : -349;
-  let width=4+R()*7
+  let width=4+R()*7; if(z===-349&&Math.abs(x)<32)continue
   box(block,x,h/2,z,width,h,12)
   if(h>17){
     box(block,x,h+1.35,z,width*.72,2.7,8)
@@ -1201,29 +1180,6 @@ for (let i = 0; i < 90; i++) {
     pole(lamp,x,h+6.32,z,.15,.24)
   }
 }
-for (let i = 0; i < 40; i++) {
-  let x = i % 2 ? 7 : -7;
-  box(
-    paint,
-    x * 0.98,
-    0.012,
-    -298 + Math.floor(i / 2) * 0.15,
-    0.21,
-    0.012,
-    0.07,
-  );
-}
-for (let i = 0; i < 22; i++)
-  for (let j = 0; j < 2; j++)
-    box(
-      (j + i) % 2 ? iron : white,
-      -6.68 + i * 0.636,
-      0.018,
-      -299 + j * 0.64,
-      0.637,
-      0.018,
-      0.64,
-    );
 
 for (let z of [-20, -68, -118, -166, -212, -270]) {
   for (let sign of [-1, 1]) {
@@ -1234,18 +1190,12 @@ for (let z of [-20, -68, -118, -166, -212, -270]) {
       box(bark, x + 0.28 * sign, 0.75 + i * 0.123, z, 0.09, 0.095, 2.42);
   }
 }
-// Suspension deck, light strips and illuminated lane edges
-box(iron, 0, 4.96, -232, 72, 0.38, 11);
-for (let z of [-226.4, -237.6]) {
-  box(lamp, 0, 5.06, z, 70, 0.078, 0.12);
-  box(iron, 0, 5.9, z, 70, 0.06, 0.06);
-  for (let i = -34; i <= 34; i++) box(iron, i, 5.51, z, 0.04, 0.77, 0.04);
-}
+
 for (let z = -3; z > -320; z -= 9)
   for (let s of [-1, 1]) box(lamp, s * 6.6, 0.02, z, 0.11, 0.025, 0.21);
 
-box(stone, -206, -0.45, -183, 140, 1.9, 528);
-box(leaf, -205, 0.55, -183, 136, 0.52, 528);
+box(stone, -206, -0.45, -146, 140, 1.9, 454);
+box(leaf, -205, 0.55, -146, 136, 0.52, 454);
 for (let i = 0; i < 100; i++) {
   let zz = 58 - i * 4.2;
   if(i<21){
@@ -1531,6 +1481,176 @@ seed=estateSeed
 box(stone,-10,.065,37,6,.13,34)
 box(stone,10,.065,41.7,6,.13,24.6)
 box(estateStone,8.5,-.06,24.69,3,.119,9.4)
+// Derived from the 1280px campaign atlas crop [520,800], at 2.8 m per pixel.
+// This is the single source for road surfaces, markers, steering and minimap.
+const grid=(u,w)=>[55+2.8*(u-622),11+2.8*(w-362)]
+const districtRoutes=[],links=[],junctions=[]
+const South=grid(594,205),East=grid(594,124),West=grid(475,124),Fork=grid(485,184),Square=grid(547,205),North=grid(548,124),Port=grid(43,115)
+const bridgeRise=(x,z)=>Math.abs(z+600)>290?0:8*T.MathUtils.smoothstep(-x,415,564)*T.MathUtils.smoothstep(x,-1500,-1370)
+function routeLine(nodes,viaduct=false){
+ const path=[]
+ for(const [a,b] of nodes){
+  const [x0,z0]=path.at(-1)||[a,b],n=Math.max(1,Math.ceil(Math.hypot(a-x0,b-z0)/6))
+  for(let i=1;i<=n;i++)path.push([x0+(a-x0)*i/n,z0+(b-z0)*i/n])
+ }
+ districtRoutes.push(path)
+ let len=0
+ for(let i=1;i<path.length;i++){
+  const [a,b]=path[i-1],[u,w]=path[i],l=Math.hypot(u-a,w-b)
+  links.push({a,b,u,w,l,dx:(u-a)/l,dz:(w-b)/l,viaduct})
+  len+=l
+ }
+ return path
+}
+routeLine([[0,-340],[0,-353],grid(602,229),grid(598,224),grid(595,219),South])
+routeLine([South,East])
+routeLine([East,North,West])
+routeLine([North,Square])
+routeLine([West,grid(474,139),grid(475,155),grid(479,172),Fork])
+routeLine([Fork,grid(493,193),grid(506,201),grid(524,205),Square,South])
+const crossing=routeLine([Fork,grid(477,199),grid(465,209),grid(450,216),grid(435,219),grid(420,219),grid(384,210),grid(186,154),grid(109,139),grid(71,131),grid(56,126),Port],true)
+const circle=[]
+for(let j=0;j<=32;j++)circle.push([Port[0]-23+23*Math.cos(j*pi/16),Port[1]+23*Math.sin(j*pi/16)])
+routeLine(circle)
+junctions.push(South,East,North,West,Square,Fork,Port)
+function locateRoad(a,b){
+ let best=Infinity,edge,nx,nz
+ for(const e of links){
+  const d=Math.min(e.l,Math.max(0,(a-e.a)*e.dx+(b-e.b)*e.dz))
+  const X=e.a+d*e.dx,Z=e.b+d*e.dz,r=(a-X)**2+(b-Z)**2
+  if(r<best){best=r;edge=e;nx=X;nz=Z}
+ }
+ return {dist:Math.sqrt(best),edge,nx,nz}
+}
+const roadY=(a,b)=>a< -400&&b< -355?bridgeRise(a,b):0
+const newWater=mesh(new T.PlaneGeometry(2600,1600,152,90),waterMat,-820,-1.15,-1000)
+newWater.rotation.x=-pi/2;newWater.castShadow=false
+const bank=mat(0x467246),quartz=mat(0xe4c89e)
+box(bank,-196,-.76,-559,424,1.12,350)
+box(bank,-12,-.74,-393,87,1.1,103)
+box(bank,-1617,-.85,Port[1],280,1.43,312)
+const highwayMap=road.map.clone();highwayMap.repeat.set(1,1);highwayMap.needsUpdate=true
+const highway=mat(0xa6a5a2,{map:highwayMap,roughness:.82})
+function strip(path,start,end,level,m){
+ const vs=[],uv=[],idx=[]
+ let len=0
+ path.forEach(([a,b],i)=>{
+  let A=path[Math.max(0,i-1)],B=path[Math.min(path.length-1,i+1)]
+  const dx=B[0]-A[0],dz=B[1]-A[1],l=Math.hypot(dx,dz)
+  if(i)len+=Math.hypot(a-A[0],b-A[1])
+  for(let d of [start,end]){
+   const X=a+dz*d/l,Z=b-dx*d/l
+   vs.push(X,roadY(X,Z)+level,Z);uv.push(d/14,len/14)
+  }
+  if(i){const k=i*2;idx.push(k-2,k,k-1,k,k+1,k-1)}
+ })
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
+ const o=mesh(g,m,0,0,0);o.castShadow=false
+}
+function nearJ(a,b,r=16){return junctions.some(([u,w])=>Math.hypot(a-u,b-w)<r)}
+function beamLine(a,b,w,h,m){
+ const mid=a.clone().lerp(b,.5),o=box(m,mid.x,mid.y,mid.z,w,h,a.distanceTo(b)+.01)
+ o.quaternion.setFromUnitVectors(V(0,0,1),b.clone().sub(a).normalize())
+ return o
+}
+for(const [id,path] of districtRoutes.entries()){
+ const isBridge=path===crossing
+ strip(path,-11,11,-.023-id*.001,stone)
+ strip(path,-7.2,7.2,.001+id*.001,highway)
+ for(let j=1;j<path.length;j++){
+  const [a,b]=path[j-1],[u,w]=path[j],l=Math.hypot(u-a,w-b),dx=(u-a)/l,dz=(w-b)/l
+  function P(k,d,h){
+   const X=a+(u-a)*k+d*dz,Z=b+(w-b)*k-d*dx
+   return V(X,roadY(X,Z)+h,Z)
+  }
+  if(!nearJ(a,b,13)&&path!==circle)beamLine(P(.13,0,.028),P(.55,0,.028),.145,.012,paint)
+  for(const s of [-1,1]){
+   const d=s*9.65
+   if(nearJ(a,b,14)||path===circle)continue
+   beamLine(P(0,6.81*s,.027),P(1,6.81*s,.027),.072,.012,paint)
+   if(isBridge){
+    beamLine(P(-.02,s*10.67,-.58),P(1.02,s*10.67,-.58),.56,1.64,white)
+    for(const h of [.31,1.23])beamLine(P(-.03,s*10.57,h),P(1.03,s*10.57,h),.13,.089,brass)
+    for(let k=0;k<4;k++){
+     const c=P(k/4,s*10.57,.79);pole(iron,c.x,c.y,c.z,.047,.9)
+    }
+    beamLine(P(.12,s*7.42,.09),P(.83,s*7.42,.09),.094,.06,lamp)
+    if(j%7===0){const c=P(.5,s*7.63,0);pole(stone,c.x,c.y/2-1,c.z,1.21,c.y+2)}
+   }
+   if(j%4===0){
+    const c=P(.5,d,0)
+    pole(iron,c.x,c.y+2.76,c.z,.097,5.52)
+    pole(brass,c.x,c.y+.54,c.z,.18,1.08)
+    pole(lamp,c.x,c.y+5.33,c.z,.244,.78)
+    pole(iron,c.x,c.y+5.79,c.z,.34,.14)
+   }else if(!isBridge&&j%3===1){
+    const c=P(.5,11.86*s,0)
+    pole(white,c.x,.29,c.z,1.2,.78);pole(leaf,c.x,.73,c.z,1.08,.29)
+    put(trunk,bark,c.x,.77,c.z,.94,7.4,1)
+    put(leaves,frond,c.x,8.17,c.z,.89,.92,.89).rotation.y=j
+   }
+  }
+ }
+}
+for(const [a,b] of junctions){
+ pole(highway,a,.002,b,10.38,.025)
+ for(let s of [-1,1])for(let t of [-1,1]){
+   const X=a+s*9.72,Z=b+t*9.72
+   if(locateRoad(X,Z).dist<8)continue
+   pole(iron,X,2.4,Z,.11,4.8);box(lamp,X,4.52,Z,.53,.69,.52)
+ }
+}
+for(const [a,b] of [South,North,East,Square]){
+ for(let j=-5;j<=5;j++)box(paint,a+j*1.1,.027,b+12,.64,.018,2.84)
+}
+const [cx,cz]=Port
+pole(white,cx-23,.22,cz,13.8,.52);pole(leaf,cx-23,.57,cz,13.44,.24)
+for(let i=0;i<8;i++)planted(cx-23+10*Math.sin(i*pi/4),cz+10*Math.cos(i*pi/4),8+i%3)
+for(let i=0;i<32;i++){
+ const a=cx-86-(i%4)*19,b=cz-106+Math.floor(i/4)*29
+ box(i%3===0?red:i%2?teal:brass,a,2.1,b,13,4.2,6)
+ for(let k=-5;k<=5;k++)box(iron,a+k,2.1,b+3,.13,4.05,.08)
+}
+for(let s of [-1,1]){
+ const X=cx-48,Z=cz+69*s
+ pole(iron,X,15,Z,1.32,30)
+ box(brass,X+11,28,Z,49,1.18,1.33)
+ line(V(X,34,Z),V(X+34,28,Z),.09,iron)
+ pole(iron,X+26,21,Z,.061,14)
+ box(red,X+26,13,Z,9,3,3)
+}
+// The red arch now spans a driveable section of the western harbour crossing.
+const spanA=grid(384,210),spanB=grid(186,154)
+function spanPoint(t,side,h){
+ const dx=spanB[0]-spanA[0],dz=spanB[1]-spanA[1],len=Math.hypot(dx,dz)
+ return V(spanA[0]+dx*t+dz*side/len,8+h,spanA[1]+dz*t-dx*side/len)
+}
+for(const s of [-1,1]){
+ let prev
+ for(let i=0;i<=52;i++){
+  const t=i/52,h=49*4*t*(1-t),u=.34+t*.32
+  const p=spanPoint(u,s*(10.42-1.6*Math.sin(pi*t)),h)
+  if(prev){line(prev,p,1.15,red);line(prev.clone().add(V(0,.84,0)),p.clone().add(V(0,.84,0)),.11,lamp)}
+  if(i%2===0&&i>0&&i<52)line(p,spanPoint(u,s*9.21,.2),.084,white)
+  prev=p
+ }
+}
+for(let [X,Z,w,d,h] of [[-98,-539,92,155,15],[-232,-539,99,148,11],[-290,-547,37,96,9],[-202,-737,344,52,16],[47,-570,50,327,13]]){
+ const across=w>d
+ for(let j=0;j<Math.floor(Math.max(w,d)/22);j++){
+  const a=across?X-w/2+12+j*22:X,b=across?Z:Z-d/2+12+j*22,H=h+(j%4)*3
+  if(locateRoad(a,b).dist<26)continue
+  box(j%3?limestone:white,a,H/2,b,19,H,19)
+  for(let y=2;y<H-1;y+=3.4)for(let s of [-1,1]){
+   box(windows,a+9.54*s,y,b,.13,2.34,17);box(windows,a,y,b+9.54*s,17,2.34,.13)
+   box(white,a,y+1.4,b,20.44,.28,20.44)
+   for(let k=-2;k<=2;k++)box(brass,a+9.68*s,y,b+k*3.47,.15,2.67,.1)
+  }
+  box(teal,a,H+.35,b,18,.73,18)
+ }
+}
+
 finish();
 // One set of instanced buffers per shape and finish for the whole moving street
 const lowSphere = new T.SphereGeometry(1, 7, 5);
@@ -1948,7 +2068,7 @@ function traffic(dt) {
     const gap = (p.z - z) * a.side,
       dx = p.x - x;
     if(walking&&Math.abs(dx)<2.57&&gap>=0&&gap<6)limit=0;
-    if(walking&&Math.abs(p.x-px)<1.64&&(p.z-pz)*a.side>0&&(p.z-pz)*a.side<4)limit=0; if(!walking&&Math.abs(dx)<2.57 && Math.abs(x)<5.8 && Math.cos(angle)>.6) {
+    if(walking&&Math.abs(p.x-px)<1.64&&(p.z-pz)*a.side>0&&(p.z-pz)*a.side<4)limit=0; if(z>-322&&!walking&&Math.abs(dx)<2.57 && Math.abs(x)<5.8 && Math.cos(angle)>.6) {
       if (gap > 0) limit = Math.min(limit, Math.max(0, gap - 5.7));
       if (Math.abs(gap) < 5.05) {
         if (Math.abs(gap) > 3.5) {
@@ -2155,10 +2275,11 @@ let hero,walking=true,route='walk',door=0,distance=0
 let px=44,pz=14,yaw=Math.PI
 const nearCar=()=>Math.hypot(px-x,pz-z)<3.55
 function roadOK(a,b){
- return Math.abs(a)<5.86&&b>-302&&b<46 || a>0&&a<50.9&&Math.abs(b-24)<3.06
+ return (b< -329&&locateRoad(a,b).dist<5.96)||Math.abs(a)<5.86&&b>-341&&b<46 || a>0&&a<50.9&&Math.abs(b-24)<3.06
 }
 function free(a,b,cam=false){
- if(!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-305&&b<50.8||
+ if(b< -329&&locateRoad(a,b).dist<(cam?11.2:8.72))return true
+ if(!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
    a>7&&a<42&&b>19.5&&b<28.5||
    a>11.4&&a<70.65&&b>-10.4&&b<50||
    a>38&&a<73.7&&b>=36&&b<51))return false
@@ -2207,7 +2328,7 @@ function movePlayer(dt){
   const dx=force*dt*3.1*Math.sin(yaw),dz=-force*dt*3.1*Math.cos(yaw)
   if(free(px+dx,pz))px+=dx
   if(free(px,pz+dz))pz+=dz
-  hero.position.set(px,Math.abs(px)>7&&(px<11||pz< -11)&&pz<19?.18:.025,pz)
+  hero.position.set(px,roadY(px,pz)+(pz>-340&&Math.abs(px)>7&&(px<11||pz< -11)&&pz<19?.18:.035),pz)
   hero.rotation.y=pi-yaw
   hero.Walk.weight+=(Math.abs(force)-hero.Walk.weight)*Math.min(1,dt*11)
   hero.Idle.weight=1-hero.Walk.weight;hero.mix.update(dt*(force?1.56:1))
@@ -2216,7 +2337,18 @@ function movePlayer(dt){
   v=T.MathUtils.clamp(v+(force*(force*v<0?25:10)-v*(force?.34:1.55))*dt,-7,26)
   if(x>6)v=Math.min(9,v)
   if(!turn&&Math.abs(steer)<.15&&Math.abs(v)>1){
-   const axis=Math.round(angle/(pi/2))*pi/2
+   let axis=Math.round(angle/(pi/2))*pi/2
+   if(z<-338){
+    const {edge:e,nx,nz}=locateRoad(x,z)
+    const forward=e.dx*Math.sin(angle)-e.dz*Math.cos(angle)
+    if(Math.abs(forward)>.89){
+     const dir=forward>0?1:-1
+     const ideal=Math.atan2(e.dx*dir+(nx-x)*.032,-e.dz*dir+(z-nz)*.032)
+     const delta=Math.atan2(Math.sin(ideal-angle),Math.cos(ideal-angle))
+     angle+=delta*Math.min(1,dt*4.8)
+    }
+    axis=angle
+   }
    if(Math.abs(axis-angle)<.12)angle+=(axis-angle)*Math.min(1,dt*6)
   }
   angle+=dt*steer*Math.sign(v)*Math.min(1.62,Math.abs(v)*.28)
@@ -2224,6 +2356,16 @@ function movePlayer(dt){
   for(let i=0;i<n;i++){
    let a=x+v*dt*Math.sin(angle)/n,b=z-v*dt*Math.cos(angle)/n
    if(!roadOK(a,b)){
+    if(z<-335){
+     const {edge:e,nx,nz}=locateRoad(x,z)
+     let dot=e.dx*Math.sin(angle)-e.dz*Math.cos(angle)
+     if(Math.abs(dot)>.55){
+      const sign=Math.sign(dot)
+      x+=.08*(nx-x);z+=.08*(nz-z)
+      angle=Math.atan2(e.dx*sign,-e.dz*sign)
+      v*=.85;continue
+     }
+    }
     if(Math.abs(x)>5.5&&Math.abs(a)>5.85&&z<20&&b>-302&&Math.abs(Math.cos(angle))>.7){angle=Math.round(angle/pi)*pi;z=b;v*=.84;continue}
     v=0;break
    }
@@ -2238,10 +2380,23 @@ function movePlayer(dt){
  $('#up').textContent=walking?'Идти':'Газ'
  $('#down').textContent=walking?'Назад':'Тормоз'
  document.body.classList.toggle('foot',walking)
- $('#note').textContent=walking?(nearCar()?'':distance>30?'Карт · '+distance+' м':pz<17&&px>38?'Прямо в гараж · W':'' ):x>9?'Через ворота, затем направо':z<-275?'Конец района · развернись':z>13&&z<32&&Math.cos(angle)<-.4?'Вилла слева':''
+ $('#note').textContent=walking?(nearCar()?'':distance>30?'Карт · '+distance+' м':pz<17&&px>38?'Прямо в гараж · W':'' ):x>9?'Через ворота, затем направо':z<-270?wayfinding(x,z,angle):z>13&&z<32&&Math.cos(angle)<-.4?'Вилла слева':''
 }
 // Campaign map origin 571,581. The legacy world has the house at 98,147.
 const atlas=(a,b)=>[571+(a-55)/5.6,581+(b-11)/5.6]
+function wayfinding(a,b,heading){
+ const near=(p,r)=>Math.hypot(p[0]-a,p[1]-b)<r
+ if(near(Port,87))return 'Порт · круговой разворот'
+ if(a<-461)return Math.sin(heading)<0?'Порт · '+Math.round(Math.hypot(a-Port[0],b-Port[1]))+' м':'Мост → Марина'
+ if(near(South,82)&&Math.cos(heading)>.5)return '← Мост    ↑ Квартал'
+ if(near(South,64))return 'К вилле · на юг ↓'
+ if(near(East,67))return 'Поворот к марине'
+ if(near(Fork,68))return 'Порт ↙   Марина ↑   Вилла ↘'
+ if(near(West,62))return 'Вдоль марины'
+ if(near(North,46)||near(Square,46))return 'Квартал маяка'
+ if(b<-398)return 'Район марины'
+ return Math.cos(heading)<0?'К вилле':'Перекрёсток · '+Math.round(Math.hypot(a-South[0],b-South[1]))+' м'
+}
 const atlasPanel=$('#atlasPanel')
 function mapPlace(id,a,b){
  const [u,w]=atlas(a,b)
@@ -2249,6 +2404,9 @@ function mapPlace(id,a,b){
 }
 $('#district').onclick=()=>{
  keys.clear()
+ const lines=[[[44,24],[0,24],[0,-340]],...districtRoutes]
+ const trace=lines.map(r=>'M'+r.map(([a,b])=>atlas(a,b).join(',')).join('L')).join(' ')
+ $('#routeBorder').setAttribute('d',trace);$('#routeLine').setAttribute('d',trace)
  mapPlace('#myKart',x,z);mapPlace('#myPlace',walking?px:x,walking?pz:z)
  $('#locationText').textContent=walking?'До карта · '+Math.round(Math.hypot(px-x,pz-z))+' м':'За рулём · до гаража '+Math.round(Math.hypot(x-44,z-24))+' м'
  atlasPanel.showModal()
@@ -2304,6 +2462,8 @@ async function prepareAssets(){
  road.bumpMap=null;road.color.set(0xcabeb8)
  const [sport,...models]=await Promise.all(['Apex','Monkey'].map(async n=>loader.parseAsync(await new Response(new Blob([bytes(n+'.glb')]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),'')))
  await Promise.all([finish(road,'asphalt_02',59),finish(limestone,'beige_wall_001',2)])
+ for(const slot of ['map','normalMap']){highway[slot]=road[slot].clone();highway[slot].repeat.set(2.3,1.8);highway[slot].needsUpdate=true}
+ highway.color.copy(road.color);highway.normalScale.copy(road.normalScale);highway.needsUpdate=true
  rm.uniforms.noiseMap.value=road.normalMap;
  for(let a of autos)if(a.sport){
  const car=sport.scene.clone(true)
@@ -2763,10 +2923,13 @@ async function start() {
     time += dt;
     if(!gallery&&!atlasPanel.open)movePlayer(dt)
     updateStreet(time, dt, look);
-    car.position.set(x, -bounds.min.y + 0.005, z);
+    const elevation=roadY(x,z)
+    car.position.set(x, elevation-bounds.min.y + 0.016, z);
+    car.rotation.order='YXZ'
+    car.rotation.x=(roadY(x-Math.sin(angle),z+Math.cos(angle))-roadY(x+Math.sin(angle),z-Math.cos(angle)))*.5
     car.rotation.y = pi - angle;
     driveRig(dt);
-    shadow.position.set(x, 0.026, z);
+    shadow.position.set(x, elevation+.043, z);
     shadow.rotation.z = -angle;
     beam.position.set(x + Math.sin(angle) * 5, 0.032, z - 6);
     beam.visible = mode === 2;
@@ -2778,7 +2941,7 @@ async function start() {
       gatePanels.forEach((g,i)=>g.position.set(10,0,24+(i?1:-1)*(2.47+opening*4.86)))
       garageDoor.position.y=2.18+4.5*T.MathUtils.clamp((23-Math.abs(ax-39))/10,0,1)
       beam.visible=mode===2&&!walking
-      beam.position.set(x+Math.sin(angle)*5,.032,z-Math.cos(angle)*5)
+      beam.position.set(x+Math.sin(angle)*5,elevation+.044,z-Math.cos(angle)*5)
       beam.rotation.z=angle
       if(dirty){tilt=0;look=0;pan=null;dirty=false}
       if(!pan&&now>release){look*=Math.exp(-dt*3.5);tilt*=Math.exp(-dt*3)}
@@ -2797,6 +2960,7 @@ async function start() {
         camera.lookAt(ax+sx*5,height-(gap+5)*(walking?.158:.146),az+sz*5)
         if(walking)camera.rotateX(tilt)
       }
+      camera.position.y+=roadY(ax,az)
     }else hero.visible=false
 
     car.visible = shadow.visible = !gallery;
