@@ -239,7 +239,7 @@ const stone = mat(0xdac6a9),
   leaf = mat(0x266033),
   red = mat(0xbd4030),
   paint = mat(0xfaf1d5);
-for (let z = 54; z > -344; z -= 6) box(paint, 0, 0.007, z, 0.125, 0.008, 2.04);
+for (let z = 36; z > -344; z -= 6) box(paint, 0, 0.007, z, 0.125, 0.008, 2.04);
 const sidewalkTex=tex(1024,384,c=>{
  c.fillStyle='#95836e';c.fillRect(0,0,1024,384)
  for(let row=0;row<3;row++)for(let col=-1;col<6;col++){
@@ -1975,7 +1975,7 @@ function parkedAt(a,b,r){
 }
 function makeLane(sign){
  const corners=(sign>0?cityCorners:cityCorners.slice().reverse()).map(([a,b])=>[a+(a<-80?-1:1)*2.65*sign,b+(b<-540?-1:1)*2.65*sign])
- const pts=[],stops=[]
+ const pts=[],stops=[],axes=[]
  let length=0
  function add(a,b){
   const last=pts.at(-1)
@@ -1988,7 +1988,7 @@ function makeLane(sign){
   const dx=(pa-a)/sl,dz=(pb-b)/sl,ex=(na-a)/tl,ez=(nb-b)/tl
   const rad=9+sign*2.65
   add(a+dx*rad,b+dz*rad)
-  stops.push(length-10)
+  stops.push(length-10);axes.push(Math.abs(dx)>Math.abs(dz)?1:0)
   for(let j=1;j<=20;j++){
    const k=j/20
    add(a+rad*(dx*(1-k)**2+ex*k*k),b+rad*(dz*(1-k)**2+ez*k*k))
@@ -2002,20 +2002,21 @@ function makeLane(sign){
   const p=pts[i-1],q=pts[i],f=(d-p.d)/(q.d-p.d)
   return [p.a+(q.a-p.a)*f,p.b+(q.b-p.b)*f]
  }
- return {length,at,stops}
+ return {length,at,stops,axes}
 }
 const lanes=[makeLane(1),makeLane(-1)]
-function phase(t){
- const s=(t+3)%42
- return {s,green:s<18,amber:s>=18&&s<21,walk:s>=26&&s<41}
+function phase(t,axis=0){
+ const s=(t+3)%60,local=s-axis*22
+ return {s,green:local>=0&&local<13,amber:local>=13&&local<16,walk:s>=44&&s<59}
 }
 function advanceCars(cars,dt,t,obstacles){
- const signal=phase(t)
+ const signals=[phase(t),phase(t,1)]
  for(const car of cars){
   const {lane,d}=car
   let room=Infinity
   const ahead=pos=>(pos-d+2*lane.length)%lane.length
-  if(!signal.green)for(const stop of lane.stops){
+  for(const [i,stop] of lane.stops.entries()){
+   if(signals[lane.axes[i]].green)continue
    const gap=lane.length-ahead(stop)<.25?0:ahead(stop)
    if(gap<50)room=Math.min(room,gap)
   }
@@ -2023,8 +2024,14 @@ function advanceCars(cars,dt,t,obstacles){
   const [a,b]=lane.at(d),[u,w]=lane.at(d+1)
   for(const [ox,oz,pad] of obstacles){
    const forward=(ox-a)*(u-a)+(oz-b)*(w-b)
-   if(forward>0&&Math.abs((ox-a)*(w-b)-(oz-b)*(u-a))<pad)room=Math.min(room,forward-4.9)
+   if(forward>0&&Math.abs((ox-a)*(w-b)-(oz-b)*(u-a))<pad+.52){
+    const player=pad===2.18
+    if(player&&forward<9)car.wait=1.65
+    room=Math.min(room,forward-(player?8:4.9))
+   }
   }
+  car.wait=Math.max(0,(car.wait||0)-dt)
+  if(car.wait)room=0
   const corner=lane.stops.some(q=>ahead(q+35)<28)
   const desired=Math.min(corner?6.3:car.cruise,Math.sqrt(Math.max(0,room)*6))
   car.speed=Math.min(car.speed+dt*2.8,desired)
@@ -2034,8 +2041,8 @@ function advanceCars(cars,dt,t,obstacles){
 }
 const crossingUsers=[]
 function walkPermit(site,t,vehicles){
- const cycle=Math.floor((t+3)/42),q=phase(t)
- if(site.cycle!==cycle&&q.s>=26){
+ const cycle=Math.floor((t+3)/60),q=phase(t)
+ if(site.cycle!==cycle&&q.s>=44){
   site.cycle=cycle
   const [a,b,ux,uz]=site
   site.blocked=vehicles.some(([x,z])=>Math.abs((x-a)*ux+(z-b)*uz)<9.6&&Math.abs((x-a)*uz-(z-b)*ux)<4.4)
@@ -2050,10 +2057,10 @@ function enteringCrosswalk(x,z,a,b){
  })
 }
 
-const movingTraffic=[]
+const movingTraffic=[],coastalCars=[]
 function approachingVehicle(x,z,a,b,foot=false){
- if(b> -390||a< -170)return false
- for(const car of movingTraffic){
+ if(a< -170)return false
+ for(const car of b> -390?coastalCars:movingTraffic){
   const u=car.n.position.x,w=car.n.position.z,theta=car.n.rotation.y
   if(Math.abs(u-a)>5||Math.abs(w-b)>5)continue
   const dx=Math.sin(theta),dz=Math.cos(theta)
@@ -2137,7 +2144,55 @@ function beamLine(a,b,w,h,m){
 }
 const lampRoof=new T.ConeGeometry(.53,.32,6)
 // Shared phases for approach lamps and pedestrian indicators.
-const trafficGlass=[0xff3322,0xffac20,0x32ff96].map(c=>basic(c))
+{
+ const saved=seed
+ for(const s of [-1,1]){
+  const X=s*9.5
+  for(let j=0;j<16;j++){
+   const z=21+j*2
+   if(s>0&&z<28)continue
+   box(pavingMat,X,.065,z,5,.13,1.99)
+   box(white,s*7.1,.08,z,.19,.16,1.98)
+  }
+  for(const z of [30,39,49]){
+   planted(s*10.88,z,6.6+.7*Math.sin(z))
+   streetLamp(s*7.51,z,0)
+   walls.push([s*7.51,z,.21,.21],[s*10.88,z,.54,.54])
+  }
+  for(const z of [34,44]){
+   for(let j=0;j<5;j++)box(walnut,s*10.26+j*.14,.61,z,.122,.098,2.56)
+   for(let j=0;j<3;j++)box(walnut,s*10.26+.54,.81+j*.15,z,.09,.12,2.56)
+   for(const k of [-1,1])box(iron,s*10.26+.27,.35,z+k,.61,.49,.11)
+   walls.push([s*10.26+.27,z,.36,1.28])
+  }
+ }
+ for(let j=0;j<7;j++)box(pavingMat,j*2-6,.067,50,1.99,.134,6)
+ for(let j=-5;j<=5;j++){
+  box(limestone,j*2,.58,52,.28,1.16,.28)
+  box(lamp,j*2,1.19,52,.24,.1,.24)
+ }
+ for(let h of [.46,.91])box(brass,0,h,52,20,.065,.074)
+ for(const x of [-5,5]){
+  planted(x,49.5,7.8)
+  walls.push([x,49.5,.87,.87])
+  pole(limestone,x,.34,49.5,1.14,.55)
+  pole(brass,x,.63,49.5,1.16,.05)
+ }
+ for(let j=0;j<32;j++){
+  let t=j*pi/31
+  box(paint,5.92*Math.cos(t),.019,40+5.92*Math.sin(t),.113,.016,.43).rotation.y=-t
+ }
+ walls.push([0,40,1.22,1.22])
+ pole(white,0,.098,40,1.4,.196)
+ pole(leaf,0,.218,40,1.25,.085)
+ for(let i=0;i<75;i++){
+  const t=i*2.4,r=Math.sqrt(i/75)*1.12
+  put(petal,i%3?flower:lilac,r*Math.cos(t),.51-.16*r,40+r*Math.sin(t),.19,.17,.19)
+ }
+ seed=saved
+}
+
+const trafficGlass=[0,1].map(()=>[0xff3322,0xffac20,0x32ff96].map(c=>basic(c)))
 
 const crossingSites=[]
 const tactile=mat(0xe4b458),curbStone=mat(0xd2c7af),darkKerb=mat(0x70685d)
@@ -2163,7 +2218,7 @@ function crossingAt(x,z,dx,dz){
  local(brass,8.46,10.38,4.69,.84,.59,.09)
  for(let j=0;j<3;j++){
   local(iron,8.46,10.79,4.53-j*.59,.66,.42,.06)
-  put(ball,trafficGlass[j],x+ux*8.46+dx*10.67,4.27-j*.59,z+uz*8.46+dz*10.67,.239,.239,.239)
+  put(ball,trafficGlass[dx?1:0][j],x+ux*8.46+dx*10.67,4.27-j*.59,z+uz*8.46+dz*10.67,.239,.239,.239)
  }
  crossingSites.push([x+dx*13,z+dz*13,ux,uz,crossingGlass])
 }
@@ -2528,7 +2583,7 @@ const under = basic(0x080810, {
   opacity: 0.48,
   depthWrite: false,
 });
-const autos = [],
+const autos = coastalCars,
   colors = [0xb51222, 0x0d5250, 0xe9e5d7, 0x1c4371, 0xf39713, 0x393946].map(
     (v) =>
       new T.MeshPhysicalMaterial({
@@ -2857,8 +2912,10 @@ for (let i = 0; i < 6+12+parking.length; i++) {
 const people=[]
 function cityLife(t,dt){
  const lights=phase(t)
- const active=lights.green?2:lights.amber?1:0
- for(const [j,m] of trafficGlass.entries())m.color.set([0xff3322,0xffac20,0x32ff96][j]).multiplyScalar(j===active?3.5:.05)
+ for(const [axis,glass] of trafficGlass.entries()){
+ const state=phase(t,axis),active=state.green?2:state.amber?1:0
+ for(const [j,m] of glass.entries())m.color.set([0xff3322,0xffac20,0x32ff96][j]).multiplyScalar(j===active?3.5:.05)
+ }
  const vehicles=[[x,z],...cityCars.map(c=>c.lane.at(c.d))]
  crossingUsers.length=0
  for(const site of crossingSites){
@@ -2874,8 +2931,8 @@ function cityLife(t,dt){
   if(j<crossingSites.length*2){
    const site=crossingSites[Math.floor(j/2)],[a,b,ux,uz]=site
    const delay=(j%2)*.75
-   const f=site.cycle===Math.floor((t+3)/42)&&site.blocked?1:Math.min(1,Math.max(0,(lights.s-26-delay)/13.2))
-   const sign=((Math.floor((t+3)/42)+j-(site.skip||0))%2?1:-1)
+   const f=site.cycle===Math.floor((t+3)/60)&&site.blocked?1:Math.min(1,Math.max(0,(lights.s-44-delay)/13.2))
+   const sign=((Math.floor((t+3)/60)+j-(site.skip||0))%2?1:-1)
    const d=(f*2-1)*8.12*sign
    o.position.set(a+ux*d-uz*(j%2?1:-1)*.68,.044,b+uz*d+ux*(j%2?1:-1)*.68)
    o.rotation.y=Math.atan2(sign*ux,sign*uz)
@@ -2976,39 +3033,43 @@ for (let b of parts.values()) {
   b.obj.frustumCulled = false;
   b.obj.instanceMatrix.setUsage(T.DynamicDrawUsage);
 }
-function traffic(dt) {
-  for (let a of autos) {
-    const p = a.n.position;
-    let limit = a.speed * dt;
-    for (const other of autos)
-      if (other !== a && a.side === other.side) {
-        let gap = ((p.z - other.n.position.z) * a.side + 354) % 354;
-        limit = Math.min(limit, Math.max(0, gap - 6.7));
-      }
-    const gap = (p.z - z) * a.side,
-      dx = p.x - x;
-    if(walking&&Math.abs(dx)<2.57&&gap>=0&&gap<6)limit=0;
-    if(walking&&Math.abs(p.x-px)<1.64&&(p.z-pz)*a.side>0&&(p.z-pz)*a.side<4)limit=0; if(z>-322&&!walking&&Math.abs(dx)<2.57 && Math.abs(x)<5.8 && Math.cos(angle)>.6) {
-      if (gap > 0) limit = Math.min(limit, Math.max(0, gap - 5.7));
-      if (Math.abs(gap) < 5.05) {
-        if (Math.abs(gap) > 3.5) {
-          z = p.z - Math.sign(gap) * a.side * 5.05;
-          if (gap > 0) {
-            limit = 0;
-            v = 0;
-          } else
-            v = a.side === 1 ? Math.min(v, limit / Math.max(0.001, dt)) : 0;
-        } else {
-          x = p.x - Math.sign(dx || p.x) * 2.57;
-          v*=.72;
-        }
-      }
-    }
-    if (a.wheels) for (let wheel of a.wheels) if(a.sport)wheel.rotateOnWorldAxis(new T.Vector3(1,0,0),limit/.36);else wheel.rotation.x += limit / 0.376;
-    p.z -= a.side * limit;
-    if (p.z > 26) p.z -= 354;
-    if (p.z < -328) p.z += 354;
+// Closed waterfront lane. Arc length keeps following gaps continuous around both bends.
+const turnRadius=3.39,straight=363,arcLen=pi*turnRadius,lap=2*(straight+arcLen)
+function coastalPose(d){
+ const north=d>=lap/2,k=north?d-lap/2:d,s=north?-1:1
+ const t=Math.max(0,(k-straight)/turnRadius)
+ return [-s*turnRadius*Math.cos(t),k<straight?(north?40-k:k-323):(north?-323:40)+s*turnRadius*Math.sin(t),t+(north?pi:0)]
+}
+function traffic(dt){
+ for(const car of autos){
+  car.d??=car.side>0?lap/2+40-car.z0:car.z0+323
+ }
+ for(const car of autos){
+  const k=car.d%(lap/2)
+  let room=Infinity
+  for(const other of autos)if(other!==car)room=Math.min(room,(other.d-car.d+lap)%lap-7.5)
+  car.wait=Math.max(0,(car.wait||0)-dt)
+  // Sample the upcoming bend too. Never correct the player's coordinates.
+  for(let i=0;i<=26;i++){
+   const [u,w]=coastalPose((car.d+i)%lap)
+   const gap=Math.hypot(u-x,w-z)
+   if(gap<2.85||walking&&Math.hypot(u-px,w-pz)<1.9){
+    room=Math.min(room,i-7)
+    if(i<=7)car.wait=1.8
+    break
+   }
   }
+  if(car.wait)room=0
+  const target=Math.min(k>straight-8?3.4:car.speed,Math.sqrt(Math.max(0,room)*5))
+  car.velocity=Math.min(target,(car.velocity??target)+dt*1.65)
+  car.step=Math.min(Math.max(0,room),car.velocity*dt)
+ }
+ for(const car of autos){
+  car.d=(car.d+car.step)%lap
+  const [u,w,y]=coastalPose(car.d)
+  car.n.position.set(u,0,w);car.n.rotation.y=y
+  for(const wheel of car.wheels)wheel.rotation.x+=car.step/.376
+ }
 }
 
 let gallery = 0,
@@ -3023,6 +3084,7 @@ function updateStreet(t, dt, look=0) {
       phase = gallery?0:t * pace * 5.85 + p.offset;
     p.n.position.x = (p.offset % 2 ? 1 : -1) * 8.33;
     p.n.position.z = p.base + Math.abs(u - 8) - 4;
+    if(p.offset<3&&!gallery){p.n.position.x=[-8.38,8.25,-8.84][p.offset];p.n.position.z+=39-p.base+p.offset*3}
     p.n.rotation.y =
       pi *
       (1 -
@@ -3199,8 +3261,8 @@ let hero,walking=true,route='walk',door=0,distance=0
 let px=44,pz=14,yaw=Math.PI
 const nearCar=()=>Math.hypot(px-x,pz-z)<3.55
 function roadOK(a,b){
- if(parkedAt(a,b,1.1))return false
- return (b< -329&&locateRoad(a,b).dist<5.96)||Math.abs(a)<5.86&&b>-341&&b<46 || a>0&&a<50.9&&Math.abs(b-24)<3.06
+ if(Math.hypot(a,b-40)<2.57||parkedAt(a,b,1.1))return false
+ return (b< -329&&locateRoad(a,b).dist<5.96)||Math.abs(a)<6.13&&b>-341&&b<45.6 || a>0&&a<10.5&&Math.abs(b-24)<3.15+Math.max(0,9.7-a)*1.24 || a>0&&a<50.9&&Math.abs(b-24)<3.06
 }
 function free(a,b,cam=false){
  if(!cam&&(parkedAt(a,b,.38)||approachingVehicle(px,pz,a,b,true)))return false
@@ -3297,12 +3359,17 @@ function movePlayer(dt){
    if(!roadOK(a,b)){
     // Slide along the curb without snapping yaw or the view to the road axis.
     let tx=0,tz=1
-    if(z<-335){
+    if(Math.hypot(x,z-40)<2.8){
+     const r=Math.hypot(x,z-40)||1;tx=(z-40)/r;tz=-x/r
+    }else if(z<-335){
      const {edge}=locateRoad(x,z)
      tx=edge.dx;tz=edge.dz
+    }else if(x>6&&Math.abs(z-24)<8&&x<10.5){
+     const sx=roadOK(a,z),sz=roadOK(x,b)
+     if(sx||sz){if(sx&&(!sz||Math.abs(a-x)>Math.abs(b-z)))x=a;else z=b;v*=Math.exp(-dt*2/n);continue}
     }else if(x>6){tx=1;tz=0}
     const step=(a-x)*tx+(b-z)*tz
-    if(Math.abs(step)>.55*Math.abs(v*dt/n)&&roadOK(x+tx*step,z+tz*step)){
+    if(Math.abs(step)>.08*Math.abs(v*dt/n)&&roadOK(x+tx*step,z+tz*step)){
      x+=tx*step;z+=tz*step;v*=Math.exp(-dt*2/n);continue
     }
     v=0;break
