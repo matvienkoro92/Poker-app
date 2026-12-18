@@ -24,7 +24,7 @@ for(let n=0;n<60*30*5;n++){
 console.log({maxDist,minPair,minWalk,distPark,travel:cars.map(c=>Math.round(c.total))})
 if(maxDist>5.95||minPair<4.8||minWalk<17||distPark<2.4||cars.some(c=>c.total<650))process.exitCode=1
 `)
-eval(s.slice(s.indexOf('const grid='),s.indexOf('const newWater='))+s.slice(s.indexOf('const turnRadius='),s.indexOf('let gallery = 0,'))+s.slice(s.indexOf('function roadOK('),s.indexOf('function free('))+`
+eval(s.slice(s.indexOf('const grid='),s.indexOf('const newWater='))+s.slice(s.indexOf('const turnRadius='),s.indexOf('const play36='))+s.slice(s.indexOf('function spawn33('),s.indexOf('let gallery = 0,'))+s.slice(s.indexOf('function roadOK('),s.indexOf('function free('))+`
 for(let i=0;i<600;i++){
  const a=phase(i/10),b=phase(i/10,1)
  if((a.green||a.amber)&&(b.green||b.amber)||a.walk&&(a.green||b.green))throw Error('conflicting lights')

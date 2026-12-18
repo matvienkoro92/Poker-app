@@ -1,3 +1,4 @@
+import {Chess} from './chess36.mjs'
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -331,6 +332,7 @@ for (let s of [-1, 1]) {
 const baluster=lathe([[.128,0],[.128,.08],[.082,.13],[.112,.21],[.058,.42],[.126,.54]])
 for (let z = 55; z > -325; z -= 5) {
   if(z===40)continue
+  if(z===-85)continue
   const bankX=z<=20?-24:-12
   box(white, bankX, 0.65, z, 0.46, 1, 0.46);
   box(stone, bankX, 1.2, z, 0.57, 0.13, 0.57);
@@ -3190,7 +3192,7 @@ const boards35=[]
    walls.push([-19.42,z+s*1.83,.5,.5])
   }
  }
- for(const z of [-14,-72,-102,-144,-178,-208,-270,-300]){
+ for(const z of [-13,-72,-102,-144,-178,-208,-270,-300]){
   for(const b of [z-2.2,z+2.2]){
    pole(white,-19.37,.41,b,1.04,.45)
    put(trunk,bark,-19.37,.58,b,1,6.1,1)
@@ -3296,6 +3298,58 @@ const boards35=[]
   pole(brass,x,2.615,z,1.946,.042);pole(lamp,x,2.62,z,.22,.11)
  }
  seed=save
+}
+
+// Activities on the west promenade.
+const ball36=mesh(ball,white,-30,3,-85,.166,.166,.166)
+{
+ const keep=seed
+ // Sand court on a timber platform, with access on the park side.
+ const beach=mat(0xeed4a1,{map:cloth,bumpMap:cloth,bumpScale:.044})
+ box(woodgrain,-30,-.24,-85,12,.69,22)
+ box(beach,-30,.137,-85,11.98,.074,21.98)
+ for(const s of [-1,1]){
+  box(white,-30,.18,-85+8*s,8.07,.009,.071)
+  box(white,-30+s*4,.18,-85,.07,.009,16)
+  pole(teal,-30+4.54*s,1.51,-85,.078,2.7)
+  pole(amber,-30+4.54*s,2.91,-85,.086,.14)
+  for(const z of [-96,-74])box(woodgrain,-30,.62,z,12,.14,.12)
+  if(s===1)for(let j=0;j<=11;j++)pole(woodgrain,-35.92,.454,-74-j*2,.074,1.18)
+ }
+ box(woodgrain,-35.92,1,-85,.13,.1,22)
+ for(let j=0;j<=7;j++)box(j===7?white:iron,-30,1.68+j*.14,-85,9.12,j===7?.072:.011,.016)
+ for(let j=-31;j<=31;j++)box(iron,-30+j*.14,2.17,-85,.012,.98,.014)
+ walls.push([-30,-85,4.62,.11])
+ for(const z of [-95,-75])for(let x=-35;x<-24;x+=2) pole(woodgrain,x,-.92,z,.14,2.2)
+ // Docked bikes, with space to ride out towards the path.
+ for(const z of [-18,-126,-246]){
+  lettering('ВЕЛО  •  TWO ACES',-18.92,2.22,z,3.54,.59).rotation.y=pi/2
+  for(const s of [-1,1])pole(teal,-19.05,1.32,z+1.53*s,.062,2.34)
+  for(const k of [-1,0,1]){
+   const b=z+k*.91
+   for(const s of [-1,1]){
+    put(new T.TorusGeometry(.31,.033,6,24),iron,-18.54+s*.561,.51,b,1,1,1)
+    for(let i=0;i<5;i++)box(alloy36(),-18.54+s*.561,.51,b,.013,.59,.011).rotation.z=i*pi/5
+   }
+   const A=V(-19.1,.51,b),B=V(-18.69,1.01,b),C=V(-18.48,.5,b),D=V(-18.13,1.09,b)
+   for(const [a,d] of [[A,B],[A,C],[B,C],[B,D],[C,D],[D,V(-17.98,.51,b)]])line(a,d,.032,k?teal:brass)
+   box(iron,-18.69,1.06,b,.3,.083,.176);box(iron,-18.13,1.12,b,.055,.051,.568)
+  }
+  walls.push([-18.56,z,.92,1.59])
+ }
+ function alloy36(){return brass}
+ for(const z of [-10,-54]){
+  pole(white,-22.81,.42,z+.54,.202,.492)
+  pole(teal,-22.81,.68,z+.54,.208,.056)
+ }
+ // Open case and amplifier.
+ box(iron,-18.96,.51,-26.28,.51,.64,.48)
+ put(cyl,brass,-18.69,.51,-26.28,.17,.045,.17).rotation.z=pi/2
+ box(woodgrain,-18.44,.237,-27.13,.54,.11,1.28)
+ box(emerald,-18.44,.3,-27.13,.49,.02,1.21)
+ for(let j=0;j<11;j++)pole(gold,-18.42+.15*Math.sin(j),.318,-27.1+.44*Math.cos(j*2.7),.039,.012)
+ walls.push([-18.86,-27,.62,.86])
+ seed=keep
 }
 
 finish();
@@ -3809,10 +3863,133 @@ function coastalPose(d){
  const t=Math.max(0,(k-straight)/turnRadius)
  return [-s*turnRadius*Math.cos(t),k<straight?(north?40-k:k-323):(north?-323:40)+s*turnRadius*Math.sin(t),t+(north?pi:0)]
 }
+const play36=$('#play36')
+let challenge36=0,ride36=false,cycle36=null,velocity36=0,gym36=null,game36=null
+function spot36(){
+ if(!walking||seated)return ''
+ if(ride36)return 'Вернуть велосипед'
+ if([-18,-126,-246].some(b=>Math.hypot(px+18.56,pz-b)<3.05))return 'Взять велосипед'
+ if(boards35.some(({z})=>Math.hypot(px+19.41,pz-z)<3.2))return 'Шахматы'
+ if(Math.abs(pz+42)<3.48&&Math.abs(px+19.28)<3.65)return 'Турник'
+ return ''
+}
+function button36(label,click,primary=false){
+ const b=document.createElement('button');b.textContent=label;b.onclick=click
+ if(primary)b.className='gold36'
+ return b
+}
+function panel36(title,desc){
+ play36.innerHTML='<h2></h2><p></p><section></section><div class="row36"></div>'
+ play36.querySelector('h2').textContent=title
+ play36.querySelector('p').textContent=desc
+ return [play36.querySelector('section'),play36.querySelector('.row36')]
+}
+function chess36(local=false){
+ const chess=new Chess(),icons={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'}
+ let from='',last=[],busy=false,promote=null
+ const state={render};game36=state
+ function move(m){
+  const done=chess.move(m);last=[done.from,done.to];from='';promote=null
+  busy=!local&&chess.turn()==='b'&&!chess.isGameOver()
+  render()
+  if(busy)setTimeout(()=>{
+   if(game36!==state||!play36.open)return
+   const value={p:1,b:3,n:3,r:5,q:9,k:100}
+   let best,score=-Infinity
+   for(const a of chess.moves({verbose:true})){
+    chess.move(a)
+    const risk=chess.isAttacked(a.to,'w')?value[a.piece]*.84:0
+    const n=(chess.isCheckmate()?1000:chess.inCheck()?.5:0)+(value[a.captured]||0)+(a.promotion==='q'?8:0)-risk+.11*Math.random()+('d4 e4 d5 e5'.includes(a.to)?.19:0)
+    chess.undo()
+    if(n>score){best=a;score=n}
+   }
+   move(best)
+  },360)
+ }
+ function render(){
+  const over=chess.isGameOver(),who=chess.turn()==='w'?'белых':'чёрных'
+  const msg=chess.isCheckmate()?'Мат. Победили '+(chess.turn()==='w'?'чёрные':'белые'):over?'Ничья':promote?'Выбери фигуру':busy?'Манки думает…':(chess.inCheck()?'Шах · ':'')+'Ход '+who
+  const [grid,row]=panel36(local?'Шахматы вдвоём':'Партия с Манки',msg)
+  grid.className='grid36'
+  const targets=from?chess.moves({square:from,verbose:true}):[]
+  chess.board().flat().forEach((piece,i)=>{
+   const sq='abcdefgh'[i%8]+(8-Math.floor(i/8))
+   const b=button36(piece?icons[piece.type]+'\uFE0E':'',()=>{
+    if(busy||over||promote)return
+    const m=targets.find(a=>a.to===sq)
+    if(m){if(m.promotion){promote=sq;render()}else move(m);return}
+    from=piece?.color===chess.turn()&&sq!==from?sq:'';render()
+   })
+   b.setAttribute('aria-label',sq)
+   if((i%8+Math.floor(i/8))%2)b.classList.add('dark36')
+   if(last.includes(sq))b.classList.add('last36')
+   if(piece?.color==='w')b.classList.add('white36')
+   if(from===sq)b.classList.add('from36')
+   if(targets.some(a=>a.to===sq))b.classList.add('to36')
+   grid.append(b)
+  })
+  if(promote)for(const p of ['q','r','b','n'])row.append(button36(icons[p],()=>move({from,to:promote,promotion:p})))
+  else row.append(button36('Заново',()=>chess36(local)),button36(local?'С Манки':'Вдвоём',()=>chess36(!local)))
+  row.append(button36('Выйти',()=>play36.close(),true))
+ }
+ render()
+}
+function pull36(){
+ const [box,row]=panel36('Турник · 20 секунд',challenge36?'Результат друга — '+challenge36+'. Попади в зелёную зону.':'Нажимай, когда метка в зелёной зоне. Промах сбивает темп.')
+ row.append(button36('Начать',()=>{
+  const g=gym36={start:performance.now(),score:0,lock:0,hit:0,original:[px,pz,yaw]}
+  px=-19.28;pz=-42;yaw=pi
+  const [body,actions]=panel36('Подтягивания','Приготовься…')
+  body.innerHTML='<div class="meter"><div id="hand36"></div></div>'
+  actions.append(button36('Подтянуться',()=>{
+   const now=performance.now()
+   if(now<g.lock||now-g.start>=20000)return
+   if(Math.abs(meter(now)-.5)<=.12){g.score++;g.hit=now;g.lock=now+575}
+   else g.lock=now+730
+  },true),button36('Выход',()=>play36.close()))
+  function meter(now){return .5-.48*Math.cos((now-g.start)*(.0036+.000000036*(now-g.start)))}
+  const tick=()=>{
+   if(!play36.open||gym36!==g)return
+   const now=performance.now(),left=Math.ceil((20000+g.start-now)/1000)
+   if(left<=0){
+    const [result,opts]=panel36('Повторов · '+g.score,challenge36?(g.score>challenge36?'Ты победил!':g.score===challenge36?'Ничья':'У друга '+challenge36):'Вызови друга на этот же турник')
+    opts.append(button36('Ещё раз',()=>{restore36();pull36()}),button36('Закрыть',()=>play36.close()))
+    if(g.score>0)opts.prepend(button36('Скопировать вызов',async()=>{
+     try{
+      const url=new URL(parent.location.href)
+      if(url.protocol!=='https:')throw Error()
+      url.search='?meet=workout&score='+g.score
+      const input=document.createElement('input');input.readOnly=true;input.value=url.href
+      result.replaceChildren(input);input.select()
+      try{await navigator.clipboard.writeText(url.href);play36.querySelector('p').textContent='Ссылка скопирована'}catch{input.select()}
+     }catch{result.textContent='Ссылка доступна в онлайн-превью'}
+    },true))
+    return
+   }
+   $('#hand36').style.left=(meter(now)*100)+'%'
+   play36.querySelector('p').textContent=left+' с · '+g.score+' повторов'+(g.lock>now?(g.hit+575>=g.lock?' · Есть!':' · Мимо'):'')
+   requestAnimationFrame(tick)
+  }
+  tick()
+ },true),button36('Назад',()=>play36.close()))
+}
+function restore36(){
+ if(gym36){[px,pz,yaw]=gym36.original;gym36=null;dirty=true}
+}
+play36.onclose=()=>{restore36();play36.className='';keys.clear()}
+function open36(action){
+ keys.clear()
+ if(ride36){ride36=false;velocity36=0;cycle36.n.visible=false;dirty=true;return}
+ if(action==='Взять велосипед'){ride36=true;velocity36=0;px=-16.51;yaw=0;dirty=true;return}
+ play36.showModal()
+ if(action==='Шахматы'){if(game36)game36.render();else chess36()}
+ else{play36.className='training';pull36()}
+}
+
 function spawn33(source){
  const helmet=new T.SphereGeometry(1,16,10,0,2*pi,0,1.4)
  const rims=[new T.TorusGeometry(.242,.077,7,24),new T.TorusGeometry(.315,.024,7,24)]
- for(let i=0;i<18;i++){
+ for(let i=0;i<19;i++){
   const bike=i>=6,fast=i===3||i===5,center=bike?(i%2?6.39:-6.39):0
   const n=group(scene),body=group(n),color=colors[(i*5+2)%6],coat=colors[(i+3)%6]
   const add=(g,m,x,y,z,w,h,d,parent=body)=>mesh(g,m,x,y,z,w,h,d,parent)
@@ -3878,6 +4055,7 @@ function spawn33(source){
     if(geometry){root.remove(...parts);mesh(geometry,mat,0,0,0,1,1,1,root)}
    }
   }
+  if(i===18){cycle36={n,body,seat,legs,wheels,bike,spin:0};n.visible=false;continue}
   const r=bike?.394:fast?4.99:1.415,L=bike?328:fast?363:340
   const d=bike?([0,317,110,217,428,542][Math.floor((i-6)/2)]+(i%2?L+pi*r-3:0))%(2*(L+pi*r)):[360,353,346,275,116,530][i]
   riders33.push({n,body,seat,legs,wheels,bike,fast,center,r,L,d,two:true,pace:bike?4.7:fast?20:12,spin:0,speed:0})
@@ -3914,6 +4092,11 @@ function ride33(dt){
   if(!n.visible)continue
   const curve=a.d%(a.L+pi*a.r)>a.L
   body.rotation.z+=((curve?-.32:a.fast?.059*Math.sin(a.d*.132):0)*Math.min(1,a.speed/2)-body.rotation.z)*(1-Math.exp(-dt*9))
+  pedal36(a)
+ }
+}
+function pedal36(a){
+ const {wheels,bike,legs,seat}=a
   for(const o of a.wheels)o.rotation.x=a.spin/(bike?.339:.318)
   for(const {s,thigh,calf,foot} of a.legs){
    const phase=a.spin*1.21,hip=V(.147*s,seat+.065,-.19),ankle=V(s*(bike?.154:.23),bike?.412+.154*s*Math.cos(phase):.383,bike?.153*s*Math.sin(phase):-.044)
@@ -3924,7 +4107,6 @@ function ride33(dt){
     o.position.lerpVectors(l,r,.5);o.scale.y=l.distanceTo(r)*.59;o.quaternion.setFromUnitVectors(V(0,1,0),r.clone().sub(l).normalize())
    }
   }
- }
 }
 
 function traffic(dt){
@@ -4040,6 +4222,25 @@ function populate35(source,hat,coats){
   const a={n,mix,role,x,z,heading,k}
   parkActors35.push(a);return a
  }
+ const music=actor(-19.13,-27,pi/2,'music',3)
+ const guitar=group(music.n);guitar.position.set(0,1.23,.284);guitar.rotation.z=.31
+ const cedar=mat(0xc67732)
+ for(const [u,r] of [[-.168,.213],[.105,.161]])mesh(ball,cedar,u,0,0,r+.025,r,.089,guitar)
+ mesh(ball,tires,.004,0,.088,.076,.076,.01,guitar)
+ mesh(cube,woodgrain,.397,0,.057,.66,.077,.055,guitar)
+ mesh(cube,brass,.731,0,.057,.122,.109,.063,guitar)
+ for(let j=-2;j<=2;j++)mesh(cube,alloy,.224,j*.012,.102,.902,.003,.003,guitar)
+ for(const z of [-10,-54]){
+  const a=actor(-23,z,-pi/2,'fish',z===-10?1:5)
+  a.rod=a.n.userData.rod=group(a.n);a.rod.position.set(0,1.22,.39)
+  mesh(cyl,brass,0,0,1.41,.016,2.94,.016,a.rod).rotation.x=pi/2
+  mesh(cyl,white,0,-1.23,2.86,.004,2.48,.004,a.rod)
+ }
+ for(const s of [-1,1])for(const d of [-1,1]){
+  const a=actor(-30+s*1.52,-85+4.15*d,d>0?pi:0,'volley',2+s+d+1)
+  a.n.userData.team=d;a.n.userData.lane=s
+ }
+
  for(const [i,offset] of [15,42,128,203,289,391,489,584,612,614.1].entries()){
   actor(-12.72,offset,0,'run',[3,1,6,5,7,2,4,0,6,3][i])
  }
@@ -4069,6 +4270,9 @@ function populate35(source,hat,coats){
  }
 }
 function parkTick35(t){
+ const t36=(t/1.53)%4,i36=Math.floor(t36),u36=t36-i36
+ const ends36=[1,1,-1,-1,1]
+ ball36.position.set(-30+1.52*(ends36[i36]*(1-u36)+ends36[i36+1]*u36),2.64+10.2*u36*(1-u36),-85+3.86*(i36%2?1:-1)*(1-2*u36))
  const x0=walking?px:x,z0=walking?pz:z
  for(const {n,belly} of naps35){
   n.visible=!gallery&&Math.abs(z0-n.position.z)<29&&Math.abs(x0+19)<32
@@ -4104,6 +4308,28 @@ function parkTick35(t){
    n.getObjectByName('neck_01').rotation.x=.26+.12*Math.sin(t)
    continue
   }
+  if(role==='music'||role==='fish'||role==='volley'){
+   const beat=Math.sin(t*9.52)
+   for(const s of [-1,1]){
+    const side=s===1?'l':'r'
+    const arm=v=>turn('upperarm_'+side,'lowerarm_'+side,v)
+    const fore=v=>turn('lowerarm_'+side,'hand_'+side,v)
+    if(role==='music'){
+     arm(V(.52*s,-1,.37));fore(s===1?V(.75,.82,1):V(1,.18+beat*.55,.84))
+    }else if(role==='fish'){
+     arm(V(.12*s,-1,.47));fore(V(-.75*s,.25+.14*Math.sin(t*2),1))
+     n.userData.rod.rotation.x=-.31-.09*Math.sin(t*1.4+k)
+    }else{
+     const phase=(t/1.53)%4,idx=Math.round(phase)%4
+     const active=(idx%2?1:-1)===n.userData.team&&(idx<2?1:-1)===n.userData.lane
+     const lift=active?Math.max(0,1-Math.abs(phase-Math.round(phase))*4):0
+     n.position.y=.176+.32*Math.sin(lift*pi*.5)
+     arm(V(.32*s,-.93+lift*1.95,.49));fore(V(-.28*s,.12+lift,1))
+    }
+   }
+   continue
+  }
+
   const phase=t*(8.61+k*.16)+k,up=.5+.5*Math.sin(t*2.33+k)
   n.position.y=run?.18+.095*Math.sin(phase)**2:.22
   for(const s of [-1,1]){
@@ -4380,6 +4606,7 @@ function quality(){
 }
 $('#quality').onclick=quality
 onkeydown = (e) => {
+ if(play36.open)return
  if(e.code==='KeyQ'&&!e.repeat)quality()
  if(['Digit1','Digit2','Digit3'].includes(e.code))lighting(Number(e.code.slice(-1))-1)
 
@@ -4479,6 +4706,13 @@ function initCafe(){
   catch{link.focus();link.select();message.textContent='Скопируй выделенную ссылку'}
  }
  try{
+  const params36=new URL(parent.location.href).searchParams
+  const entries36={workout:[-16.58,-41.41,-1.7],chess:[-16.86,-31,-1.57],beach:[-22.14,-82,-1.57],bike:[-16.51,-18,-1.57],music:[-15.69,-27,-1.57]}
+  const place36=params36.get('meet')
+  if(Object.hasOwn(entries36,place36)){
+   ;[px,pz,yaw]=entries36[place36];walking=true;dirty=true;lighting(1)
+   if(place36==='workout')challenge36=Math.max(0,Math.min(35,parseInt(params36.get('score'))||0))
+  }
   if(new URL(parent.location.href).searchParams.get('meet')==='park'){px=-15.43;pz=-22.8;yaw=-.23;walking=true;dirty=true;lighting(1)}
   if(new URL(parent.location.href).searchParams.get('meet')==='sunset'){
    px=-20.8;pz=40;yaw=-2.72;walking=true;dirty=true;lighting(1)
@@ -4519,7 +4753,7 @@ function roadOK(a,b){
 function free(a,b,cam=false){
  if(!cam&&(parkedAt(a,b,.38)||approachingVehicle(px,pz,a,b,true)))return false
  if(b< -329&&locateRoad(a,b).dist<(cam?11.2:8.72))return true
- if(!(a>=-23.48&&a<=-10&&b>=-319.44&&b<=19.44)&&!onPier(a,b)&&!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
+ if(!(a>=-35.44&&a<=-22.8&&b>=-95.51&&b<=-74.49&&(a<=-24.62||Math.abs(b+82.5)<2.06||Math.abs(b+87.5)<2.06))&&!(a>=-23.48&&a<=-10&&b>=-319.44&&b<=19.44)&&!onPier(a,b)&&!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
    a>7&&a<42&&b>19.5&&b<28.5||
    a>11.4&&a<70.65&&b>-10.4&&b<50||
    a>70.15&&a<74.47&&b>7.23&&b<40||a>38&&a<73.7&&b>=36&&b<51))return false
@@ -4537,12 +4771,14 @@ function free(a,b,cam=false){
  return true
 }
 function interact(){
+ if(typeof play36!=='undefined'&&play36.open)return
  if(gallery||atlasPanel.open||$('#sunset29').open)return
  if(walking){
    if(seated){
     ;[px,pz,yaw]=seated.previous
     seated=null;dirty=true;keys.clear();return
    }
+   if(typeof spot36==='function'&&spot36()){open36(spot36());return}
    const bench=nearbyBench()
    if(bench){
     seated={previous:[px,pz,yaw]}
@@ -4565,7 +4801,7 @@ function interact(){
 }
 $('#action').onclick=interact
 addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')interact()})
-$('#reset').onclick=()=>{order29='';ready29=0;drinking29=false;seated=null;walking=true;route='walk';px=44;pz=14;yaw=pi;x=44;z=24;angle=-pi/2;steer=v=throttle=braking=reverseDelay=drift33=0;dirty=true;keys.clear()}
+$('#reset').onclick=()=>{if(ride36)open36('');order29='';ready29=0;drinking29=false;seated=null;walking=true;route='walk';px=44;pz=14;yaw=pi;x=44;z=24;angle=-pi/2;steer=v=throttle=braking=reverseDelay=drift33=0;dirty=true;keys.clear()}
 $('#home').hidden=true
 $('#classic').hidden=true
 $('#villa').hidden=!bridge
@@ -4607,10 +4843,23 @@ function movePlayer(dt){
  const force=+keys.has('up')-keys.has('down'),turn=+keys.has('right')-keys.has('left')
  if(walking){
   if(!seated){
+  if(typeof ride36!=='undefined'&&ride36){
+   velocity36+=((force>0?7:force<0?-2:0)-velocity36)*(1-Math.exp(-dt*(force<0?5:2.2)))
+   yaw+=turn*dt*1.77
+   const dx=Math.sin(yaw),dz=-Math.cos(yaw),step=velocity36*dt
+   const a=px+dx*step,b=pz+dz*step
+   const safe=(u,w)=>u< -5.69&&u> -23.18&&w<17&&w> -318&&free(u,w)
+   if(safe(a,b)&&safe(a+dx*.61,b+dz*.61)&&safe(a-dx*.61,b-dz*.61)){
+    px=a;pz=b;cycle36.spin+=step
+   }else velocity36=0
+   cycle36.n.position.set(px,.18,pz);cycle36.n.rotation.y=pi-yaw;cycle36.n.visible=true
+   cycle36.body.rotation.z=-turn*velocity36*.023;pedal36(cycle36)
+  }else{
   yaw+=turn*dt*2.15
   const dx=force*dt*3.1*Math.sin(yaw),dz=-force*dt*3.1*Math.cos(yaw)
   if(free(px+dx,pz))px+=dx
   if(free(px,pz+dz))pz+=dz
+  }
   }
   hero.position.set(px,seated?-.061:roadY(px,pz)+(pz>28&&Math.abs(px)>7&&px<10?.145:pz< -340&&locateRoad(px,pz).dist>7.25&&!nearJ(px,pz,16)?.15:(pz>-340&&Math.abs(px)>(pz>=-320&&pz<16?5.57:7)&&(px<11||pz< -11)&&pz<19?.18:.035)),pz)
   hero.rotation.y=pi-yaw
@@ -4662,9 +4911,11 @@ function movePlayer(dt){
  const bench=nearbyBench()
  action.hidden=walking&&!nearCar()&&!bench&&!seated
  action.textContent=seated?'Встать · E':bench?'На скамейку · E':walking?'Сесть · E':Math.abs(v)>.65?'Стоп':'Выйти · E'
+ if(typeof spot36==='function'&&spot36()){action.hidden=false;action.textContent=spot36()+' · E'}
  $('#view').hidden=walking
  $('#up').textContent=walking?'Идти':'Газ'
  $('#down').textContent=walking?'Назад':'Тормоз'
+ if(typeof ride36!=='undefined'&&ride36){$('#up').textContent='Ехать';$('#down').textContent='Тормоз'}
  document.body.classList.toggle('foot',walking)
  $('#note').textContent=seated?'':walking&&px< -11&&pz<20?(Math.abs(pz+43)<7?"Воркаут":[-31,-114,-199].some(b=>Math.abs(pz-b)<4)?"Шахматы":"Приморский парк"):walking&&px< -12?(pz>43&&px> -32?'Sunset Café':'Закатный пирс'):!walking&&z>32?'Закатная набережная · к пирсу пешком':walking?(nearCar()?'':distance>30?'Карт · '+distance+' м':pz<17&&px>38?'Прямо в гараж · W':'' ):x>9?'Через ворота, затем направо':z<-270?wayfinding(x,z,angle):z>13&&z<32&&Math.cos(angle)<-.4?'Вилла слева':''
 }
@@ -5275,10 +5526,21 @@ async function start() {
     const surf=[noise(330,'lowpass',-.68),noise(1450,'bandpass',-.48)],feet=noise(330,'lowpass')
     const tunnel=ctx.createDelay(.2),echo=ctx.createGain()
     tunnel.delayTime.value=.064;echo.gain.value=0;engine.amp.connect(tunnel).connect(echo).connect(master)
+    let musicBeat=-1
     let gear=0,shift=0,lastFoot=-1
     const level=(o,v,t)=>smooth(o.amp.gain,v,t)
     function tick(t,dt){
       const a=walking?px:x,b=walking?pz:z,speed=Math.abs(v),load=Math.abs(throttle)
+      const loud=Math.max(0,1-Math.hypot(a+19,b+27)/14)
+      const beat=Math.floor(t*3.03)
+      if(loud&&musicBeat!==beat&&dt){
+       musicBeat=beat
+       const o=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime
+       o.type='triangle';o.frequency.value=220*2**([0,7,12,15,3,7,12,10,-5,2,7,10,-2,5,9,5][beat%16]/12)
+       gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(loud*.13,now+.017)
+       gain.gain.exponentialRampToValueAtTime(.0001,now+.83)
+       o.connect(gain);gain.connect(master);o.start(now);o.stop(now+.85)
+      }
       const garage=Math.max(0,Math.min(1,(a-31)/12))*Math.max(0,1-Math.abs(b-24)/11)
       const span=Math.min(1,roadY(a,b)/7)
       const sea=Math.max(span,Math.exp(-Math.abs(a+12)/35)*Math.max(0,Math.min(1,(b+370)/45)),Math.exp(-Math.hypot(a+382,b+580)/94))
@@ -5431,7 +5693,7 @@ async function start() {
     prev = now;
     if (gallery||atlasPanel.open) dt = 0;
     time += dt;
-    if($('#sunset29').open)keys.clear()
+    if($('#sunset29').open||play36.open)keys.clear()
     if(!gallery&&!atlasPanel.open)movePlayer(dt)
     updateStreet(time, dt, look);
     cafeTick(time,dt)
@@ -5459,7 +5721,7 @@ async function start() {
     shadow.rotation.z = -angle;
     aimLights(elevation)
     if(!gallery){
-      hero.visible=walking; driver.visible=!walking&&!owned?.closedCabin
+      hero.visible=walking&&!ride36; driver.visible=!walking&&!owned?.closedCabin
       for(const a of arms)for(const o of [a.palm,a.upper,a.lower,a.cuff])o.visible=driver.visible
       const ax=walking?px:x,az=walking?pz:z
       const opening=T.MathUtils.clamp((25-Math.abs(ax-10))/12,0,1)*T.MathUtils.clamp((18-Math.abs(az-24))/9,0,1)
@@ -5496,6 +5758,21 @@ async function start() {
     car.visible = shadow.visible = !gallery;
     if (gallery) {
       photo();
+    }
+    if(gym36){
+      const lift=Math.max(0,1-Math.abs((performance.now()-gym36.hit)/295-1))
+      hero.rotation.y=0;hero.position.set(-19.28,.22,-42)
+      for(const sign of [-1,1]){
+       const side=sign===1?'l':'r'
+       for(const [name,child,goal] of [['upperarm','lowerarm',V(.64*sign,1-1.6*lift,.11-.5*lift)],['lowerarm','hand',V(-.27*sign,1,.04+.34*lift)]]){
+        const bone=hero.getObjectByName(name+'_'+side),end=hero.getObjectByName(child+'_'+side)
+        standingPose.set(bone,bone.quaternion.clone())
+        bone.quaternion.setFromUnitVectors(end.position.clone().normalize(),goal.applyQuaternion(bone.parent.getWorldQuaternion(new T.Quaternion()).invert()).normalize())
+       }
+      }
+      const hand=hero.getObjectByName('hand_l').getWorldPosition(V())
+      hero.position.y+=2.84-hand.y;hero.position.z+=-42-hand.z
+      hero.visible=true;camera.position.set(-16.55,1.94,-39.15);camera.lookAt(-19.28,1.47,-42)
     }
     sky.position.copy(camera.position);
     const focus=gallery>=7?48:gallery?0:walking?px:x;const fz=walking&&!gallery?pz:z;sun.position.set(focus-(mode===2?6:49), mode === 1 ? 19 : 47, fz + (mode===1?15:mode===2?-51:-42));
