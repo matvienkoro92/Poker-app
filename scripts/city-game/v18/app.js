@@ -998,7 +998,7 @@ for (let t of [-17, -65,-73]) {
 const linen=mat(0xffefd0,{side:T.DoubleSide}),shade=mat(0x0b574b,{side:T.DoubleSide})
 const parasol=new T.ConeGeometry(1.68,.7,12,1,true)
 const seat=new T.CylinderGeometry(.314,.275,.125,12)
-for(let [n,z] of [-32,-38,-61,-70,-90,-110,-153,-177,-210,-230,-250,-264,-285].entries()){
+for(let [n,z] of [-32,-38,-61,-70,-90,-110,-153,-177,-210,-230,-250,-264].entries()){
  let x=n<2?14.1:11.59
  pole(brass,x,1.75,z,.042,3.15)
  put(parasol,n%3?linen:shade,x,3.26,z,1,1,1)
@@ -1186,7 +1186,7 @@ for (let [z, floors, width, kind] of [
   [-283, 3, 21, 1],
   [-308, 6, 22, 0],
 ]) {
-  if(z===-239||z===-283)continue
+  if(z===-121||z===-239||z===-283)continue
   let front = 13.7 + kind * 1.17,
     wall = z===-260?terracotta:z===-203?velvet:z===-308?brushed:[white, limestone, aqua][kind],
     fabric = fabrics[kind];
@@ -1197,6 +1197,7 @@ for (let [z, floors, width, kind] of [
     box(wall,front-.32,crownY/2,z+s*(width/2-.29),1.25,crownY,.55)
     box(brass,front-1,crownY/2,z+s*(width/2-.29),.14,crownY,.11)
   }
+  if(z!==-203&&z!==-260){
   if(kind===1){
     for(let i=0;i<5;i++)box(white,front-.15,crownY+.37+i*.34,z,.87,.38,width*(.65-i*.111))
   }else if(kind===2){
@@ -1208,6 +1209,7 @@ for (let [z, floors, width, kind] of [
       box(white,front+.21,crownY+1.61,z+j*3,1,3.2,.34)
       box(shutters,front+.4,crownY+3.26,z+j*3,2,.19,3.15)
     }
+  }
   }
   const shopName=({'-121':'М А Р И Н А','-164':'T W O   A C E S   •   A T E L I E R','-186':'Б А Р   В И С К И','-260':'Г А Л Е Р Е Я','-308':'П О Р Т  •  2 1'})[z]
   if(shopName)lettering(shopName,front-2.27,3.48,z,8.34,.93)
@@ -3223,15 +3225,164 @@ const wheel34=new T.Group(),pods34=[]
    last=p
   }
  }
- // Sailing club with three canvas roof peaks.
- for(let j=-1;j<=1;j++){
-  const z=-121+j*5.45
-  for(const s of [-1,1])pole(white,12.41,2.38,z+2.55*s,.072,4.76)
-  put(new T.ConeGeometry(3.84,3.12,4),j?cream:indigo,14.61,6.07,z,1,1,1).rotation.y=pi/4
-  pole(brass,14.61,7.73,z,.064,1.22)
-  box(indigo,14.6,4.52,z,5.61,.28,5.45)
+ // Sweep the deck edge around two circular corners. Identical floors share buffers.
+ const stone43=mat(0xe4c89e,{roughness:.72}),lagoon43=mat(0x197e83,{roughness:.14,metalness:.4})
+ const slabs43=new Map()
+ function deck(x,y,z,d,w,r,h,m){
+  const key=[d,w,r].join()
+  if(!slabs43.has(key)){
+   const a=w/2,s=new T.Shape()
+   s.moveTo(d,-a);s.lineTo(r,-a);s.absarc(r,-a+r,r,-pi/2,-pi,true)
+   s.lineTo(0,a-r);s.absarc(r,a-r,r,pi,pi/2,true);s.lineTo(d,a);s.closePath()
+   const g=new T.ExtrudeGeometry(s,{depth:1,bevelEnabled:false,curveSegments:9})
+   g.rotateX(-pi/2);slabs43.set(key,g)
+  }
+  put(slabs43.get(key),m,x,y,z,1,h,1)
  }
- lettering('Я Х Т – К Л У Б',11.73,4.52,-121,7.55,.93,'#153052')
+ function rail43(x,y,z,w,r){
+  const a=w/2-r
+  for(const s of [-1,1]){
+   let p=V(x,y,z+s*a)
+   for(let j=1;j<=12;j++){
+    const t=j*pi/24,q=V(x+r-r*Math.cos(t),y,z+s*(a+r*Math.sin(t)))
+    line(p,q,.045,brass)
+    if(j%3===0)pole(iron,q.x,y-.49,q.z,.032,.98)
+    p=q
+   }
+   line(p,V(x+r+2,y,p.z),.045,brass)
+   pole(iron,x+r+2,y-.49,p.z,.032,.98)
+  }
+  box(brass,x,y,z,.082,.08,2*a)
+  const n=Math.ceil(2*a/.85)
+  for(let i=0;i<=n;i++)pole(iron,x,y-.5,z-a+i*2*a/n,.034,1)
+ }
+ const marina=-121
+ for(let k=0;k<4;k++){
+  const y=k*3.82,x=13.1+[0,0,1.15,3.55][k],w=17-[0,0,1,3][k]
+  deck(x,y,marina,31-x,w,3.75,.32,white)
+  deck(x+.04,y-.062,marina,30-x,w-.08,3.71,.064,k?amber:iron)
+  if(k)rail43(x+.16,y+1.31,marina,w-.32,3.59)
+  const f=x+2.35
+  deck(f,y+.32,marina,30-f,w-1.6,2.7,3.5,windows)
+  for(let j=-3;j<=3;j++)box(k?iron:brass,f-.025,y+2,marina+j*1.41,.108,3.52,.083)
+  for(const s of [-1,1]){
+   const b=marina+s*(w/2-2)
+   pole(white,x+1.91,y+2,b,.225,3.57)
+   if(k){put(urn,teal,x+1.24,y+.32,b-s*.99,.69,.74,.69);crown(x+1.24,y+1.23,b-s*.99,.32)}
+   for(let j=0;j<6;j++){
+    const t=j*pi/12
+    pole(iron,f+2.7-2.72*Math.cos(t),y+2,marina+s*(w/2-3.5+2.72*Math.sin(t)),.05,3.56)
+   }
+  }
+ }
+ deck(17.5,15.28,marina,13,14,3,.36,white)
+ pole(brass,19,17.04,-121,.052,3.2)
+ box(teal,19,18.16,-120.18,.05,.79,1.6)
+ lettering('Я Х Т – К Л У Б',13.02,3.77,-121,7.3,.87)
+ // Receding cinema crown, stepped wings and a vertical lantern.
+ for(let k=0;k<3;k++){
+  const w=11.6-2.7*k,y=20+1.73*k
+  box(velvet,22,y+.87,-203,12-k*1.6,1.74,w)
+  box(brass,22,y+1.67,-203,12.24-k*1.6,.13,w+.28)
+ }
+ for(let i=-2;i<=2;i++){
+  const h=7.51-1.33*Math.abs(i)
+  box(iron,15.72,19.5+h/2,-203+i*.72,.86,h,.68)
+  box(amber,15.27,19.53+h/2,-203+i*.72,.062,h-.39,.14)
+ }
+ // Vaults bridge the gallery roof. Copper ribs follow each skylight.
+ const vault=new T.CylinderGeometry(1,1,1,28,1,false,0,pi).rotateZ(pi/2)
+ const rim43=new T.TorusGeometry(1,.026,6,24,pi).rotateY(-pi/2)
+ for(let j=-1;j<=1;j++){
+  const z=-260+j*6.16
+  put(vault,bronzeGlass,24.7,8.29,z,17.2,2.24,2.97)
+  for(let k=0;k<8;k++)put(rim43,brushed,16.05+2.43*k,8.29,z,1,2.26,3)
+ }
+ // Private forecourts share only the public setback.
+ function garden(z,w,modern){
+  const m=modern?iron:stone43
+  box(turf,21,.03,z,20,.24,w)
+  for(const s of [-1,1]){
+   const edge=z+s*w/2
+   box(m,21,.81,edge,20,1.58,.26)
+   box(m,11.31,.45,z+s*(w/4+.86),.56,.82,w/2-1.72)
+   box(hedge,11.53,.92,z+s*(w/4+.86),.66,.35,w/2-1.71)
+   for(let j=0;j<5;j++)posy(11.54,1.12,z+s*(2.33+j*(w/2-3)/4),.54)
+   box(m,11.25,1.06,z+s*1.63,.65,2.1,.62)
+   box(lamp,11.25,2.16,z+s*1.63,.46,.18,.46)
+   box(iron,11.25,2.29,z+s*1.63,.59,.09,.59)
+   const h=s>0?5.36:7.17,b=edge-s*1.61
+   pole(walnut,15.7,h/2,b,.145,h);crown(15.7,h,b,.92)
+   for(let j=0;j<4;j++)crown(14.1+j*.74,.59,b+s*Math.sin(j),.25)
+  }
+  for(let j=0;j<9;j++)box(white,11.44+j*.96,.174,z,.89,.096,2.66)
+ }
+ function hip43(x,y,z,d,w,h){
+  const a=d/2,b=w/2,c=Math.max(.15,b-a),v=[]
+  for(const s of [-1,1]){
+   v.push(s*a,0,-b,s*a,0,b,0,h,c,s*a,0,-b,0,h,c,0,h,-c,-a,0,s*b,a,0,s*b,0,h,s*c)
+   for(const q of [-1,1])line(V(x+s*a,y,z+q*b),V(x,y+h,z+q*c),.089,coral)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals()
+  const tile=terracotta.clone();tile.side=T.DoubleSide
+  put(g,tile,x,y,z,1,1,1)
+  box(cream,x,y-.12,z,d,.24,w)
+  pole(coral,x,y+h,z,.13,2*c).rotation.x=pi/2
+ }
+ garden(-239,18,false)
+ box(cream,25,4,-239,11,8,16)
+ hip43(24,8,-239,14.4,17.2,2.63)
+ box(sand,24.5,8.48,-234.5,5.57,4.4,5.38)
+ hip43(24.5,10.7,-234.5,6.42,6.36,1.8)
+ for(let i=-1;i<=1;i++)box(iron,21.64,9.79,-234.5+i*1.41,.16,1.36,.81)
+ box(cream,18,4.08,-239,3.8,.29,16.3)
+ for(let i=-2;i<=2;i++){
+  const z=-239+i*3.13
+  for(const k of [0,1]){
+   const y=k*3.92
+   box(k?windows:i?rooms:walnut,19.41,y+1.93,z,.21,3.28,2.53)
+   box(iron,19.24,y+1.95,z,.086,3.26,.092)
+   put(archTrim,stone43,16.77,y+2.35,z,.88,.94,.88).rotation.y=-pi/2
+   if(i<2)pole(cream,16.77,y+1.21,z+1.565,.196,2.42)
+   if(Math.abs(i)===2)pole(cream,16.77,y+1.21,z+Math.sign(i)*1.565,.24,2.42)
+   if(k){box(cream,16.75,4.52,z,.35,.72,3.13);posy(16.48,4.97,z,.63)}
+  }
+ }
+ for(const s of [-1,1]){
+  const z=-239+s*4.04
+  pole(white,13.98,.37,z,1.36,.53);pole(lagoon43,13.98,.65,z,1.24,.06)
+  pole(stone43,13.98,.98,z,.13,.69);pole(cream,13.98,1.32,z,.61,.12)
+  put(ball,brass,13.98,1.54,z,.19,.19,.19)
+ }
+ garden(-283,20,true)
+ box(iron,25,2.19,-283,11,4.24,17.9)
+ box(woodgrain,20,2.17,-283,1.34,4.18,4.07)
+ box(brass,19.27,1.68,-282.45,.09,1.45,.074)
+ for(const s of [-1,1]){
+  const z=-283+5.38*s
+  box(bronzeGlass,19.35,2.19,z,.37,3.94,6.31)
+  for(let i=-2;i<=2;i++)box(iron,19.11,2.15,z+i*1.27,.1,3.88,.072)
+  box(woodgrain,17,2.18,z+s*2.7,.58,4.12,.66)
+ }
+ box(white,22.69,4.24,-283,15.87,.39,18.79)
+ box(amber,14.73,4.15,-283,.05,.058,18.45)
+ box(windows,24,6.24,-285,12,3.62,13.92)
+ for(let j=-6;j<=6;j++)box(iron,17.94,6.22,-285+j*1.09,.128,3.57,.063)
+ box(white,23.22,8.12,-285,14.48,.33,14.68)
+ for(let j=0;j<14;j++)box(woodgrain,16.16,6.26,-291.63+j*.274,.56,3.6,.108).rotation.y=.38
+ box(glass,14.96,4.98,-283,.07,1.08,18.44)
+ box(iron,14.94,5.53,-283,.09,.079,18.48)
+ for(let j=0;j<9;j++)box(woodgrain,19,7.36,-277.75+j*.53,6.6,.22,.186)
+ for(const x of [16,21.98])box(woodgrain,x,5.89,-273.58,.22,2.97,.22)
+ box(white,15,.2,-287.61,5.4,.22,5.66)
+ box(lagoon43,15,.324,-287.61,5.02,.04,5.28)
+ for(let i=0;i<5;i++){
+  const z=-279+i*.84
+  pole(walnut,14.28,1.47,z,.12,2.7)
+  put(ball,hedge,14.28,2.84,z,.47,1.78,.44)
+ }
+
  // Clock on the corner, with dials visible in both directions.
  const dial=basic(0xffffff,{map:tex(256,256,c=>{
   c.fillStyle='#ffebba';c.fillRect(0,0,256,256);c.translate(128,128);c.fillStyle='#173237'
@@ -3280,32 +3431,6 @@ const wheel34=new T.Group(),pods34=[]
   mesh(cube,glass,0,-.8,0,1.65,1.37,1.59,pod)
   for(const y of [-.11,-1.47])mesh(cube,[coral,mint,indigo,cream][i%4],0,y,0,1.86,.31,1.87,pod)
   mesh(cube,amber,0,-.3,0,1.73,.074,1.75,pod)
- }
- // Painted merchant houses and flower stalls facing the wheel.
- for(const [z,count,width] of [[-239,3,17],[-283,4,21]]){
-  const pitch=width/count
-  for(let i=0;i<count;i++){
-   const b=z-width/2+(i+.5)*pitch,h=7.6+((i*5)%3)*1.48,m=[mint,coral,cream,indigo][i]
-   box(m,20,h/2,b,14,h,pitch-.07)
-   const gable=new T.BufferGeometry();gable.setAttribute("position",new T.Float32BufferAttribute([0,0,-pitch*.5,0,0,pitch*.5,0,1.77,0],3));gable.computeVertexNormals();put(gable,m,12.99,h,b,1,1,1)
-   put(cyl,brass,12.93,h+.49,b,.47,.12,.47).rotation.z=pi/2;put(cyl,teal,12.84,h+.49,b,.378,.12,.378).rotation.z=pi/2
-   for(const j of [-1,1])box(cream,12.89,h*.5,b+j*(pitch*.5-.065),.21,h,.14)
-   box(cream,12.89,4.1,b,.21,.159,pitch)
-   for(const s of [-1,1]){
-    box(terracotta,20,h+.85,b+s*pitch*.25,14.8,.29,pitch*.614).rotation.x=s*.56
-    box(cream,12.56,h+.85,b+s*pitch*.25,.24,.22,pitch*.614).rotation.x=s*.56
-   }
-   for(let j=0;j<2;j++){
-    const t=b+(j-.5)*pitch*.46
-    box(white,12.94,5.58,t,.24,2.54,1.65);box(windows,12.8,5.58,t,.1,2.26,1.43)
-    box(cream,12.71,5.58,t,.11,2.26,.072)
-    for(const s of [-1,1])box(teal,12.7,5.58,t+s*.94,.094,2.35,.38)
-    box(rooms,12.9,1.89,t,.26,3.36,pitch*.44)
-   }
-   for(let j=-5;j<=5;j++)box(j%2?cream:m,11.96,3.36,b+j*pitch/11,2.21,.13,pitch/11).rotation.z=.28
-   box(woodgrain,11.47,.64,b,1.11,.96,pitch*.84)
-   for(let j=-3;j<=3;j++)posy(11.45,1.21,b+j*.55,.326)
-  }
  }
  // PORT34
  // A copper-roofed harbour corner with a glazed rotunda.
@@ -5608,7 +5733,7 @@ function initCafe(){
  }
  try{
   const params36=new URL(parent.location.href).searchParams
-  const entries36={atelier:[10.26,-158.3,.99],promenade:[-20.1,-13.7,-.59],marina:[-20.82,-125,-.48],gallery41:[9,-255,.89],bench:[-22.24,-24.86,2.17],bar:[16.65,65.62,-.43],run:[-12.72,-53,0],coast:[0,59,pi-.32],ski:[32,84.6,pi],workout:[-16.58,-41.41,-1.7],chess:[-16.86,-31,-1.57],beach:[-22.14,-82,-1.57],bike:[-16.51,-18,-1.57],music:[-15.69,-27,-1.57]}
+  const entries36={club43:[8.57,-114,.87],estate43:[8.57,-238,1.46],bay43:[8.57,-284,1.69],atelier:[10.26,-158.3,.99],promenade:[-20.1,-13.7,-.59],marina:[-20.82,-125,-.48],gallery41:[9,-255,.89],bench:[-22.24,-24.86,2.17],bar:[16.65,65.62,-.43],run:[-12.72,-53,0],coast:[0,59,pi-.32],ski:[32,84.6,pi],workout:[-16.58,-41.41,-1.7],chess:[-16.86,-31,-1.57],beach:[-22.14,-82,-1.57],bike:[-16.51,-18,-1.57],music:[-15.69,-27,-1.57]}
   const place36=params36.get('meet')
   if(Object.hasOwn(entries36,place36)){
    ;[px,pz,yaw]=entries36[place36];walking=true;dirty=true;lighting(1)
@@ -5721,7 +5846,12 @@ function free(a,b,cam=false){
  if(!cam&&(parkedAt(a,b,.38)||approachingVehicle(px,pz,a,b,true)))return false
  if(b< -329&&locateRoad(a,b).dist<(cam?11.2:8.72))return true
  if(b>=49&&((a> -9&&a<46&&b<54)||(b>=54&&a> -8.7&&a<(b>84?28:46)&&b<111||a>=28&&a<46&&b>=84&&b<87)||cam&&b>=54))return cam||!walls.some(([u,w,r,h])=>Math.abs(u-a)<r+.31&&Math.abs(w-b)<h+.31)
- if(!(a>=-35.44&&a<=-22.8&&b>=-95.51&&b<=-74.49&&(a<=-24.62||Math.abs(b+82.5)<2.06||Math.abs(b+87.5)<2.06))&&!(a>=-23.48&&a<=-10&&b>=-319.44&&b<=19.44)&&!onPier(a,b)&&!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
+ // Walk through either gate, clear the planters and stop at the entrance.
+ const garden43=a>=10.26&&a<18.84&&[-239,-283].some(z=>{
+  const d=Math.abs(b-z)
+  return d<1.01 || a>12.31&&a<16.17&&d<(z===-239?2.16:1.37)
+ })
+ if(!garden43&&!(a>=-35.44&&a<=-22.8&&b>=-95.51&&b<=-74.49&&(a<=-24.62||Math.abs(b+82.5)<2.06||Math.abs(b+87.5)<2.06))&&!(a>=-23.48&&a<=-10&&b>=-319.44&&b<=19.44)&&!onPier(a,b)&&!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
    a>7&&a<42&&b>19.5&&b<28.5||
    a>11.4&&a<70.65&&b>-10.4&&b<50||
    a>70.15&&a<74.47&&b>7.23&&b<40||a>38&&a<73.7&&b>=36&&b<51))return false
