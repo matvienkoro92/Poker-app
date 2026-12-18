@@ -56,6 +56,23 @@ async function characterArt(look){
 async function characterCanvas(c,look){const art=await characterArt(look);if(!c.isConnected)return;c.width=art.width;c.height=art.height;c.getContext('2d').drawImage(art,0,0);}
 
 function restoreProfileActions(node){const actions=node.querySelector('.chat-user-modal__profile-actions');if(actions)node.insertAdjacentElement('beforebegin',actions);}
+function prestigeCard(d){
+ const p=d.prestige,look=d.garage.loadout,kit=look.villaKit||{}
+ if(!p||(!p.wins&&!p.sets&&!d.monthSignets))return
+ const box=document.createElement('details')
+ box.className='aces-prestige'
+ box.style.cssText='display:block;width:100%;box-sizing:border-box;grid-column:1/-1;background:linear-gradient(145deg,#24382f,#101918);border:1px solid #dcbf8050;color:#ffefcf;padding:14px;border-radius:16px;font:14px/1.45 system-ui;text-align:left'
+ const worn=look.villaJewels?.arms?.flat()||[],bands=worn.length?worn:p.bands
+ const palette={1:'sepia(.7) saturate(1.6) brightness(.76)',5:'grayscale(1)',10:'none',25:'hue-rotate(155deg)',50:'hue-rotate(235deg)',100:'grayscale(1) brightness(.55)',250:'hue-rotate(-52deg)',500:'hue-rotate(115deg)'}
+ const labels={1:'Бронза',5:'Серебро',10:'Золото',25:'Бриллиант',50:'Аметист',100:'Чёрный бриллиант',250:'Королевский',500:'Легендарный'}
+ const outfit=['Mystery','Тракторист','Боевой Касарь','Magic','Нокаут','Фаст-трек','Боевой Пятак','Royal','Кожаная куртка'][kit.outfit]||garage().activeOutfit(look)?.title||garage().item('suit',look.suit)?.title
+ const line=(name,value)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #fff2"><span>'+name+'</span><b style="text-align:right;color:#f1ce86">'+esc(value)+'</b></div>'
+ box.innerHTML='<summary style="cursor:pointer;color:#f6d69d;font-weight:600">Коллекции '+p.sets+'/8　·　Победы '+p.wins+'</summary>'+
+ (bands.length?'<div style="margin:15px 0 7px">'+(worn.length?'На руках':'Можно собрать')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px;margin-bottom:12px">'+bands.map(n=>'<div style="text-align:center;font-size:12px"><div style="max-width:126px;margin:auto;aspect-ratio:4.18;background:url(./villa-collections/metal.webp) center 8.4% / 100% auto no-repeat;filter:'+palette[n]+'"></div>'+labels[n]+'</div>').join('')+'</div>':'')+
+ line('Транспорт',transportName(d))+line('Образ',outfit||'Базовый')+
+ (p.rare?'<div style="padding-top:10px;border-top:1px solid #fff2">Редкая награда<br><strong style="font:22px Georgia;color:#efcf90">'+esc(p.rare.title)+'</strong><div style="font-size:12px;color:#c0cfc4">Достигли порога по архиву на '+esc(p.archive)+' · '+p.rare.count+'</div></div>':'')
+ return box
+}
 function compactProfile(node,d){
  restoreProfileActions(node);
  const levelRewards=node.parentElement?.querySelector("#profileLevelRewards");
@@ -97,6 +114,7 @@ function compactProfile(node,d){
   if(d.absolute){const tag=document.createElement('span');tag.textContent='♛ Абсолютный чемпион · 8/8';honors.append(tag)}
   node.querySelector('.garage-showcase__collection').after(honors)
  }
+ const card=prestigeCard(d);if(card)node.append(card)
  const stamp=epoch;characterCanvas(canvas,look).then(()=>{if(stamp===epoch&&canvas.isConnected)holder.classList.add('garage-profile-character-ready');}).catch(()=>{});
 }
 
