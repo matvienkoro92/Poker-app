@@ -7,7 +7,7 @@ const js = require("esbuild").buildSync({
   legalComments: "inline",
 }).outputFiles[0].text;
 fs.writeFileSync(
-  "Two-Aces-v27-Monkey-World.html",
+  "Two-Aces-v28-Monkey-World.html",
   fs
     .readFileSync("page.html", "utf8")
     .replace("ASSET_CREDITS",()=>fs.readFileSync("credits.txt","utf8"))
