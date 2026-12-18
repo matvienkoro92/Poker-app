@@ -107,7 +107,7 @@ function paintSavedVehicle(canvas,look,options){
  const apply=image=>{if(!current())return;if(canvas.width!==image.width)canvas.width=image.width;if(canvas.height!==image.height)canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);canvas.dataset.vehicleRenderer='3d';canvas.dataset.vehicleLoadout=key;canvas.dataset.vehicleGeometry=geometryKey;
  if(canvas.dataset.rosterVehicle)canvas.dispatchEvent(new Event('roster-vehicle-ready',{bubbles:true}));
  canvas.setAttribute('aria-busy','false');if(loading)loading.hidden=true;};
- if((!transport||transport==='kart')&&look.villaKit?.vehicle>=8&&look.villaKit.vehicle<=11){
+ if((!transport||transport==='kart')&&look.villaKit?.vehicle>=8&&look.villaKit.vehicle<=16){
   return G.prizeCar(look.villaKit.vehicle).then(apply,failed)
  }
  if(savedVehicleCache.has(key)){apply(savedVehicleCache.get(key));return;}
