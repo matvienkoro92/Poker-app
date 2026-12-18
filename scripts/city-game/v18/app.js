@@ -2204,19 +2204,33 @@ function enteringCrosswalk(x,z,a,b){
 }
 
 const movingTraffic=[],coastalCars=[]
-function approachingVehicle(x,z,a,b,foot=false){
- if(a< -170)return false
+// Contact normal in the other vehicle's local frame. Reject only inward travel.
+function contactNormal(x,z,a,b,foot=false){
+ if(a< -170)return null
  for(const car of b> -390?coastalCars:movingTraffic){
   const u=car.n.position.x,w=car.n.position.z,theta=car.n.rotation.y
-  if(Math.abs(u-a)>5||Math.abs(w-b)>5)continue
+  if(Math.abs(u-a)>5.2||Math.abs(w-b)>5.2)continue
   const dx=Math.sin(theta),dz=Math.cos(theta)
-  const along=(a-u)*dx+(b-w)*dz,lateral=(a-u)*dz-(b-w)*dx
   const r=foot?1.38:2.17,l=foot?2.75:4.65
-  if(Math.abs(along)>=l||Math.abs(lateral)>=r)continue
-  const before=Math.max(Math.abs((x-u)*dx+(z-w)*dz)/l,Math.abs((x-u)*dz-(z-w)*dx)/r)
-  if(Math.max(Math.abs(along)/l,Math.abs(lateral)/r)<before)return true
+  const along=(x-u)*dx+(z-w)*dz,side=(x-u)*dz-(z-w)*dx
+  const da=(a-x)*dx+(b-z)*dz,ds=(a-x)*dz-(b-z)*dx
+  if(Math.abs(along+da)>=l-1e-7||Math.abs(side+ds)>=r-1e-7)continue
+  const flank=Math.abs(side)-r>=Math.abs(along)-l
+  if(flank?side*ds>=-1e-9:along*da>=-1e-9)continue
+  return flank?[dz,-dx]:[dx,dz]
  }
- return false
+ return null
+}
+function approachingVehicle(x,z,a,b,foot=false){
+ return !!contactNormal(x,z,a,b,foot)
+}
+function slideTraffic(x,z,a,b){
+ const normal=contactNormal(x,z,a,b)
+ if(!normal)return [a,b]
+ const [nx,nz]=normal,dx=a-x,dz=b-z,dot=dx*nx+dz*nz
+ const u=a-nx*dot,w=b-nz*dot
+ if(Math.hypot(u-x,w-z)<.12*Math.hypot(dx,dz)||approachingVehicle(x,z,u,w))return null
+ return [u,w]
 }
 
 const newWater=mesh(new T.PlaneGeometry(2600,1600,152,90),waterMat,-820,-1.15,-1000)
@@ -3792,7 +3806,13 @@ function movePlayer(dt){
   const n=Math.ceil(Math.abs(dt*v)*5)||1
   for(let i=0;i<n;i++){
    let a=x+v*dt*Math.sin(angle)/n,b=z-v*dt*Math.cos(angle)/n
-   if(enteringCrosswalk(x,z,a,b)||approachingVehicle(x,z,a,b)){v=0;break}
+   const travel=slideTraffic(x,z,a,b)
+   if(!travel||enteringCrosswalk(x,z,...travel)){v=0;break}
+   if(travel[0]!==a||travel[1]!==b){
+    v*=Math.exp(-dt*.36/n)
+    a=travel[0];b=travel[1]
+    if(!roadOK(a,b)){v=0;break}
+   }
    if(!roadOK(a,b)){
     // Slide along the curb without snapping yaw or the view to the road axis.
     let tx=0,tz=1
@@ -3803,10 +3823,15 @@ function movePlayer(dt){
      tx=edge.dx;tz=edge.dz
     }else if(x>6&&Math.abs(z-24)<8&&x<10.5){
      const sx=roadOK(a,z),sz=roadOK(x,b)
-     if(sx||sz){if(sx&&(!sz||Math.abs(a-x)>Math.abs(b-z)))x=a;else z=b;v*=Math.exp(-dt*2/n);continue}
+     if(sx||sz){
+      const alongX=sx&&(!sz||Math.abs(a-x)>Math.abs(b-z))
+      if(approachingVehicle(x,z,alongX?a:x,alongX?z:b)){v=0;break}
+      if(alongX)x=a;else z=b
+      v*=Math.exp(-dt*2/n);continue
+     }
     }else if(x>6){tx=1;tz=0}
     const step=(a-x)*tx+(b-z)*tz
-    if(Math.abs(step)>.08*Math.abs(v*dt/n)&&roadOK(x+tx*step,z+tz*step)){
+    if(Math.abs(step)>.08*Math.abs(v*dt/n)&&roadOK(x+tx*step,z+tz*step)&&!approachingVehicle(x,z,x+tx*step,z+tz*step)){
      x+=tx*step;z+=tz*step;v*=Math.exp(-dt*2/n);continue
     }
     v=0;break
@@ -4015,6 +4040,42 @@ async function prepareAssets(){
 
 }
 
+// Damped body movement is visual only. Positive local Z points to the nose.
+function roadFeel(){
+ const state={pitch:0,roll:0,heave:0,zoom:0,lift:0,heading:0,boom:0}
+ const rate={pitch:0,roll:0,heave:0,zoom:0,lift:0}
+ let last=0,previousAngle=0,active=false
+ function step(dt,speed,heading,enabled,reset){
+  if(!enabled||reset||!active){
+   for(const k of Object.keys(rate))rate[k]=state[k]=0
+   state.heading=previousAngle=heading;state.boom=0;last=speed;active=enabled
+   return state
+  }
+  if(dt<=0)return state
+  const clamp=(a,b)=>Math.max(-b,Math.min(b,a))
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+  const accel=clamp((speed-last)/dt,13)
+  const lateral=clamp(speed*wrap(heading-previousAngle)/dt,15)
+  last=speed;previousAngle=heading
+  const fast=Math.min(1,Math.abs(speed)/26)
+  const n=Math.ceil(dt*120),h=dt/n
+  function spring(key,target,f,damping){
+   for(let i=0;i<n;i++){
+    rate[key]+=h*(f*f*(target-state[key])-2*f*damping*rate[key])
+    state[key]+=h*rate[key]
+   }
+  }
+  spring('pitch',-accel*.0028,13,.74)
+  spring('roll',-lateral*.0031,11,.77)
+  spring('heave',-.0011*Math.abs(accel)-.0006*Math.abs(lateral),15,.64)
+  spring('zoom',fast*4.2+Math.max(0,accel)*.17,6,.94)
+  spring('lift',accel*.024+fast*.49,7,.91)
+  state.heading=heading-clamp(wrap(heading-state.heading)*Math.exp(-dt*8.6),.155)
+  return state
+ }
+ return {state,step}
+}
+
 async function start() {
  await prepareAssets();
   let bytes = Uint8Array.from(atob($("#kart").textContent), (c) =>
@@ -4199,6 +4260,24 @@ async function start() {
   if(owned?.closedCabin){
     driver.visible=steeringHub.visible=false
     arms.forEach(a=>a.upper.visible=a.lower.visible=a.cuff.visible=false)
+  }
+  const suspension=roadFeel()
+  car.updateMatrixWorld(true)
+  const groundWheels=wheels.map(w=>{
+    const hub=car.worldToLocal(w.getWorldPosition(V()))
+    const inverse=new T.Matrix3().setFromMatrix4(w.parent.matrixWorld.clone().invert().multiply(car.matrixWorld))
+    return {w,hub,base:w.position.clone(),work:V(),inverse}
+  })
+  const chassisInverse=new T.Quaternion(),offset=V(),rotation30=new T.Euler()
+  function groundAxles(body){
+    // Leave wheel centres on the graded road, independently of sprung body rotation.
+    chassisInverse.setFromEuler(rotation30.set(body.pitch,0,body.roll,'YXZ')).invert()
+    for(const {w,hub,base,work,inverse} of groundWheels){
+      work.copy(hub);work.y-=body.heave;work.applyQuaternion(chassisInverse)
+      offset.copy(work).sub(hub)
+      offset.applyMatrix3(inverse)
+      w.position.copy(base).add(offset)
+    }
   }
   function driveRig(dt){
     steeringHub.quaternion.setFromAxisAngle(rimAxis,steer*.98)
@@ -4542,11 +4621,18 @@ async function start() {
     if(order29&&atSunset()&&now29()<toast29)$('#note').textContent=ready29>now29()?'Бариста готовит заказ':'Готово · '+order29
 
     if(cityAudio)cityAudio.tick(time,dt);
+    const body=suspension.step(dt,v,angle,!walking&&!gallery,dirty)
+    const fov=(innerWidth>innerHeight?49:60)+body.zoom*(driverView?.61:1)
+    if(Math.abs(camera.fov-fov)>.002){camera.fov=fov;camera.updateProjectionMatrix()}
     const elevation=roadY(x,z)
-    car.position.set(x, elevation-bounds.min.y + 0.016, z);
+    car.position.set(x, elevation-bounds.min.y + 0.016+body.heave, z);
     car.rotation.order='YXZ'
     car.rotation.x=(roadY(x-Math.sin(angle),z+Math.cos(angle))-roadY(x+Math.sin(angle),z-Math.cos(angle)))*.5
-    car.rotation.y = pi - angle;
+    const grade=car.rotation.x
+    car.rotation.y = pi - angle
+    car.rotation.x+=body.pitch
+    car.rotation.z=body.roll
+    groundAxles(body)
     driveRig(dt);
     shadow.position.set(x, elevation+.043, z);
     shadow.rotation.z = -angle;
@@ -4560,20 +4646,27 @@ async function start() {
       garageDoor.position.y=2.18+4.5*T.MathUtils.clamp((23-Math.abs(ax-39))/10,0,1)
       if(dirty){tilt=0;look=seated?(px>0?1.43:.68):0;pan=null;dirty=false}
       if(!seated&&!pan&&now>release){look*=Math.exp(-dt*3.5);tilt*=Math.exp(-dt*3)}
-      const dir=(walking?yaw:angle)-look+(atCafe()&&order29?.48:0)
+      const dir=(walking?yaw:driverView?angle:body.heading)-look+(atCafe()&&order29?.48:0)
       const sx=Math.sin(dir),sz=-Math.cos(dir)
       if(!walking&&driverView){
         const back=owned?.closedCabin?-1.6:Math.min(1.13,Math.max(.65,.402/(camera.aspect*Math.tan(camera.fov*pi/360))-.42))
-        camera.position.set(x-Math.sin(angle)*back,1.54,z+Math.cos(angle)*back)
-        camera.lookAt(x+sx*10,-.45,z+sz*10)
+        camera.position.set(x-Math.sin(angle)*back,1.54+body.heave-body.pitch*.43,z+Math.cos(angle)*back)
+        camera.lookAt(x+sx*10,-.45-10*grade-4.1*body.pitch,z+sz*10)
+        camera.rotateZ(-body.roll*.36)
       }else{
         let gap=atCafe()?2.35:seated?3.53:walking?4.28:camera.aspect>1?9.6:Math.max(7.85,4.34/camera.aspect)
+        if(!walking)gap+=body.lift
         for(let g=.23;g<gap;g+=.14)if(!atCafe()&&!(seated&&px< -12)&&!free(ax-sx*g,az-sz*g,true)){gap=Math.max(.12,g-.18);break}
+        if(!walking){
+         if(body.boom>0&&gap>body.boom)gap=body.boom+(gap-body.boom)*(1-Math.exp(-dt*6))
+         body.boom=gap
+        }
         if(walking&&gap<1.2)hero.visible=false
         const height=atCafe()?1.99:seated?1.69:walking?1.54+gap*.226:1.48+gap*(camera.aspect>1?.211:.313)
-        camera.position.set(ax-sx*gap,height,az-sz*gap)
+        camera.position.set(ax-sx*gap,height+(walking?0:grade*gap+body.heave*.4),az-sz*gap)
         camera.lookAt(ax+sx*5,height-(gap+5)*(walking?.158:camera.aspect>1?.106:.146),az+sz*5)
         if(walking)camera.rotateX(tilt)
+        else {camera.rotateX(-grade*5/(gap+5)-body.pitch*.14);camera.rotateZ(-body.roll*.12)}
       }
       camera.position.y+=roadY(ax,az)
     }else hero.visible=false
@@ -4591,7 +4684,7 @@ async function start() {
     for (let a of night.children) a.visible = Math.abs(a.position.z - fz) < 90 && Math.abs(a.position.x-focus)<95;
     updateLights(camera.position);reflectedView();drawCity();
     window.ready = true;
-    window.stats = { ...renderer.info.render, route,distance,px,pz,yaw,angle,z,v,x,driverView,steer,rim:steeringHub.quaternion.z,axles:wheels.map(w=>w.rotation.y) };
+    window.stats = { ...renderer.info.render,body:{...body},fov:camera.fov, route,distance,px,pz,yaw,angle,z,v,x,driverView,steer,rim:steeringHub.quaternion.z,axles:wheels.map(w=>w.rotation.y) };
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

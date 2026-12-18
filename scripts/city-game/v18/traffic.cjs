@@ -48,3 +48,42 @@ for(let i=0;i<7200;i++){
 }
 console.log('coast OK')
 `)
+// A grazing contact must not remove travel along either car's side.
+eval(s.slice(s.indexOf('const grid='),s.indexOf('const newWater='))+`
+for(const cars of [movingTraffic,coastalCars]){
+ const z=cars===coastalCars?-125:-500
+ for(const theta of [0,Math.PI,.38,-1.44]){
+  cars.push({n:{position:{x:0,z},rotation:{y:theta}}})
+  const dx=Math.sin(theta),dz=Math.cos(theta)
+  for(const sign of [-1,1]){
+   const x0=2.17*sign*dz,z0=z-2.17*sign*dx
+   for(const dir of [-1,1]){
+    let a=x0,b=z0
+    for(let i=0;i<55;i++){
+     const next=slideTraffic(a,b,a+.1*dx*dir-.004*dz*sign,b+.1*dz*dir+.004*dx*sign)
+     if(!next)throw Error('side snag')
+     ;[a,b]=next
+    }
+    if(((a-x0)*dx+(b-z0)*dz)*dir<5.4)throw Error('lost travel')
+   }
+   const u=dx*sign*4.68,w=z+dz*sign*4.68
+   if(slideTraffic(u,w,u-dx*sign*.12,w-dz*sign*.12))throw Error('nose through car')
+   if(!slideTraffic(u,w,u+dx*sign*.12,w+dz*sign*.12))throw Error('cannot back off')
+  }
+  cars.pop()
+ }
+}
+`)
+eval(s.slice(s.indexOf('function roadFeel()'),s.indexOf('async function start()'))+`
+for(const fps of [30,60,120]){
+ const r=roadFeel(),dt=1/fps
+ r.step(dt,0,0,true,true)
+ for(let i=1;i<=2*fps;i++)r.step(dt,6*i*dt,i*dt,true,false)
+ if(!(r.state.pitch<0&&r.state.roll<0&&r.state.heading<2&&r.state.zoom>0))throw Error('load transfer')
+ for(let i=1;i<=fps;i++)r.step(dt,12-i*dt*10,2,true,false)
+ if(!(r.state.pitch>0&&Math.abs(r.state.heading-2)<.001))throw Error('braking')
+ r.step(dt,0,0,false,false)
+ if(r.state.roll||r.state.pitch||r.state.zoom)throw Error('exit')
+}
+console.log('contact and ride OK')
+`)
