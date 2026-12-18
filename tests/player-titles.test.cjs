@@ -11,8 +11,9 @@ test('only earned milestones, months and years appear in the short player summar
   assert.deepEqual(playerTitles(251, 0, 2), ['250 побед', 'Чемпион года ×2']);
 });
 
-test('Longer shows the latest awarded month across years regardless of Redis order', () => {
-  const { latestMonthTitle } = require('../lib/tournament-bet-garage');
-  assert.equal(latestMonthTitle([]), '');
-  assert.equal(latestMonthTitle(['11.2026','12.2025','02.2026','13.2026']), 'ИГРОК МЕСЯЦА · НОЯБРЬ 2026');
+test('Longer shows earned milestones and monthly title count alongside level', () => {
+  const { cardStats } = require('../lib/tournament-bet-garage');
+  assert.deepEqual(cardStats(81, 50, 2), [['spade','81 ур.'], ['cup','50 побед'], ['crown','Игрок месяца ×2']]);
+  assert.deepEqual(cardStats(35, 8, 0), [['spade','35 ур.']]);
+  assert.deepEqual(cardStats(60, 16, 0), [['spade','60 ур.'], ['cup','15 побед']]);
 });
