@@ -649,7 +649,13 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     if(now.absolute&&!old.absolute)list.push({title:'Абсолютный чемпион',caption:'Все восемь коллекций',cup:'month',text:'Вилла Absolute открыта. На фасаде появилась золотая корона, а у входа — дорожка с восемью ромбами.'})
     if(now.level>old.level){
       const items=(data.garage.catalog||[]).filter(x=>x.metric==='level'&&x.target>old.level&&x.target<=now.level&&window.PokerGarage?.curatedWardrobeItem(x)&&x.id!==window.PokerGarage.defaults[x.kind])
-      if(items.length)list.push({title:'Уровень '+now.level,caption:'Новые вещи · '+items.length,level:true,text:items.map(x=>x.title).join(' · ')})
+      const looks=(window.PokerGarage?.themedOutfits||[]).filter(o=>!o.hidden&&o.level>old.level&&o.level<=now.level&&items.some(x=>x.outfit===o.id))
+      const names=looks.map(o=>o.title)
+      const other=items.filter(x=>!looks.some(o=>o.id===x.outfit)).map(x=>x.title)
+      const gates=[[3,'Самокат'],[7,'Ховерборд'],[12,'Первая машина'],[20,'Номера с двумя нулями в конце'],[30,'Номера с тремя одинаковыми буквами'],[50,'Номера с тремя одинаковыми цифрами'],[75,'Особые серии номеров'],[100,'Номера 777 с тремя одинаковыми буквами']]
+      const access=gates.filter(([n])=>old.level<n&&n<=now.level).map(([,name])=>name)
+      const look=looks.at(-1)
+      if(items.length||access.length)list.push({title:'Уровень '+now.level,caption:look?'Новый образ · '+look.title:'Новые вещи · '+items.length,level:true,look:look?.id,text:[...names.slice(0,-1),...access,...other].join(' · ')})
     }
     return list
   }
@@ -712,9 +718,21 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     d.onclose=()=>{dialog.removeEventListener('close',leave);d.remove()}
     function page(n){
       const a=list[n],root=d.querySelector('article')
-      root.innerHTML='<small>TWO ACES　 /　 '+(n+1)+' из '+list.length+'</small><h2>'+esc(a.title)+'</h2><small>'+esc(a.caption)+'</small><figure></figure><p>'+esc(a.text)+'</p><button type="button">'+(a.intro?'Забрать награды':n+1<list.length?'Дальше':a.level||a.ring?'К вилле':'К коллекциям')+'</button><button type="button">' +(list.length>1?'Пропустить':'Закрыть')+'</button>'
+      root.innerHTML='<small>TWO ACES　 /　 '+(n+1)+' из '+list.length+'</small><h2>'+esc(a.title)+'</h2><small>'+esc(a.caption)+'</small><figure></figure><p>'+esc(a.text)+'</p><button type="button">'+(a.intro?'Забрать награды':n+1<list.length?'Дальше':a.look?'В гардероб':a.level||a.ring?'К вилле':'К коллекциям')+'</button><button type="button">' +(list.length>1?'Пропустить':'Закрыть')+'</button>'
       const stage=root.querySelector('figure')
-      if(a.level)stage.remove()
+      if(a.level){
+        if(!a.look||!window.pokerPrepareHallCharacter)stage.remove()
+        else{
+          const garage=data.garage
+          const loadout=window.PokerGarage.outfitLoadout({...garage.loadout,villaKit:undefined},a.look)
+          window.pokerPrepareHallCharacter({...garage,loadout}).then(src=>{
+            if(!stage.isConnected)return
+            const img=new Image()
+            img.alt=a.caption;img.src=src;img.style.cssText='inset:0;width:100%;height:100%'
+            stage.append(img)
+          }).catch(()=>stage.remove())
+        }
+      }
       else{
         const cup=new Image();cup.className='cup';cup.alt=a.title
         cup.src=a.ring?'./assets/player-hall/honors/ring-v1.webp':window.PokerHallTrophies?.assets[a.cup]||'./assets/player-hall/trophy-champion-v3.webp'
@@ -761,6 +779,15 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
         if(a.intro)mark()
         if(n+1<list.length)return page(n+1)
         close()
+        if(a.look&&dialog.open&&owner===data.accountId){
+          space='hall';camera='wide';garageFocus='outfits';syncRoom()
+          requestAnimationFrame(()=>{
+          if(!dialog?.open||data?.accountId!==owner||garageFocus!=='outfits')return
+          const button=dialog.querySelector('[data-choice="outfits:'+a.look+'"]')
+          button?.click()
+          dialog.querySelector('[data-choice="outfits:'+a.look+'"]')?.scrollIntoView({block:'nearest',inline:'center'})
+          })
+        }
         if(!a.level&&!a.ring&&dialog.open&&owner===data.accountId)showVillaCollection(!!a.path)
       }
       root.lastElementChild.onclick=close
