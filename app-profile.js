@@ -1130,7 +1130,9 @@ function profileRenderLevelRewards(status) {
     return item.metric === "level" && item.target === selected && garage.curatedWardrobeItem(item) &&
       (garage.characterFields.indexOf(item.kind) >= 0 || item.id !== garage.defaults[item.kind]);
   }) : [];
+  var finishes = {20:"Подсветка входной галереи",40:"Латунная отделка галереи",60:"Золочёные колонны",80:"Световые акценты фасада",100:"Подсветка гаражного портала"};
   var categories = [
+    {title:"Отделка виллы",items:finishes[selected]?[{category:"Отделка",title:finishes[selected]}]:[],games:true,finish:true},
     {title:"Самокат", items:window.PokerScooter?window.PokerScooter.rewards(selected):[], scooter:true},
     {title:"Велосипед", items:window.PokerBicycle?window.PokerBicycle.rewards(selected):[], bicycle:true},
     {title:"Личные вещи", items:rewards.filter(function (item) { return garage.characterFields.indexOf(item.kind) >= 0; })},
@@ -1140,7 +1142,7 @@ function profileRenderLevelRewards(status) {
     }), games:true}
   ];
   var categoriesHtml = categories.filter(function (category) {
-    return category.items.length > 0 || (category.games && profileLevelRewardsGameItems === null);
+    return category.items.length > 0 || (category.games && !category.finish && profileLevelRewardsGameItems === null);
   }).map(function (category) {
     return '<h4>' + category.title + '</h4>' + (category.items.length ?
       '<ul class="profile-level-rewards__items">' + category.items.map(function (item) {

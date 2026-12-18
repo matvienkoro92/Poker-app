@@ -31,7 +31,7 @@ function prizePreview(i){
 }
 function kitView(i,n){
  const row=(k,label,on)=>'<button class="chip" data-slot="'+k+'" '+(!owner||!n||pending?'disabled':'')+' style="color:inherit;text-align:left;'+(on?'border-color:#e6bc68;background:#49351e':'')+'"><b>'+label+'</b><br><small class="gold">'+(!n?'Закрыто':on?'✓ '+(owner?'Снять':'Выбрано'):owner?'Применить':'—')+'</small></button>'
- return prizePreview(i)+'<h2>Состав коллекции</h2><p role="status" id="kitStatus" class="muted">'+(pending?'Сохраняю…':'Можно сочетать вещи разных турниров.')+'</p><div class=subgrid>'+slots(i,n).map(k=>row(k,k==='vehicle'?themes[i].split('|')[0]:rewards[k],(k==='ring'?ring:kit[k])===i)).join('')+'</div>'+(n&&owner?'<div class=row><button class=btn data-slot="all">Применить всё</button><button class=mini data-slot="clear">Снять серию</button></div>':'')
+ return (owner&&n&&!profiles?'<button class="mini" id="replayPrize" type="button">▶ Церемония награждения</button>':'')+prizePreview(i)+'<h2>Состав коллекции</h2><p role="status" id="kitStatus" class="muted">'+(pending?'Сохраняю…':'Можно сочетать вещи разных турниров.')+'</p><div class=subgrid>'+slots(i,n).map(k=>row(k,k==='vehicle'?themes[i].split('|')[0]:rewards[k],(k==='ring'?ring:kit[k])===i)).join('')+'</div>'+(n&&owner?'<div class=row><button class=btn data-slot="all">Применить всё</button><button class=mini data-slot="clear">Снять серию</button></div>':'')
 }
 function toggle(k){
  if(!owner||pending||card<0||!profile[card+2])return
@@ -109,7 +109,7 @@ function render(){
  if(card>=0){let i=card,n=profile[i+2]
  $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);previewOutfit(i,n);return}
  let week=profile.slice(2,9),n=week.filter(Boolean).length
- $('out').innerHTML='<div class=panel><div class=row><b>Гранд-слэм</b><b class=gold>'+n+' / 7</b></div><div class=track>'+week.map((n,i)=>'<i class="'+(n?'yes':'')+'">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]+'</i>').join('')+'</div><p class=muted>'+(n===7?(profile[9]?'Абсолютный чемпион · 8/8':'Все семь кубков собраны'):'Следующая награда · '+['Кепка','Очки','Куртка','Часы','Гиперкар','Мантия','Яхта и корона'][n])+'</p></div><div class=cards>'+week.map((_,i)=>drawCard(i)).join('')+drawCard(7)+'</div>'
+ $('out').innerHTML='<div class=panel><div class=row><b>Гранд-слэм</b><b class=gold>'+n+' / 7</b></div><div class=track>'+week.map((n,i)=>'<i class="'+(n?'yes':'')+'">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]+'</i>').join('')+'</div><p class=muted>'+(n===7&&profile[9]?'Абсолютный чемпион · 8/8 · Вилла Absolute открыта':'Вилла Absolute · '+(n+Number(!!profile[9]))+'/8 · Нужны семь разных недельных кубков и Royal')+'</p></div><div class=cards>'+week.map((_,i)=>drawCard(i)).join('')+drawCard(7)+'</div>'
 }
 function wrists(){
  let free=profile[1]-total(arms)
@@ -206,6 +206,7 @@ function wear(){
  else{pending=true;$('save').disabled=true;$('result').textContent='Сохранение…';parent.postMessage({type:'aces-save',jewels},location.origin)}
  }
 }
+document.addEventListener('click',e=>{if(e.target.id==='replayPrize')parent.postMessage({type:'aces-replay',i:card},location.origin)})
 if(profiles){profiles.forEach((p,i)=>$('profiles').add(new Option(p[0],i)));$('profiles').onchange=()=>select(profiles[+$('profiles').value],'archive:'+ $('profiles').value);select(profiles[0],'archive:0')}
 else{$('profiles').hidden=true;window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent)return

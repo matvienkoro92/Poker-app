@@ -41,7 +41,7 @@ async function ensurePortraitRenderer(){
 }
 async function characterArt(look){
  await ensurePortraitRenderer();
- const fields=garage().characterFields;const key='character-fit-villa-r2:'+JSON.stringify([look.villaJewels,look.villaKit])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ const fields=garage().characterFields;const key='character-fit-villa-r3:'+JSON.stringify([look.villaJewels,look.villaKit])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});
@@ -86,6 +86,16 @@ function compactProfile(node,d){
    scene.prepend(stage);
   },{once:true});
   carCanvas(preview,look).catch(()=>preview.remove());
+ }
+ if(d.monthSignets>0||d.absolute){
+  const honors=document.createElement('div')
+  honors.style.cssText='display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:5px;color:#edce8f;font:600 13px system-ui'
+  if(d.monthSignets>0){
+   const ring=new Image(33,33);ring.src='./assets/play-card/month-champion-ring.webp';ring.alt='Перстень';ring.style.objectFit='contain'
+   honors.append(ring,'Игрок месяца × '+Number(d.monthSignets))
+  }
+  if(d.absolute){const tag=document.createElement('span');tag.textContent='♛ Абсолютный чемпион · 8/8';honors.append(tag)}
+  node.querySelector('.garage-showcase__collection').after(honors)
  }
  const stamp=epoch;characterCanvas(canvas,look).then(()=>{if(stamp===epoch&&canvas.isConnected)holder.classList.add('garage-profile-character-ready');}).catch(()=>{});
 }

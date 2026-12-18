@@ -40,6 +40,7 @@ export function buildVilla({scene,textures,label,box:rawBox,cylinder:rawCylinder
  for(const [x,z,w,d]of [[-22,0,.55,32],[22,0,.55,32],[-13,-16,18,.55],[13,-16,18,.55],[-12.5,16,19,.55],[5,16,4,.55],[21,16,2,.55]]){if(Math.abs(x)===22){B('plaster',x,2.05,z,w,4.1,d);B('plaster',x,5.15,z,w,.5,d);}else if(z===-16||(z===16&&w>15)){B('plaster',x,.4,z,w,.8,d);B('plaster',x,5.1,z,w,.6,d);}else B('plaster',x,2.7,z,w,5.4,d);B('dark',x,.4,z,w+.09,.8,d+.09);B('gold',x,1.05,z,w+.1,.04,d+.1);B('dark',x,5.35,z,w+.25,.24,d+.25);}
  // Side façades have high glazing, deep pilasters, planting and stone bases.
  for(const side of [-1,1]){for(const zz of [-12,-4,4,12]){B('glass',side*22,4.5,zz,.07,.8,7.4);B('dark',side*22.08,4.1,zz,.12,.08,7.5);B('gold',side*22.1,4.91,zz,.08,.04,7.5);}for(const zz of [-16,-8,0,8,16]){B('dark',side*22.25,2.65,zz,.42,5.3,.65);B('gold',side*22.48,2.65,zz,.04,4.8,.035);}B('stone',side*22.12,.48,0,.12,.9,31.7);for(const zz of [-12,-4,4,12]){B('stone',side*23.7,.2,zz,1.6,.4,4.5);plant(side*23.7,zz,.8);}}
+ estateFinish(hall,B,sign)
  // A covered front portico makes the main house entrance distinct from the garage.
  B('dark',0,4.8,18,7.5,.28,5);B('wood',0,4.62,18,7.3,.08,4.7);B('gold',0,4.91,20.5,7.5,.045,.06);for(const xx of [-3.3,3.3]){B('dark',xx,2.35,19.6,.27,4.7,.27);B('gold',xx,2.35,19.6,.29,.045,.29);}C('light',0,4.5,18.5,.32,.06);
  // Front facade overlays: framed dark glazing, stone pilasters and brass sconces.
@@ -126,4 +127,30 @@ export function buildVilla({scene,textures,label,box:rawBox,cylinder:rawCylinder
  const interior=createInteriorProximity(()=>{void guests.load();return Promise.all([awards.load(),loadFurniture(),hallFinish.userData.loadArt()]);},{x:VILLA.x,z:VILLA.z,disposed:()=>!!root.userData.disposed});
  root.userData.loadInterior=interior.ensure;
  let alpha=1,inside=false;return {root,roof,ready:Promise.resolve(),loadInterior:interior.ensure,update(position,dt,intro=false){interior.update(position);inside=!intro&&villaInteriorAt(position,inside?.65:0);if(inside)guests.update(dt);hallKey.visible=inside;alpha=T.MathUtils.damp(alpha,inside?0:1,9,dt);roof.visible=alpha>.015;roofMaterial.opacity=alpha;roofMaterial.depthWrite=false;return inside;},get status(){return {interiorState:interior.state,inside,roofVisible:roof.visible,roofOpacity:alpha,awards:awards.count};}};
+}
+
+
+function estateFinish(hall,B,sign){
+ const level=hall?.level||0
+ // Kitchen and garage thresholds stay clear of all floor decorations.
+ if(level>=20)for(const x of [-1,1])B('light',x*5.79,4.52,14,.04,.055,3.8)
+ if(level>=40)for(const x of [-1,1])B('gold',x*5.79,1.3,14,.05,.05,3.8)
+ if(level>=60)for(const x of [-1,1])B('gold',x*3.3,2.4,19.75,.09,4.4,.035)
+ if(level>=80)for(const x of [-19,-14,-9])B('light',x,1.08,16.46,3.4,.055,.05)
+ if(level>=100)B('light',13.5,5.38,16.74,12.9,.05,.05)
+ if(hall?.absolute!==true)return
+ // Crown canopy, eight brass rays and a double inlaid runner at the entrance.
+ for(let i=0;i<3;i++){
+  B('dark',0,5.04+i*.2,20.28,8.2-i*1.6,.2,.62)
+  B('gold',0,5.13+i*.2,20.61,8.2-i*1.6,.05,.05)
+ }
+ for(const side of [-1,1]){
+  for(let i=0;i<4;i++)B('gold',side*(3.11+i*.116),2.3,19.82,.05,4.54,.06)
+  for(const x of [1.76,1.9])B('gold',side*x,.105,10,.045,.014,11)
+  B('light',side*2.7,4.56,18,.075,.05,4.5)
+ }
+ B('dark',0,4.78,20.64,5.6,.69,.08)
+ sign('ABSOLUTE   /   8 · 8',0,4.78,20.7,5.3,.52)
+ B('felt',0,.088,10,4,.02,11)
+ for(let i=0;i<8;i++)B('gold',(i-3.5)*.4,.106,14.9,.18,.016,.18,Math.PI/4)
 }
