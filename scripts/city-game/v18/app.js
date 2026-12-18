@@ -532,6 +532,7 @@ frond.onBeforeCompile=shader=>{
 
 for(let s of [-1,1])for(let z=-2;z>-325;z-=15){
  if(s>0&&z>-65&&z!==-17)continue
+ if([-77,-122,-182,-197,-242,-287].includes(z))continue
  let x=s*(s>0&&z===-17?11.33:9.49),h=7.45+R()*2.83
  let lean=(R()-.5)*.24
  put(trunk,bark,x,0,z,1,h,1).rotation.z=lean
@@ -573,6 +574,7 @@ const flower = mat(0xea2965),
 }
 for (let z = -9; z > -310; z -= 15)
   for (let x of [-9.65, 9.65]) {
+    if(z< -61&&z> -116||z< -167&&z> -211||z< -228&&z> -296)continue
     put(urn,white,x,.18,z,1,1.1,1);pole(gold,x,1.16,z,.608,.052);crown(x,1.41,z,.202)
     put(ball, leaf, x, 1.36, z, 0.72, 0.31, 0.72);
     for (let i = 0; i < 97; i++) {
@@ -1003,7 +1005,7 @@ function lettering(title,x,y,z,w,h,bg='#073532'){
  for(const i of [5,151])c.fillRect(0,i,1024,4)
  })
  const plate=mesh(new T.PlaneGeometry(w,h),basic(0xffffff,{map:art}),x,y,z)
- plate.rotation.y=-pi/2;plate.castShadow=false
+ plate.rotation.y=-pi/2;plate.castShadow=false;return plate
 }
 function arcade(front,z,hotel){
  const finish=hotel?white:sand,accent=hotel?velvet:brushed
@@ -1123,12 +1125,13 @@ for (let [z, floors, width, kind] of [
   [-186, 3, 21, 1],
   [-203, 5, 13, 2],
   [-239, 4, 17, 0],
-  [-260, 5, 19, 2],
+  [-260, 2, 19, 2],
   [-283, 3, 21, 1],
-  [-308, 4, 22, 0],
+  [-308, 6, 22, 0],
 ]) {
+  if(z===-239||z===-283)continue
   let front = 13.7 + kind * 1.17,
-    wall = [white, limestone, aqua][kind],
+    wall = z===-260?terracotta:z===-203?velvet:z===-308?brushed:[white, limestone, aqua][kind],
     fabric = fabrics[kind];
   const shutters=kind===1?teal:brushed
   const crownY=floors*4
@@ -1149,7 +1152,7 @@ for (let [z, floors, width, kind] of [
       box(shutters,front+.4,crownY+3.26,z+j*3,2,.19,3.15)
     }
   }
-  const shopName=({'-121':'М А Р И Н А','-164':'T W O   A C E S   •   A T E L I E R','-186':'Б А Р   В И С К И','-203':'P O K E R   2 1'})[z]
+  const shopName=({'-121':'М А Р И Н А','-164':'T W O   A C E S   •   A T E L I E R','-186':'Б А Р   В И С К И','-260':'Г А Л Е Р Е Я','-308':'П О Р Т  •  2 1'})[z]
   if(shopName)lettering(shopName,front-2.27,3.48,z,8.34,.93)
   box(wall, front + 9, 2 * floors, z, 18, 4 * floors, width);
   for (let l = 0; l < floors; l++) {
@@ -1466,7 +1469,7 @@ function estateSign(text,w,h,x,y,z){
  c.font='bold 112px Georgia';c.fillStyle='#ffe0a2';c.textAlign='center';c.fillText(text,512,128,966)
  })
  const plate=mesh(new T.PlaneGeometry(w,h),basic(0xffffff,{map:art}),x,y,z)
- plate.rotation.y=-pi/2;plate.castShadow=false
+ plate.rotation.y=-pi/2;plate.castShadow=false;return plate
 }
 // garage bay and ocean-facing residence
 // Shared plan: west entrance, central salon, south garage, east garden.
@@ -3002,6 +3005,144 @@ pole(iron,cx-23,10,cz,2.72,.47);pole(lamp,cx-23,11.1,cz,1.58,2)
 pole(red,cx-23,12.34,cz,2.1,.52)
 seed=savedSeed
 }
+// Distinct frontages along the existing mission route.
+const wheel34=new T.Group(),pods34=[]
+{
+ const keep=seed,coral=mat(0xb5523c),indigo=mat(0x234369),mint=mat(0x4e9388),wine34=mat(0x791c34),cream=mat(0xffedc4)
+ const sail=new T.BufferGeometry()
+ sail.setAttribute('position',new T.Float32BufferAttribute([-.41,0,0,.41,0,0,.11,-.86,.13],3))
+ sail.computeVertexNormals()
+ const silk=[0xf9df9c,0xcc4740,0x126b83,0xffffef].map(color=>mat(color,{side:T.DoubleSide}))
+ // Regatta flags on the inlet. The bottom of every sag stays clear of vehicles.
+ for(const z of [-71,-96,-113,-274,-294]){
+  for(const s of [-1,1]){
+   pole(iron,s*7.58,3.98,z,.064,7.96);pole(brass,s*7.58,7.95,z,.124,.31)
+   put(ball,lamp,s*7.58,8.24,z,.163,.163,.163)
+  }
+  let last
+  for(let i=-8;i<=8;i++){
+   const p=V(i*.947,6.12+1.68*(i/8)**2,z)
+   if(last)line(last,p,.022,iron)
+   if(Math.abs(i)<8){
+    if(z> -200)put(sail,silk[(i+8)%4],p.x,p.y,p.z,1,1,1).rotation.z=i*.047
+    else{pole(brass,p.x,p.y-.15,z,.035,.3);put(ball,i%2?lamp:amber,p.x,p.y-.49,z,.165,.236,.165)}
+   }
+   last=p
+  }
+ }
+ // Sailing club with three canvas roof peaks.
+ for(let j=-1;j<=1;j++){
+  const z=-121+j*5.45
+  for(const s of [-1,1])pole(white,12.41,2.38,z+2.55*s,.072,4.76)
+  put(new T.ConeGeometry(3.84,3.12,4),j?cream:indigo,14.61,6.07,z,1,1,1).rotation.y=pi/4
+  pole(brass,14.61,7.73,z,.064,1.22)
+  box(indigo,14.6,4.52,z,5.61,.28,5.45)
+ }
+ lettering('Я Х Т – К Л У Б',11.73,4.52,-121,7.55,.93,'#153052')
+ // Clock on the corner, with dials visible in both directions.
+ const dial=basic(0xffffff,{map:tex(256,256,c=>{
+  c.fillStyle='#ffebba';c.fillRect(0,0,256,256);c.translate(128,128);c.fillStyle='#173237'
+  for(let i=0;i<60;i++){c.fillRect(-2,-119,i%5?2:6,i%5?8:21);c.rotate(pi/30)}
+  c.rotate(-1.06);c.fillRect(-6,-67,12,76);c.rotate(2.12);c.fillRect(-4,-95,8,105)
+ })})
+ box(coral,14.73,9.3,-177.7,4.52,18.6,4.5)
+ for(let s of [-1,1])for(let b of [-1,1])box(sand,14.73+s*2.21,9.5,-177.7+b*2.22,.29,19,.29)
+ for(const y of [.48,4.54,12,13.18,17.92,18.58]){
+  box(cream,14.73,y,-177.7,5.2,.27,5.2);box(amber,14.73,y-.17,-177.7,5.1,.07,5.1)
+ }
+ for(const a of [-pi/2,0,pi]){
+  const X=14.73+Math.sin(a)*2.34,Z=-177.7+Math.cos(a)*2.34
+  mesh(new T.CircleGeometry(1.63,40),dial,X,15.54,Z).rotation.y=a
+  mesh(new T.TorusGeometry(1.65,.115,7,36),brass,X,15.54,Z).rotation.y=a
+ }
+ put(new T.ConeGeometry(3.98,5.8,4),teal,14.73,21.56,-177.7,1,1,1).rotation.y=pi/4
+ pole(gold,14.73,24.76,-177.7,.064,1.2);put(ball,gold,14.73,25.39,-177.7,.27,.27,.27)
+ // Projecting illuminated cinema blade and marquee.
+ box(wine34,12.61,9.16,-199.35,2.26,10,.4)
+ for(const x of [11.46,13.76])box(amber,x,9.16,-199.35,.088,10.05,.51)
+ const neon=basic(0xffffff,{map:tex(128,640,c=>{
+  c.fillStyle='#70132c';c.fillRect(0,0,128,640);c.fillStyle='#ffdf8a';c.font='bold 92px Georgia';c.textAlign='center'
+  ;[...'ACES'].forEach((v,i)=>c.fillText(v,64,116+144*i))
+ })})
+ for(const s of [-1,1])mesh(new T.PlaneGeometry(2.1,9.87),neon,12.61,9.16,-199.35+s*.21).rotation.y=s<0?pi:0
+ for(let j=0;j<3;j++)box(j===1?amber:wine34,13.6,3.76+j*.21,-203,5.51,.21,12.5)
+ for(let i=-14;i<=14;i++)put(ball,lamp,10.81,3.67,-203+i*.42,.067,.067,.067)
+ lettering('P O K E R   2 1',10.76,4.07,-203,8.78,.74,'#731632')
+ // Ferris wheel beyond the seawall. Cars remain vertical as the rim rotates.
+ const X=-27,Z=-239
+ box(woodgrain,-21,.39,Z,18,.48,10)
+ for(let x=-13;x>=-29;x-=3)for(const s of [-1,1])pole(iron,x,-.74,Z+4.64*s,.26,3)
+ for(const s of [-1,1])for(const q of [-1,1])line(V(X+q*7,.46,Z+s*3.48),V(X,14,Z+s*1.28),.268,white)
+ scene.add(wheel34);wheel34.position.set(X,14,Z)
+ for(const s of [-1,1]){
+  mesh(new T.TorusGeometry(11,.167,6,80),white,0,0,s*.99,1,1,1,wheel34)
+  mesh(new T.TorusGeometry(10.47,.077,6,80),amber,0,0,s*.99,1,1,1,wheel34)
+ }
+ mesh(cyl,brass,0,0,0,1.22,3.45,1.22,wheel34).rotation.x=pi/2
+ for(let i=0;i<16;i++){
+  const a=i*pi/8
+  if(i<8)mesh(cube,cream,0,0,0,.081,22,.12,wheel34).rotation.z=a
+  const pod=new T.Group();pods34.push(pod);wheel34.add(pod)
+  pod.position.set(-11*Math.sin(a),11*Math.cos(a),0)
+  mesh(cube,glass,0,-.8,0,1.65,1.37,1.59,pod)
+  for(const y of [-.11,-1.47])mesh(cube,[coral,mint,indigo,cream][i%4],0,y,0,1.86,.31,1.87,pod)
+  mesh(cube,amber,0,-.3,0,1.73,.074,1.75,pod)
+ }
+ // Painted merchant houses and flower stalls facing the wheel.
+ for(const [z,count,width] of [[-239,3,17],[-283,4,21]]){
+  const pitch=width/count
+  for(let i=0;i<count;i++){
+   const b=z-width/2+(i+.5)*pitch,h=7.6+((i*5)%3)*1.48,m=[mint,coral,cream,indigo][i]
+   box(m,20,h/2,b,14,h,pitch-.07)
+   const gable=new T.BufferGeometry();gable.setAttribute("position",new T.Float32BufferAttribute([0,0,-pitch*.5,0,0,pitch*.5,0,1.77,0],3));gable.computeVertexNormals();put(gable,m,12.99,h,b,1,1,1)
+   put(cyl,brass,12.93,h+.49,b,.47,.12,.47).rotation.z=pi/2;put(cyl,teal,12.84,h+.49,b,.378,.12,.378).rotation.z=pi/2
+   for(const j of [-1,1])box(cream,12.89,h*.5,b+j*(pitch*.5-.065),.21,h,.14)
+   box(cream,12.89,4.1,b,.21,.159,pitch)
+   for(const s of [-1,1]){
+    box(terracotta,20,h+.85,b+s*pitch*.25,14.8,.29,pitch*.614).rotation.x=s*.56
+    box(cream,12.56,h+.85,b+s*pitch*.25,.24,.22,pitch*.614).rotation.x=s*.56
+   }
+   for(let j=0;j<2;j++){
+    const t=b+(j-.5)*pitch*.46
+    box(white,12.94,5.58,t,.24,2.54,1.65);box(windows,12.8,5.58,t,.1,2.26,1.43)
+    box(cream,12.71,5.58,t,.11,2.26,.072)
+    for(const s of [-1,1])box(teal,12.7,5.58,t+s*.94,.094,2.35,.38)
+    box(rooms,12.9,1.89,t,.26,3.36,pitch*.44)
+   }
+   for(let j=-5;j<=5;j++)box(j%2?cream:m,11.96,3.36,b+j*pitch/11,2.21,.13,pitch/11).rotation.z=.28
+   box(woodgrain,11.47,.64,b,1.11,.96,pitch*.84)
+   for(let j=-3;j<=3;j++)posy(11.45,1.21,b+j*.55,.326)
+  }
+ }
+ // PORT34
+ // A copper-roofed harbour corner with a glazed rotunda.
+ const Xp=14.85,Zp=-298.4
+ const drum=new T.CylinderGeometry(1,1,1,32)
+ for(let j=0;j<6;j++){
+  const y=j*4
+  put(drum,j%3?bronzeGlass:rooms,Xp,y+2,Zp,3.54,4,3.54)
+  for(const [dy,m,r,h] of [[.06,cream,3.89,.3],[3.77,brass,3.84,.12],[3.65,amber,3.79,.084]])
+   put(drum,m,Xp,y+dy,Zp,r,h,r)
+ }
+ for(let j=-13;j<=6;j++){
+  const a=j*pi/16
+  pole(teal,Xp+3.54*Math.sin(a),12,Zp+3.54*Math.cos(a),.106,24)
+ }
+ put(new T.SphereGeometry(1,32,12,0,2*pi,0,pi/2),teal,Xp,24,Zp,3.96,4.67,3.96)
+ for(let j=0;j<8;j++){
+  const a=j*pi/4
+  let prev
+  for(let n=0;n<=8;n++){
+   const t=n*pi/16,p=V(Xp+3.99*Math.cos(t)*Math.sin(a),24+4.71*Math.sin(t),Zp+3.99*Math.cos(t)*Math.cos(a))
+   if(prev)line(prev,p,.043,brass)
+   prev=p
+  }
+ }
+ pole(brass,Xp,29.52,Zp,.072,2.1);put(ball,amber,Xp,30.64,Zp,.22,.22,.22)
+ lettering('PORT  21',Xp,4.43,Zp+3.97,5.51,.91).rotation.y=0
+ seed=keep
+}
+
 finish();
 // One set of instanced buffers per shape and finish for the whole moving street
 const lowSphere = new T.SphereGeometry(1, 7, 5);
@@ -3666,7 +3807,111 @@ function traffic(dt){
 let gallery = 0,
   backup,
   orbit = 0;
+const pets34=[],birds34=[]
+{
+ const cream=mat(0xffe6bd),ginger=mat(0xcd712b),black=mat(0x282123),brown=mat(0x6a371f),peach=mat(0xc98978)
+ const point=new T.ConeGeometry(1,1,7)
+ for(const [index,id] of [3,6,11,15,20,25,30,-1,-2,-3,-4].entries()){
+  const cat=id<0,m=cat?[ginger,black,cream,brown][-id-1]:[ginger,black,cream,brown][index%4]
+  const n=group(scene),body=group(n),neck=group(body),tail=group(body),legs=[]
+  const size=cat?.59:[1,.8,1.08,.94][index%4]
+  n.scale.setScalar(size)
+  const blob=(p,m,x,y,z,w,h,d)=>mesh(ball,m,x,y,z,w,h,d,p)
+  blob(body,m,0,.409,0,.16,.18,.374)
+  blob(body,cream,0,.395,.216,.145,.16,.17)
+  blob(body,m,0,.545,.251,.147,.178,.128).rotation.x=.4
+  if(!cat)mesh(cyl,index%2?teal:red,0,.611,.285,.149,.061,.149,body).rotation.x=.45
+  neck.position.set(0,.698,.343)
+  blob(neck,m,0,0,0,.167,.165,.167)
+  blob(neck,cream,0,-.05,cat?.109:.17,.103,.08,cat?.085:.124)
+  blob(neck,cat?peach:tires,0,-.017,cat?.189:.282,.044,.035,.038)
+  for(const s of [-1,1]){
+   blob(neck,cat?gold:tires,.084*s,.028,.141,.029,.03,.021)
+   blob(neck,cat?black:white,.084*s,.032,.161,.009,cat?.023:.008,.007)
+   if(cat||index%3===0){
+    mesh(point,m,s*.109,.166,-.032,.078,.199,.071,neck).rotation.z=-s*.18
+    mesh(point,peach,s*.109,.166,.001,.046,.138,.052,neck).rotation.z=-s*.18
+   }else blob(neck,brown,s*.153,-.014,-.052,.062,.157,.086).rotation.z=s*.21
+   for(const front of [-1,1]){
+    const leg=group(n);legs.push({leg,dir:s*front})
+    leg.position.set(.097*s,.412,.224*front)
+    blob(leg,m,0,-.095,0,.065,.158,.083)
+    blob(leg,m,0,-.267,-.013,.044,.127,.046)
+    blob(leg,cream,0,-.369,.017,.05,.043,.081)
+   }
+  }
+  tail.position.set(0,.44,-.299)
+  for(let j=0;j<6;j++){
+   const h=cat?j*.088:j*.048
+   blob(tail,j===5?cream:m,0,h,-.052-(cat?.039:.078)*j+.008*Math.max(0,j-3)**2,.044,.08,.056).rotation.x=cat?-.39:-.95
+  }
+  const leash=cat?null:mesh(cyl,iron,0,0,0)
+  pets34.push({n,body,neck,legs,tail,id,cat,size,leash})
+ }
+ const wing=new T.BufferGeometry()
+ wing.setAttribute('position',new T.Float32BufferAttribute([0,0,.119, .39,.119,.067, 0,0,-.124, 0,0,-.124,.39,.119,.067,.41,.095,-.123, .39,.119,.067,.74,.02,-.158,.41,.095,-.123],3))
+ wing.computeVertexNormals()
+ const feather=mat(0xf8f8ef,{side:T.DoubleSide}),beak=mat(0xffac20)
+ for(let i=0;i<17;i++){
+  const n=group(scene),wings=[]
+  mesh(ball,white,0,0,0,.083,.086,.245,n)
+  mesh(ball,white,0,.048,.193,.071,.077,.081,n)
+  mesh(point,beak,0,.037,.302,.027,.134,.028,n).rotation.x=pi*.5
+  mesh(cube,white,0,.02,-.222,.15,.02,.218,n)
+  for(const s of [-1,1]){
+   const w=mesh(wing,feather,0,0,0,s,1,1,n)
+   mesh(ball,iron,.694,.043,-.119,.102,.016,.041,w).rotation.y=.48
+   wings.push(w)
+  }
+  birds34.push({n,wings})
+ }
+}
+function walk34(t){
+ const ax=walking?px:x,az=walking?pz:z
+ for(const {n,body,neck,legs,tail,id,cat,size,leash} of pets34){
+  const owner=people[id]?.n
+  const b=cat?[-12,-111,-186,-279][-id-1]:owner?.position.z
+  n.visible=!gallery&&b!=null&&Math.abs(az-b)<38&&Math.abs(ax)<45
+  if(leash)leash.visible=n.visible
+  if(!n.visible)continue
+  let phase=t*7+id,weight=1
+  if(cat){
+   const q=t*.18+id*3
+   n.position.set(-11.34+.16*Math.sin(q*2),.177,b+4.8*Math.sin(q))
+   n.rotation.y=Math.atan2(.32*Math.cos(2*q),4.8*Math.cos(q))
+   weight=Math.abs(Math.cos(q));phase=t*8+id
+  }else{
+   const a=owner.rotation.y,s=Math.sign(owner.position.x)
+   owner.position.x=s*8.46
+   n.position.set(s*(7.99+.041*Math.sin(t*1.7)),.177,b+.72*Math.cos(a))
+   n.rotation.y=a
+   const hand=V(s*8.24,.177+.74*owner.scale.y,b+.11*Math.cos(a))
+   const collar=V(0,.61,.283).applyQuaternion(n.quaternion).multiplyScalar(size).add(n.position)
+   leash.position.lerpVectors(hand,collar,.5);leash.scale.set(.009,hand.distanceTo(collar),.009)
+   leash.quaternion.setFromUnitVectors(V(0,1,0),hand.sub(collar).normalize())
+  }
+  for(const {leg,dir} of legs){
+   leg.rotation.x=dir*.41*Math.sin(phase)*weight
+   leg.position.y=.412+weight*.024*Math.max(0,dir*Math.cos(phase))
+  }
+  body.position.y=.014*Math.sin(phase*2)*weight
+  neck.rotation.y=.27*Math.sin(t*1.8+id);neck.rotation.x=.095*Math.cos(phase)+.39*(1-weight)
+  tail.rotation.y=.57*Math.sin(t*(cat?2:6)+id)
+ }
+ for(const [i,{n,wings}] of birds34.entries()){
+  const a=t*(.216+.013*(i%3))+i*2.39,b=8-Math.floor(i/3)*57+17*Math.sin(a)
+  n.visible=!gallery&&Math.abs(az-b)<85&&Math.abs(ax)<103
+  if(!n.visible)continue
+  n.position.set(-16+12*Math.cos(a),5.4+i%3*1.34+.84*Math.sin(a*2),b)
+  n.rotation.set(0,Math.atan2(-12*Math.sin(a),17*Math.cos(a)),.26,'YXZ')
+  const flap=.13+.43*Math.sin(t*8+i)*Math.max(0,Math.sin(t*1.2+i))
+  wings[0].rotation.z=-flap;wings[1].rotation.z=flap
+ }
+}
+
 function updateStreet(t, dt, look=0) {
+  wheel34.rotation.z=t*.069
+  for(const p of pods34)p.rotation.z=-wheel34.rotation.z
   cityLife(t,dt)
   for (let p of people) {
     if(p.offset>=32)continue
@@ -3691,6 +3936,7 @@ function updateStreet(t, dt, look=0) {
     }
   }
 
+  walk34(t)
   fleet.forEach((f, i) => {
     f.position.y = -0.66 + 0.09 * Math.sin(t + i);
     f.rotation.z = 0.026 * Math.sin(0.93 * t + i);
