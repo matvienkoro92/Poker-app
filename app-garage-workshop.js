@@ -1,6 +1,6 @@
 (function(){'use strict';
 const G=window.PokerGarage;if(!G)return;const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let sequence=0,viewerLoad=null;
-const garageRendererRevision='20261218-champions';
+const garageRendererRevision='20261218-road-kit';
 function loadViewer(){if(window.pokerCreateGarage3D)return Promise.resolve();if(!viewerLoad)viewerLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./app-garage-3d.js?v='+garageRendererRevision+'-roster2';script.onload=resolve;script.onerror=()=>{viewerLoad=null;reject(Error('Не удалось загрузить 3D-просмотр'));};document.head.appendChild(script);});return viewerLoad;}
 
 const wardrobeSource=G.compactHallArt?G.wardrobeImage('body','bodySlim'):new Image();
@@ -108,7 +108,7 @@ function paintSavedVehicle(canvas,look,options){
  if(canvas.dataset.rosterVehicle)canvas.dispatchEvent(new Event('roster-vehicle-ready',{bubbles:true}));
  canvas.setAttribute('aria-busy','false');if(loading)loading.hidden=true;};
  if((!transport||transport==='kart')&&look.villaKit?.vehicle>=8&&look.villaKit.vehicle<=16){
-  return G.prizeCar(look.villaKit.vehicle).then(apply,failed)
+  return G.prizeCar(look.villaKit.vehicle,look.roadLevel).then(apply,failed)
  }
  if(savedVehicleCache.has(key)){apply(savedVehicleCache.get(key));return;}
  const remember=image=>{savedVehicleCache.set(key,image);while(savedVehicleCache.size>24)savedVehicleCache.delete(savedVehicleCache.keys().next().value);};
@@ -124,10 +124,10 @@ function paintSavedVehicle(canvas,look,options){
     if(savedVehicleCache.has(key)){apply(savedVehicleCache.get(key));return;}
     clearTimeout(savedVehicleIdle);
     try{
-     if(savedVehicleViewer&&(savedVehicleViewer._series!==JSON.stringify(look.villaKit)||savedVehicleViewer.state.parking!==parking||savedVehicleViewer.state.roster!==roster||savedVehicleViewer.state.profileHD!==profileHD||savedVehicleViewer._transport!==(look.transport||'kart')))releaseSavedVehicleViewer();
+     if(savedVehicleViewer&&(savedVehicleViewer._level!==look.roadLevel||savedVehicleViewer._series!==JSON.stringify(look.villaKit)||savedVehicleViewer.state.parking!==parking||savedVehicleViewer.state.roster!==roster||savedVehicleViewer.state.profileHD!==profileHD||savedVehicleViewer._transport!==(look.transport||'kart')))releaseSavedVehicleViewer();
      if(!savedVehicleViewer){savedVehicleHost=document.createElement('div');savedVehicleHost.style.cssText='position:fixed;left:-10000px;top:0;width:900px;height:600px;pointer-events:none';if(parking){savedVehicleHost.style.width="1500px";savedVehicleHost.style.height="1000px";}else if(profileHD){savedVehicleHost.style.width=previewScale>1?'1080px':'1350px';savedVehicleHost.style.height=previewScale>1?'720px':'900px';}document.body.append(savedVehicleHost);savedVehicleViewer=window.pokerCreateGarage3D(savedVehicleHost,look,{yaw,pitch,manual:true,snapshotOnly:true,parking,night,neon,roster,profileHD,previewScale});if(!savedVehicleViewer)throw Error('3D-просмотр недоступен');}
      else{if(savedVehicleViewer._vehicleGeometry!==geometryKey)savedVehicleViewer.update(look);savedVehicleViewer.state.yaw=yaw;savedVehicleViewer.state.pitch=pitch;savedVehicleViewer.state.neon=neon;savedVehicleViewer.state.parking=parking;savedVehicleViewer.setNight(night);}
-     savedVehicleViewer._series=JSON.stringify(look.villaKit);savedVehicleViewer._transport=look.transport||'kart';savedVehicleViewer._vehicleGeometry=geometryKey;const image=savedVehicleViewer.snapshot();if(trim)trimShelfArt(image);remember(image);apply(image);if(!lightingOnly)window.pokerGaragePreviewCache.write(key,image);
+     savedVehicleViewer._level=look.roadLevel;savedVehicleViewer._series=JSON.stringify(look.villaKit);savedVehicleViewer._transport=look.transport||'kart';savedVehicleViewer._vehicleGeometry=geometryKey;const image=savedVehicleViewer.snapshot();if(trim)trimShelfArt(image);remember(image);apply(image);if(!lightingOnly)window.pokerGaragePreviewCache.write(key,image);
     }catch(error){releaseSavedVehicleViewer();failed();console.warn('Saved vehicle render failed',error);}
     finally{savedVehicleIdle=setTimeout(releaseSavedVehicleViewer,8000);}
    };
@@ -159,7 +159,7 @@ window.pokerPaintGarageRoom=function(world,garage){if(!world)return;const room=w
  const paintGarage=()=>{if(!world.isConnected||room.dataset.space!=='garage')return;const shelf=world.querySelector('.garage-shelf-inventory'),shelfKey=JSON.stringify({progress:room.dataset.levelProgress,loadout:look,stats:garage&&garage.stats});if(shelf&&shelf._garagePaintKey!==shelfKey){shelf._garagePaintKey=shelfKey;shelf._garage=garage;const slots=G.rewardShelfSlots({...garage,loadout:{}}).slice(0,3);shelf.innerHTML=window.pokerGarageShelf(garage,Number(room.dataset.levelProgress),slots);paintShelf(shelf,{...garage,rewardSlots:slots});}const slot=room.dataset.garageVehicle;
  const imported=room.dataset.adminGarage==='true'&&({'1':'mustang-gt500','2':'bmw-e60'})[slot];
  const canvas=world.querySelector('.player-hall__parked-kart');
- if(imported)paintSavedVehicle(canvas,{...G.defaults,...garage?.importedCars?.[imported]},{transport:imported});
+ if(imported)paintSavedVehicle(canvas,{...G.defaults,...garage?.importedCars?.[imported],roadLevel:look.roadLevel},{transport:imported});
  else if(!slot||['0','5','6','7'].includes(slot))paintSavedVehicle(canvas,look,{transport:({'5':'bicycle','6':'scooter','7':'hoverboard'})[slot]||'kart',bicycle:garage?.bicycle?.loadout,scooter:garage?.scooter?.loadout});};
  const revision=(world._garagePaintRevision||0)+1;world._garagePaintRevision=revision;
  // Let the camera finish before canvas pixel processing and wardrobe composition.

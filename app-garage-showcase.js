@@ -14,7 +14,7 @@ function transportName(d){const v=d.garage?.loadout?.villaKit?.vehicle;if(v!=nul
 function transportDescription(d){const motor=garage().levelVehicles?.find(x=>x.id===d.garage?.loadout?.villaKit?.vehicle);if(motor)return motor.level+' уровень · '+motor.detail;return garage().adminTransport(d.selectedTransport)?(d.garage.importedCar?.paint&&d.garage.importedCar.paint!=='classic'?garage().item('paint',d.garage.importedCar.paint).title:'Заводская окраска'):d.selectedTransport==='bicycle'?'3D-велосипед · улучшения с 1-го по 12-й уровень':d.selectedTransport==='hoverboard'?'Skyboard · четыре подъёмных двигателя':d.selectedTransport==='scooter'?'3D-самокат · улучшения с 3-го по 12-й уровень':garage().item('paint',d.garage.loadout.paint).title;}
 function badgeMarkup(look){return (look.badges||[]).map(id=>{const def=garage().badgeDefinitions.find(b=>b[0]===id);return def?'<span class="garage-showcase__badge" title="'+esc(def[1])+'"><canvas width="96" height="96" data-showcase-badge="'+esc(id)+'" role="img" aria-label="'+esc(def[1])+'"></canvas></span>':'';}).join('');}
 function paintBadges(root){root.querySelectorAll('[data-showcase-badge]').forEach(c=>c.getContext('2d').drawImage(garage().badgeCanvas(c.dataset.showcaseBadge,root._showcase?.garage?.loadout),0,0,96,96));}
-function vehicleLook(d,look){return garage().adminTransport(d?.selectedTransport)?{...garage().defaults,...d.garage.importedCar}:look;}
+function vehicleLook(d,look){return garage().adminTransport(d?.selectedTransport)?{...garage().defaults,...d.garage.importedCar,roadLevel:look.roadLevel}:look;}
 function prizeVehicle(look){
  const id=look.villaKit?.vehicle
  return Number.isInteger(id)&&id>=0&&id<17&&look.villaKit.paint!==id
@@ -23,7 +23,7 @@ async function carCanvas(c,look){
  if(prizeVehicle(look)){
   await ensurePortraitRenderer()
   if(garage()?.prizeCar){
-   const art=await garage().prizeCar(look.villaKit.vehicle)
+   const art=await garage().prizeCar(look.villaKit.vehicle,look.roadLevel)
    if(!c.isConnected)return
    c.width=art.width;c.height=art.height;c.getContext('2d').drawImage(art,0,0)
    c.dataset.newsVehicle='ready';c.dispatchEvent(new Event('roster-vehicle-ready'));return

@@ -1067,7 +1067,7 @@ c.strokeStyle=silver?'#e9f2f780':'#ffe6aa80';c.lineWidth=.45;c.beginPath();c.mov
 const defaults={carry:'none',chassis:'classic',wheelColor:'',hair:'hairNatural',body:'bodySlim',hat:'none',glassTint:'original',glasses:'none',watch:'none',ring:'none',bracelet:'none',gloves:'none',belt:'none',necklace:'none',brakes:'stock',nitrous:'none',seat:'none',pedals:'classic',tow:'none',vinyl:'none',vinylText:'',windshield:'none',headlights:'classic',fenders:'none',spoiler:'none',mirrors:'none',frontBumper:'none',rearBumper:'none',sideSkirts:'none',suspension:'standard',steering:'classic',turbine:'classic',exhaust:'classic',badge:'none',badges:[],paint:'classic',wheels:'classic',wheelSize:'standard',tyreWidth:'standard',tyres:'standard',light:'cyan',helmet:'none',visor:'open',suit:'none',pants:'boxers',trim:'classic',upholstery:'classic',cards:'tens',chips:'classic',patch:'none',patchText:'',shoes:'none',number:'А217КМ',region:'54',target:'wheels:silver'};
 function stats(s){return {...Object.fromEntries(['best','runs','chips','level','prizeTotal'].map(k=>[k,Math.max(0,Math.floor(Number(s&&s[k])||0))])),earnedHonors:Array.isArray(s&&s.earnedHonors)?s.earnedHonors.filter(id=>/^(month:\d{2}\.\d{4}|year:\d{4})$/.test(id)):[],earnedBadges:Array.isArray(s&&s.earnedBadges)?s.earnedBadges.filter(id=>badgeDefinitions.some(b=>b[0]===id)):[]};}
 // Display server-saved equipment consistently; unlock checks remain in normalize(..., true) on save.
-function savedLoadout(value,s){const out=normalize(value,{...stats(s),level:100});if(value?.villaJewels)out.villaJewels=value.villaJewels;
+function savedLoadout(value,s){const out=normalize(value,{...stats(s),level:100});out.roadLevel=s?.level??value?.roadLevel??0;if(value?.villaJewels)out.villaJewels=value.villaJewels;
  if(value?.villaKit)out.villaKit=value.villaKit;
  return applyVillaLook(out);}
 function catalog(s){s=stats(s);return items.map(i=>i.metric==='honor'?{...i,value:s.earnedHonors.filter(id=>id.startsWith(i.honor)).length,unlocked:s.earnedHonors.some(id=>id.startsWith(i.honor)),condition:i.kind==='ring'?'Награда «Игрок месяца»':'Награда «Чемпион года»'}:i.metric==='achievement'?{...i,value:s.earnedBadges.includes(i.achievement)?1:0,unlocked:s.level>=CAR_UNLOCK_LEVEL&&s.earnedBadges.includes(i.achievement)}:({...i,value:s.level,unlocked:s.level>=i.target,condition:i.target===0?'Бесплатно · доступно сразу':s.level>=i.target?'Открыто на уровне '+i.target:'Откроется на уровне '+i.target}));}
@@ -1873,19 +1873,55 @@ function roadSetup(look,level){
  const v=roadVehicles.find(x=>x.id===id)
  return v&&(!v.level||level>=v.level)?roadStats(id,level):null
 }
-async function prizeCar(id){
+// Projected hub centres and radii on the trimmed artwork, normalized to 300 px width.
+const hubLayout=[
+ [[23,60,13,22],[160,67,18,26]],[[34,130,19,34],[151,155,15,23]],
+ [[24,83,10,20],[142,94,17,28]],[[28,62,11,16],[162,71,13,19]],
+ [[20,104,10,16],[49,106,11,18],[175,112,17,23]],[[12,64,7,17],[121,87,10,22]],
+ [[19,59,11,24],[142,70,19,27]],[[30,76,11,21],[172,86,17,26]],
+ [[51,67,13,16],[194,70,16,19]],[[49,49,14,16],[206,53,17,18]],
+ [[32,50,16,19],[174,55,18,20]],[[36,49,10,12],[237,51,13,14]],
+ [[258,157,22,22]],[[255,111,24,24]],[[47,112,30,30],[247,112,32,32]],
+ [[47,65,13,16],[191,69,15,18]]
+]
+function finishPrize(cv,id,level){
+ const stage=roadStats(id,level)?.stage
+ if(!stage||!hubLayout[id])return cv
+ const c=cv.getContext('2d'),scale=cv.width/300
+ for(const [x,y,a,b] of hubLayout[id]){
+  c.save();c.scale(scale,scale);c.translate(x,y);c.scale(a,b)
+  const metal=c.createLinearGradient(-.6,-1,.45,1)
+  const tones=stage===5?['#875121','#fff3b7','#c18a41','#69401f','#ffdb87']:['#536170','#f4f9ff','#a2acb6','#343942','#e1e6e9']
+  tones.forEach((v,i)=>metal.addColorStop(i/4,v))
+  function rim(r,w,color){c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+  if(stage>=2){
+   c.fillStyle='#11151be8';c.beginPath();c.arc(0,0,.94,0,Math.PI*2);c.fill()
+   rim(.62,.27,'#464a4d')
+   c.fillStyle='#ba3221';c.fillRect(.39,-.31,.27,.54)
+   c.fillStyle=metal
+   const spokes=[7,6,5,9,6,8,7,14,12,5,7,16,8,12,5,14][id]
+   for(let j=0;j<spokes;j++){c.rotate(2*Math.PI/spokes);c.beginPath();c.moveTo(-.06,.12);c.lineTo(.015,.94);c.lineTo(.12,.94);c.lineTo(.045,.15);c.fill()}
+  }
+  rim(.94,.105,metal)
+  if(stage>=3){rim(.2,.14,metal);rim(.12,.1,'#192024')}
+  if(stage>=4){c.shadowColor=stage===5?'#ffbf57':'#5fdafa';c.shadowBlur=scale*1.35;rim(1.055,.043,stage===5?'#ffe593':'#96eaff')}
+  c.restore()
+ }
+ return cv
+}
+async function prizeCar(id,level=0){
  if(levelVehicles.some(v=>v.id===id)){
   const img=await prizeImage('level-'+id),cv=document.createElement('canvas')
   cv.width=img.naturalWidth;cv.height=img.naturalHeight
   cv.getContext('2d').drawImage(img,0,0)
-  return cv
+  return finishPrize(cv,id,level)
  }
  if(Number.isInteger(id)&&id>=8&&id<=11){
   const img=await prizeImage('motors')
   const [x,y,w,h]=[[134,8,990,330],[71,344,1112,301],[112,653,1048,301],[8,967,1224,287]][id-8]
   const cv=document.createElement('canvas');cv.width=w;cv.height=h
   cv.getContext('2d').drawImage(img,x,y,w,h,0,0,w,h)
-  return cv
+  return finishPrize(cv,id,level)
  }
  if(!Number.isInteger(id)||!prizeBounds[id])throw Error('Unknown vehicle')
  const img=await prizeImage('car-'+id)
@@ -1893,10 +1929,10 @@ async function prizeCar(id){
  const cv=document.createElement('canvas')
  cv.width=1536;cv.height=bottom-top+2*pad
  cv.getContext('2d').drawImage(img,0,pad-top)
- return cv
+ return finishPrize(cv,id,level)
 }
-async function prizeGarage(id,character,sunset=false){
- const [room,car]=await Promise.all([prizeImage(sunset?'sunset':'garage'),prizeCar(id)])
+async function prizeGarage(id,character,sunset=false,level=0){
+ const [room,car]=await Promise.all([prizeImage(sunset?'sunset':'garage'),prizeCar(id,level)])
  const cv=document.createElement('canvas')
  cv.width=1600;cv.height=900
  const c=cv.getContext('2d')

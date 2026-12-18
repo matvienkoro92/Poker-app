@@ -793,7 +793,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
         if(studio){
           const look={...data.garage.loadout,villaJewels:{arms:[[1],[]],ring:a.i??null,gold:data.collections.counts[a.i]>=2}}
           if(a.i!=null)look.villaKit={...look.villaKit,outfit:a.i}
-          Promise.all([look.villaKit?.outfit!=null?studio.loadWardrobe(look):null,a.car?studio.prizeCar(a.i):null]).then(async ([,car])=>{
+          Promise.all([look.villaKit?.outfit!=null?studio.loadWardrobe(look):null,a.car?studio.prizeCar(a.i,data.garage.stats.level):null]).then(async ([,car])=>{
             if(!stage.isConnected)return
             const dressed=look.villaKit?.outfit!=null
             let art=dressed?studio.royalPortrait(look,1):data._characterArt

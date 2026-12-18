@@ -107,7 +107,7 @@ async function previewOutfit(i,n){
  async function swap(){
   change.disabled=true
   try{
-   const shot=await studio.prizeGarage(car,art,kit.interior===8)
+   const shot=await studio.prizeGarage(car,art,kit.interior===8,motorLevel)
    if(!box.isConnected)return
    surface.getContext('2d').drawImage(shot,0,0)
    scene.querySelector('small').textContent=titles[car]+' · '+themes[car].split('|')[0]
@@ -153,7 +153,7 @@ function loadArt(name){
 }
 async function tile(cv,x){
  const rect=pieces[x.art]||fleet[x.art]||(x.art==='look-8'?[117,245,785,542]:null)
- const src=x.art==='look-8'?await loadArt('look-8'):rect?await loadArt(pieces[x.art]?'insignia':'fleet'):x.slot==='vehicle'?await parent.PokerGarage.prizeCar(x.id):await loadArt(x.art==='absolute'?'royal':x.art)
+ const src=x.art==='look-8'?await loadArt('look-8'):rect?await loadArt(pieces[x.art]?'insignia':'fleet'):x.slot==='vehicle'?await parent.PokerGarage.prizeCar(x.id,motorLevel):await loadArt(x.art==='absolute'?'royal':x.art)
  const [sx,sy,w,h]=rect||[0,0,src.width,src.height]
  const scale=Math.min(cv.width/w,cv.height/h)*.93
  cv.getContext('2d').drawImage(src,sx,sy,w,h,(cv.width-w*scale)/2,(cv.height-h*scale)/2,w*scale,h*scale)
@@ -203,7 +203,7 @@ async function previewReward(cv,x){
  }
  if(!portrait)throw Error('portrait')
  if(x.slot==='vehicle'||x.slot==='interior'){
-  const scene=await G.prizeGarage(k.vehicle??8,portrait,k.interior===8)
+  const scene=await G.prizeGarage(k.vehicle??8,portrait,k.interior===8,motorLevel)
   c.drawImage(scene,0,0,1200,690)
   if(demo||k.vehicle==null)cv.insertAdjacentHTML('afterend','<small>Демонстрационный комплект для примерки</small>')
  }else if(x.art==='absolute'){
