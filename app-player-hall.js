@@ -623,6 +623,13 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
   }
   const prizeNames=['Mystery','Тракторист','Боевой Касарь','Magic','Нокаут','Фаст-трек','Боевой Пятак','Royal']
   const cupDays=['monday','tuesday','wednesday','thursday','friday','saturday','sunday','month']
+  const villaUpgrades=[
+    [5,'Табличка с ником'],[10,'Подсветка парадного входа'],[15,'Гостиная «Клуб»'],
+    [20,'Отделка домашнего бара'],[25,'Панорамный камин'],[30,'Подсветка бассейна'],
+    [35,'Пергола над террасой'],[40,'Рифовый аквариум'],[45,'Киноэкран в гостиной'],
+    [50,'Каменные карнизы и латунь'],[60,'Дизайнерский диван'],[70,'Контурный свет в гараже'],
+    [80,'Водные панели'],[90,'Парадный фасад'],[100,'Знак резиденции Legend']
+  ]
   function prizeSnapshot(h){
     const c=h.collections
     return {milestones:(c.milestones||[]).map(x=>x.art),wins:c.wins,counts:c.counts,absolute:c.absolute===true,months:(h.garage?.stats?.earnedHonors||[]).filter(s=>/^month:\d\d\.\d{4}$/.test(s)).sort(),level:h.garage?.stats?.level||1}
@@ -657,10 +664,11 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
       const look=looks.at(-1)
       const equipment=(data.collections.levelInventory||[]).filter(row=>row.level>old.level&&row.level<=now.level)
       const count=items.length+equipment.reduce((sum,row)=>sum+row.names.length,0)
-      const highlights=[...names.slice(0,-1),...access,...other]
+      const villa=villaUpgrades.filter(([n])=>old.level<n&&n<=now.level).map(([,name])=>'Вилла в городе · '+name)
+      const highlights=[...villa,...names.slice(0,-1),...access,...other]
       const details=equipment.map(row=>row.title+' · '+row.names.join(', '))
       if(highlights.length>5)details.unshift(...highlights.splice(4))
-      if(count||access.length)list.push({title:'Уровень '+now.level,caption:look?'Новый образ · '+look.title:'Новые вещи · '+count,level:true,look:look?.id,text:highlights.join(' · '),details})
+      if(count||access.length||villa.length)list.push({title:'Уровень '+now.level,caption:look?'Новый образ · '+look.title:'Награды · '+(count+access.length+villa.length),level:true,look:look?.id,text:highlights.join(' · '),details})
     }
     return list
   }

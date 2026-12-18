@@ -34,3 +34,23 @@ test('absolute facade and runner require the full set independently of level',()
  assert.match(full.signs[0],/ABSOLUTE/)
  assert.equal(full.parts.filter(p=>p.at(-1)===Math.PI/4).length,8)
 })
+
+test('villa upgrades are additive, keep the entrance open and do not award an Absolute crown',()=>{
+ const source=fs.readFileSync(require.resolve('../scripts/city-game/villa.mjs'),'utf8')
+ const render=vm.runInNewContext(source.slice(source.indexOf('function residenceUpgrades('))+'\nresidenceUpgrades',{Image:class{}})
+ const draw=(level,absolute=false)=>{
+  const objects=[],save=(...args)=>objects.push(args)
+  const materials={light:{clone:()=>({color:{set(){}},emissive:{set(){}}})},roof:{map:{clone:()=>({repeat:{set(){}},offset:{set(){}}})}}}
+  render({nick:'Salamander',level,absolute},save,save,save,save,save,materials,[])
+  return objects
+ }
+ assert.equal(draw(4).length,0)
+ for(const n of [5,10,15,20,25,30,35,40,45,50,60,70,80,90,100]){
+  const parts=draw(n)
+  assert(parts.length>draw(n-1).length)
+  assert(!parts.some(([name])=>name.includes('ABSOLUTE')))
+  assert(!parts.some(([,x,y,z])=>Math.abs(x)<2&&z>=16&&y<3))
+ }
+ assert(draw(100,true).some(([name,,,z])=>name==='Salamander'&&z<20))
+ assert.equal(draw(100).filter(([name])=>name.startsWith('estate')).length,3)
+})
