@@ -398,6 +398,12 @@ void main(){
  float crest=sin(p.x*1.62-time*1.87+noise(q*.22)*3.+h*2.);
  float lace=smoothstep(1.07,1.41,crest*.55+.85*h+noise(q*5.)*.26);
  color=mix(color,foam,lace*(.09+.36*shore));
+ if(p.z>73. && p.x> -11. && p.x<49.){
+  float depth=p.z-76.-2.*sin(.17*p.x);
+  float nearSurf=1.-smoothstep(6.,22.,depth);
+  color=mix(color,vec3(.014,.56,.52)*(period>1.5?.14:.88),nearSurf*.52);
+  color+=vec3(.76,.88,.84)*(period>1.5?.12:.87)*nearSurf*smoothstep(.57,.98,sin(depth*2.7-time*1.37+h*3.)*.52+h*.72);
+ }
  color=mix(color,sky,.31*smoothstep(69.,230.,dist));
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
@@ -1961,9 +1967,6 @@ const backSea=mesh(new T.PlaneGeometry(490,340,65,56),waterMat,31,-.75,224);back
 box(turf,22,-.28,45,56,.39,18)
 // Lookout at the end of the cul-de-sac, beyond the garage turn.
 box(stone,0,.065,51,25,.13,6)
-box(white,0,.48,51.9,24.3,.85,.58)
-box(white,0,1.04,51.9,24.5,.14,.72)
-for(let x=-12;x<=12;x+=4)litPost(x,51.9,1.41)
 for(let x of [-9,9]){
  for(let z of [34,44])planted(x,z,z===34?8:6.5)
  planted(x*.62,50.25,8)
@@ -2488,11 +2491,6 @@ const lampRoof=new T.ConeGeometry(.53,.32,6)
   }
  }
  for(let j=0;j<7;j++)box(pavingMat,j*2-6,.067,50,1.99,.134,6)
- for(let j=-5;j<=5;j++){
-  box(limestone,j*2,.58,52,.28,1.16,.28)
-  box(lamp,j*2,1.19,52,.24,.1,.24)
- }
- for(let h of [.46,.91])box(brass,0,h,52,20,.065,.074)
  for(const x of [-5,5]){
   planted(x,49.5,7.8)
   walls.push([x,49.5,.87,.87])
@@ -3417,6 +3415,140 @@ const ball36=mesh(ball,white,-30,3,-85,.166,.166,.166)
  for(let j=0;j<11;j++)pole(gold,-18.42+.15*Math.sin(j),.318,-27.1+.44*Math.cos(j*2.7),.039,.012)
  walls.push([-18.86,-27,.62,.86])
  seed=keep
+}
+
+// South beach. Sand mesh and the player's feet use the same height field.
+const coast38=a=>76+2*Math.sin(a*.17)
+const sandY38=(a,b)=>.134-.016*Math.min(9,Math.max(0,b-54))-.116*Math.max(0,b-coast38(a))
+const lounges38=[],jet38=new T.Group(),wake38=new T.Group()
+scene.add(jet38);jet38.add(wake38)
+{
+ const save=seed
+function signboard(title,x,y,z,angle,w){
+ const t=tex(768,128,c=>{
+  c.fillStyle='#063833';c.fillRect(0,0,768,128)
+  c.strokeStyle='#c09954';c.lineWidth=5;c.strokeRect(5,5,758,118)
+  c.font='bold 72px Georgia';c.fillStyle='#ffe5a7';c.textAlign='center';c.fillText(title,384,89,720)
+ })
+ const plate=mesh(new T.PlaneGeometry(w,w/6),basic(0xffffff,{map:t}),x,y,z)
+ plate.rotation.y=angle;plate.castShadow=false
+}
+ const grains=tex(768,768,c=>{
+  c.fillStyle='#edd3a5';c.fillRect(0,0,768,768)
+  for(let i=0;i<91000;i++){
+   c.fillStyle=i%2?'#9652222a':'#fffef592';c.fillRect(R()*768,R()*768,1+R()*2,1.3)
+  }
+  for(let i=0;i<170;i++){
+   const u=768*R(),v=768*R()
+   c.strokeStyle='#7d532017';c.lineWidth=1+R()*2;c.beginPath();c.moveTo(u,v);c.quadraticCurveTo(u+28,v-7,u+54,v);c.stroke()
+  }
+ })
+ grains.repeat.set(10,8)
+ const sand=mat(0xffffff,{map:grains,bumpMap:grains,bumpScale:.023,vertexColors:true})
+ const geo=new T.PlaneGeometry(62,46,124,92).rotateX(-pi/2).translate(19,0,76)
+ const p=geo.attributes.position,colors=[]
+ for(let i=0;i<p.count;i++){
+  const a=p.getX(i),b=p.getZ(i),h=sandY38(a,b),wet=T.MathUtils.smoothstep(-h,.33,.79)
+  p.setY(i,h-.85*Math.max(0,Math.abs(a-19)-29))
+  colors.push(1-.39*wet,1-.42*wet,1-.36*wet)
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+ mesh(geo,sand,0,0,0).castShadow=false
+ for(const x of [12,18])walls.push([x,62.2,.36,.33])
+ for(let i=0;i<18;i++){
+  const a=-8+i*3.1
+  put(ball,i%2?white:signalRed,a,-.69,111,.18,.18,.18)
+ }
+ const coral=mat(0xf45437),mint=mat(0x068581),navy=mat(0x133352),canvas=mat(0xffefd2),sun=mat(0xffac20)
+ for(let i=0;i<54;i++){
+  const z=53.2+i*.43
+  box(woodgrain,0,sandY38(0,z)+.014,z,3.8,.044,.409)
+  for(const s of [-1,1])pole(brass,1.72*s,sandY38(0,z)+.039,z,.025,.01)
+ }
+ for(const s of [-1,1]){
+  for(let z=53;z<76;z+=4){
+   pole(walnut,s*2,.34,z,.086,.78);pole(lamp,s*2,.76,z,.081,.1)
+  }
+  for(const z of [56,62,70])planted(s*(4+R()*2),z,6+R()*3)
+ }
+ signboard('TWO ACES   •   BEACH CLUB',0,3.52,53,pi,5.6)
+ for(const x of [-2.64,2.64])pole(woodgrain,x,1.86,53,.13,3.7)
+ for(let i=0;i<46;i++){
+  const x=i%2?48:-10,z=55+Math.floor(i/2)*1.44
+  put(ball,limestone,x+R(),-.56,z,1.1+R(),.7+R(),1+R())
+  if(i%4<2&&z<78){planted(x, z,5+R()*4);clump31(x,.1,z,1.44)}
+ }
+ const panels=Array.from({length:12},(_,i)=>new T.ConeGeometry(1.95,.74,3,1,true,i*pi/6,pi/6))
+ for(const m of [canvas,mint,coral,navy,sun])m.side=T.DoubleSide
+ for(const [j,[x,z]] of [[-6,75],[9,73],[16,71],[23,74],[38,70],[43,75],[34,62]].entries()){
+  const m=[mint,coral,navy,sun][j%4]
+  pole(woodgrain,x,1.27,z,.045,2.64);pole(brass,x,2.95,z,.075,.14)
+  walls.push([x,z,.09,.09])
+  panels.forEach((g,i)=>put(g,i%2?canvas:m,x,2.56,z,1,1,1))
+  pole(walnut,x,.47,z+.28,.36,.065);pole(mint,x,.62,z+.45,.076,.25)
+  for(const s of [-1,1]){
+   const u=x+s*1.14,b=z+1.04
+   box(woodgrain,u,.23,b,.91,.11,2.04)
+   box(canvas,u,.34,b,.84,.13,1.96)
+   box(m,u,.417,b+.43,.77,.038,.51)
+   box(canvas,u,.72,b-.87,.85,.155,1.01).rotation.x=.94
+   box(m,u,.99,b-1,.69,.19,.24).rotation.x=.94
+   for(const a of [-1,1])for(const d of [-1,1])box(walnut,u+a*.36,.095,b+d*.8,.08,.28,.09)
+   lounges38.push([u,b]);walls.push([u,b,.44,1])
+  }
+ }
+ // Open bar, brass bottle rails, slatted roof and pendant lamps.
+ box(woodgrain,15,.04,59,10,.12,6)
+ box(teal,15,1.6,56.5,9,3.1,.22)
+ for(const x of [10.6,19.4])for(const z of [56.6,61.5])pole(walnut,x,1.85,z,.13,3.7)
+ for(let i=0;i<42;i++)box(woodgrain,9.87+i*.25,3.65,59,.208,.18,6.6)
+ box(teal,15,.56,61,8.6,1.05,.82);box(marble,15,1.14,61,9,.14,1.1)
+ for(let j=0;j<52;j++)box(brass,10.8+j*.164,.57,61.42,.033,.96,.04)
+ for(let i=0;i<3;i++){
+  const y=.86+i*.58
+  box(walnut,15,y,56.8,8,.09,.45)
+  for(let j=0;j<25;j++){
+   const x=11.4+j*.3,m=[mint,brass,coral,canvas][Math.floor(R()*4)]
+   pole(m,x,y+.18,56.91,.083,.27);pole(m,x,y+.34,56.91,.038,.15);pole(canvas,x,y+.17,56.91,.086,.072)
+  }
+ }
+ for(let x=12;x<=18;x+=1.5){
+  pole(iron,x,3,60.9,.014,1.24);pole(lamp,x,2.39,60.9,.154,.28)
+  put(new T.ConeGeometry(.38,.39,18),woodgrain,x,2.67,60.9,1,1,1)
+  pole(brass,x,.4,62.2,.06,.75);pole(mint,x,.81,62.2,.31,.14)
+ }
+ signboard('SALT   &   LIME',15,3.52,62.4,0,5)
+ walls.push([15,59,4.52,2.5])
+ for(let x of [9,21,24,36,41,44])planted(x,56,6+R()*4)
+ // Lifeguard lookout
+ for(const x of [26,29])for(const z of [66,69])pole(white,x,1.68,z,.108,3.45)
+ box(walnut,27.5,2.47,67.5,4,.2,4)
+ box(coral,27.5,3.18,67.5,3.2,1.24,3.2)
+ box(navy,27.5,4.31,67.5,3.08,1.04,3.08)
+ for(let x of [26,27.5,29])box(white,x,4.31,69.07,.088,1.15,.09)
+ box(white,27.5,4.94,67.5,4.2,.2,4.2)
+ signboard('LIFEGUARD   01',27.5,3.29,69.14,0,3.12)
+ for(let i=0;i<10;i++)box(woodgrain,27.5,.15+i*.244,62.92+i*.31,1.52,.13,.33)
+ pole(white,26,5.52,67,.04,2.8);box(mint,26.7,6.51,67,1.42,.79,.04)
+ walls.push([27.5,67,1.94,2.1],[27.5,64,.77,1.45])
+ for(let i=0;i<=12;i++)put(ball,i%2?white:coral,-9+i*3,-.67,100,.19,.22,.19)
+ for(let i=0;i<6;i++)put(ball,sun,29,-.67,85+i*3,.16,.23,.16)
+ for(const x of [30,34])pole(woodgrain,x,1.21,78,.09,3)
+ signboard('JET SKI   •   01',32,2.28,78,pi,4.32)
+ const ski=(g,m,x,y,z,w,h,d)=>mesh(g,m,x,y,z,w,h,d,jet38)
+ ski(ball,navy,0,.03,0,.68,.39,1.73)
+ ski(ball,canvas,0,.21,.03,.69,.28,1.69)
+ ski(ball,mint,0,.32,.61,.62,.34,1.02)
+ ski(ball,navy,0,.41,-.49,.38,.21,.83)
+ ski(ball,coral,0,.405,.95,.43,.22,.59)
+ ski(cyl,iron,0,.72,.56,.056,.66,.056).rotation.x=-.44
+ ski(cyl,iron,0,1.01,.42,.045,.93,.045).rotation.z=pi/2
+ for(const s of [-1,1]){
+  ski(cube,brass,.55*s,.29,-.4,.15,.058,1.45)
+  ski(cyl,navy,.37*s,1.01,.42,.064,.24,.064).rotation.z=pi/2
+  for(let i=0;i<15;i++)mesh(ball,white,s*(.42+.099*i),.08,-1.2-i*.31,.11+.16*R(),.043+.1*R(),.39,wake38)
+ }
+ seed=save
 }
 
 finish();
@@ -4774,11 +4906,11 @@ let cup29,order29='',ready29=0,toast29=0,drinking29=false
 const drinkColors=[0x502416,0xf2bc71,0xab6535,0xf5c13f]
 const drinks29=['Эспрессо','Капучино','Айс-латте','Лимонад']
 const now29=()=>performance.now()/1000
-const atCafe=()=>walking&&!seated&&px>=-29.9&&px<=-18.1&&pz>45.66&&pz<48.22
-const atSunset=()=>walking&&px< -12&&pz>33&&pz<53
+const atCafe=()=>bar38()||walking&&!seated&&px>=-29.9&&px<=-18.1&&pz>45.66&&pz<48.22
+const atSunset=()=>bar38()||walking&&px< -12&&pz>33&&pz<53
 function cafeTick(t,dt){
  for(const [actor,i,mix] of patrons){
-  const barman=i===0
+  const barman=i===0||i===5
   actor.visible=walking&&Math.hypot(px-actor.position.x,pz-actor.position.z)<36&&!gallery
   if(!actor.visible)continue
   mix.update(dt)
@@ -4788,9 +4920,9 @@ function cafeTick(t,dt){
   neck.rotation.y=Math.sin(t*.72+i)*.26
   neck.rotation.x=preparing?.35:.07*Math.cos(t*1.1+i)
   if(barman){
-   const target=atCafe()?Math.max(-25.65,Math.min(-19.62,px-.54)):-24
+   const target=i===5?(bar38()?T.MathUtils.clamp(px,11.8,18.2):15):atCafe()?Math.max(-25.65,Math.min(-19.62,px-.54)):-24
    actor.position.x+=Math.max(-dt*1.35,Math.min(dt*1.35,target-actor.position.x))
-   actor.rotation.y=pi+Math.max(-.84,Math.min(.84,(actor.position.x-px)*.28))
+   actor.rotation.y=(i===5?0:pi)+Math.max(-.84,Math.min(.84,(actor.position.x-px)*(i===5?-.28:.28)))
    for(const side of ['l','r']){
     const elbow=actor.getObjectByName('lowerarm_'+side)
     elbow.rotation.x=preparing?-1.31+Math.sin(t*9)*.35:-.49
@@ -4840,7 +4972,7 @@ function initCafe(){
    if(url.protocol!=='https:')throw Error()
    const key=url.hash.slice(1)||sessionStorage.getItem('monkey-coast-preview')
    if(!/^[A-Za-z0-9_-]{43}$/.test(key))throw Error()
-   url.search='?meet=sunset';url.hash=key
+   url.search=bar38()?'?meet=coast':'?meet=sunset';url.hash=key
   }catch{message.textContent='Приглашения доступны в онлайн-превью';return}
   link.value=url.href;link.hidden=false
   try{await navigator.clipboard.writeText(link.value);message.textContent='Ссылка скопирована · отправь её другу'}
@@ -4848,7 +4980,7 @@ function initCafe(){
  }
  try{
   const params36=new URL(parent.location.href).searchParams
-  const entries36={workout:[-16.58,-41.41,-1.7],chess:[-16.86,-31,-1.57],beach:[-22.14,-82,-1.57],bike:[-16.51,-18,-1.57],music:[-15.69,-27,-1.57]}
+  const entries36={coast:[0,59,pi-.32],ski:[32,84.6,pi],workout:[-16.58,-41.41,-1.7],chess:[-16.86,-31,-1.57],beach:[-22.14,-82,-1.57],bike:[-16.51,-18,-1.57],music:[-15.69,-27,-1.57]}
   const place36=params36.get('meet')
   if(Object.hasOwn(entries36,place36)){
    ;[px,pz,yaw]=entries36[place36];walking=true;dirty=true;lighting(1)
@@ -4862,6 +4994,72 @@ function initCafe(){
 }
 
 let seated=null
+let clock38=0,aboard38=false,speed38=0
+const swimming38=()=>walking&&!aboard38&&pz>86&&sandY38(px,pz)<-1.98
+const bar38=()=>walking&&pz>61.4&&pz<64&&px>10.4&&px<19.6
+function spot38(){
+ if(!walking||seated||pz<54)return ''
+ if(aboard38)return 'Вернуть гидроцикл'
+ if(Math.hypot(px-32,pz-87)<3.15)return 'На гидроцикл'
+ if(lounges38.some(([a,b])=>Math.hypot(px-a,pz-b)<2.06))return 'На шезлонг'
+ return ''
+}
+function use38(){
+ keys.clear();dirty=true
+ if(aboard38||pz>82){
+  aboard38=!aboard38;speed38=0;px=32;pz=aboard38?87:84.6;yaw=aboard38?pi:0
+ }else{
+  const [a,b]=lounges38.find(([a,b])=>Math.hypot(px-a,pz-b)<2.06)
+  seated={previous:[px,pz,yaw],beach:true};px=a;pz=b;yaw=pi
+ }
+}
+function marine38(dt,force,turn){
+ speed38+=((force>0?16:force<0?-4:0)-speed38)*(1-Math.exp(-dt*(force>0?1.35:3)))
+ yaw+=turn*dt*1.73
+ const z1=pz-Math.cos(yaw)*speed38*dt,x1=px+Math.sin(yaw)*speed38*dt
+ // Leave the swimming area behind the buoy line.
+ pz=T.MathUtils.clamp(z1,px<30?102:87,205)
+ px=T.MathUtils.clamp(x1,pz<102?30:-110,pz<102?45:140)
+ if(pz!==z1||px!==x1)speed38*=.75
+}
+function pose38(t,turn){
+ const swim=swimming38()
+ if(aboard38||swim){
+  const pitch=swim?(pace37?1.08:.28):.15
+  hero.rotation.order='YXZ';hero.rotation.x=pitch
+  hero.position.y=(aboard38?-.815:-1.99)+.048*Math.sin(t*3)
+  if(aboard38){hero.position.x-=.39*Math.sin(yaw);hero.position.z+=.39*Math.cos(yaw)}
+  if(swim){hero.position.x-=Math.sin(yaw)*.96*Math.sin(pitch);hero.position.z+=Math.cos(yaw)*.96*Math.sin(pitch)}
+  for(const s of [-1,1]){
+   const side=s===1?'l':'r',phase=t*(pace37?5:2)+s*pi/2
+   const set=(name,a,b,c)=>{
+    const bone=hero.getObjectByName(name+'_'+side)
+    standingPose.set(bone,bone.quaternion.clone());bone.rotation.set(a,b,c)
+   }
+   if(swim){
+    set('upperarm',pace37?-phase:-.73,0,-s*(.65+.24*Math.cos(phase)))
+    set('lowerarm',-.61-.44*Math.cos(phase),0,0)
+    set('thigh',.27*Math.cos(phase*3),0,0);set('calf',.32+.25*Math.sin(phase*3),0,0)
+   }else{
+    set('thigh',-1.25,0,s*.59);set('calf',1.55,0,0)
+    const upper=hero.getObjectByName('upperarm_'+side),fore=hero.getObjectByName('lowerarm_'+side),hand=hero.getObjectByName('hand_'+side)
+    const grip=V(s*.37,1.01,.42).applyAxisAngle(V(0,1,0),pi-yaw).add(V(px,-.75+.048*Math.sin(clock38*3),pz))
+    const align=(bone,end,point)=>{
+     standingPose.set(bone,bone.quaternion.clone())
+     const q=bone.parent.worldToLocal(point.clone()).sub(bone.position).normalize()
+     bone.quaternion.setFromUnitVectors(end.position.clone().multiply(bone.scale).normalize(),q)
+    }
+    const elbow=hero.localToWorld(V(s*.45,1.05,.48))
+    align(upper,fore,elbow);align(fore,hand,grip)
+   }
+  }
+  if(swim){
+   const neck=hero.getObjectByName('neck_01')
+   standingPose.set(neck,neck.quaternion.clone());neck.rotation.x=-pitch*.86
+  }
+ }
+}
+
 const standingPose=new Map()
 const nearbyBench=()=>!walking||typeof landingSeats==='undefined'?null:landingSeats.find(([a,b])=>Math.hypot(px-a,pz-b)<1.86)
 const onPier=(a,b)=>a< -10.6&&(
@@ -4894,6 +5092,7 @@ function roadOK(a,b){
 function free(a,b,cam=false){
  if(!cam&&(parkedAt(a,b,.38)||approachingVehicle(px,pz,a,b,true)))return false
  if(b< -329&&locateRoad(a,b).dist<(cam?11.2:8.72))return true
+ if(b>=49&&((a> -9&&a<46&&b<54)||(b>=54&&a> -8.7&&a<(b>84?28:46)&&b<111||a>=28&&a<46&&b>=84&&b<87)||cam&&b>=54))return cam||!walls.some(([u,w,r,h])=>Math.abs(u-a)<r+.31&&Math.abs(w-b)<h+.31)
  if(!(a>=-35.44&&a<=-22.8&&b>=-95.51&&b<=-74.49&&(a<=-24.62||Math.abs(b+82.5)<2.06||Math.abs(b+87.5)<2.06))&&!(a>=-23.48&&a<=-10&&b>=-319.44&&b<=19.44)&&!onPier(a,b)&&!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
    a>7&&a<42&&b>19.5&&b<28.5||
    a>11.4&&a<70.65&&b>-10.4&&b<50||
@@ -4919,6 +5118,7 @@ function interact(){
     ;[px,pz,yaw]=seated.previous
     seated=null;dirty=true;keys.clear();return
    }
+   if(spot38()){use38();return}
    if(typeof spot36==='function'&&spot36()){open36(spot36());return}
    const bench=nearbyBench()
    if(bench){
@@ -4942,7 +5142,7 @@ function interact(){
 }
 $('#action').onclick=interact
 addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyE')interact()})
-$('#reset').onclick=()=>{if(ride36)open36('');order29='';ready29=0;drinking29=false;seated=null;walking=true;route='walk';px=44;pz=14;yaw=pi;x=44;z=24;angle=-pi/2;steer=v=throttle=braking=reverseDelay=drift33=0;dirty=true;keys.clear()}
+$('#reset').onclick=()=>{aboard38=false;speed38=0;if(ride36)open36('');order29='';ready29=0;drinking29=false;seated=null;walking=true;route='walk';px=44;pz=14;yaw=pi;x=44;z=24;angle=-pi/2;steer=v=throttle=braking=reverseDelay=drift33=0;dirty=true;keys.clear()}
 $('#home').hidden=true
 $('#classic').hidden=true
 $('#villa').hidden=!bridge
@@ -4984,7 +5184,8 @@ function movePlayer(dt){
  const force=+keys.has('up')-keys.has('down'),turn=+keys.has('right')-keys.has('left')
  if(walking){
   let traveled=0
-  if(!seated){
+  if(aboard38)marine38(dt,force,turn)
+  else if(!seated){
   if(typeof ride36!=='undefined'&&ride36){
    velocity36+=((force>0?7:force<0?-2:0)-velocity36)*(1-Math.exp(-dt*(force<0?5:2.2)))
    yaw+=turn*dt*1.77
@@ -4999,7 +5200,7 @@ function movePlayer(dt){
   }else{
   held37=force>0?held37+dt:0
   const fast=force>0&&!keys.has('stroll')&&(keys.has('sprint')||held37>.64)
-  const target=force*(fast?4.65:1.75)
+  const target=force*(swimming38()?2.45:fast?4.65:1.75)
   pace37=force?pace37+T.MathUtils.clamp(target-pace37,-dt*12,dt*9):0
   yaw+=turn*dt*2.15
   const count=Math.ceil(Math.abs(pace37*dt)/.14)||1
@@ -5016,7 +5217,8 @@ function movePlayer(dt){
   }
   if(!traveled)pace37=held37=blend37=0
   hero.position.set(px,seated?-.061:roadY(px,pz)+(pz>28&&Math.abs(px)>7&&px<10?.145:pz< -340&&locateRoad(px,pz).dist>7.25&&!nearJ(px,pz,16)?.15:(pz>-340&&Math.abs(px)>(pz>=-320&&pz<16?5.57:7)&&(px<11||pz< -11)&&pz<19?.18:.035)),pz)
-  hero.rotation.y=pi-yaw
+  if(pz>=53)hero.position.y=sandY38(px,pz)+(seated?-.38:0)
+  hero.rotation.x=0;hero.rotation.y=pi-yaw
   const moving=traveled>0?Math.min(1,Math.abs(pace37)/1.2):0
   hero.Walk.weight=moving*(1-blend37)
   if(hero.Run){hero.Run.weight=moving*blend37;hero.Run.time=hero.Walk.time=phase37}
@@ -5024,6 +5226,7 @@ function movePlayer(dt){
   standingPose.clear()
   hero.Idle.weight=1-moving;hero.mix.update(dt)
   if(seated)seatedPose()
+  if(pz>82)pose38(clock38+=dt,turn)
  }else{
   pace37=held37=blend37=0
   drivetrain(dt,force,turn)
@@ -5069,12 +5272,14 @@ function movePlayer(dt){
  action.hidden=walking&&!nearCar()&&!bench&&!seated
  action.textContent=seated?'Встать · E':bench?'На скамейку · E':walking?'Сесть · E':Math.abs(v)>.65?'Стоп':'Выйти · E'
  if(typeof spot36==='function'&&spot36()){action.hidden=false;action.textContent=spot36()+' · E'}
+ if(spot38()){action.hidden=false;action.textContent=spot38()+' · E'}
  $('#view').hidden=walking
  $('#up').textContent=walking?(blend37>.5?'Бег':'Идти'):'Газ'
  $('#down').textContent=walking?'Назад':'Тормоз'
  if(typeof ride36!=='undefined'&&ride36){$('#up').textContent='Ехать';$('#down').textContent='Тормоз'}
+ if(aboard38||swimming38())$('#up').textContent=aboard38?'Газ':'Плыть'
  document.body.classList.toggle('foot',walking)
- $('#note').textContent=seated?'':walking&&px< -11&&pz<20?(Math.abs(pz+43)<7?"Воркаут":[-31,-114,-199].some(b=>Math.abs(pz-b)<4)?"Шахматы":"Приморский парк"):walking&&px< -12?(pz>43&&px> -32?'Sunset Café':'Закатный пирс'):!walking&&z>32?'Закатная набережная · к пирсу пешком':walking?(nearCar()?'':distance>30?'Карт · '+distance+' м':pz<17&&px>38?'Прямо в гараж · W':'' ):x>9?'Через ворота, затем направо':z<-270?wayfinding(x,z,angle):z>13&&z<32&&Math.cos(angle)<-.4?'Вилла слева':''
+ $('#note').textContent=seated?'':walking&&pz>50?(aboard38?'Гидроцикл · '+Math.round(Math.abs(speed38)*3.6)+' км/ч':swimming38()?'Заплыв · развернись к пляжу':pz>77?'Гидроцикл у жёлтых буйков':'Городской пляж'):walking&&px< -11&&pz<20?(Math.abs(pz+43)<7?"Воркаут":[-31,-114,-199].some(b=>Math.abs(pz-b)<4)?"Шахматы":"Приморский парк"):walking&&px< -12?(pz>43&&px> -32?'Sunset Café':'Закатный пирс'):!walking&&z>32?'Закатная набережная · к пирсу пешком':walking?(nearCar()?'':distance>30?'Карт · '+distance+' м':pz<17&&px>38?'Прямо в гараж · W':'' ):x>9?'Через ворота, затем направо':z<-270?wayfinding(x,z,angle):z>13&&z<32&&Math.cos(angle)<-.4?'Вилла слева':''
 }
 // Campaign map origin 571,581. The legacy world has the house at 98,147.
 const atlas=(a,b)=>[571+(a-55)/5.6,581+(b-11)/5.6]
@@ -5098,11 +5303,11 @@ function mapPlace(id,a,b){
 }
 $('#district').onclick=()=>{
  keys.clear()
- const lines=[[[44,24],[0,24],[0,-340]],[[0,24],[0,40],[-43,40]],[[-26,40],[-26,47]],...districtRoutes]
+ const lines=[[[44,24],[0,24],[0,-340]],[[0,24],[0,40],[-43,40]],[[0,40],[0,76],[32,76],[32,87]],[[-26,40],[-26,47]],...districtRoutes]
  const trace=lines.map(r=>'M'+r.map(([a,b])=>atlas(a,b).join(',')).join('L')).join(' ')
  $('#routeBorder').setAttribute('d',trace);$('#routeLine').setAttribute('d',trace)
  mapPlace('#myKart',x,z);mapPlace('#myPlace',walking?px:x,walking?pz:z)
- $('#locationText').textContent=walking?'До карта · '+Math.round(Math.hypot(px-x,pz-z))+' м':'За рулём · до гаража '+Math.round(Math.hypot(x-44,z-24))+' м'
+ $('#locationText').textContent=walking&&pz>51?'Городской пляж · до виллы '+Math.round(Math.hypot(px-44,pz-24))+' м':walking?'До карта · '+Math.round(Math.hypot(px-x,pz-z))+' м':'За рулём · до гаража '+Math.round(Math.hypot(x-44,z-24))+' м'
  atlasPanel.showModal()
 }
 $('#closeAtlas').onclick=()=>atlasPanel.close()
@@ -5289,9 +5494,9 @@ async function prepareAssets(){
  for(let clip of source.animations)p[clip.name]=p.mix.clipAction(clip.name==='Walk'?clips37[0]:clip).play()
  people.push(p)
  }
- for(const [i,[a,b,theta,k]] of [[-24,49.83,pi,6],[-29.08,44.96,pi/2,1],[-26.92,44.96,-pi/2,3],[-18.72,44.96,-pi/2,5],[-20.88,44.96,pi/2,7]].entries()){
+ for(const [i,[a,b,theta,k]] of [[-24,49.83,pi,6],[-29.08,44.96,pi/2,1],[-26.92,44.96,-pi/2,3],[-18.72,44.96,-pi/2,5],[-20.88,44.96,pi/2,7],[15,59.98,0,1],[12,62.2,pi,3],[18,62.2,pi,5]].entries()){
   const actor=cloneSkin(source.scene)
-  scene.add(actor);actor.position.set(a,i?-.109:.29,b);actor.rotation.y=theta
+  scene.add(actor);actor.position.set(a,i===5?.1:i>5?0:i?-.109:.29,b);actor.rotation.y=theta
   hat(actor.getObjectByName('PokerCrown'),k)
   actor.getObjectByName('Sunglasses').visible=i===1||i===3
   actor.traverse(o=>{
@@ -5896,6 +6101,10 @@ async function start() {
     time += dt;
     if($('#sunset29').open||play36.open)keys.clear()
     if(!gallery&&!atlasPanel.open)movePlayer(dt)
+    jet38.position.set(aboard38?px:32,-.75+.048*Math.sin(time*3),aboard38?pz:87)
+    jet38.rotation.set(.033*Math.sin(time*3)-speed38*.005,aboard38?pi-yaw:0,aboard38?-.13*(+keys.has('right')-keys.has('left')):0,'YXZ')
+    wake38.visible=aboard38&&Math.abs(speed38)>1
+    wake38.scale.z=.48+Math.abs(speed38)*.053+.066*Math.sin(time*18)
     updateStreet(time, dt, look);
     cafeTick(time,dt)
     const cafe=$('#cafe29')
@@ -5928,7 +6137,7 @@ async function start() {
       const opening=T.MathUtils.clamp((25-Math.abs(ax-10))/12,0,1)*T.MathUtils.clamp((18-Math.abs(az-24))/9,0,1)
       gatePanels.forEach((g,i)=>g.position.set(10,0,24+(i?1:-1)*(2.47+opening*4.86)))
       garageDoor.position.y=2.18+4.5*T.MathUtils.clamp((23-Math.abs(ax-39))/10,0,1)
-      if(dirty){tilt=0;look=seated?(pz<20?-2.13:px>0?1.43:.68):0;pan=null;dirty=false}
+      if(dirty){tilt=0;look=seated?.beach?0:seated?(pz<20?-2.13:px>0?1.43:.68):0;pan=null;dirty=false}
       if(!seated&&!pan&&now>release){look*=Math.exp(-dt*3.5);tilt*=Math.exp(-dt*3)}
       const dir=(walking?yaw:driverView?angle:body.heading)-look+(atCafe()&&order29?.48:0)
       const sx=Math.sin(dir),sz=-Math.cos(dir)
@@ -5938,7 +6147,7 @@ async function start() {
         camera.lookAt(x+sx*10,-.45-10*grade-4.1*body.pitch,z+sz*10)
         camera.rotateZ(-body.roll*.36)
       }else{
-        let gap=atCafe()?2.35:seated?3.53:walking?4.28:camera.aspect>1?9.6:Math.max(7.85,4.34/camera.aspect)
+        let gap=aboard38?6.6:atCafe()?2.35:seated?3.53:walking?4.28:camera.aspect>1?9.6:Math.max(7.85,4.34/camera.aspect)
         if(!walking)gap+=body.lift
         for(let g=.23;g<gap;g+=.14)if(!atCafe()&&!(seated&&px< -12)&&!free(ax-sx*g,az-sz*g,true)){gap=Math.max(.12,g-.18);break}
         if(!walking){
@@ -5952,7 +6161,7 @@ async function start() {
         if(walking)camera.rotateX(tilt)
         else {camera.rotateX(-grade*5/(gap+5)-body.pitch*.14);camera.rotateZ(-body.roll*.12)}
       }
-      camera.position.y+=roadY(ax,az)
+      camera.position.y+=roadY(ax,az)+(walking&&pz>=54?Math.max(-1.26,sandY38(px,pz)):0)
     }else hero.visible=false
 
     if(cup29&&!hero.visible)cup29.visible=false
