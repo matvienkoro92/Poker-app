@@ -609,9 +609,9 @@ body.billiards-table-view .billiards-cue-preview{display:none}
 .villa-billiards-living span,.villa-living-return span{font-size:11px}
 .villa-living-stage{position:absolute;inset:0;z-index:10;background:#191b18; background-size:cover;background-position:center;visibility:hidden;pointer-events:none;overflow:hidden}
 .player-hall__room:not([data-space=living]):not([data-living-transition])>.villa-living-stage{display:none}
-.player-hall__room[data-space=living] .villa-living-stage{background-image:url('./assets/player-hall/living-ocean-v1.webp');visibility:visible;pointer-events:auto}
+.player-hall__room[data-space=living] .villa-living-stage{background-image:url('./assets/player-hall/living-ocean-v1.webp?v=terrace2');visibility:visible;pointer-events:auto}
 .player-hall__room[data-space=living]>:not(.villa-living-stage){visibility:hidden;pointer-events:none}
-.player-hall__room[data-living-transition]>.villa-living-stage{background-image:url('./assets/player-hall/living-ocean-v1.webp');visibility:visible}
+.player-hall__room[data-living-transition]>.villa-living-stage{background-image:url('./assets/player-hall/living-ocean-v1.webp?v=terrace2');visibility:visible}
 .player-hall__room[data-living-transition]>.villa-billiards-stage{visibility:visible}
 
 .player-hall-dialog .living-darts-wall{position:absolute;left:12px;top:25%;z-index:3;display:grid;justify-items:center;gap:6px;padding:9px;border:1px solid #b99657;border-radius:10px;background:linear-gradient(100deg,#321e13ed,#513521f2);box-shadow:3px 6px 12px #0007;color:#f3e4c5}
@@ -698,7 +698,7 @@ body.billiards-table-view .billiards-cue-preview{display:none}
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: url('./assets/player-hall/billiards-ocean-v1.webp') center/cover no-repeat;
+  background: url('./assets/player-hall/billiards-ocean-v1.webp?v=terrace2') center/cover no-repeat;
   -webkit-mask: var(--billiards-surround-mask,url('./assets/player-hall/billiards-surround-masks/classic-v1.svg')) center/cover no-repeat;
   mask: var(--billiards-surround-mask,url('./assets/player-hall/billiards-surround-masks/classic-v1.svg')) center/cover no-repeat;
 }
@@ -1205,7 +1205,7 @@ html.app--telegram-miniapp :is(dialog.player-hall-detail,dialog.admin-game-stats
 .admin-game-stats [data-date-field] input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px;border:1px solid #a88c54;border-radius:10px;background:#090e15;color:#ffe8b7;font:inherit;color-scheme:dark}
 
 /* A complete room and rug below an independent table silhouette. */
-.villa-billiards-stage{background-image:url('./assets/player-hall/billiards-ocean-v1.webp')!important}
+.villa-billiards-stage{background-image:url('./assets/player-hall/billiards-ocean-v1.webp?v=terrace2')!important}
 /* Visibility alone still downloads the hidden table and surround. */
 .player-hall__room:not([data-space=billiards]):not([data-passage-transition]):not([data-living-transition])>.villa-billiards-stage{display:none}
 .villa-billiards-stage::before{background-image:var(--billiards-table-art)!important}
@@ -1476,10 +1476,19 @@ body:has(.board-games-shell.billiards-shell--overlay[open]) .living-board-focus 
 .player-hall-dialog .player-hall__room :is(.villa-living-stage,.villa-billiards-stage){background-size:100% 100%!important;background-position:center!important}
 .player-hall-dialog .villa-billiards-stage::before{background-size:100% 100%;mask-size:100% 100%;-webkit-mask-size:100% 100%}
 .player-hall-dialog .villa-living-stage .living-table-artframe{position:absolute;inset:0;width:100%;height:100%;transform:none;pointer-events:none}
-.player-hall-dialog .villa-living-stage .living-table-artframe button{position:absolute;top:50%;height:17%;width:29%;pointer-events:auto;transform:none;display:flex;align-items:flex-end;justify-content:center}
-.player-hall-dialog .villa-living-stage .living-game-case--chess{left:6%}
-.player-hall-dialog .villa-living-stage .living-table-artframe .living-game-case--backgammon{left:38%}
-.player-hall-dialog .villa-living-stage .living-table-artframe .living-tournament-dice{left:70%;width:28%}
+/* Hit regions follow the open boards and cup in the full 1024 × 1536 room. */
+.player-hall-dialog .villa-living-stage .living-table-artframe button {
+  position:absolute; top:51%; height:10.5%; pointer-events:auto; transform:none;
+  padding:0; border:0; background:none; outline:none;
+}
+.player-hall-dialog .villa-living-stage .living-table-artframe .living-game-case--chess {left:17%;width:29%}
+.player-hall-dialog .villa-living-stage .living-table-artframe .living-game-case--backgammon {left:46.5%;width:32.5%}
+.player-hall-dialog .villa-living-stage .living-table-artframe .living-tournament-dice {left:79.5%;width:16%;top:49%;height:12.5%}
+.player-hall-dialog .villa-living-stage .living-table-artframe button span:last-child {
+  position:absolute;top:100%;bottom:auto;left:50%;transform:translateX(-50%);pointer-events:auto;
+}
+.player-hall-dialog .villa-living-stage .living-table-artframe .living-game-case--backgammon span:last-child {left:47%}
+.player-hall-dialog .villa-living-stage .living-table-artframe button:is(:hover,:focus-visible) span:last-child {outline:2px solid #ffe298;outline-offset:2px}
 .player-hall-dialog .living-tournament-dice img,.player-hall-dialog .living-darts-wall i{display:none}
 .player-hall-dialog .living-darts-wall{top:36%}
 .player-hall-dialog .villa-billiards-stage::before{background-position:center;mask-position:center;-webkit-mask-position:center;inset:0 -16%;filter:drop-shadow(0 6px 6px #16090085)}
