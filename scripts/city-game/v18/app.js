@@ -76,6 +76,10 @@ function mesh(g, m, x, y, z, w = 1, h = 1, d = 1, parent = scene) {
 }
 function put(g, m, x, y, z, w, h, d) {
   let o = new T.Object3D();
+  if(g.name==='bloom32'){
+    const t=x*143.2+z*89.1+y*48
+    o.rotation.set(1.22*Math.cos(t),t,1.08*Math.sin(t))
+  }
   o.position.set(x, y, z);
   o.scale.set(w, h, d);
   let k = g.uuid + m.uuid + Math.floor(z / 95)+(z < -350 ? ":"+Math.floor((x+90)/220) : "");
@@ -529,7 +533,25 @@ const sign = tex(1024, 192, (c) => {
 });
 const flower = mat(0xea2965),
   lilac = mat(0xff867b),
-  petal = new T.OctahedronGeometry(1, 0);
+  petal = new T.BufferGeometry();
+// Five cupped petals, shaded throats and pollen tips, shared by every planter.
+{
+ const vertices=[],colors=[]
+ for(let i=0;i<5;i++){
+  const a=i*pi*.4
+  const p=(u,v,h)=>[u*Math.cos(a)-v*Math.sin(a),h,u*Math.sin(a)+v*Math.cos(a)]
+  const root=p(.025,0,-.32),left=p(.74,-.45,.38),right=p(.78,.45,.36),tip=p(1.12,.06,.54),fold=p(.68,0,.13)
+  for(const [a,b,c,t] of [[root,left,fold,.28],[root,fold,right,.28],[fold,left,tip,.78],[fold,tip,right,.78]]){
+   vertices.push(...a,...b,...c);colors.push(t,t*.83,t,1,.95,1,1,1,1)
+  }
+  vertices.push(...root,...p(.19,0,.32),...p(.06,.18,.35));colors.push(1,2,1,1,17,1,1,13,1)
+ }
+ petal.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ petal.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ petal.computeVertexNormals()
+ petal.name='bloom32'
+ for(const m of [flower,lilac]){m.side=T.DoubleSide;m.vertexColors=true}
+}
 for (let z = -9; z > -310; z -= 15)
   for (let x of [-9.65, 9.65]) {
     put(urn,white,x,.18,z,1,1.1,1);pole(gold,x,1.16,z,.608,.052);crown(x,1.41,z,.202)
@@ -1030,6 +1052,17 @@ function arcade(front,z,hotel){
     box(white,front-.45,h+1.97,t+s*1.91,1.09,3.95,.25)
    }
    box(white,front-.64,h-.07,t,1.65,.26,4.02)
+   // Alternating sunshades and recessed timber screens
+   if((j+l)%2!==0){
+    const cloth32=hotel?velvet:terracotta
+    for(let n=-4;n<=4;n++){
+     const m=n%2||hotel?cloth32:white
+     box(m,front-1.04,h+3.16,t+n*.39,1.83,.078,.392).rotation.z=.34
+     box(m,front-1.9,h+2.74,t+n*.39,.062,.27,.39)
+    }
+    for(const s of [-1,1])line(V(front-.27,h+2.16,t+s*1.63),V(front-1.9,h+2.85,t+s*1.63),.028,brass)
+   }else for(let n=0;n<6;n++)box(brushed,front-.38,h+2,t+(j%2?1:-1)*(1.61-.14*n),.16,3.31,.064)
+   box(brass,front-1.44,h-.026,t,.06,.048,3.96)
    box(brass,front-1.42,h+.93,t,.066,.076,4)
    for(let k=-6;k<=6;k++)box(iron,front-1.42,h+.45,t+k*.31,.039,.91,.039)
    if((j+l)%2===0){
@@ -1236,13 +1269,46 @@ box(leaf, -205, 0.55, -146, 136, 0.52, 454);
   const m=new T.MeshPhysicalMaterial({color:hue,map:t,metalness:.44,roughness:.27,clearcoat:.61,clearcoatRoughness:.2,emissiveMap:lights,emissive:0xffdaae})
   bayWindows.push(m);return m
  })
+ // Twin spires with a sky lounge facing the villa.
+ for(const side of [-1,1]){
+  const x=-213,z=27+side*9.5,h=side===1?71:62
+  box(panes[1],x,h/2,z,14,h,12)
+  for(let n=-3;n<=3;n++){
+   const height=h+6-1.6*Math.abs(n-side)
+   box(pewter,x+7.13,height/2,z+n*1.85,.56,height,.36)
+   box(amber,x+7.45,height-8,z+n*1.85,.11,16,.14)
+  }
+  for(let j=0;j<3;j++){
+   box(seaGlass,x,h+1.4+j*2.8,z+side*j*.55,13-j*3,2.8,11-j*3)
+   box(amber,x,h+j*2.8,z+side*j*.55,13.3-j*3,.19,11.3-j*3)
+  }
+  pole(pewter,x,h+13,z+side,.18,10)
+  pole(amber,x,h+18,z+side,.24,.68)
+ }
+ box(seaGlass,-212,49,27,9,3.6,9)
+ for(const y of [47.2,50.8])box(amber,-212,y,27,9.3,.28,9)
  for(let i=0;i<38;i++){
   const z=-309+i*10.4,x=-205-R()*53,h=11+R()*28+Math.exp(-((z-12)**2)/1350)*9
+  if(z>9&&z<46)continue
   box(panes[i%3],x,h/2,z,12,h,9.5)
   box(pewter,x,h+.23,z,12.4,.51,9.8)
  }
- for(const [z,h,w,k] of [[-202,39,14,1],[-156,61,19,0],[-126,35,16,1],[-96,46,16,2],[-61,32,14,0],[-43,22,12,2],[-23,42,15,1],[-1,42,14,0],[13,47,17,2],[36,49,13,1],[60,26,19,0]]){
+ for(const [z,h,w,k] of [[-202,39,14,1],[-156,61,19,0],[-126,35,16,1],[-96,46,16,2],[-61,32,14,0],[-43,22,12,2],[-23,42,15,1],[-1,37,14,0],[13,30,17,2],[36,54,13,1],[60,26,19,0]]){
   const x=-171-12*R()
+  // The headland hotel has rounded ends and tapering terrace decks.
+  if(k===0){
+   const drum=new T.CylinderGeometry(1,1,1,32)
+   put(drum,panes[k],x,h/2,z,w*.55,h,w*.66)
+   for(let j=0;j<=h;j+=3){
+    const rad=w*.58+.66*Math.cos(j*.17)
+    put(drum,white,x,j,z,rad,.34,w*.72)
+    put(drum,pewter,x,j+.59,z,rad-.16,.73,w*.703)
+    if(j%9===0)put(drum,amber,x,j-.21,z,rad,.11,w*.72)
+   }
+   put(drum,seaGlass,x,h+1.6,z,w*.37,3.2,w*.48)
+   put(drum,white,x,h+3.2,z,w*.45,.45,w*.56)
+   continue
+  }
   box(panes[k],x,h*.5,z,w,h,w)
   for(const s of [-1,1]){
    box(pewter,x+w*.5,h*.5,z+s*w*.49,.41,h,.48)
@@ -1348,8 +1414,8 @@ function posy(x,y,z,r){
  for(let k=0;k<37;k++){
   const a=k*2.4,d=r*Math.sqrt((k+1)/37)
   const Y=y+.37*r-.49*d*d/r+R()*.14,X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d
-  put(bloom29,k%5?flower:lilac,X,Y,Z,.109,.096,.112)
-  put(bloom29,k%5?lilac:flower,X+.03,Y+.039,Z+.025,.07,.073,.075)
+  put(petal,k%5?flower:lilac,X,Y,Z,.109,.096,.112)
+  put(petal,k%5?flower:lilac,X+.057,Y+.055,Z+.04,.08,.08,.08)
   put(bloom29,leaf,X,Y-.1,Z,.062,.159,.05).rotation.z=a
  }
 }
