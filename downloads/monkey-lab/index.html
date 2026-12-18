@@ -134,6 +134,13 @@ async function load(){
    if(script.split(find).length!==2)throw Error('V55 incompatible base')
    script=script.replace(find,()=>replacement)
  }
+ const extension56=Uint8Array.from(atob('9JhCF2YuDt9WiOvU9pOuTbm7/xPYCz5RzNhx6M5uD7M6j6OKS89z56ImC4Rvqd9t/Yi/3dR6CYoZ0w0IR5TYHnIIB0y+rR6TyAK/x6QHIkWS/YCC8+P+/bWmQBug0owLledRvm66WX0KGwYoy4rZ6NfzqAjUuYuVmuPOp/r2BNIpYoESpA3DaAlhUhziRhsYtdCfyXwafsZklQV+UiKa+oCinaj7a6UTqjkahzY='),c=>c.charCodeAt(0))
+ const decoded56=await crypto.subtle.decrypt({name:'AES-GCM',iv:extension56.slice(0,12)},key,extension56.slice(12))
+ const changes56=await new Response(new Blob([decoded56]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ for(const [find,replacement] of changes56){
+   if(script.split(find).length!==2)throw Error('V56 incompatible base')
+   script=script.replace(find,()=>replacement)
+ }
  try{sessionStorage.setItem('monkey-coast-preview',token)}catch{}
  const url=URL.createObjectURL(new Blob([head,(await blob.text()).slice(from,end),script],{type:'text/html;charset=utf-8'}))
  save.href=url; save.hidden=false
