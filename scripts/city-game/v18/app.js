@@ -3478,22 +3478,63 @@ function signboard(title,x,y,z,angle,w){
   put(ball,limestone,x+R(),-.56,z,1.1+R(),.7+R(),1+R())
   if(i%4<2&&z<78){planted(x, z,5+R()*4);clump31(x,.1,z,1.44)}
  }
- const panels=Array.from({length:12},(_,i)=>new T.ConeGeometry(1.95,.74,3,1,true,i*pi/6,pi/6))
- for(const m of [canvas,mint,coral,navy,sun])m.side=T.DoubleSide
+ // A curved canvas panel with scalloped hem, bound edge and radial batten.
+ const sector=pi/6
+ function canopy(){
+  const v=[],uv=[],faces=[]
+  for(let i=0;i<10;i++)for(let j=0;j<=10;j++){
+   const k=i*11+j,f=j/10,a=f*sector,r=Math.min(i/7,1),dip=Math.sin(f*pi)
+   const d=1.96*r*(1-.025*dip)
+   const y=.38-.68*r**.76+.064*dip*Math.sin(pi*r)-.05*dip*r-(i>7?(i-7)*(.065+.06*dip):0)
+   v.push(d*Math.sin(a),y,d*Math.cos(a));uv.push(f,r+i*.01)
+   if(i&&j)faces.push(k-12,k-1,k,k-12,k,k-11)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(v,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setIndex(faces);g.computeVertexNormals();return g
+ }
+ const sail=canopy()
+ const batten=new T.TubeGeometry(new T.CatmullRomCurve3([V(0,.35,0),V(0,-.045,.92),V(0,-.32,1.96)]),10,.015,5,false)
+ const ring=new T.TorusGeometry(1,.055,7,32)
+ const fabrics=[canvas,mint,coral,navy,sun].map(m=>mat(m.color,{map:cloth,bumpMap:cloth,bumpScale:.009,roughness:.89,side:T.DoubleSide}))
  for(const [j,[x,z]] of [[-6,75],[9,73],[16,71],[23,74],[38,70],[43,75],[34,62]].entries()){
   const m=[mint,coral,navy,sun][j%4]
   pole(woodgrain,x,1.27,z,.045,2.64);pole(brass,x,2.95,z,.075,.14)
   walls.push([x,z,.09,.09])
-  panels.forEach((g,i)=>put(g,i%2?canvas:m,x,2.56,z,1,1,1))
-  pole(walnut,x,.47,z+.28,.36,.065);pole(mint,x,.62,z+.45,.076,.25)
+  const fabric=fabrics[[1,2,3,4][j%4]]
+  for(let i=0;i<12;i++){
+   put(sail,i%2?fabrics[0]:fabric,x,2.56,z,1,1,1).rotation.y=i*sector
+   put(batten,woodgrain,x,2.56,z,1,1,1).rotation.y=i*sector
+   if(i%2===0)line(V(x,1.97,z),V(x+.86*Math.sin(i*sector),2.52,z+.86*Math.cos(i*sector)),.014,woodgrain)
+  }
+  pole(brass,x,1.99,z,.077,.14)
+  pole(walnut,x,.47,z+.28,.385,.065);pole(woodgrain,x,.51,z+.28,.377,.025)
+  pole(j%2?coral:sun,x,.634,z+.48,.073,.22)
+  pole(canvas,x,.743,z+.48,.076,.02)
+  line(V(x,.738,z+.48),V(x+.05,.897,z+.48),.007,mint)
+  put(ball,leaf,x-.065,.754,z+.48,.044,.055,.013)
   for(const s of [-1,1]){
    const u=x+s*1.14,b=z+1.04
-   box(woodgrain,u,.23,b,.91,.11,2.04)
-   box(canvas,u,.34,b,.84,.13,1.96)
-   box(m,u,.417,b+.43,.77,.038,.51)
-   box(canvas,u,.72,b-.87,.85,.155,1.01).rotation.x=.94
-   box(m,u,.99,b-1,.69,.19,.24).rotation.x=.94
-   for(const a of [-1,1])for(const d of [-1,1])box(walnut,u+a*.36,.095,b+d*.8,.08,.28,.09)
+   for(const a of [-1,1]){
+    box(woodgrain,u+a*.43,.237,b-.04,.075,.119,2.26)
+    box(woodgrain,u+a*.43,.64,b-.84,.067,.088,1.24).rotation.x=.94
+    for(const d of [-1,1])box(walnut,u+a*.391,.108,b+d*.8,.096,.26,.131).rotation.x=d*.19
+    put(cyl,brass,u+a*.475,.262,b-.56,.055,.017,.055).rotation.z=pi/2
+   }
+   for(let i=0;i<12;i++)box(woodgrain,u,.236,b-1.08+i*.193,.83,.078,.157)
+   padded(fabrics[0],u,.348,b+.262,.815,.148,1.62)
+   padded(fabrics[0],u,.802,b-.855,.815,.176,1.26).rotation.x=.94
+   padded(fabric,u,1.128,b-.966,.67,.193,.294).rotation.x=.94
+   for(const a of [-1,1])padded(fabric,u+a*.386,.39,b+.265,.018,.036,1.54)
+   if(s===1||j%2){
+    padded(fabric,u,.439,b+.578,.805,.045,.58)
+    for(const d of [-1,1])box(canvas,u,.463,b+.578+.214*d,.78,.006,.026)
+   }else{
+    put(cyl,fabric,u,.513,b+.78,.095,.64,.095).rotation.z=pi/2
+    for(const a of [-1,1])put(cyl,canvas,u+a*.24,.513,b+.78,.097,.034,.097).rotation.z=pi/2
+   }
+   contact(u,.014,b,1.37,2.72)
    lounges38.push([u,b]);walls.push([u,b,.44,1])
   }
  }
@@ -3503,50 +3544,206 @@ function signboard(title,x,y,z,angle,w){
  for(const x of [10.6,19.4])for(const z of [56.6,61.5])pole(walnut,x,1.85,z,.13,3.7)
  for(let i=0;i<42;i++)box(woodgrain,9.87+i*.25,3.65,59,.208,.18,6.6)
  box(teal,15,.56,61,8.6,1.05,.82);box(marble,15,1.14,61,9,.14,1.1)
- for(let j=0;j<52;j++)box(brass,10.8+j*.164,.57,61.42,.033,.96,.04)
+ for(let j=0;j<52;j++)box(woodgrain,10.8+j*.164,.57,61.42,.128,.96,.062)
+ box(lamp,15,1.051,61.463,8.52,.025,.038)
+ box(brass,15,.249,61.52,8.52,.051,.056)
+ for(let j=0;j<=32;j++){
+  const x=10.4+j*.2875,y=3.54-.57*Math.cos((x-15)*pi/9.2)
+  pole(lamp,x,y,62.075,.048,.103)
+  if(j)line(V(x-.2875,3.54-.57*Math.cos((x-.2875-15)*pi/9.2),62.075),V(x,y,62.075),.012,iron)
+ }
+ const amberGlass=mat(0x9f4b17,{roughness:.2,metalness:.27})
+ const jadeGlass=mat(0x08624e,{roughness:.15,metalness:.3})
+ const paper=mat(0xffe6ae,{roughness:.83})
+ for(const x of [11.08,13.43,16.57,18.92])box(walnut,x,1.66,56.89,.12,2.95,.58)
  for(let i=0;i<3;i++){
   const y=.86+i*.58
   box(walnut,15,y,56.8,8,.09,.45)
+  box(lamp,15,y+.035,56.695,7.88,.048,.052)
+  box(brass,15,y+.123,57.104,7.97,.024,.021)
   for(let j=0;j<25;j++){
-   const x=11.4+j*.3,m=[mint,brass,coral,canvas][Math.floor(R()*4)]
-   pole(m,x,y+.18,56.91,.083,.27);pole(m,x,y+.34,56.91,.038,.15);pole(canvas,x,y+.17,56.91,.086,.072)
+   const x=11.4+j*.3,r=R()
+   if((j+2*i)%6===0||Math.abs(x-15)<1.64&&i>0||Math.abs(x-13.43)<.11||Math.abs(x-16.57)<.11)continue
+   const m=[jadeGlass,amberGlass,navy,mint][Math.floor(r*4)],k=.68+r*.37
+   put(bottle26,m,x,y+.05,56.91,1,k,1)
+   pole(j%3?paper:coral,x,y+.05+.162*k,56.91,.089,.129*k)
+   pole(brass,x,y+.05+.468*k,56.91,.044,.048*k)
   }
  }
+ box(teal,15,2,57.2,2.9,1.57,.087)
+ signboard('♠    TWO ACES    ♠',15,2.08,57.26,0,2.78)
+ for(const x of [11.02,18.98]){
+  put(urn,canvas,x,1.22,61,.263,.31,.263)
+  crown(x,1.53,61,.19)
+ }
+ for(let i=0;i<12;i++){
+  const a=i*2.4,r=.089*Math.sqrt(i)
+  put(ball,[sun,leaf,coral][i%3],16.22+r*Math.cos(a),1.508-i*.016,61+.67*r*Math.sin(a),.092,.092,.092)
+ }
+ put(ball,woodgrain,16.22,1.27,61,.46,.122,.31)
+ for(const x of [12,13.5,18]){
+  pole(x===18?mint:sun,x,1.36,61.21,.087,.29)
+  pole(canvas,x,1.506,61.21,.09,.017)
+  line(V(x,1.51,61.21),V(x+.094,1.713,61.21),.008,coral)
+  put(cyl,leaf,x-.084,1.508,61.21,.059,.02,.059).rotation.x=pi/2
+ }
+ for(const x of [10.55,19.45]){
+  for(let j=0;j<6;j++)pole(brass,x,.89+.1*j,61.5,.137,.044)
+ }
+ const shade=new T.ConeGeometry(.38,.39,24)
  for(let x=12;x<=18;x+=1.5){
   pole(iron,x,3,60.9,.014,1.24);pole(lamp,x,2.39,60.9,.154,.28)
-  put(new T.ConeGeometry(.38,.39,18),woodgrain,x,2.67,60.9,1,1,1)
+  put(shade,woodgrain,x,2.67,60.9,1,1,1)
   pole(brass,x,.4,62.2,.06,.75);pole(mint,x,.81,62.2,.31,.14)
+  pole(brass,x,.729,62.2,.316,.04)
+  pole(iron,x,.137,62.2,.27,.05)
+  put(ring,brass,x,.392,62.2,.205,.205,.205).rotation.x=pi/2
+  for(let i=0;i<8;i++)put(ring,woodgrain,x,2.477+i*.04,60.9,.37-i*.037,.37-i*.037,.37-i*.037).rotation.x=pi/2
  }
  signboard('SALT   &   LIME',15,3.52,62.4,0,5)
  walls.push([15,59,4.52,2.5])
  for(let x of [9,21,24,36,41,44])planted(x,56,6+R()*4)
- // Lifeguard lookout
- for(const x of [26,29])for(const z of [66,69])pole(white,x,1.68,z,.108,3.45)
- box(walnut,27.5,2.47,67.5,4,.2,4)
- box(coral,27.5,3.18,67.5,3.2,1.24,3.2)
- box(navy,27.5,4.31,67.5,3.08,1.04,3.08)
- for(let x of [26,27.5,29])box(white,x,4.31,69.07,.088,1.15,.09)
- box(white,27.5,4.94,67.5,4.2,.2,4.2)
- signboard('LIFEGUARD   01',27.5,3.29,69.14,0,3.12)
+ // Salt-painted clapboards, braced timber deck and guard rail.
+ const paint39=mat(0xc8412d,{map:veneer,bumpMap:veneer,bumpScale:.011})
+ const panes39=mat(0x285064,{metalness:.53,roughness:.18})
+ const buoy39=new T.TorusGeometry(.36,.091,10,40)
+ const tape39=new T.TorusGeometry(.36,.095,9,6,.37)
+ for(const x of [25.7,29.3])for(const z of [65.7,69.3]){
+  pole(woodgrain,x,1.26,z,.146,2.52)
+  pole(iron,x,.18,z,.164,.39)
+  for(const h of [.4,2.22])pole(brass,x,h,z,.162,.083)
+ }
+ for(const s of [-1,1]){
+  const x=27.5+s*1.8,z=67.5+s*1.8
+  line(V(x,.38,65.7),V(x,2.24,69.3),.084,woodgrain)
+  line(V(x,2.24,65.7),V(x,.38,69.3),.084,woodgrain)
+  line(V(25.7,.38,z),V(29.3,2.24,z),.084,woodgrain)
+  line(V(25.7,2.24,z),V(29.3,.38,z),.084,woodgrain)
+  box(walnut,x,2.33,67.5,.18,.21,4.87)
+  for(let i=0;i<5;i++){
+   pole(canvas,27.5+s*2.35,3.01,65.2+i*1.15,.048,1.06)
+   pole(canvas,25.2+i*1.15,3.01,67.5+s*2.35,.048,1.06)
+  }
+  for(const y of [2.93,3.51]){
+   box(woodgrain,27.5+s*2.35,y,67.5,.091,.088,4.8)
+   box(woodgrain,27.5,y,67.5+s*2.35,4.8,.088,.091)
+  }
+  for(const x of [25.88,29.12])box(canvas,x,3.76,67.5+s*1.62,.135,2.42,.135)
+  for(const d of [-1,0,1]){
+   box(canvas,27.5+s*1.61,4.29,67.5+d*1.05,.11,1.18,.065)
+   box(canvas,27.5+d*1.05,4.29,67.5+s*1.61,.065,1.18,.11)
+  }
+  put(buoy39,coral,27.5+s*2.42,3.09,67.5,1,1,1).rotation.y=pi/2
+  for(let i=0;i<4;i++)put(tape39,canvas,27.5+s*2.42,3.09,67.5,1,1,1).rotation.set(0,pi/2,i*pi/2+.58,'YXZ')
+  const rail=27.5+s*.76
+  line(V(rail,.11,62.76),V(rail,2.52,65.81),.074,walnut)
+  line(V(rail,1.08,62.76),V(rail,3.47,65.81),.046,canvas)
+  for(let i=0;i<4;i++)pole(canvas,rail,.58+i*.73,62.76+i*1.02,.04,1.01)
+ }
+ for(let i=0;i<24;i++)box(woodgrain,27.5,2.46,65.2+i*.2,4.95,.105,.194)
+ for(let i=0;i<10;i++)box(paint39,27.5,2.56+i*.13,67.5,3.22,.128,3.22).rotation.x=.009
+ box(panes39,27.5,4.31,67.5,3.19,1.04,3.19)
+ box(canvas,27.5,3.81,67.5,3.53,.1,3.53)
+ box(walnut,27.5,4.94,67.5,4.46,.17,4.46)
+ box(canvas,27.5,5.035,67.5,4.54,.12,4.54)
+ for(let j=0;j<21;j++)box(mint,25.32+j*.218,5.14,67.5,.203,.12,4.48)
+ signboard('LIFEGUARD   01',27.5,3.06,69.96,0,3.68)
+ signboard('RESCUE   01',25.81,3.23,66.55,-pi/2,1.52)
  for(let i=0;i<10;i++)box(woodgrain,27.5,.15+i*.244,62.92+i*.31,1.52,.13,.33)
- pole(white,26,5.52,67,.04,2.8);box(mint,26.7,6.51,67,1.42,.79,.04)
+ pole(white,26,5.52,67,.04,2.8)
+ const pennant=new T.PlaneGeometry(1.42,.79,24,4)
+ const attr=pennant.attributes.position
+ for(let i=0;i<attr.count;i++){
+  const u=attr.getX(i)+.71
+  attr.setZ(i,.16*Math.sin(6*u)*u);attr.setY(i,attr.getY(i)-.12*u)
+ }
+ pennant.computeVertexNormals()
+ put(pennant,mint,26.71,6.51,67,1,1,1)
+ pole(iron,29,5.97,67,.021,1.62)
+ pole(lamp,29,6.81,67,.045,.09)
+ for(let j=0;j<2;j++){
+  const x=26+j*.6
+  put(ball,j?sun:coral,x,1.22,70.14,.287,1.25,.092).rotation.x=-.19
+  box(canvas,x,1.21,70.236,.05,1.97,.016).rotation.x=-.19
+ }
  walls.push([27.5,67,1.94,2.1],[27.5,64,.77,1.45])
  for(let i=0;i<=12;i++)put(ball,i%2?white:coral,-9+i*3,-.67,100,.19,.22,.19)
  for(let i=0;i<6;i++)put(ball,sun,29,-.67,85+i*3,.16,.23,.16)
  for(const x of [30,34])pole(woodgrain,x,1.21,78,.09,3)
  signboard('JET SKI   •   01',32,2.28,78,pi,4.32)
  const ski=(g,m,x,y,z,w,h,d)=>mesh(g,m,x,y,z,w,h,d,jet38)
- ski(ball,navy,0,.03,0,.68,.39,1.73)
- ski(ball,canvas,0,.21,.03,.69,.28,1.69)
- ski(ball,mint,0,.32,.61,.62,.34,1.02)
- ski(ball,navy,0,.41,-.49,.38,.21,.83)
- ski(ball,coral,0,.405,.95,.43,.22,.59)
- ski(cyl,iron,0,.72,.56,.056,.66,.056).rotation.x=-.44
- ski(cyl,iron,0,1.01,.42,.045,.93,.045).rotation.z=pi/2
+ // Stations along the keel: longitudinal position, half beam, chine and deck height.
+ const rubber=mat(0x12191e,{roughness:.65,bumpMap:cloth,bumpScale:.006})
+ const enamel=new T.MeshPhysicalMaterial({color:0x007363,metalness:.29,roughness:.26,clearcoat:1})
+ const pearl=new T.MeshPhysicalMaterial({color:0xfff1cc,roughness:.29,clearcoat:.86})
+ const visor=mat(0x173445,{metalness:.53,roughness:.12})
+ function hull(m,stations,power){
+  const vertices=[],faces=[],uv=[],n=32
+  const curve=v=>Math.sign(v)*Math.pow(Math.abs(v),power)
+  for(const [i,[z,w,b,t]] of stations.entries()){
+   for(let j=0;j<=n;j++){
+    const a=2*pi*j/n
+    vertices.push(w*curve(Math.cos(a)),(t+b+(t-b)*curve(Math.sin(a)))*.5,z)
+    uv.push(j/n,i/(stations.length-1))
+    const k=i*(n+1)+j
+    if(i&&j)faces.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
+   }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setIndex(faces);g.computeVertexNormals()
+  ski(g,m,0,0,0,1,1,1)
+ }
+ const deck=[[-1.59,0,.1,.1],[-1.57,.48,-.17,.23],[-1.43,.6,-.26,.24],[-.65,.645,-.34,.235],[.25,.67,-.36,.26],[.84,.646,-.29,.31],[1.23,.56,-.1,.38],[1.53,.34,.15,.41],[1.67,.11,.32,.42],[1.68,0,.4,.4]]
+ hull(navy,deck,.57)
+ hull(rubber,deck.map(([z,w,b,t])=>[z,w*1.04,t-.063,t+.012]),.32)
+ hull(pearl,deck.map(([z,w,b,t])=>[z,w,t,t+.13*w]),.45)
+ hull(enamel,[[-1.36,0,.26,.26],[-1.24,.27,.25,.49],[-.59,.31,.23,.49],[.01,.26,.24,.53],[.44,.41,.26,.7],[.78,.53,.27,.73],[1.1,.485,.32,.66],[1.46,.24,.4,.48],[1.52,0,.42,.42]],.59)
+ hull(rubber,[[-1.29,0,.47,.47],[-1.23,.27,.43,.61],[-.98,.33,.44,.68],[-.74,.32,.43,.65],[-.55,.29,.43,.57],[-.26,.25,.43,.555],[.015,.22,.46,.6],[.21,.13,.47,.67],[.29,0,.61,.61]],.58)
+ hull(visor,[[.42,0,.61,.61],[.48,.29,.6,.87],[.65,.36,.61,.88],[.84,.28,.66,.79],[1,0,.7,.7]],.68)
+ ski(cushion,rubber,0,.311,-1.35,1.04,.071,.38)
+ ski(cushion,iron,0,.83,.47,.16,.38,.16).rotation.x=-.4
+ ski(cyl,iron,0,1.01,.42,.038,.93,.038).rotation.z=pi/2
+ ski(cushion,enamel,0,1,.41,.46,.132,.178)
+ ski(cushion,visor,0,1.021,.312,.24,.094,.035)
+ ski(cushion,brass,0,.288,-1.19,.7,.062,.1)
+ ski(cushion,coral,0,.147,-1.58,.51,.048,.036)
+ for(let j=0;j<7;j++)ski(cushion,brass,0,.726-.015*j,.94+j*.055,.28-.026*j,.015,.023).rotation.x=.26
  for(const s of [-1,1]){
-  ski(cube,brass,.55*s,.29,-.4,.15,.058,1.45)
-  ski(cyl,navy,.37*s,1.01,.42,.064,.24,.064).rotation.z=pi/2
-  for(let i=0;i<15;i++)mesh(ball,white,s*(.42+.099*i),.08,-1.2-i*.31,.11+.16*R(),.043+.1*R(),.39,wake38)
+  ski(cushion,rubber,.433*s,.311,-.56,.258,.053,1.27)
+  for(let i=0;i<10;i++)ski(cube,iron,.435*s,.345,-1.08+i*.108,.199,.012,.021)
+  ski(cyl,rubber,.37*s,1.01,.42,.057,.24,.057).rotation.z=pi/2
+  ski(cyl,brass,.487*s,1.01,.42,.059,.023,.059).rotation.z=pi/2
+  ski(cushion,iron,.433*s,.736,.61,.27,.082,.11).rotation.z=s*.32
+  ski(cushion,visor,.49*s,.78,.586,.182,.107,.079)
+  ski(cushion,lamp,.425*s,.45,1.26,.266,.052,.075).rotation.y=s*.77
+  const spline=(m,r,...pts)=>ski(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(([x,y,z])=>V(s*x,y,z))),24,r,6,false),m,0,0,0,1,1,1)
+  spline(brass,.014,[.59,.205,-1.45],[.677,.21,-.57],[.695,.24,.33],[.638,.31,1],[.33,.4,1.55],[0,.4,1.686])
+  spline(brass,.009,[.23,.61,-1.22],[.303,.63,-.9],[.263,.536,-.55],[.213,.525,-.16],[.15,.608,.14])
+  spline(pearl,.036,[.37,.46,.39],[.49,.555,.79],[.433,.54,1.12],[.2,.46,1.44])
+ }
+ // Batch the rigid fittings by finish.
+ for(const m of new Set(jet38.children.filter(o=>o.isMesh).map(o=>o.material))){
+  const pieces=jet38.children.filter(o=>o.material===m)
+  if(pieces.length<2)continue
+  const g=mergeGeometries(pieces.map(o=>{
+   o.updateMatrix()
+   return (o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrix)
+  }))
+  jet38.remove(...pieces);ski(g,m,0,0,0,1,1,1)
+ }
+ const spray=tex(256,512,c=>{
+  for(let i=0;i<3900;i++){
+   const v=R(),u=.5+(R()+R()-1)*(.18+.34*v)
+   c.fillStyle='rgba(235,255,255,'+(.32*(1-v))+')'
+   c.beginPath();c.ellipse(256*u,512*v,R()*5,2+R()*16,0,0,pi*2);c.fill()
+  }
+ })
+ const mist=basic(0xe4ffff,{map:spray,transparent:true,opacity:.87,depthWrite:false,side:T.DoubleSide})
+ for(const s of [-1,1]){
+  const o=mesh(floorPlane,mist,s*1.16,.155,-3.3,1.72,5.8,1,wake38)
+  o.rotation.set(-pi/2,-s*.245,0,'YXZ')
  }
  seed=save
 }
