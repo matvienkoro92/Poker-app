@@ -762,6 +762,20 @@ function baseModel(scene,look,options={}){
  const bodyShape=chassisShape(car,[formulaFloor,...Object.values(hardware.windshield),...Object.values(hardware.mirrors),...carBadges.map(b=>b.group),underRailGroup,...Object.values(hardware.pedals),prototypeCanopy,steeringMount,turbineGroup,secondTurbine,springs,...Object.values(hardware.seat)]);const oldUpdate=update;function updateLit(v){oldUpdate(v);clubBodyKit.visible=v.chassis==='club';clubBodyKit.position.y=sprungBody.position.y;prototypeCanopy.visible=v.chassis==='aeroPrototype';prototypeCanopy.position.y=sprungBody.position.y;const monocoque=['formula','aeroPrototype'].includes(v.chassis),length=monocoque?1.13:1;bodyShape.set(monocoque);const wheelBounds=boundsInFrame([steeringMount],car);for(const glass of Object.values(hardware.windshield)){glass.scale.z=monocoque?.72:1;glass.position.x=windshieldForwardOffset(wheelBounds.max.x,glass.userData.mountRearX);glass.position.y=monocoque?-.135:0;}for(const {group,sign}of mirrorMounts){group.position.z=monocoque?sign*1.19*(chassisWidth(.64)-1):0;group.position.y=monocoque?-.122:0;}classicUndertray.visible=!monocoque;formulaFloor.visible=monocoque;formulaFloor.position.y=sprungBody.position.y;for(const {group}of carBadges)group.position.z=group.userData.side*(monocoque?1.365*chassisWidth(group.position.x)+.045:v.chassis==='club'?1.44:1.39);underRailGroup.scale.z=monocoque?.65:1;underRailMaterial.color.copy(light.color);underRailMaterial.emissive.copy(light.color);for(const part of [...looseChips,...looseCards])part.visible=!monocoque;for(const pedals of Object.values(hardware.pedals)){pedals.position.x=monocoque?-.65:0;pedals.position.y=sprungBody.position.y-.06;}car.scale.x=1.24*length;for(const {wheelGroup}of wheelSpecs)wheelGroup.scale.x/=length;fanGlow.color.copy(light.color);}
  updateLit(look);return {car,update:updateLit,measureClearance(){const wheel=boundsInFrame([steeringMount],car),glass=Object.values(hardware.windshield).find(g=>g.visible);return glass?boundsInFrame([glass],car).min.x-wheel.max.x:null;}};
 }
+function royalCamera(camera,view){
+ const shots={
+  lights:[4.87,1.24,1.528,3.126,.905,.765,27],
+  cabin:[-.086,1.492,-.112,.627,1.09,.212,68],
+  seats:[.709,1.535,-.632,-.551,1.126,.428,56],
+  rear:[-5.893,1.86,4.28,-.533,.916,0,34],
+  front:[6.115,2.073,4.52,.554,.891,0,32]
+ }
+ const a=shots[view]
+ if(!Array.isArray(a))return false
+ camera.fov=a[6];camera.near=.025;camera.zoom=Math.min(1,camera.aspect/1.76)
+ camera.position.set(a[0],a[1],a[2]);camera.lookAt(a[3],a[4],a[5]);camera.updateProjectionMatrix()
+ return true
+}
 window.pokerCreateGarage3D=function(host,look,state={}){
  const parkedRoadCar=state.parking && window.PokerGarage.adminTransport(look.transport);
  const mobileCar=window.PokerGarage.adminTransport(look.transport)&&matchMedia("(max-width: 768px), (pointer: coarse)").matches;
@@ -801,7 +815,7 @@ window.pokerCreateGarage3D=function(host,look,state={}){
  const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromScene(studio,.05,.1,100,{size:notification?64:mobileCar?(state.parking?128:64):256});scene.environment=env.texture;scene.environmentIntensity=1.5;studio.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});pmrem.dispose();
  const ground=new T.Mesh(new T.PlaneGeometry(30,30),new T.ShadowMaterial({opacity:state.parking?.56:.34}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const model=makeModel(scene,look);
  const glowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{color:{value:new T.Color(window.PokerGarage.item('light',look.light).color)},strength:{value:1}},vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;uniform vec3 color;uniform float strength;void main(){float d=p.x*p.x+p.y*p.y;float halo=exp(-d*3.5);float core=exp(-d*11.);float a=(halo*.42+core*.20)*strength;gl_FragColor=vec4(color,a);}' });
- const floorGlow=new T.Mesh(new T.PlaneGeometry(7.2,3.8),glowMat);floorGlow.rotation.x=-Math.PI/2;floorGlow.position.y=.014;floorGlow.renderOrder=1;scene.add(floorGlow);
+ const floorGlow=new T.Mesh(new T.PlaneGeometry(7.2,3.8),glowMat);floorGlow.rotation.x=-Math.PI/2;floorGlow.position.y=.014;floorGlow.renderOrder=1;scene.add(floorGlow);if(look.villaKit?.vehicle===7&&(!look.transport||look.transport==='kart'))glowMat.fragmentShader='varying vec2 p;void main(){vec2 q=abs(p);vec2 tire=(q-vec2(.552,.56))*vec2(8.,6.);float contact=.75*exp(-dot(tire,tire));float base=.72*(1.-smoothstep(.24,1.,pow(q.x,4.)+pow(q.y*1.25,4.)));gl_FragColor=vec4(.008,.005,.004,min(.94,base+contact));}';
  const underLights=[];for(const x of [-1.15,1.15])for(const z of [-.68,.68]){const lamp=new T.SpotLight(glowMat.uniforms.color.value,3.5,3.4,Math.PI*.42,.9,1.5);lamp.position.set(x,.36,z);lamp.target.position.set(x,0,z);scene.add(lamp,lamp.target);underLights.push(lamp);}
 
  if(['bicycle','scooter','hoverboard'].includes(look.transport)){floorGlow.visible=false;underLights.forEach(l=>l.visible=false);}
@@ -811,6 +825,8 @@ window.pokerCreateGarage3D=function(host,look,state={}){
  const onRoomLight=event=>{if(room){state.neon=window.pokerGarageNeonBrightness?.()??1.5;setNight(room.dataset.theme==='midnight');}};window.addEventListener('poker-garage-lighting',onRoomLight);
  let viewBounds=null;
  function frameModel(){
+  if(state.royalView&&royalCamera(camera,state.royalView))return
+  if(state.royalView===''){camera.fov=35;camera.near=.1;camera.updateProjectionMatrix()}
   if(!viewBounds){viewBounds=new T.Box3();model.car.updateWorldMatrix(true,true);const walk=o=>{if(!o.visible)return;if(o.geometry){o.geometry.computeBoundingBox();viewBounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}for(const child of o.children)walk(child);};walk(model.car);}
   const center=viewBounds.getCenter(new T.Vector3()),direction=new T.Vector3(Math.sin(state.yaw)*Math.cos(state.pitch),Math.sin(state.pitch),Math.cos(state.yaw)*Math.cos(state.pitch)),right=new T.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw)),up=new T.Vector3().crossVectors(direction,right),tan=Math.tan(camera.fov*Math.PI/360);let distance=0;
   for(const x of [viewBounds.min.x,viewBounds.max.x])for(const y of [viewBounds.min.y,viewBounds.max.y])for(const z of [viewBounds.min.z,viewBounds.max.z]){const p=new T.Vector3(x,y,z).sub(center);distance=Math.max(distance,Math.abs(p.dot(right))/(tan*camera.aspect)+p.dot(direction),Math.abs(p.dot(up))/tan+p.dot(direction));}
