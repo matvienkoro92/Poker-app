@@ -1,3 +1,4 @@
+import {clubEdition} from './club-edition.mjs'
 import {prizeVehicle} from './prize-vehicles.mjs';
 import {prepareMicroTransport,createMicroTransport} from './micro-transport-asset.mjs';
 import {prepareBicycle,createBicycle} from './bicycle-asset.mjs';
@@ -123,6 +124,7 @@ function rewardBody(scene,id,T){
 }
 function tunedModel(scene,look,options,original,T){
  const id=(!look.transport||look.transport==='kart')?look.villaKit?.vehicle:null
+ if([16,14,7].includes(id))return clubEdition(scene,id,id===16?5:window.PokerGarage.roadSetup?.(look,look.roadLevel||0)?.stage||0,T)
  const model=id>=8&&id<=16?rewardBody(scene,id,T):original(scene,look,options)
  const stage=id===16?5:window.PokerGarage.roadSetup?.(look,look.roadLevel||0)?.stage||0
  if(!stage||!model.car)return model
