@@ -29,7 +29,7 @@ const titles=['Mystery','Тракторист','Боевой Касарь','Magi
 const days=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье','Royal']
 const themes=['Гиперкар-хамелеон|Маска и плащ|Аметист|Кристалл|Чёрное стекло|Фигуры в капюшонах','Спортивный трактор|Комбинезон и кепка|Изумруд|Гаечный ключ|Шестерёнки|Фермеры','Бронемаслкар|Бронежилет|Сапфир|Карбон|Стальной кейс|Роботы','Парящий родстер|Мантия мага|Голубой топаз|Посох|Книга заклинаний|Драконы','Пикап 6×6|Халат и пояс|Рубин|Красная кожа|Боксёрский ринг|Боксёры','Болид № 21|Комбинезон и шлем|Янтарь|Тахометр|Гоночные колёса|Пилоты','Золотой гиперкар|Шуба и костюм|Жёлтый бриллиант|Красное дерево|Сейф|Банкиры','Купе Royal|Корона и смокинг|Чёрный бриллиант|Чёрное дерево|Оникс|Королевская армия']
 const values=[1,5,10,25,50,100,250,500],names=['Бронза','Серебро','Золото','Бриллиант','Аметист','Чёрный бриллиант','Королевский','Легендарный'],colors=['#ba7141','#b6c4ce','#eab436','#83d5fe','#9656e3','#394352','#fa5355','#15c9b1']
-let kit={},pending=false
+let kit={},pending=false,savingKit=false
 const rewards={vehicle:'Транспорт',paint:'Золотая окраска',outfit:'Образ',ring:'Перстень',cue:'Кий',table:'Бильярдный стол',backgammon:'Нарды',checkers:'Фишки',chess:'Шахматы',frame:'Рамка профиля',watch:'Часы Royal',villa:'Оформление виллы',throne:'Трон в гостиной'}
 function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','throne'].includes(k)||i===7).filter(k=>k!=='paint'||n>=2)}
 function prizePreview(i){
@@ -48,7 +48,7 @@ function kitView(i,n){
 }
 function toggle(k){
  if(!owner||pending||card<0||!profile[card+2])return
- const i=card,next={...kit,ring}
+ const i=card,next={...kit,ring:JSON.parse(saved).ring}
  for(const slot of slots(i,profile[i+2])){
  if(k==='clear'){if(next[slot]===i)delete next[slot]}
  else if(k==='all'||slot===k){
@@ -57,8 +57,8 @@ function toggle(k){
  }
  }
  if(next.paint!==next.vehicle)delete next.paint
- const jewels={arms,ring:next.ring??null};delete next.ring
- pending=true;render()
+ const jewels={arms:JSON.parse(saved).arms,ring:next.ring??null};delete next.ring
+ savingKit=true;pending=true;render()
  parent.postMessage({type:'aces-save',kit:next,jewels},location.origin)
 }
 let ring=null,saved=null;let profile,arms,side=0,tab=0,card=-1,key,owner=true
@@ -224,8 +224,8 @@ function equipPrize(){
  if(next[x.slot]===x.id)delete next[x.slot]
  else next[x.slot]=x.id
  if(next.paint!==next.vehicle)delete next.paint
- pending=true;render()
- parent.postMessage({type:'aces-save',kit:next,jewels:{arms,ring}},location.origin)
+ savingKit=true;pending=true;render()
+ parent.postMessage({type:'aces-save',kit:next,jewels:JSON.parse(saved)},location.origin)
 }
 $('path').onclick=()=>{tab=2;focusReward=null;card=-1;render()}
 function render(){
@@ -352,7 +352,14 @@ else{$('profiles').hidden=true;window.addEventListener('message',e=>{
  const m=e.data
  if(m?.type==='aces-villa'){rarity=m.frequency||null;prestige=m.prestige||null;actualLook=m.look||{};kit=m.kit||{};select(m.p,'live',m.owner,m.equipped);if(m.openPath)$('path').click()}
  else if(m?.ok||m?.error){pending=false
- if(m.ok){kit=m.kit||kit;ring=m.equipped.ring;arms=m.equipped.arms;saved=JSON.stringify({arms,ring})}
+ if(m.ok){
+  kit=m.kit||kit
+  const previous=JSON.parse(saved)
+  if(!savingKit||previous.ring!==m.equipped.ring)ring=m.equipped.ring
+  if(!savingKit)arms=m.equipped.arms
+  saved=JSON.stringify({arms:m.equipped.arms,ring:m.equipped.ring})
+ }
+ savingKit=false
  render();const info=$(tab===1?'result':'kitStatus');if(info)info.textContent=m.error||'Сохранено на вилле'}
 })}
 </script></html>

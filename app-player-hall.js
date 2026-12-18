@@ -669,7 +669,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     const c=data.collections,key='aces:prizes:v2:'+JSON.stringify([data.accountId,data.nick]),now=prizeSnapshot(data)
     let local
     try{local=JSON.parse(localStorage.getItem(key)||'null')}catch{}
-    const old=c.seen||local
+    const old=JSON.stringify(local)===JSON.stringify(now)?local:c.seen||local
     const returning=Array.isArray(old?.counts)&&old.counts.length===8&&Array.isArray(old.months)
     const list=returning?prizeEvents(now,old):now.wins||now.months.length||now.counts.some(Boolean)?firstPresentation(now):[]
     const save=()=>{
@@ -677,7 +677,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
       try{localStorage.setItem(key,JSON.stringify(now))}catch{}
       if(typeof pokerSocialRequest==='function')pokerSocialRequest('player-hall',{action:'prizes-seen',snapshot:now}).catch(()=>{})
     }
-    if(!list.length){if(!c.seen||JSON.stringify(old)!==JSON.stringify(now))save();return false}
+    if(!list.length){if(JSON.stringify(c.seen)!==JSON.stringify(now))save();return false}
     celebrate(list,save)
     return true
   }
@@ -726,10 +726,20 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
         if(studio){
           const look={...data.garage.loadout,villaJewels:{arms:[[1],[]],ring:a.i??null,gold:data.collections.counts[a.i]>=2}}
           if(a.i!=null)look.villaKit={...look.villaKit,outfit:a.i}
-          Promise.all([studio.loadWardrobe(look),a.car?studio.prizeCar(a.i):null]).then(([,car])=>{
+          Promise.all([look.villaKit?.outfit!=null?studio.loadWardrobe(look):null,a.car?studio.prizeCar(a.i):null]).then(async ([,car])=>{
             if(!stage.isConnected)return
             const dressed=look.villaKit?.outfit!=null
-            const art=dressed?studio.royalPortrait(look,1):data._characterArt
+            let art=dressed?studio.royalPortrait(look,1):data._characterArt
+            if(!dressed&&window.pokerPrepareHallCharacter){
+              art=await window.pokerPrepareHallCharacter({...data.garage,loadout:look}).catch(()=>art)
+            }
+            if(typeof art==='string'){
+              const img=new Image()
+              img.src=art
+              await img.decode()
+              art=img
+            }
+            if(!stage.isConnected)return
             if(!art?.width)return
             const hero=document.createElement('canvas');hero.width=art.width;hero.height=art.height
             hero.getContext('2d').drawImage(art,0,0);hero.className='winner';stage.classList.add('group');stage.append(hero)
