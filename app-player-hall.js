@@ -349,7 +349,7 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
   function transportMenu(){
     const upgrade=garageVehicle===7?'Осмотреть скейт':garageVehicle===6?'Апгрейд самоката':garageVehicle===5?'Апгрейд велосипеда':'Апгрейд транспорта';
     const city=window.pokerCityAdminAllowed===true&&data.self&&!data.guest;
-    return '<section class="player-hall__section-panel garage-car-menu"><header><h3>Ваш транспорт</h3><button data-hall-garage="" aria-label="Закрыть меню">×</button></header><button data-villa-collections><span>Турнирные машины</span><b>↗</b></button><button data-villa-story><span>Сыграть в предпоследний бай-ин</span><b>↗</b></button><button '+(city?'data-villa-city':'data-garage-locked aria-disabled="true"')+'><span>Выход в город на своём транспорте</span><b>'+ (city?'↗':'🔒')+'</b></button><button data-hall-garage="kart"><span>'+upgrade+'</span><b>↗</b></button></section>';
+    return '<section class="player-hall__section-panel garage-car-menu"><header><h3>Ваш транспорт</h3><button data-hall-garage="" aria-label="Закрыть меню">×</button></header><button data-villa-collections><span>Турнирные машины</span><b>↗</b></button><button data-villa-collections data-prize-path><span>Награды за победы и коллекции</span><b>↗</b></button><button data-villa-story><span>Сыграть в предпоследний бай-ин</span><b>↗</b></button><button '+(city?'data-villa-city':'data-garage-locked aria-disabled="true"')+'><span>Выход в город на своём транспорте</span><b>'+ (city?'↗':'🔒')+'</b></button><button data-hall-garage="kart"><span>'+upgrade+'</span><b>↗</b></button></section>';
   }
   function garagePanel(){if(!garageFocus||garageFocus==='radio')return '';if(garageFocus==='menu')return transportMenu();if(space==='garage'&&garageVehicle===6){if(Number(data.garage?.stats?.level)<3)return '<section class="player-hall__section-panel garage-car-menu"><header><h3>Самокат · с 3-го уровня</h3><button data-hall-garage="">×</button></header><p>С 3-го уровня — городской самокат. Улучшения до Hyper — к 12-му.</p></section>';requestAnimationFrame(mountScooterWorkshop);return '<section class="player-hall__section-panel player-hall__garage-panel player-hall__garage-panel--bicycle"><button data-hall-garage="" hidden></button><div data-scooter-workshop></div></section>';}if(space==='garage'&&garageVehicle===7){requestAnimationFrame(()=>{const root=dialog.querySelector('[data-hoverboard-preview]');if(root)window.pokerMountHoverboardPreview?.(root);});return '<section class="player-hall__section-panel player-hall__garage-panel player-hall__garage-panel--bicycle"><button data-hall-garage="" hidden></button><div data-hoverboard-preview></div></section>';}if(space==='garage'&&garageVehicle===5){requestAnimationFrame(mountBicycleWorkshop);return '<section class="player-hall__section-panel player-hall__garage-panel player-hall__garage-panel--bicycle"><button data-hall-garage="" hidden aria-label="Закрыть настройки"></button><div data-bicycle-workshop></div></section>';}if(space==='garage'&&adminGarage()&&window.PokerGarage.adminTransport(garageTransportIds[garageVehicle]))return importedCarPanel();if(space==='garage'&&garageVehicle===0&&Number(data.garage?.stats?.level)<window.PokerGarage.CAR_UNLOCK_LEVEL)return '<section class="player-hall__section-panel garage-car-menu"><header><h3>Машина · с 12-го уровня</h3><button data-hall-garage="" aria-label="Закрыть меню">×</button></header><p>До 12-го уровня доступны велосипед и самокат.</p></section>';if(space==='garage'&&garageVehicle>=5&&['menu','kart'].includes(garageFocus))return '<section class="player-hall__section-panel garage-car-menu"><header><h3>'+garageVehicleNames[garageVehicle]+'</h3><button data-hall-garage="" aria-label="Закрыть меню">×</button></header><p>Базовая модель · доступна</p></section>'; requestAnimationFrame(mountWorkshop);return '<section class="player-hall__section-panel player-hall__garage-panel player-hall__garage-panel--workshop"><button data-hall-garage="" hidden aria-label="Закрыть настройки"></button><div data-garage-workshop data-focus="'+esc(garageFocus)+'"></div></section>';}
   function cameraUI(){if(space==='billiards')return '';if(space==='lounge')return '';if(space==='garage')return garageFocus?'<button data-hall-garage="" aria-label="Общий план гаража">← В гараж</button>':garageVehicleSwitcher();return camera==='wide'?'<button class="hall-table-camera" data-hall-camera="table" aria-label="Столик"></button>':camera==='table'?'<button type="button" class="hall-table-camera hall-table-camera--back" data-hall-camera="wide" aria-label="Вернуться домой">← Домой</button>':'<button data-hall-camera="wide" aria-label="Вернуться в комнату">←</button>';}
@@ -500,7 +500,7 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
   function categoryItems(kind){var list=data.items.filter(function(i){return i.kind===kind;});return kind==='cups'?list.sort(function(a,b){return prize(b)-prize(a)||String(b.history&&b.history.date||'').localeCompare(String(a.history&&a.history.date||''))||a.id.localeCompare(b.id);}):list;}
   function awardCard(i){return '<article'+(i.kind==='achievements'?' class="player-hall__achievement-card" data-achievement="'+esc(i.id)+'"':'')+'>'+trophy(i)+(i.history?'<strong class="player-hall__collection-title">'+esc(objectCaption(i))+'</strong>':'')+'<p>'+esc(i.kind==='achievements'&&i.condition?i.condition:i.origin)+'</p>'+ (i.kind==='achievements'&&achievementMetric(i)?'<strong class="player-hall__achievement-metric">'+esc(achievementMetric(i))+'</strong>':'')+(i.kind==='cups'?'<p class="player-hall__prize">'+money(prize(i))+'</p>':'')+(selection.featured.indexOf(i.id)>=0?'<span class="player-hall__kicker">В витрине</span>':'')+'</article>';}
   function lockedCard(i){return '<article class="player-hall__locked player-hall__achievement-card"><button class="player-hall__trophy" data-hall-locked="'+i.id+'">'+art(i)+'<span>'+esc(i.title)+'</span></button><p>'+esc(i.condition)+'</p><progress max="'+i.target+'" value="'+Math.min(i.value,i.target)+'"></progress><small>'+(i.metric&&i.metric.unit==='rub'?money(i.value):i.value.toLocaleString('ru-RU',{maximumFractionDigits:0}))+' / '+(i.metric&&i.metric.unit==='rub'?money(i.target):i.target.toLocaleString('ru-RU'))+'</small></article>';}
-    function showVillaCollection(){
+    function showVillaCollection(openPath=false){
     if(!data?.collections)return;
     const d=document.createElement('dialog'),f=document.createElement('iframe'),close=document.createElement('button')
     const gen=generation,initial=data,owner=!!data.self&&!!data.linked
@@ -510,7 +510,7 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
     close.textContent='К вилле ×';close.onclick=()=>d.close()
     f.title='Коллекции Two Aces'
     function send(payload){if(d.open)f.contentWindow.postMessage(payload,location.origin)}
-    f.onload=()=>send({type:'aces-villa',p:[initial.nick||initial.name,initial.collections.wins,...initial.collections.counts],owner,kit:initial.collections.kit,equipped:initial.collections.equipped})
+    f.onload=()=>send({type:'aces-villa',openPath,p:[initial.nick||initial.name,initial.collections.wins,...initial.collections.counts],owner,look:initial.garage.loadout,kit:initial.collections.kit,equipped:initial.collections.equipped})
     let version=initial.version
     async function receive(e){
       if(e.origin===location.origin&&e.source===f.contentWindow&&owner&&d.open&&e.data?.type==='aces-replay'&&gen===generation){
@@ -614,7 +614,7 @@ function awardSections(kind){return (data.collections?'<button type="button" sty
   const cupDays=['monday','tuesday','wednesday','thursday','friday','saturday','sunday','month']
   function prizeSnapshot(h){
     const c=h.collections
-    return {wins:c.wins,counts:c.counts,absolute:c.absolute===true,months:(h.garage?.stats?.earnedHonors||[]).filter(s=>/^month:\d\d\.\d{4}$/.test(s)),level:h.garage?.stats?.level||1}
+    return {milestones:(c.milestones||[]).map(x=>x.art),wins:c.wins,counts:c.counts,absolute:c.absolute===true,months:(h.garage?.stats?.earnedHonors||[]).filter(s=>/^month:\d\d\.\d{4}$/.test(s)),level:h.garage?.stats?.level||1}
   }
   function prizeEvents(now,old){
     const list=[]
@@ -631,6 +631,10 @@ function awardSections(kind){return (data.collections?'<button type="button" sty
     const extra=now.wins-old.wins-specials
     if(extra>0)list.push({title:'Победа в турнире',cup:'champion',caption:'Всего побед · '+now.wins,text:'Собери браслеты на запястьях или объедини их в гардеробе.',bracelets:extra})
     for(const month of now.months)if(!old.months.includes(month))list.push({title:'Игрок месяца',caption:month.slice(6),ring:true,text:'Именной перстень доступен в гардеробе. Его можно носить вместе с турнирным.'})
+    if(Array.isArray(old.milestones)){
+      const prizes=(data.collections.milestones||[]).filter(x=>x.slot&&!old.milestones.includes(x.art))
+      if(prizes.length)list.push({title:'Новые награды',path:true,caption:'Открыто · '+prizes.length,cup:'champion',text:prizes.map(x=>x.title).join(' · ')})
+    }
     if(now.absolute&&!old.absolute)list.push({title:'Абсолютный чемпион',caption:'Все восемь коллекций',cup:'month',text:'Вилла Absolute открыта. На фасаде появилась золотая корона, а у входа — дорожка с восемью ромбами.'})
     if(now.level>old.level){
       const items=(data.garage.catalog||[]).filter(x=>x.metric==='level'&&x.target>old.level&&x.target<=now.level&&window.PokerGarage?.curatedWardrobeItem(x)&&x.id!==window.PokerGarage.defaults[x.kind])
@@ -715,7 +719,7 @@ function awardSections(kind){return (data.collections?'<button type="button" sty
       root.querySelector('button').onclick=()=>{
         if(n+1<list.length)return page(n+1)
         close()
-        if(!a.level&&!a.ring&&dialog.open&&owner===data.accountId)showVillaCollection()
+        if(!a.level&&!a.ring&&dialog.open&&owner===data.accountId)showVillaCollection(!!a.path)
       }
       root.lastElementChild.onclick=close
       d.scrollTop=0;root.querySelector('button').focus()
@@ -848,7 +852,7 @@ if(window.pokerSyncGarageRadio)window.pokerSyncGarageRadio(false);if(loungeLive)
     }catch(e){if(iconButton){button.innerHTML=originalMarkup;button.setAttribute('aria-label','Не удалось скопировать. Попробуйте ещё раз');}else button.textContent='Попробуйте ещё раз';}
     finally{button.disabled=false;}
   }
-  document.addEventListener('click',async function(e){var el=e.target.closest('button');if(!el)return;if(el.hasAttribute('data-villa-collections')){showVillaCollection();return;}if(el.hasAttribute('data-player-hall-open')){hallReturn=null;open(el.dataset.playerHallOpen);return;}if(el.hasAttribute('data-hall-close')){if(dialog&&dialog.open)dialog.close();return;}if(el.hasAttribute('data-hall-detail-close')){detail.close();return;}if(el.hasAttribute('data-hall-retry')){open(dialog._target);return;}if(!data)return;
+  document.addEventListener('click',async function(e){var el=e.target.closest('button');if(!el)return;if(el.hasAttribute('data-villa-collections')){showVillaCollection(el.hasAttribute('data-prize-path'));return;}if(el.hasAttribute('data-player-hall-open')){hallReturn=null;open(el.dataset.playerHallOpen);return;}if(el.hasAttribute('data-hall-close')){if(dialog&&dialog.open)dialog.close();return;}if(el.hasAttribute('data-hall-detail-close')){detail.close();return;}if(el.hasAttribute('data-hall-retry')){open(dialog._target);return;}if(!data)return;
     if(el.hasAttribute('data-villa-start-room')){await saveStartRoom(el);return;}
     if(el.hasAttribute('data-chess-copy-link')){await copyBilliardsRoomLink(el,'games_chess');return;}
     if(el.hasAttribute('data-living-invite')){

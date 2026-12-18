@@ -107,6 +107,9 @@ function paintSavedVehicle(canvas,look,options){
  const apply=image=>{if(!current())return;if(canvas.width!==image.width)canvas.width=image.width;if(canvas.height!==image.height)canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);canvas.dataset.vehicleRenderer='3d';canvas.dataset.vehicleLoadout=key;canvas.dataset.vehicleGeometry=geometryKey;
  if(canvas.dataset.rosterVehicle)canvas.dispatchEvent(new Event('roster-vehicle-ready',{bubbles:true}));
  canvas.setAttribute('aria-busy','false');if(loading)loading.hidden=true;};
+ if((!transport||transport==='kart')&&look.villaKit?.vehicle>=8&&look.villaKit.vehicle<=11){
+  return G.prizeCar(look.villaKit.vehicle).then(apply,failed)
+ }
  if(savedVehicleCache.has(key)){apply(savedVehicleCache.get(key));return;}
  const remember=image=>{savedVehicleCache.set(key,image);while(savedVehicleCache.size>24)savedVehicleCache.delete(savedVehicleCache.keys().next().value);};
  // News lists often contain cached vehicles. Avoid loading WebGL and GLBs on a cache hit.
@@ -149,6 +152,10 @@ window.pokerPrepareHallCharacter=function(garage){
  return pending;
 };
 window.pokerPaintGarageRoom=function(world,garage){if(!world)return;const room=world.closest('.player-hall__room');const fit=()=>{if(!world.isConnected){if(world._garageResize)world._garageResize.disconnect();return;}const scale=Math.min(.76,Math.max(.5,(room.clientWidth-32)/(world.offsetWidth*.44)));const scaleValue=String(scale),panValue=(-43+2.5*scale)+'%';if(room.style.getPropertyValue('--garage-scale')!==scaleValue)room.style.setProperty('--garage-scale',scaleValue);if(room.style.getPropertyValue('--garage-pan')!==panValue)room.style.setProperty('--garage-pan',panValue);};fit();if(!world._garageResize&&typeof ResizeObserver!=='undefined'){world._garageResize=new ResizeObserver(fit);world._garageResize.observe(room);}const look=G.savedLoadout(garage&&garage.loadout,garage&&garage.stats);if(room.dataset.space==='garage'){
+ const scene=world.querySelector('.player-hall__garage-scene')
+ if(scene&&look.villaKit?.interior===8){
+   scene.style.background='center / cover no-repeat url("./villa-collections/sunset.webp")'
+ }
  const paintGarage=()=>{if(!world.isConnected||room.dataset.space!=='garage')return;const shelf=world.querySelector('.garage-shelf-inventory'),shelfKey=JSON.stringify({progress:room.dataset.levelProgress,loadout:look,stats:garage&&garage.stats});if(shelf&&shelf._garagePaintKey!==shelfKey){shelf._garagePaintKey=shelfKey;shelf._garage=garage;const slots=G.rewardShelfSlots({...garage,loadout:{}}).slice(0,3);shelf.innerHTML=window.pokerGarageShelf(garage,Number(room.dataset.levelProgress),slots);paintShelf(shelf,{...garage,rewardSlots:slots});}const slot=room.dataset.garageVehicle;
  const imported=room.dataset.adminGarage==='true'&&({'1':'mustang-gt500','2':'bmw-e60'})[slot];
  const canvas=world.querySelector('.player-hall__parked-kart');

@@ -370,12 +370,29 @@ function wardrobeImage(kind,id){const name=wardrobeSourceFor(kind,id);if((!name.
  const shared=window.pokerProfileLayerImage(name.slice(7));wardrobeImages.set(name,shared);return shared;
 }const image=new Image();wardrobeImages.set(name,image);image.src=(name.startsWith('brand-')?'./assets/player-hall/wardrobe/branded/'+name.slice(6)+'-v1.webp?fit=66':name.startsWith('summer-')?summerWardrobePath(name):name.startsWith('item-')?'./assets/player-hall/wardrobe/items/'+name.slice(5).replace('-','/').replace('suit/varsityCream','suit/varsityCream-club-v2')+'.webp'+(name==='item-pants-blackDenim'?'?hem=79':''):wardrobeAssetPaths[name])+(previous?(name.startsWith('brand-')||name==='item-pants-blackDenim'||name==='summer-riverTee'?'&':'?')+'retry='+Date.now():'');}return wardrobeImages.get(name);}
 const faceSource='summer-monkeyFace-v7';
+let insignia
+function prizeAccessories(look){
+ const k=look?.villaKit
+ if(!k||!(k.shades||k.crown||k.chain||k.watch===8))return Promise.resolve()
+ if(!insignia){insignia=new Image();insignia.src='./villa-collections/insignia.webp'}
+ return insignia.decode().catch(()=>{})
+}
+function wearPrizes(c,k,id){
+ if(!insignia?.naturalWidth||!k)return
+ c.save()
+ c.shadowColor='#08050499';c.shadowBlur=4;c.shadowOffsetY=3
+ const eyes=[124,121,121,119,124,121,123,128,121][id]??121
+ if(k.chain===8)c.drawImage(insignia,15,626,594,622,401,239,222,215)
+ if(k.shades===8)c.drawImage(insignia,0,165,625,267,416,eyes-31,192,73)
+ if(k.crown===8)c.drawImage(insignia,630,58,624,430,393,0,238,93)
+ c.restore()
+}
 function loadWardrobe(look){
  if(hasVillaOutfit(look)){
   const v=applyVillaLook(look)
-  return Promise.all([loadOutfit(look.villaKit.outfit).ready,v.ring==='monthChampion'?wardrobeImage('summer-ring-photo-monthChampion-v2')?.decode().catch(()=>{}):null,v.watch&&v.watch!=='none'?wardrobeImage(wornWatchSource(v.watch))?.decode().catch(()=>{}):null])
+  return Promise.all([prizeAccessories(look),loadOutfit(look.villaKit.outfit).ready,v.ring==='monthChampion'?wardrobeImage('summer-ring-photo-monthChampion-v2')?.decode().catch(()=>{}):null,v.watch&&v.watch!=='none'?wardrobeImage(wornWatchSource(v.watch))?.decode().catch(()=>{}):null])
  }
- const kinds=look?['suit','pants','shoes','glasses','watch','bracelet','gloves','necklace','hat','hair','body'].filter(k=>fashionIndex(k,look[k])>=0&&(k!=='hair'||!look.suit||look.hair!=='hairNatural'&&(!look.hat||look.hat==='none')&&(!look.helmet||look.helmet==='none'))):['suit','pants','shoes','glasses'];const sources=kinds.map(k=>wardrobeSourceFor(k,look&&look[k]));if(look?.detailBody)sources.push(wardrobeSourceFor('body',look.body)+'-detail');if(look?.hair||look?.body)sources.push(faceSource);if(look?.hair==='hairNatural'&&(!look.hat||look.hat==='none')&&(!look.helmet||look.helmet==='none'))sources.push('summer-hairNatural');if(look?.belt==='yearChampion')sources.push('summer-honors-belt-v1');if(look?.hair&&look.hair!=='hairNatural'&&(!look.hat||look.hat==='none')&&(!look.helmet||look.helmet==='none'))sources.push('summer-shavedHead-v2');if(look?.watch&&look.watch!=='none'&&(!themedPieces.has(look.watch)||fittedOutfitWatches.has(look.watch)))sources.push(wornWatchSource(look.watch));if(look&&(look.body||look.suit||look.detailHand))sources.push('summer-hand-detail-v3');if(look?.ring&&look.ring!=='none')sources.push('summer-ring-photo-'+look.ring+'-v2');return Promise.all([...new Set(sources)].map(kind=>{const im=wardrobeImage(kind);if(!im)return Promise.resolve();if(kind===faceSource||kind==='summer-hairNatural'||kind.endsWith('-v4-detail'))return im.complete?Promise.resolve():new Promise(done=>{im.addEventListener('load',done,{once:true});im.addEventListener('error',done,{once:true});});if(im.complete)return im.naturalWidth?Promise.resolve():Promise.reject(Error('Не удалось загрузить гардероб'));return new Promise((resolve,reject)=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',()=>reject(Error('Не удалось загрузить гардероб')),{once:true});});}));}
+ const kinds=look?['suit','pants','shoes','glasses','watch','bracelet','gloves','necklace','hat','hair','body'].filter(k=>fashionIndex(k,look[k])>=0&&(k!=='hair'||!look.suit||look.hair!=='hairNatural'&&(!look.hat||look.hat==='none')&&(!look.helmet||look.helmet==='none'))):['suit','pants','shoes','glasses'];const sources=kinds.map(k=>wardrobeSourceFor(k,look&&look[k]));if(look?.detailBody)sources.push(wardrobeSourceFor('body',look.body)+'-detail');if(look?.hair||look?.body)sources.push(faceSource);if(look?.hair==='hairNatural'&&(!look.hat||look.hat==='none')&&(!look.helmet||look.helmet==='none'))sources.push('summer-hairNatural');if(look?.belt==='yearChampion')sources.push('summer-honors-belt-v1');if(look?.hair&&look.hair!=='hairNatural'&&(!look.hat||look.hat==='none')&&(!look.helmet||look.helmet==='none'))sources.push('summer-shavedHead-v2');if(look?.watch&&look.watch!=='none'&&(!themedPieces.has(look.watch)||fittedOutfitWatches.has(look.watch)))sources.push(wornWatchSource(look.watch));if(look&&(look.body||look.suit||look.detailHand))sources.push('summer-hand-detail-v3');if(look?.ring&&look.ring!=='none')sources.push('summer-ring-photo-'+look.ring+'-v2');return Promise.all([prizeAccessories(look),...[...new Set(sources)].map(kind=>{const im=wardrobeImage(kind);if(!im)return Promise.resolve();if(kind===faceSource||kind==='summer-hairNatural'||kind.endsWith('-v4-detail'))return im.complete?Promise.resolve():new Promise(done=>{im.addEventListener('load',done,{once:true});im.addEventListener('error',done,{once:true});});if(im.complete)return im.naturalWidth?Promise.resolve():Promise.reject(Error('Не удалось загрузить гардероб'));return new Promise((resolve,reject)=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',()=>reject(Error('Не удалось загрузить гардероб')),{once:true});});})]);}
 function fashionArt(kind,id){if(kind==='shoes'&&id==='classic')id='ivoryLow';if(kind==='suit'&&fittedTankIds.has(id)){const im=wardrobeImage(kind,id);return im?.naturalWidth?fittedTankPanel(im,'bodyNormal'):null;}if(kind==='belt')return beltArt(id);if(kind==='body'){const base=wardrobeImage(kind,id);if(!base?.naturalWidth)return null;const key='body-crop-v3:'+id;if(wardrobeCrops.has(key))return wardrobeCrops.get(key);const crop=document.createElement('canvas');crop.width=760;crop.height=540;crop.getContext('2d').drawImage(base,132,220,760,540,0,0,760,540);wardrobeCrops.set(key,crop);return crop;}if(rewardFashionModels[kind]?.[id])return fashionArt(kind,rewardFashionModels[kind][id]);if(summerPieces[id]?.[0]===kind){const im=wardrobeImage(kind,id);return im?.naturalWidth?im:null;}if(seasonalItems.has(kind+':'+id))return seasonalArt(kind,id);let index=fashionIndex(kind,id);if(index<0)return null;if(['suit','pants','shoes','glasses','watch'].includes(kind)){const im=wardrobeImage(kind,id);if(!im?.naturalWidth)return null;const key='item:'+kind+':'+id;if(wardrobeCrops.has(key))return wardrobeCrops.get(key);const art=document.createElement('canvas');art.width=im.naturalWidth;art.height=im.naturalHeight;art.getContext('2d').drawImage(im,0,0);wardrobeCrops.set(key,art);return art;}const image=wardrobeImage(kind);if(!image?.naturalWidth)return null;const key=kind+':'+id;if(wardrobeCrops.has(key))return wardrobeCrops.get(key);if(kind==='watch')index+=8;const accessory=['glasses','watch'].includes(kind),row=Math.floor(index/4),bounds=accessory?[0,.215,.373,.669,1]:[0,1/3,2/3,1],w=image.naturalWidth/4,sy=image.naturalHeight*bounds[row],h=image.naturalHeight*(bounds[row+1]-bounds[row]),c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(image,index%4*w,sy,w,h,0,0,c.width,c.height);const data=x.getImageData(0,0,c.width,c.height).data,seen=new Uint8Array(c.width*c.height),components=[];for(let pos=0;pos<seen.length;pos++){if(seen[pos]||data[pos*4+3]<=48)continue;const todo=[pos];seen[pos]=1;let left=c.width,top=c.height,right=-1,bottom=-1,count=0;const members=[];while(todo.length){const n=todo.pop(),xx=n%c.width,y=Math.floor(n/c.width);count++;members.push(n);left=Math.min(left,xx);right=Math.max(right,xx);top=Math.min(top,y);bottom=Math.max(bottom,y);for(const next of [xx? n-1:-1,xx<c.width-1?n+1:-1,y?n-c.width:-1,y<c.height-1?n+c.width:-1])if(next>=0&&!seen[next]&&data[next*4+3]>48){seen[next]=1;todo.push(next);}}components.push({left,top,right,bottom,count,members});}components.sort((a,b)=>b.count-a.count);const keep=components.filter(p=>p.count>=(components[0]?.count||0)*(kind==='shoes'?.15:.25));if(keep.length){const retained=new Uint8Array(seen.length);for(const p of keep)for(const n of p.members)retained[n]=1;const clean=x.getImageData(0,0,c.width,c.height);for(let n=0;n<retained.length;n++)if(!retained[n])clean.data[n*4+3]=0;x.putImageData(clean,0,0);const left=Math.min(...keep.map(p=>p.left)),top=Math.min(...keep.map(p=>p.top)),right=Math.max(...keep.map(p=>p.right)),bottom=Math.max(...keep.map(p=>p.bottom)),pixels=x.getImageData(left,top,right-left+1,bottom-top+1);c.width=pixels.width;c.height=pixels.height;c.getContext('2d').putImageData(pixels,0,0);}wardrobeCrops.set(key,c);return c;}
 function necklaceArt(id,nickname){if(themedPieces.has(id)){
  const image=fashionArt('necklace',id),theme=themedPieces.get(id).outfit;
@@ -997,6 +1014,10 @@ function applyVillaLook(v){
   const [suit,pants,shoes,hat]=styles[kit.outfit].split(' ')
   Object.assign(result,{suit,pants,shoes,hat,helmet:'none'})
  }
+ if(kit.shades===8)result.glasses='none'
+ if(kit.chain===8)result.necklace='none'
+ if(kit.crown===8)result.hat=result.helmet='none'
+ if(kit.watch===8)result.watch='none'
  if(kit.watch===7)result.watch='diamondRoyal'
  return result
 }
@@ -1009,7 +1030,7 @@ function paintVillaJewels(c,look,standing=true){
   c.save();c.translate(pos.x,pos.y);c.rotate(pos.angle)
   a.forEach((v,i)=>{
    c.save();const w=pos.width*1.04,h=standing?17:13
-   c.translate(0,-i*(h+2)-(side&&look.watch&&look.watch!=='none'?59:4))
+   c.translate(0,-i*(h+2)-(side&&(look.villaKit?.watch===8||look.watch&&look.watch!=='none')?59:4))
    let g=c.createLinearGradient(-w/2,0,w/2,0);['#281c16',palette[v],'#fff4d4',palette[v],'#34241f'].forEach((col,j)=>g.addColorStop([0,.22,.33,.54,1][j],col))
    c.fillStyle=g;c.strokeStyle='#38291f';c.lineWidth=1.6;c.beginPath();c.roundRect(-w/2,-h/2,w,h,h*.35);c.fill();c.stroke()
    c.fillStyle='#ffedbb';for(let j=-3;j<=3;j++){c.beginPath();c.arc(w*j*.119,0,1.8,0,Math.PI*2);c.fill()}
@@ -1037,12 +1058,12 @@ function paintVillaJewels(c,look,standing=true){
 const outfitLayers=new Map()
 function hasVillaOutfit(v){
  const id=v?.villaKit?.outfit
- return Number.isInteger(id)&&id>=0&&id<=7
+ return Number.isInteger(id)&&id>=0&&id<=8
 }
 // Wrist centres in 1024 x 1536 art, sleeve angle and width correction.
 const sleeveFit=[
  [189,828,756,.18,.89],[193,825,748,.19,.91],[194,830,753,.145,.84],
- [193,826,746,.21,.94],[187,832,752,.21,.95],[214,805,755,.14,.88],[192,824,765,.11,1]
+ [193,826,746,.21,.94],[187,832,752,.21,.95],[214,805,755,.14,.88],[192,824,765,.11,1],null,[194,830,753,.145,.84]
 ]
 function loadOutfit(id){
  if(outfitLayers.has(id))return outfitLayers.get(id)
@@ -1069,6 +1090,7 @@ function royalPortrait(look,scale=1){
  c.drawImage(head,358,-5,308,308)
  c.save();c.clip(new Path2D('M425 0H599V27L613 27L603 77Q512 40 419 77L411 27H425Z'));c.drawImage(sprite,0,0,1024,1536);c.restore()
  }
+ wearPrizes(c,look.villaKit,id)
  const [, ,hands,metal]=assets.layers
  const set=look.villaJewels||{}
  for(const side of [0,1]){
@@ -1114,7 +1136,8 @@ function royalPortrait(look,scale=1){
   c.drawImage(sprite,sx,634,186,124,sx,634,186,124);c.restore()
   }
   c.shadowColor='#170c09ce';c.shadowBlur=3*scale;c.shadowOffsetY=2*scale
-  const gap=Math.min(17,(watch?.naturalWidth?31:62)/Math.max(stack.length,1))
+  const customWatch=side&&look.villaKit?.watch===8&&insignia?.naturalWidth
+  const gap=Math.min(17,(watch?.naturalWidth||customWatch?31:62)/Math.max(stack.length,1))
   stack.forEach((value,i)=>{
    const y=9+(stack.length-i-.5)*gap
    const w=77+Math.max(0,y-35)*.38
@@ -1123,7 +1146,9 @@ function royalPortrait(look,scale=1){
    c.translate(-.5,y);c.drawImage(metal,0,value===5||value===25?380:80,1254,300,-w/2,-gap*.57,w,gap*1.14)
    c.restore()
   })
-  if(watch?.naturalWidth){
+  if(customWatch){
+   c.drawImage(insignia,628,726,626,386,-39,8+gap*stack.length,78,48)
+  }else if(watch?.naturalWidth){
    const y=33+gap*stack.length+(stack.length?6:0),w=76+Math.max(0,y-37)*.42,h=w*watch.naturalHeight/watch.naturalWidth
    c.save();c.globalCompositeOperation='source-atop';c.translate(0,y);c.drawImage(watch,-w/2,-h/2,w,h);c.restore()
   }
@@ -1322,6 +1347,15 @@ function renderCharacter(image,v,detailScale=1){
  paintDetailedHands(c,image,v,standing,detailScale,pantsRepair);
  if(v.hat==='outfit_enduro_hat')paintCharacterGlasses(c,image,v,standing,detailScale);
  paintAccessories(c,image,v,standing,detailScale);paintVillaJewels(c,v,standing);
+ if(standing&&v.villaKit&&insignia?.naturalWidth){
+  c.save();c.scale(canvas.width/1024,canvas.height/1536)
+  wearPrizes(c,v.villaKit,-1)
+  if(v.villaKit.watch===8){
+   const p=characterJewelryFit(v.body,1,'watch')
+   c.translate(p.x,p.y);c.rotate(p.angle);c.drawImage(insignia,628,726,626,386,-p.width/2,-p.width*.3,p.width,p.width*.6)
+  }
+  c.restore()
+ }
  // Full-size fitting renders must not accumulate indefinitely while browsing clothes.
  while(artCache.size>=12)artCache.delete(artCache.keys().next().value);
  artCache.set(key,canvas);return canvas;
@@ -1526,6 +1560,13 @@ async function prizeImage(name){
  return img
 }
 async function prizeCar(id){
+ if(Number.isInteger(id)&&id>=8&&id<=11){
+  const img=await prizeImage('motors')
+  const [x,y,w,h]=[[134,8,990,330],[71,344,1112,301],[112,653,1048,301],[8,967,1224,287]][id-8]
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h
+  cv.getContext('2d').drawImage(img,x,y,w,h,0,0,w,h)
+  return cv
+ }
  if(!Number.isInteger(id)||!prizeBounds[id])throw Error('Unknown vehicle')
  const img=await prizeImage('car-'+id)
  const [top,bottom]=prizeBounds[id],pad=12
@@ -1534,14 +1575,14 @@ async function prizeCar(id){
  cv.getContext('2d').drawImage(img,0,pad-top)
  return cv
 }
-async function prizeGarage(id,character){
- const [room,car]=await Promise.all([prizeImage('garage'),prizeCar(id)])
+async function prizeGarage(id,character,sunset=false){
+ const [room,car]=await Promise.all([prizeImage(sunset?'sunset':'garage'),prizeCar(id)])
  const cv=document.createElement('canvas')
  cv.width=1600;cv.height=900
  const c=cv.getContext('2d')
  c.imageSmoothingQuality='high'
  c.drawImage(room,0,0,1600,900)
- const w=[1250,970,1200,1210,1250,1230,1250,1230][id]
+ const w=[1250,970,1200,1210,1250,1230,1250,1230,1130,1220,1220,1300][id]
  const h=car.height*w/car.width,x=(id===1?950:900)-w/2,y=id===3?673:783
  function glow(cx,cy,rx,ry,color,angle=0){
   c.save();c.translate(cx,cy);c.rotate(angle);c.scale(rx,ry)
@@ -1560,11 +1601,11 @@ async function prizeGarage(id,character){
  }else{
   glow(x+w*.51,728,w*.52,65,'#040304ce',.05)
   const contacts=[[[.11,69],[.48,0]],[[.18,26],[.54,0],[.87,26]],[[.11,74],[.49,0]],[],[[.08,69],[.21,54],[.6,0],[.9,42]],[[.07,140],[.44,15],[.77,57]],[[.09,65],[.49,0]],[[.09,58],[.59,0]]]
-  for(const [u,dy] of contacts[id])glow(x+w*u,y-dy-12,106,18,'#030202e8')
+  for(const [u,dy] of contacts[id]||[[.2,0],[.8,0]])glow(x+w*u,y-dy-12,106,18,'#030202e8')
  }
  c.drawImage(car,x,y-h,w,h)
  if(character){
-  const ph=[665,566,659,665,610,632,671,678][id],pw=ph*2/3,cx=id===1?284:234
+  const ph=[665,566,659,665,610,632,671,678,665,665,665,665][id],pw=ph*2/3,cx=id===1?284:234
   floor(character,cx-pw/2,834,pw,ph,.17)
   glow(cx,827,191,27,'#0c0608aa')
   for(const f of [-1,1])glow(cx+f*pw*.19,830,62,12,'#090407eb')
