@@ -1,6 +1,6 @@
 (function(){'use strict';
 const G=window.PokerGarage;if(!G)return;const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let sequence=0,viewerLoad=null;
-const garageRendererRevision='20261218-royal-inspection';
+const garageRendererRevision='20261219-series-v';
 function loadViewer(){if(window.pokerCreateGarage3D)return Promise.resolve();if(!viewerLoad)viewerLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./app-garage-3d.js?v='+garageRendererRevision+'-roster2';script.onload=resolve;script.onerror=()=>{viewerLoad=null;reject(Error('Не удалось загрузить 3D-просмотр'));};document.head.appendChild(script);});return viewerLoad;}
 
 const wardrobeSource=G.compactHallArt?G.wardrobeImage('body','bodySlim'):new Image();
@@ -136,7 +136,8 @@ function paintSavedVehicle(canvas,look,options){
  }).catch(error=>{failed();console.warn('Saved vehicle viewer failed',error);});
 }
 
-window.pokerInspectRoyal=async function(level){
+window.pokerInspectRoyal=async function(level,series){
+ const isV=Number.isInteger(series)&&series>=0&&series<7
  const d=document.createElement('dialog')
  d.style.cssText='padding:0;width:min(96vw,1100px,145dvh);max-width:96vw;max-height:96dvh;background:#101516;border:1px solid #816942;border-radius:18px;color:#f7d8a4;font-family:Arial,sans-serif'
  d.innerHTML='<header style="padding:12px 18px;display:flex;align-items:center;justify-content:space-between"><strong style="letter-spacing:3px">♠　ROYAL</strong><button aria-label="Закрыть" style="border:0;background:none;color:inherit;font-size:23px;cursor:pointer">×</button></header><div tabindex="0" style="position:relative;overflow:hidden;aspect-ratio:16/9;background:#221e1e url(./villa-collections/garage.webp) center/cover"></div><footer style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:12px 4px"></footer>'
@@ -149,11 +150,13 @@ window.pokerInspectRoyal=async function(level){
  try{
   await loadViewer()
   if(!d.open)return
-  viewer=window.pokerCreateGarage3D(host,{...G.defaults,villaKit:{vehicle:7},roadLevel:level},{royalView:'front',neon:0,manual:true})
+  if(isV)d.querySelector('strong').textContent=['Mystery','Тракторист','Боевой Касарь','Magic','Нокаут','Фаст-трек','Боевой Пятак'][series]+' · V'
+  viewer=window.pokerCreateGarage3D(host,{...G.defaults,villaKit:isV?{vehicle:series,edition:series}:{vehicle:7},roadLevel:level},{royalView:isV?'':'front',neon:0,manual:true})
   if(!viewer)return
   host.querySelector('canvas').style.cssText='display:block;width:100%;height:100%;touch-action:none'
   function show(id){
-   viewer.state.royalView=id
+   if(isV)Object.assign(viewer.state,{seriesDetail:id==='rim'?'rim':id==='cabin',yaw:id==='rear'?-1:.79,pitch:.23,zoom:1.12})
+   else viewer.state.royalView=id
    host.style.cursor=id?'default':'grab'
    for(const b of footer.children){
     const active=b.dataset.shot===id
@@ -161,13 +164,13 @@ window.pokerInspectRoyal=async function(level){
    }
    viewer.invalidate()
   }
-  for(const [id,title] of [['front','Кузов'],['lights','Фары'],['cabin','Салон'],['seats','Кресла'],['rear','Сзади'],['','360°']]){
+  for(const [id,title] of isV?[['front','Кузов'],['rim',series===3?'Турбины':'Диски'],['cabin','Салон'],['rear','Сзади'],['','360°']]:[['front','Кузов'],['lights','Фары'],['cabin','Салон'],['seats','Кресла'],['rear','Сзади'],['','360°']]){
    const b=document.createElement('button');b.textContent=title;b.dataset.shot=id
    b.style.cssText='border:none;border-radius:16px;padding:10px clamp(8px,1vw,18px);font:600 13px Arial;cursor:pointer'
    b.onclick=()=>show(id);footer.append(b)
   }
   show('front')
- }catch(err){host.textContent='Не удалось открыть Royal. Закрой окно и попробуй ещё раз.';console.warn(err)}
+ }catch(err){host.textContent='Не удалось открыть 3D-гараж. Закрой окно и попробуй ещё раз.';console.warn(err)}
 }
 window.pokerLoadGarageViewer=loadViewer;
 window.pokerPaintSavedGarageVehicle=paintSavedVehicle;

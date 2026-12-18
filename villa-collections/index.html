@@ -45,6 +45,12 @@ function repeats(i,n){
   btn.style.cssText='width:100%;margin-bottom:10px;color:inherit;opacity:1'
   btn.textContent=title+' · '+(n<target?n+' / '+target:kit[slot]===i?owner?'Снять':'Выбрано':owner?'Применить':'Открыто')
   box.append(btn)
+  if(slot==='edition'&&parent.pokerInspectRoyal){
+   const inspect=document.createElement('button')
+   inspect.className='mini';inspect.textContent='3D-гараж · Осмотреть серию V'
+   inspect.onclick=()=>parent.pokerInspectRoyal(motorLevel,i)
+   box.append(inspect)
+  }
   api?.repeatArt?.(i,target).then(cv=>{
    cv.style.cssText='display:block;width:100%;height:230px;object-fit:contain;pointer-events:none'
    btn.prepend(cv)
