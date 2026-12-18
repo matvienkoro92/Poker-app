@@ -1834,6 +1834,45 @@ const levelVehicles=[
  {id:15,level:75,title:'Кабриолет Avorio',detail:'Кузов цвета слоновой кости и бордовый салон',width:1170},
  {id:16,level:100,title:'Formula Legend',detail:'Изумрудный болид с золотой пикой и номером 100',width:1210}
 ]
+// km/h, initial acceleration (m/s²), handling and brakes (points), fully upgraded km/h
+const cupSteps=[20,40,60,80,100]
+const roadVehicles=/* @__PURE__ */ ( ()=>[
+ ['bicycle','Велосипед',1,[3,4,5,6,12],18,3.8,80,64,32],
+ ['scooter','Самокат',3,[5,6,7,9,12],22,4,77,65,40],
+ ['hoverboard','Skyboard',7,[10,14,18,22,25],36,5,81,69,55],
+ ['kart','МанкиCar',12,[15,20,30,45,60],87,10,68,70,113],
+ ...levelVehicles.map((v,i)=>[v.id,v.title,v.level,...[
+ [[28,32,35,38,40],58,6,78,67,82],
+ [[43,47,51,55,60],94,10,66,72,123],
+ [[68,72,78,84,90],130,15,86,80,162],
+ [[78,82,86,90,95],112,12,69,74,142],
+ [[],190,20,88,98,190]][i]]),
+ ...[
+ ['Mystery',121,13,74,75,151],['Тракторист',102,12,65,83,132],
+ ['Боевой Касарь',127,14,73,78,157],['Magic',126,13,79,76,156],
+ ['Нокаут 6×6',110,13,62,86,140],['Фаст-трек',142,16,76,78,172],
+ ['Боевой Пятак',147,17,75,81,177],['Royal',155,17,81,88,185],
+ ['Rosso',119,13,75,76,149],['Cobalt',138,15,78,79,168],
+ ['Black Diamond',150,16,77,84,180],['Ivory',98,10,60,81,128]
+ ].map(([name,...spec],i)=>[i,name,null,cupSteps,...spec]),
+ ['bmw-e60','BMW M5 E60',null,cupSteps,126,14,76,78,156],
+ ['mustang-gt500','Shelby GT500',null,cupSteps,135,15,71,79,165]
+].map(([id,title,level,steps,speed,accel,turn,brake,top])=>({id,title,level,steps,speed,accel,turn,brake,top})))()
+function roadStats(id,level){
+ const v=roadVehicles.find(x=>x.id===id)
+ if(!v)return null
+ const stage=v.steps.filter(n=>n<=level).length
+ const speed=v.speed+Math.round((v.top-v.speed)*stage/5)
+ const accel=v.accel+stage*.6
+ const turn=v.turn+stage*2,brake=v.brake+stage*2
+ return {id,title:v.title,stage,next:v.steps[stage],speed,accel,turn,brake,
+  limit:speed/3.6,steering:turn/75,braking:brake/70}
+}
+function roadSetup(look,level){
+ const id=look.transport&&look.transport!=='kart'?look.transport:look.villaKit?.vehicle??'kart'
+ const v=roadVehicles.find(x=>x.id===id)
+ return v&&(!v.level||level>=v.level)?roadStats(id,level):null
+}
 async function prizeCar(id){
  if(levelVehicles.some(v=>v.id===id)){
   const img=await prizeImage('level-'+id),cv=document.createElement('canvas')
@@ -1899,4 +1938,4 @@ function portraitApi(){
 }
 // END shared catalog implementation
 if(typeof POKER_PORTRAIT_ONLY!=='undefined'&&POKER_PORTRAIT_ONLY)return portraitApi();
-return {levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,groups,items,defaults,stats,catalog,normalize,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
+return {roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,groups,items,defaults,stats,catalog,normalize,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
