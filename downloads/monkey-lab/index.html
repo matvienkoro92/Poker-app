@@ -155,6 +155,13 @@ async function load(){
    if(script.split(find).length!==2)throw Error('V58 incompatible base')
    script=script.replace(find,()=>replacement)
  }
+ const extension59=Uint8Array.from(atob('NPqAUXuweWTwGalyx1LEBDrKkNR5TetpVECJpeCsOwC0EUET3spAaQsgpush8yIb/GCgAkpiKpU21/+/ZZz9YAnF5s0A1che0+ObhWFIMNxvY93TdIwnKF3K9hHYLavjtJnFdOO56bSXlnFCrw0Ix2+BL7l+x06Hnix74z81rIpwXvimKK0MpIwixm4iN/+rTi8aw2y2SL69w2Zf43vvaBYO1+DRDkM4XFRrd+a/0rwUu64FSD0LTjHcuHNZsW+fkv9JKM0+jWFw1e2zk4PrLcxKpYMdOrn31oSoG99d4bzEQJsSXM04lL2a1+TH/iXURPQFnvOYClsrGuvJnUPYza9MNJw6eKt1LIlROB4/gNDGBKMdJvsjlvrN49rlslJukHg0fIdDXANDG3K0or0sPH7SETLinUhdSBpt8IRynzR00ch01hWxRZ8DEee3lCZ8B+VD7utIwDeTGz5mjfnr9iOEqbyH2lZ+thX+7bg6TnQwaXHtnEBAHPQoiQ3xRPYNDmd/KQQL1D6oK4PiZ3+3zgI018k/mdpXwjOiA+nhuYwEohOJY9frd4gLNtelZGgOWfjeGDVNn51rO8kf9zq7VeY8AaWLq2SaaREWVwfwyTcP9OkHpq9pxmtUDFda/ukbZKZP23i2iY9+iWzLU20M2geUOTwQW25g6gIjTavWgY6WltP7XqXXnGRmS0dkbOFaa8lN20SKoiE6gc4atjigCJ6LtbhboANf0SoGwCoL3OeBlrK851zbqaB9bAVXTCFYCLgN6Tn0rJxOos6XJ1AAGr+hsdXTXuJcpPFyQdX4sJGtLWoiJnLDBGLgWAc2c3LOJ2UdcIAn9UXb0UdUv+s+8aPa99YiSvjEfJ40AKimPnJ9/5bz3MnRU61HHDEaQx0biCZngXRyV5mC0yjUL2M7qknkp1r62xUvee3YFklKI8BHovYXVUPIXtR6epMYqqIxm2MOXZCeWAVCYGIRAUTpgwv7Jyd1FI/PYTgH3YSZSSZol9LuaGpiA9i1ph+SEa+S2z0zjc9UGkeiV+itHSNtRgaz4A9HJXdinAHGa21VZZfYeu9a5wmLGMbKNmKYToV0zdi7TrmtnKzmL9glKG47sN39uX3Fx+Kx+sCvnCK5JFMuSyCmHbUimKDsaQrayE22DaO3Dvv/fYJHQ913IX104PNmmHju44lCEf+gkEyNZGmMLVffLqJvDXRIKzzJa9lGSCh14Ll+vSKtf2X71Lcw8puZYHWQH9jqxfipPHO2ZUJRpjr8jeWkvL+QB+LB8lpYmySL'),c=>c.charCodeAt(0))
+ const decoded59=await crypto.subtle.decrypt({name:'AES-GCM',iv:extension59.slice(0,12)},key,extension59.slice(12))
+ const changes59=await new Response(new Blob([decoded59]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ for(const [find,replacement] of changes59){
+   if(script.split(find).length!==2)throw Error('V59 incompatible base')
+   script=script.replace(find,()=>replacement)
+ }
  try{sessionStorage.setItem('monkey-coast-preview',token)}catch{}
  const url=URL.createObjectURL(new Blob([head,(await blob.text()).slice(from,end),script],{type:'text/html;charset=utf-8'}))
  save.href=url; save.hidden=false
