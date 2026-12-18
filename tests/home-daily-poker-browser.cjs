@@ -235,7 +235,7 @@ async function check(browser,width,win){
   assert.equal(await badge.locator('.deal-clock').isVisible(),!extra);
   if(!extra)assert.match(await badge.innerText(),/00:00:5/);
   await page.clock.fastForward(15000);
-  const expected=openDetails?['status','play','winners']:['status','play'];
+  const expected=openDetails?['status','play','winners','winners']:['status','play'];
   assert.deepEqual(requests,expected);
   await page.clock.fastForward(45000);
   await badge.locator('.deal-ready').waitFor();

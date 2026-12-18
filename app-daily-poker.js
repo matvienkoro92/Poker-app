@@ -41,8 +41,9 @@
   var dailyPokerDealAudio = null;
   var dailyPokerWinnersCache = null;
   var dailyPokerWinnersCacheAt = 0;
-  var dailyPokerWinnersPromise = null;
+  var winnerRequests = {};
   var dailyPokerWinnersExpanded = false;
+  var winnersMode = "recent";
   var DAILY_POKER_HAND_ORDER = [
     "royal_flush",
     "straight_flush",
@@ -99,10 +100,6 @@
     var q = authQuery();
     if (q && q.charAt(0) !== "?") q = "?" + q.replace(/^&+/, "");
     return apiBase() + "/api/promo/daily-poker/" + encodeURIComponent(path) + (q || "");
-  }
-
-  function withQuery(url, query) {
-    return String(url || "") + (String(url || "").indexOf("?") === -1 ? "?" : "&") + query;
   }
 
   function authBody(extra) {
@@ -461,7 +458,7 @@
     if (!parts.length && extraAttempts > 0) {
       parts.push(formatCompactAmount(extraAttempts) + " " + pluralRu(extraAttempts, "доп. попытка", "доп. попытки", "доп. попыток"));
     }
-    if (parts.length) return "Всего: " + parts.join(" + ");
+    if (parts.length) return parts.join(" + ");
     return row.prize || "Суммарный приз";
   }
 
@@ -535,23 +532,39 @@
     var totalPrize = Math.max(0, parseInt((data && data.totalPrizeRubles) || "0", 10) || 0);
     if (uniqueEl) uniqueEl.textContent = formatCompactAmount(totalUnique);
     if (spinsEl) spinsEl.textContent = formatCompactAmount(totalSpins);
-    if (prizeEl) prizeEl.textContent = formatRubles(totalPrize);
+    if (prizeEl) {
+      prizeEl.dataset.long = String(totalPrize >= 1000000);
+      prizeEl.textContent = formatRubles(totalPrize);
+    }
   }
 
   function winnerHtml(winner, index) {
     var row = winner || {};
     var rank = Math.max(1, index + 1);
     var subline = winnerSubline(row);
+    var stamp = "";
+    if (row.wonAt) {
+      const time = new Date(row.wonAt).toLocaleString("ru-RU", {
+        timeZone:"Europe/Moscow", day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"
+      });
+      stamp = time + " мск";
+      subline = row.handName;
+    }
     var fishLevel = winnerFishLevelHtml(row);
     var telegram = winnerTelegramHtml(row);
-    return '<article class="daily-poker-winner">' +
+    if (row.wonAt) {
+      return '<article class="daily-poker-winner deal-win">' +
+        '<span class="deal-win-card" aria-hidden="true">♠</span>' +
+        '<div class="deal-win-player">' + winnerIdentityHtml(row) + '<small>' + esc(subline || "Раздача дня") + '</small></div>' +
+        '<div class="deal-win-prize"><strong>' + esc(winnerPrizeText(row)) + '</strong><small>' + esc(stamp) + '</small></div></article>';
+    }
+    return '<article class="daily-poker-winner deal-rank">' +
       '<div class="daily-poker-winner__avatar" aria-hidden="true">' + rank + '</div>' +
       '<div class="daily-poker-winner__body">' +
         '<div class="daily-poker-winner__top">' +
           winnerIdentityHtml(row) +
-          '<span class="daily-poker-winner__rank">#' + rank + '</span>' +
+          fishLevel +
         '</div>' +
-        fishLevel +
         '<p>' + esc(winnerPrizeText(row)) + '</p>' +
         (subline ? '<small>' + esc(subline) + '</small>' : "") +
         telegram +
@@ -572,25 +585,42 @@
   }
 
   function renderWinners(data) {
-    renderHeroStats(data);
+    if (data.winners) renderHeroStats(data);
     var list = $("dailyPokerWinnersList");
     var meta = $("dailyPokerWinnersMeta");
     if (!list) return;
-    var winners = data && Array.isArray(data.winners) ? data.winners : [];
+    var recent = winnersMode === "recent";
+    var winners = recent ? data.recent : data.winners;
+    var tabs = '<div class="daily-win-tabs">' +
+      '<button data-win-mode="recent" aria-pressed="' + recent + '">Последние</button>' +
+      '<button data-win-mode="top" aria-pressed="' + !recent + '">За всё время</button></div>';
     var totalRubles = Math.max(0, parseInt(data && data.totalPrizeRubles || "0", 10) || 0);
     if (meta) meta.textContent = totalRubles ? "За всё время: " + formatRubles(totalRubles) : "За всё время";
-    renderSpinStats(data);
+    if (data.winners) renderSpinStats(data);
+    if (!winners) {
+      list.innerHTML = tabs + (winnerRequests[winnersMode]
+        ? '<div class="daily-poker__winners-empty">Загружаем победителей…</div>'
+        : '<div class="daily-poker__winners-empty">Не удалось загрузить список.</div><button type="button" class="daily-poker__winners-more-btn" data-win-retry>Повторить</button>');
+      return;
+    }
     if (!winners.length) {
-      setWinnersMessage("Рублёвых выигрышей пока нет.");
+      list.innerHTML = tabs + '<div class="daily-poker__winners-empty">Выигрышей пока нет.</div>';
       return;
     }
     var visibleCount = dailyPokerWinnersExpanded ? winners.length : Math.min(DAILY_POKER_WINNERS_PREVIEW_LIMIT, winners.length);
     var visibleWinners = winners.slice(0, visibleCount);
-    list.innerHTML = visibleWinners.map(winnerHtml).join("") + winnersToggleHtml(winners, visibleCount);
+    list.innerHTML = tabs + visibleWinners.map(winnerHtml).join("") + winnersToggleHtml(winners, visibleCount);
   }
 
   function toggleWinnersExpanded(evt) {
-    var target = evt && evt.target && evt.target.closest ? evt.target.closest("[data-daily-poker-winners-toggle]") : null;
+    if (evt.target.closest("[data-win-retry]")) return loadWinners({force:true, mode:winnersMode});
+    const tab = evt.target.closest("[data-win-mode]");
+    if (tab && dailyPokerWinnersCache) {
+      winnersMode = tab.dataset.winMode;
+      dailyPokerWinnersExpanded = false;
+      return renderWinners(dailyPokerWinnersCache);
+    }
+    var target = evt.target.closest("[data-daily-poker-winners-toggle]");
     if (!target) return;
     if (evt && typeof evt.preventDefault === "function") evt.preventDefault();
     dailyPokerWinnersExpanded = !dailyPokerWinnersExpanded;
@@ -604,34 +634,36 @@
       renderWinners(dailyPokerWinnersCache);
       return Promise.resolve(true);
     }
-    if (!force && dailyPokerWinnersPromise) return dailyPokerWinnersPromise;
-    var base = apiBase();
-    if (!base) {
-      setWinnersMessage("Не удалось загрузить победителей.");
-      renderHeroStats(null);
-      renderSpinStats(null);
-      return Promise.resolve(false);
-    }
-    dailyPokerWinnersPromise = fetch(withQuery(authUrl("winners"), "limit=50"), { cache: "no-store" })
-      .then(readJson)
-      .then(function (data) {
-        if (!data || data.ok === false) throw new Error(data && data.error ? data.error : "winners failed");
-        dailyPokerWinnersCache = data;
-        dailyPokerWinnersCacheAt = Date.now();
-        renderWinners(data);
+    const cache = dailyPokerWinnersCache || (dailyPokerWinnersCache = {});
+    function request(mode) {
+      if (winnerRequests[mode]) return winnerRequests[mode];
+      const isRecent = mode === "recent";
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), isRecent ? 15000 : 45000);
+      const field = isRecent ? "recent" : "winners";
+      winnerRequests[mode] = Promise.resolve().then(function () {
+        const base = authUrl("winners");
+        const url = base + (base.includes("?") ? "&" : "?") + "limit=50&" + (isRecent ? "recent=1" : "leaderboard=1");
+        return fetch(url, {cache:"no-store", signal:controller.signal});
+      }).then(readJson).then(function (data) {
+        if (!data || !Array.isArray(data[field]) || data.ok === false) throw new Error("winners failed");
+        if (isRecent) cache.recent = data.recent;
+        else Object.assign(cache, data);
+        if (cache === dailyPokerWinnersCache && cache.recent && cache.winners) dailyPokerWinnersCacheAt = Date.now();
         return true;
-      })
-      .catch(function () {
-        setWinnersMessage("Не удалось загрузить победителей.", true);
-        renderHeroStats(null);
-        renderSpinStats(null);
+      }).catch(function () {
         return false;
-      })
-      .then(function (ok) {
-        dailyPokerWinnersPromise = null;
-        return ok;
+      }).finally(function () {
+        clearTimeout(timer);
+        if (cache !== dailyPokerWinnersCache) return;
+        delete winnerRequests[mode];
+        renderWinners(cache);
       });
-    return dailyPokerWinnersPromise;
+      return winnerRequests[mode];
+    }
+    const pending = options.mode ? [request(options.mode)] : [request("recent"), request("top")];
+    renderWinners(cache);
+    return Promise.all(pending);
   }
 
   function formatDuration(seconds) {
@@ -2414,11 +2446,14 @@
   }
 
   window.initDailyPoker = function () {
-    if(document.querySelector('[data-view="daily-poker"].view--active'))window.pokerMountDailyPokerTable(null);
+    const details = document.querySelector('[data-view="daily-poker"].view--active');
+    if (details) {
+      window.pokerMountDailyPokerTable(null);
+      loadWinners();
+    }
     if(dailyPokerState.initialized){
       bind();
       if(!dailyPokerState.stagedDealResult&&!dailyPokerState.revealing&&Date.now()-dailyPokerState.lastStatusAt>30000)loadStatus();
-      if(document.querySelector('[data-view="daily-poker"].view--active'))loadWinners();
       updateTimer();return;
     }
     dailyPokerState.initialized=true;
@@ -2430,8 +2465,7 @@
     renderEmptyCards();
     setBusy(true);
     setResultPrompt(DAILY_POKER_START_PROMPT, [], false);
-    setWinnersMessage("Загружаем победителей…");
-    if(document.querySelector('[data-view="daily-poker"].view--active'))loadWinners();
+
     loadStatus();
     if (dailyPokerState.timer) clearInterval(dailyPokerState.timer);
     dailyPokerState.timer = setInterval(updateTimer, 1000);
@@ -2449,6 +2483,10 @@
     if (stopDealFire) stopDealFire();
     removeOutgoingReady();
     dailyPokerState.identity=identity;
+    dailyPokerWinnersCache = null;
+    dailyPokerWinnersCacheAt = 0;
+    winnerRequests = {};
+    if (document.querySelector('[data-view="daily-poker"].view--active')) loadWinners();
     recheckBot = false;
     dailyPokerState.sessionEpoch++;dailyPokerState.statusRequest++;
     dailyPokerState.boardUntil=0;dailyPokerState.checkedDeadline=0;

@@ -4328,3 +4328,94 @@
 .daily-details-head h2 { margin: 0; font: bold 28px Georgia, serif; }
 .daily-poker__winners #dailyWinnersTitle { margin-bottom: 14px; }
 .daily-poker__winners .daily-poker-winner__rank { display: none; }
+
+/* Daily deal details. The movable game table has its own layout on the home page. */
+#app .daily-poker:has(> .daily-details-head) {
+  container-type:inline-size; box-sizing:border-box; width:100%; max-width:620px;
+  margin-inline:auto; padding:12px 12px 32px; color:#fff6da;
+  background:radial-gradient(ellipse at 75% 4%,#15483577,transparent 58%),#03120f;
+  border:0; border-radius:20px; font-family:system-ui,sans-serif;
+}
+#app .daily-details-head {margin:0 0 14px; gap:12px}
+#app .daily-details-head h2,#app #dailyWinnersTitle {
+  font:700 clamp(23px,7cqw,35px)/1.12 Georgia,serif; color:#ffe3a3; text-shadow:none;
+}
+#app .daily-details-head button {background:#0d2b22; border-color:#c49b58; cursor:pointer}
+#app .daily-details-head::after {content:"♠"; margin-left:auto; color:#e7bc70; font:29px Georgia}
+#app .daily-poker > .daily-poker__stats-below {
+  display:grid; grid-template-columns:24% 26% 1fr; grid-template-rows:55% 45%;
+  position:relative; isolation:isolate; overflow:hidden; padding:0; gap:0;
+  aspect-ratio:1280 / 610; margin:0!important; border:1px solid #d6aa59; border-radius:20px;
+  background:#052615 url("./assets/home-deal-aces.webp?v=dealer-grin") center/100% 100% no-repeat;
+  background-image:image-set(url("./assets/home-deal-aces.avif?v=dealer-grin") type("image/avif"),url("./assets/home-deal-aces.webp?v=dealer-grin") type("image/webp"));
+  box-shadow:0 7px 22px #0005;
+}
+#app .daily-poker__stats-below::before,#app .daily-poker__stats-below::after {
+  content:"A\A♥"; white-space:pre; text-align:left; box-sizing:border-box;
+  position:absolute; inset:35.35% auto auto 49.8%; width:10.55%;height:29%;
+  transform-origin:top left; transform:rotate(-16deg); padding:.55cqw; opacity:1;
+  background:url("./assets/home-ace-dragons.webp") left center/200% 100% no-repeat;
+  color:#a50b0a; font:bold 2.45cqw/.87 Georgia; clip-path:polygon(0 0,100% 0,100% 100%,0 84%);
+}
+#app .daily-poker__stats-below::after {
+  content:"A\A♠"; left:61.25%;top:29.17%;transform:rotate(9deg);
+  color:#141516;background-position:right center;clip-path:polygon(0 0,100% 0,100% 100%,49% 100%,25% 88%,0 86%);
+}
+#app .daily-poker .daily-poker__stats-below .daily-poker__hero-stat {
+  grid-row:2; justify-content:center; padding:0; gap:1cqw; min-width:0;
+}
+#app .daily-poker__stats-below .daily-poker__hero-stat::after {display:none}
+#app .daily-poker__stats-below .daily-poker__hero-stat:nth-child(2) {grid-column:2}
+#app .daily-poker .daily-poker__stats-below .daily-poker__hero-stat:last-child {
+  grid-row:1;grid-column:1/3;align-items:flex-start;padding:4cqw 0 0 4cqw;
+}
+#app .daily-poker .daily-poker__stats-below dt {font:600 clamp(11px,3.3cqw,17px)/1.2 system-ui;color:#d9e7ce}
+#app .daily-poker .daily-poker__stats-below dd {font:800 5.2cqw/1.1 system-ui;color:#fff4d6;text-shadow:none;margin:0}
+#app .daily-poker .daily-poker__stats-below .daily-poker__hero-stat:last-child dt {font-size:4cqw;color:#ffefc9}
+#app .daily-poker .daily-poker__stats-below #dailyPokerTotalPrize {
+  order:1;font-size:8cqw;letter-spacing:-.04em;white-space:nowrap;
+  background:linear-gradient(#fffad8 15%,#ffcd63 83%);color:transparent;background-clip:text;-webkit-background-clip:text;
+}
+#app .daily-poker > .daily-poker__actions {
+  margin:12px 0 0!important; padding:0!important;border:none;background:none;box-shadow:none;
+}
+#app .daily-poker .daily-poker__share-actions {gap:8px; padding:0; background:none;border:none;box-shadow:none}
+#app .daily-poker .daily-poker__share-actions button {
+  min-height:46px; border-radius:14px; background:#10352a;color:#ffde9a;
+  border:1px solid #cfa75d80;box-shadow:none;cursor:pointer;
+}
+#app .daily-poker .daily-poker__share-actions #dailyPokerInviteBtn {
+  background:linear-gradient(#ffeeb2,#ffcc68 55%,#e69b35)!important;color:#271809!important;
+  font:750 clamp(14px,4cqw,19px)/1 system-ui; text-transform:none; text-shadow:none;
+}
+#app .daily-poker .daily-poker__winners {
+  padding:0; margin:22px 0 0; border:0; box-shadow:none; background:none;
+}
+#app #dailyWinnersTitle {font-size:clamp(22px,6.3cqw,30px);margin:0 0 12px}
+#dailyPokerWinnersList {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.daily-win-tabs { display:flex; background:#0005;border:1px solid #395344; border-radius:15px; padding:3px; margin-bottom:4px }
+.daily-win-tabs button { flex:1; min-height:42px; border:0; border-radius:12px; color:#c1d5ca; font:650 14px system-ui; background:transparent; cursor:pointer }
+.daily-win-tabs button[aria-pressed=true] { background:linear-gradient(#ffebae,#dca852); color:#251706 }
+#dailyPokerWinnersList article {
+  gap:10px; align-items:center; padding:13px 12px; border-radius:15px; text-shadow:none;
+  background:linear-gradient(115deg,#11382c,#081e19);border:1px solid #355245;box-shadow:none;
+  grid-template-columns:34px minmax(0,1fr);overflow-wrap:anywhere; font:500 14px/1.35 system-ui;
+}
+#dailyPokerWinnersList .deal-win {grid-template-columns:30px minmax(0,1fr) minmax(0,44%)}
+#dailyPokerWinnersList strong {font:750 15px/1.25 system-ui;color:#fff5da;white-space:normal;overflow-wrap:anywhere}
+#dailyPokerWinnersList small {display:block;font:500 12px/1.4 system-ui;color:#b8cdbf;margin-top:4px}
+#dailyPokerWinnersList .deal-win-prize {text-align:right}
+#dailyPokerWinnersList .deal-win-prize strong,#dailyPokerWinnersList article p {font:750 15px/1.25 system-ui;color:#ffdb83;margin:5px 0 0}
+.deal-win-card {display:grid;place-items:center;width:26px;height:36px;border-radius:4px;background:linear-gradient(#fff9da,#e7c892);color:#141813;font:21px Georgia;transform:rotate(-9deg);box-shadow:3px 3px 0 #755632}
+#dailyPokerWinnersList .daily-poker-winner__avatar {width:32px;height:32px;align-self:start;box-shadow:none;background:#224536;color:#ffedc1;border:1px solid #b99856}
+#dailyPokerWinnersList .deal-rank:nth-of-type(1) .daily-poker-winner__avatar {background:linear-gradient(#fff0ac,#e7a033);color:#372309}
+#dailyPokerWinnersList .deal-rank:nth-of-type(2) .daily-poker-winner__avatar {background:linear-gradient(#fff,#96b3bc);color:#14282e}
+#dailyPokerWinnersList .deal-rank:nth-of-type(3) .daily-poker-winner__avatar {background:linear-gradient(#ffc79e,#bc734c);color:#37180b}
+#dailyPokerWinnersList .daily-poker-winner__fish-level {margin:0;flex:none;color:#b9dbcb;font:600 11px/1.3 system-ui;text-transform:none}
+#dailyPokerWinnersList .daily-poker-winner__telegram {color:#81d5c4}
+#dailyPokerWinnersList .daily-poker__winners-more-btn {min-height:44px;text-transform:none;font:650 14px system-ui}
+
+#app .daily-poker__stats-below #dailyPokerTotalPrize[data-long="true"] {font-size:6.4cqw}
+#app .daily-poker .daily-poker__share-actions #dailyPokerInviteBtn svg {color:#271809!important;stroke:#271809!important}
+#app #dailyPokerWinnersList .daily-poker__winners-empty {color:#edd8aa;background:#0a241e;border-radius:12px}
+#app #dailyPokerWinnersList .daily-poker__winners-more-btn {background:#13382d;border:1px solid #aa9056;color:#ffdf9a;box-shadow:none;border-radius:24px}
