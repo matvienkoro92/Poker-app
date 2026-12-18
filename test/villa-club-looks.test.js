@@ -22,3 +22,33 @@ test('level looks are complete at the advertised level, locked before and keep h
   assert.equal(art.readUInt32LE(4)+8,art.length)
  }
 })
+
+test('club accessories unlock independently and survive scoped saves',()=>{
+ const entries={clubStetson:70,clubGhutra:85,clubAudio:23,clubScarf:43,clubCase:64,clubQuiff:74}
+ for(const [id,level] of Object.entries(entries)){
+  const item=G.catalog({level}).find(x=>x.id===id)
+  assert.equal(item.target,level)
+  const draft={...G.defaults,[item.kind]:id}
+  assert.throws(()=>Garage.chooseScoped(draft,{stats:{level:level-1}},{},'character'),{status:400})
+  const saved=Garage.chooseScoped(draft,{stats:{level}},{},'character')
+  assert.equal(G.savedLoadout(saved,{level})[item.kind],id)
+  assert.equal(Garage.chooseScoped(G.defaults,{stats:{level}},saved,'vehicle')[item.kind],id)
+  assert.equal(Garage.chooseScoped(G.defaults,{stats:{level}},saved,'character')[item.kind],G.defaults[item.kind])
+ }
+})
+
+test('equipment shown for levels matches game unlocks and omits special wins',()=>{
+ const inventory=require('../lib/villa-level-inventory')
+ assert.deepEqual(inventory(1),[])
+ const all=inventory(100)
+ assert(all.every(x=>x.names.every(Boolean)))
+ assert.equal(new Set(all.map(x=>x.title+'|'+x.level)).size,all.length)
+ for(const x of all){
+  assert(!inventory(x.level-1).includes(x))
+  assert(inventory(x.level).includes(x))
+ }
+ const cues=require('../app-billiards-cues').cues
+ assert.deepEqual(all.filter(r=>r.title==='Кии').flatMap(r=>r.names),cues.filter(x=>x.level>1&&!x.superShotWins).map(x=>x.name))
+ assert(all.some(x=>x.title==='Самокат'&&x.level===4))
+ assert(all.some(x=>x.title==='Шахматные фигуры'&&x.names.includes('Горный хрусталь')))
+})

@@ -655,7 +655,12 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
       const gates=[[3,'Самокат'],[7,'Ховерборд'],[12,'Первая машина'],[20,'Номера с двумя нулями в конце'],[30,'Номера с тремя одинаковыми буквами'],[50,'Номера с тремя одинаковыми цифрами'],[75,'Особые серии номеров'],[100,'Номера 777 с тремя одинаковыми буквами']]
       const access=gates.filter(([n])=>old.level<n&&n<=now.level).map(([,name])=>name)
       const look=looks.at(-1)
-      if(items.length||access.length)list.push({title:'Уровень '+now.level,caption:look?'Новый образ · '+look.title:'Новые вещи · '+items.length,level:true,look:look?.id,text:[...names.slice(0,-1),...access,...other].join(' · ')})
+      const equipment=(data.collections.levelInventory||[]).filter(row=>row.level>old.level&&row.level<=now.level)
+      const count=items.length+equipment.reduce((sum,row)=>sum+row.names.length,0)
+      const highlights=[...names.slice(0,-1),...access,...other]
+      const details=equipment.map(row=>row.title+' · '+row.names.join(', '))
+      if(highlights.length>5)details.unshift(...highlights.splice(4))
+      if(count||access.length)list.push({title:'Уровень '+now.level,caption:look?'Новый образ · '+look.title:'Новые вещи · '+count,level:true,look:look?.id,text:highlights.join(' · '),details})
     }
     return list
   }
@@ -737,6 +742,21 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
         const cup=new Image();cup.className='cup';cup.alt=a.title
         cup.src=a.ring?'./assets/player-hall/honors/ring-v1.webp':window.PokerHallTrophies?.assets[a.cup]||'./assets/player-hall/trophy-champion-v3.webp'
         stage.append(cup)
+      }
+      if(a.details?.length){
+        const panel=document.createElement('details')
+        panel.style.cssText='text-align:left;margin:12px 0 18px;font:14px/1.45 system-ui'
+        const summary=document.createElement('summary')
+        summary.style.cssText='cursor:pointer;color:#f5d399;padding:10px;background:#ffffff0d;border-radius:10px'
+        summary.textContent='Ещё награды за уровень'
+        panel.append(summary)
+        for(const text of a.details){
+          const line=document.createElement('div')
+          line.style.cssText='padding:8px 4px;border-bottom:1px solid #ffffff20'
+          line.textContent=text
+          panel.append(line)
+        }
+        root.querySelector('button').before(panel)
       }
       if(a.bracelets){
         const line=document.createElement('p');line.textContent='Браслеты за победы　+'+a.bracelets;line.style.color='#f1cb80';stage.after(line)
