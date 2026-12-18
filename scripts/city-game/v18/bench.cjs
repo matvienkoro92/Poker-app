@@ -10,6 +10,6 @@ v=60/3.6;go(60);let coast=v*3.6
 v=60/3.6;let start=z,n=0
 while(v>.01&&n++<600)go(1,'down')
 console.log({to60:frames/60,coast,brake:start-z,time:n/60})
-if(frames<170||frames>210||coast<49||coast>57||start-z<10||start-z>14)throw Error("handling regression")
+if(frames<170||frames>210||coast<49||coast>57||start-z<21||start-z>23)throw Error("handling regression")
 go(8,"down");if(v!==0)throw Error("reverse too early");go(45,"down");if(v>=0)throw Error("no reverse");footBrake=true;go(180,"down");if(v!==0)throw Error("foot brake")
 `)
