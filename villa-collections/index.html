@@ -30,6 +30,33 @@ const days=['Понедельник','Вторник','Среда','Четвер
 const themes=['Гиперкар-хамелеон|Маска и плащ|Аметист|Кристалл|Чёрное стекло|Фигуры в капюшонах','Спортивный трактор|Комбинезон и кепка|Изумруд|Гаечный ключ|Шестерёнки|Фермеры','Бронемаслкар|Бронежилет|Сапфир|Карбон|Стальной кейс|Роботы','Парящий родстер|Мантия мага|Голубой топаз|Посох|Книга заклинаний|Драконы','Пикап 6×6|Халат и пояс|Рубин|Красная кожа|Боксёрский ринг|Боксёры','Болид № 21|Комбинезон и шлем|Янтарь|Тахометр|Гоночные колёса|Пилоты','Золотой гиперкар|Шуба и костюм|Жёлтый бриллиант|Красное дерево|Сейф|Банкиры','Купе Royal|Корона и смокинг|Чёрный бриллиант|Чёрное дерево|Оникс|Королевская армия']
 const values=[1,5,10,25,50,100,250,500],names=['Бронза','Серебро','Золото','Бриллиант','Аметист','Чёрный бриллиант','Королевский','Легендарный'],colors=['#ba7141','#b6c4ce','#eab436','#83d5fe','#9656e3','#394352','#fa5355','#15c9b1']
 let kit={},pending=false,savingKit=false
+const repeatSlots=(i,n)=>[...(n>=3?[i===7?'royalCoupe':'platinum']:[]),...(n>=5?[i===7?'royalYacht':'edition']:[])]
+function repeats(i,n){
+ const api=parent.PokerGarage
+ const box=document.createElement('section')
+ box.className='panel'
+ box.innerHTML='<h2>Победы в серии · '+n+'</h2>'
+ for(const target of [3,5]){
+  const slot=repeatSlots(i,5)[target===3?0:1]
+  const title={platinum:'Платиновый образ',edition:'Серия V',royalCoupe:'Купе Imperial',royalYacht:'Яхта Royal'}[slot]
+  const btn=document.createElement('button')
+  btn.className='chip';btn.dataset.slot=slot
+  btn.disabled=!owner||pending||n<target
+  btn.style.cssText='width:100%;margin-bottom:10px;color:inherit;opacity:1'
+  btn.textContent=title+' · '+(n<target?n+' / '+target:kit[slot]===i?owner?'Снять':'Выбрано':owner?'Применить':'Открыто')
+  box.append(btn)
+  api?.repeatArt?.(i,target).then(cv=>{
+   cv.style.cssText='display:block;width:100%;height:230px;object-fit:contain;pointer-events:none'
+   btn.prepend(cv)
+  }).catch(()=>{btn.title='Примерка недоступна'})
+ }
+ document.querySelector('#out .poster')?.after(box)
+}
+function cleanKit(next){
+ if(next.platinum!==next.outfit)delete next.platinum
+ for(const slot of ['edition','royalCoupe'])if(next[slot]!==next.vehicle||next.paint!=null)delete next[slot]
+ if(next.water!=null)delete next.royalYacht
+}
 const rewards={vehicle:'Транспорт',paint:'Золотая окраска',outfit:'Образ',ring:'Перстень',cue:'Кий',table:'Бильярдный стол',backgammon:'Нарды',checkers:'Фишки',chess:'Шахматы',frame:'Рамка профиля',watch:'Часы Royal',villa:'Оформление виллы',throne:'Трон в гостиной'}
 function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','throne'].includes(k)||i===7).filter(k=>k!=='paint'||n>=2)}
 function prizePreview(i){
@@ -49,14 +76,18 @@ function kitView(i,n){
 function toggle(k){
  if(!owner||pending||card<0||!profile[card+2])return
  const i=card,next={...kit,ring:JSON.parse(saved).ring}
- for(const slot of slots(i,profile[i+2])){
+ for(const slot of [...slots(i,profile[i+2]),...repeatSlots(i,profile[i+2])]){
  if(k==='clear'){if(next[slot]===i)delete next[slot]}
  else if(k==='all'||slot===k){
  if(k!=='all'&&next[slot]===i)delete next[slot]
- else{next[slot]=i;if(slot==='paint')next.vehicle=i}
+ else{next[slot]=i;if(slot==='paint')next.vehicle=i
+ if(slot==='platinum')next.outfit=i
+ if(slot==='edition'||slot==='royalCoupe'){next.vehicle=i;delete next.paint}
+ if(slot==='royalYacht')delete next.water}
  }
  }
  if(next.paint!==next.vehicle)delete next.paint
+ cleanKit(next)
  const jewels={arms:JSON.parse(saved).arms,ring:next.ring??null};delete next.ring
  savingKit=true;pending=true;render()
  parent.postMessage({type:'aces-save',kit:next,jewels},location.origin)
@@ -77,7 +108,7 @@ function drawCard(i){let n=profile[i+2];return '<button class="card '+(n?'':'loc
 async function previewOutfit(i,n){
  const poster=document.querySelector('#out .poster'),studio=parent.PokerGarage
  if(!poster||!studio?.royalPortrait)return
- const v={villaKit:{outfit:i,watch:i===7?7:null},villaJewels:{arms,ring:i,gold:n>=2}}
+ const v={villaKit:{platinum:kit.platinum,outfit:i,watch:i===7?7:null},villaJewels:{arms,ring:i,gold:n>=2}}
  await studio.loadWardrobe(v)
  if(!poster.isConnected)return
  const art=studio.royalPortrait({...v,watch:i===7?'diamondRoyal':'none'},2)
@@ -107,7 +138,7 @@ async function previewOutfit(i,n){
  async function swap(){
   change.disabled=true
   try{
-   const shot=await studio.prizeGarage(car,art,kit.interior===8,motorLevel)
+   const shot=await studio.prizeGarage(car,art,kit.interior===8,motorLevel,kit)
    if(!box.isConnected)return
    surface.getContext('2d').drawImage(shot,0,0)
    scene.querySelector('small').textContent=titles[car]+' · '+themes[car].split('|')[0]
@@ -203,7 +234,7 @@ async function previewReward(cv,x){
  }
  if(!portrait)throw Error('portrait')
  if(x.slot==='vehicle'||x.slot==='interior'){
-  const scene=await G.prizeGarage(k.vehicle??8,portrait,k.interior===8,motorLevel)
+  const scene=await G.prizeGarage(k.vehicle??8,portrait,k.interior===8,motorLevel,kit)
   c.drawImage(scene,0,0,1200,690)
   if(demo||k.vehicle==null)cv.insertAdjacentHTML('afterend','<small>Демонстрационный комплект для примерки</small>')
  }else if(x.art==='absolute'){
@@ -226,6 +257,7 @@ function equipPrize(){
  if(next[x.slot]===x.id)delete next[x.slot]
  else next[x.slot]=x.id
  if(next.paint!==next.vehicle)delete next.paint
+ cleanKit(next)
  savingKit=true;pending=true;render()
  parent.postMessage({type:'aces-save',kit:next,jewels:JSON.parse(saved)},location.origin)
 }
@@ -234,14 +266,15 @@ function render(){
  $('cups').className=tab?'':'on';$('hands').className=tab===1?'on':''; $('path').className=tab===2?'on':''; if(tab===2)return focusReward?tryReward(achievements().find(t=>t.art===focusReward)):progressPage()
  if(tab){wrists();return wear()}
  if(card>=0){let i=card,n=profile[i+2]
- $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);previewOutfit(i,n);return}
+ $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);repeats(i,n);previewOutfit(i,n);return}
  let week=profile.slice(2,9),n=week.filter(Boolean).length
  $('out').innerHTML='<div class=panel><div class=row><b>Гранд-слэм</b><b class=gold>'+n+' / 7</b></div><div class=track>'+week.map((n,i)=>'<i class="'+(n?'yes':'')+'">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]+'</i>').join('')+'</div><p class=muted>'+(n===7&&profile[9]?'Абсолютный чемпион · 8/8 · Вилла Absolute открыта':'Вилла Absolute · '+(n+Number(!!profile[9]))+'/8 · Нужны семь разных недельных кубков и Royal')+'</p></div><div class=cards>'+week.map((_,i)=>drawCard(i)).join('')+drawCard(7)+'</div>'+(owner&&profile[1]?'<button class=mini id=reviewAll>▶ Посмотреть все награды</button>':'');showFleet()
 }
 function showFleet(){
  const items=achievements().filter(x=>fleet[x.art]&&x.open&&kit[x.slot]===x.id)
- if(!items.length)return
+ if(!items.length&&kit.royalYacht!==7)return
  const section=document.createElement('section');section.className='path';section.innerHTML='<h2>Транспорт на вилле</h2>'
+ if(kit.royalYacht===7)parent.PokerGarage?.repeatArt?.(7,5).then(cv=>{cv.style.width='100%';section.append(cv)}).catch(()=>{})
  for(const x of items){const cv=document.createElement('canvas');cv.width=950;cv.height=370;cv.style.width='100%';section.append(cv);tile(cv,x).catch(()=>cv.hidden=true)}
  $('out').append(section)
 }

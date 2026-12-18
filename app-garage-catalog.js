@@ -1311,6 +1311,54 @@ function loadOutfit(id){
  entry.ready=Promise.all(layers.map(im=>im?.decode())).then(()=>{entry.loaded=true}).catch(()=>{outfitLayers.delete(id)})
  outfitLayers.set(id,entry);return entry
 }
+// Material pass on the transparent garment or vehicle, before hands and jewels.
+function championFinish(cv,id,cloth=false){
+ const c=cv.getContext('2d'),w=cv.width,h=cv.height
+ const frame=c.getImageData(0,0,w,h),p=frame.data
+ const [r,g,b]=[[165,86,255],[32,207,139],[45,128,255],[68,226,255],[250,49,67],[255,109,20],[255,191,65],[185,27,65]][id]
+ for(let j=0;j<p.length;j+=4){
+  if(!p[j+3])continue
+  const x=j/4%w/w,y=Math.floor(j/4/w)/h
+  if(cloth&&y<.174&&x>.35&&x<.65)continue
+  const l=(p[j]*.28+p[j+1]*.57+p[j+2]*.15)/255
+  const sat=Math.max(p[j],p[j+1],p[j+2])-Math.min(p[j],p[j+1],p[j+2])
+  const t=x+.16*y
+  const stripe=!cloth&&y<.56&&((t>.68&&t<.733)||(t>.742&&t<.752))
+  const accent=cloth?id!==6&&sat>38&&x>.39&&x<.61:stripe||sat>65&&l<.6
+  if(!cloth&&l<.065&&!stripe)continue
+  const v=cloth?Math.pow(l,id===6?.42:.51)*285:Math.pow(l,.73)*266
+  const a=accent?Math.min(1,l*1.35+(stripe?.24:.18)):0
+  const light=accent?Math.max(0,l-.58)*400:v
+  p[j]=light*.94+a*r;p[j+1]=light*.98+a*g;p[j+2]=light*1.04+a*b
+ }
+ c.putImageData(frame,0,0)
+ if(cloth){
+  c.save();c.setTransform(w/1024,0,0,h/1536,0,0)
+  c.translate(613,327);c.rotate(-.09)
+  c.lineWidth=3;c.strokeStyle='#4a3010';c.fillStyle='#ffda74'
+  for(let n=-1;n<=1;n++){
+   c.beginPath()
+   for(let j=0;j<10;j++){
+    const a=j*Math.PI/5,d=j%2?7:16
+    c.lineTo(35*n+Math.sin(a)*d,-Math.cos(a)*d)
+   }
+   c.closePath();c.stroke();c.fill()
+  }
+  c.restore()
+ }
+ return cv
+}
+async function repeatArt(i,target){
+ if(i===7&&target===5){
+  const cv=document.createElement('canvas');cv.width=1254;cv.height=510
+  cv.getContext('2d').drawImage(await prizeImage('fleet'),0,-744)
+  return championFinish(cv,7)
+ }
+ if(target===5||i===7)return prizeCar(i,0,true)
+ const look={villaKit:{outfit:i,platinum:i},watch:'none'}
+ await loadOutfit(i).ready
+ return royalPortrait(look)
+}
 function royalPortrait(look,scale=1){
  const id=hasVillaOutfit(look)?look.villaKit.outfit:7
  const assets=loadOutfit(id);if(!assets.loaded)return null
@@ -1328,6 +1376,7 @@ function royalPortrait(look,scale=1){
  c.drawImage(head,358,-5,308,308)
  c.save();c.clip(new Path2D('M425 0H599V27L613 27L603 77Q512 40 419 77L411 27H425Z'));c.drawImage(sprite,0,0,1024,1536);c.restore()
  }
+ if(id<7&&look.villaKit?.platinum===id)championFinish(canvas,id,true)
  wearPrizes(c,look.villaKit,id)
  const [, ,hands,metal]=assets.layers
  const set=look.villaJewels||{}
@@ -1909,7 +1958,7 @@ function finishPrize(cv,id,level){
  }
  return cv
 }
-async function prizeCar(id,level=0){
+async function prizeCar(id,level=0,edition=false){
  if(levelVehicles.some(v=>v.id===id)){
   const img=await prizeImage('level-'+id),cv=document.createElement('canvas')
   cv.width=img.naturalWidth;cv.height=img.naturalHeight
@@ -1929,10 +1978,11 @@ async function prizeCar(id,level=0){
  const cv=document.createElement('canvas')
  cv.width=1536;cv.height=bottom-top+2*pad
  cv.getContext('2d').drawImage(img,0,pad-top)
+ if(edition)championFinish(cv,id)
  return finishPrize(cv,id,level)
 }
-async function prizeGarage(id,character,sunset=false,level=0){
- const [room,car]=await Promise.all([prizeImage(sunset?'sunset':'garage'),prizeCar(id,level)])
+async function prizeGarage(id,character,sunset=false,level=0,kit={}){
+ const [room,car]=await Promise.all([prizeImage(sunset?'sunset':'garage'),prizeCar(id,level,kit.edition===id||kit.royalCoupe===id)])
  const cv=document.createElement('canvas')
  cv.width=1600;cv.height=900
  const c=cv.getContext('2d')
@@ -1974,4 +2024,4 @@ function portraitApi(){
 }
 // END shared catalog implementation
 if(typeof POKER_PORTRAIT_ONLY!=='undefined'&&POKER_PORTRAIT_ONLY)return portraitApi();
-return {roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,groups,items,defaults,stats,catalog,normalize,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
+return {repeatArt,roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,groups,items,defaults,stats,catalog,normalize,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
