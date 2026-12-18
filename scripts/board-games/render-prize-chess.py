@@ -1,4 +1,4 @@
-"""Run blender -b -t 6 -P scripts/board-games/render-prize-chess.py from repository root."""
+"""Legacy shape studies only. Run blender -b -t 6 -P scripts/board-games/render-prize-chess.py from repository root."""
 import bpy as b, math as m, os, sys
 from mathutils import Vector
 b.ops.wm.read_factory_settings(use_empty=True)
@@ -110,5 +110,5 @@ for i in (map(int,sys.argv[sys.argv.index('--')+1:]) if '--' in sys.argv else ra
      ball(0,0,1.51,.49,body);band(1.42,.51,.23,ink);band(1.67,.47,.045,trim)
     if i==6:
      band(1.72,.63,.062,ink);band(1.8,.4,.32,body);band(1.8,.41,.086,trim)
- sc.render.filepath=os.path.abspath('villa-collections/chess-%s.webp'%i)
+ sc.render.filepath=os.path.abspath('villa-collections/chess-blockout-%s.webp'%i)
  b.ops.render.render(write_still=True)
