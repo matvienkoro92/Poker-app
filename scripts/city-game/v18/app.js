@@ -331,12 +331,13 @@ for (let s of [-1, 1]) {
 const baluster=lathe([[.128,0],[.128,.08],[.082,.13],[.112,.21],[.058,.42],[.126,.54]])
 for (let z = 55; z > -325; z -= 5) {
   if(z===40)continue
-  box(white, -12, 0.65, z, 0.46, 1, 0.46);
-  box(stone, -12, 1.2, z, 0.57, 0.13, 0.57);
-  if(z===45)continue
-  box(white,-12,.93,z-2.5,.32,.13,5)
-  box(white,-12,.26,z-2.5,.32,.16,5)
-  for(let i=1;i<=8;i++)put(baluster,white,-12,.32,z-i*.555,1,1,1)
+  const bankX=z<=20?-24:-12
+  box(white, bankX, 0.65, z, 0.46, 1, 0.46);
+  box(stone, bankX, 1.2, z, 0.57, 0.13, 0.57);
+  if(z===45||z===-320)continue
+  box(white,bankX,.93,z-2.5,.32,.13,5)
+  box(white,bankX,.26,z-2.5,.32,.16,5)
+  for(let i=1;i<=8;i++)put(baluster,white,bankX,.32,z-i*.555,1,1,1)
 
 }
 let waterMat = new T.ShaderMaterial({
@@ -689,8 +690,8 @@ for(let s of [-1,1]){
   box(iron,8.94*s,3.86,z,.98,.16,.98)
   glow(8.94*s,3.44,z,2.4,2.4,0xffcb76,.9)
  }
- for(let z=-75;z>=-94;z-=.5)box(iron,s*12.18,.81,z,.07,1.26,.07)
- for(let y of [.35,1.41])box(brass,s*12.18,y,-84.5,.13,.09,19.1)
+ for(let z=-75;z>=-94;z-=.5)box(iron,(s<0?-24:s*12.18),.81,z,.07,1.26,.07)
+ for(let y of [.35,1.41])box(brass,(s<0?-24:s*12.18),y,-84.5,.13,.09,19.1)
  box(amber,7.23*s,.28,-84.5,.12,.07,19)
  for(let z=-76;z>-94;z-=3)box(iron,s*7.23,.43,z,.12,.45,.12)
 }
@@ -2478,6 +2479,7 @@ const lampRoof=new T.ConeGeometry(.53,.32,6)
 }
 
 // Sunset landing, level with the promenade. Keep the centreline open to the horizon.
+const parkSeats35=[5,-23,-58,-87,-121,-156,-190,-220,-253,-283,-311]
 const landingSeats=[[-38,36.8],[-38,43.2],[-29,41.8],[-10,34],[-10,44],[8.98,34],[8.98,44]]
 {
  const save=seed
@@ -2532,6 +2534,7 @@ const landingSeats=[[-38,36.8],[-38,43.2],[-29,41.8],[-10,34],[-10,44],[8.98,34]
   crown(x,1,z,.19);posy(x,1.13,z,.59);walls.push([x,z,.39,.39])
  }
  for(const x of [-34,-41.8])for(const z of [35,45])pot(x,z)
+ landingSeats.push(...parkSeats35.map(z=>[-19.42,z]))
  for(const [x,z] of landingSeats){
   for(let j=-2;j<=2;j++)box(woodgrain,x+j*.132,.59,z,.119,.087,2.55)
   for(let j=0;j<4;j++)box(woodgrain,x+.31+.02*j,.76+j*.134,z,.08,.113,2.55)
@@ -3069,9 +3072,9 @@ const wheel34=new T.Group(),pods34=[]
  for(let i=-14;i<=14;i++)put(ball,lamp,10.81,3.67,-203+i*.42,.067,.067,.067)
  lettering('P O K E R   2 1',10.76,4.07,-203,8.78,.74,'#731632')
  // Ferris wheel beyond the seawall. Cars remain vertical as the rim rotates.
- const X=-27,Z=-239
- box(woodgrain,-21,.39,Z,18,.48,10)
- for(let x=-13;x>=-29;x-=3)for(const s of [-1,1])pole(iron,x,-.74,Z+4.64*s,.26,3)
+ const X=-39,Z=-239
+ box(woodgrain,-33,.39,Z,18,.48,10)
+ for(let x=-25;x>=-41;x-=3)for(const s of [-1,1])pole(iron,x,-.74,Z+4.64*s,.26,3)
  for(const s of [-1,1])for(const q of [-1,1])line(V(X+q*7,.46,Z+s*3.48),V(X,14,Z+s*1.28),.268,white)
  scene.add(wheel34);wheel34.position.set(X,14,Z)
  for(const s of [-1,1]){
@@ -3141,6 +3144,158 @@ const wheel34=new T.Group(),pods34=[]
  pole(brass,Xp,29.52,Zp,.072,2.1);put(ball,amber,Xp,30.64,Zp,.22,.22,.22)
  lettering('PORT  21',Xp,4.43,Zp+3.97,5.51,.91).rotation.y=0
  seed=keep
+}
+
+// Seaside park, west of the existing protected cycleway.
+const boards35=[]
+
+{
+ const save=seed
+ const track=mat(0xffffff,{map:tex(256,1024,c=>{
+  c.fillStyle='#b15c4b';c.fillRect(0,0,256,1024)
+  for(let i=0;i<32000;i++){c.fillStyle=i%2?'#ffffff19':'#23070624';c.fillRect(R()*256,R()*1024,1.3,1.3)}
+  c.fillStyle='#fff7de'
+  for(const u of [6,126,246])c.fillRect(u,0,4,1024)
+  for(const s of [-1,1]){
+   c.save();c.translate(128+s*61,512);if(s<0)c.rotate(pi)
+   c.strokeStyle='#ffefd5';c.lineWidth=7;c.lineCap='round'
+   c.beginPath();c.arc(12,-54,9,0,pi*2);c.fill()
+   for(const p of [[-25,-18,-11,-36,8,-33,17,-15,32,-21],[7,-31,-6,0,-34,3],[-6,0,14,9,26,34],[-22,116,0,90,22,116]]){
+    c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()
+   }
+   c.restore()
+  }
+ })})
+ box(stone,-18,-.67,-150,12.4,1.59,340)
+ for(let z=18;z>=-318;z-=4){
+  box(pavingMat,-18.48,.15,z,11.02,.049,3.988)
+  box(track,-12.73,.182,z,2.77,.028,4)
+  box(white,-14.23,.174,z,.18,.033,4)
+ }
+
+ for(const z of [-320,20]){
+  box(white,-18,.72,z,12,.14,.24)
+  for(let i=0;i<=12;i++)pole(white,-12-i,.588,z,.084,.89)
+ }
+ for(let z=14;z>-318;z-=16){
+  pole(iron,-23.48,1.86,z,.054,3.39);pole(brass,-23.48,.56,z,.128,.81)
+  pole(lamp,-23.48,3.65,z,.155,.48);pole(teal,-23.48,3.94,z,.28,.1)
+  glow(-23.48,3.64,z,1.6,1.94,0xffcb76,.68)
+  walls.push([-23.48,z,.14,.14])
+ }
+ for(const z of parkSeats35){
+  for(const s of [-1,1]){
+   box(white,-19.42,.436,z+s*1.83,1.06,.53,.94)
+   posy(-19.42,.83,z+s*1.83,.54)
+   walls.push([-19.42,z+s*1.83,.5,.5])
+  }
+ }
+ for(const z of [-14,-72,-102,-144,-178,-208,-270,-300]){
+  for(const b of [z-2.2,z+2.2]){
+   pole(white,-19.37,.41,b,1.04,.45)
+   put(trunk,bark,-19.37,.58,b,1,6.1,1)
+   crown(-19.37,6.68,b,.87);clump31(-19.37,.64,b,.93)
+   walls.push([-19.37,b,1,1])
+  }
+  box(teal,-19.37,.35,z,1.47,.36,3.12)
+  for(let j=-2;j<=2;j++)posy(-19.37,.63,z+j*.56,.54)
+  walls.push([-19.37,z,.71,1.4])
+ }
+ // Pull-up rig and free weights.
+ const rubber35=mat(0x244047,{map:cloth,roughness:.97}),orange=mat(0xf6952b)
+ for(let j=-3;j<=3;j++)for(let k=-6;k<=6;k++)
+  box((j+k)%4?rubber35:teal,-19+j,.197,-43+k,.988,.044,.988)
+ for(let j=0;j<3;j++){
+  const z=-40-j*2
+  for(const x of [-20.25,-18.34]){
+   pole(iron,x,1.705,z,.081,2.97)
+   for(const y of [.34,2.76,3.16])pole(orange,x,y,z,.101,.12)
+  }
+  line(V(-20.25,2.86,z),V(-18.34,2.86,z),.032,brass)
+ }
+ for(const x of [-20.25,-18.34]){
+  line(V(x,2.99,-40),V(x,2.99,-44),.06,iron)
+  for(let i=0;i<=9;i++)line(V(x,2.99,-40-i*.44),V(-19.29,2.99,-40-i*.44),.027,iron)
+ }
+ for(const z of [-46.7,-47.34]){
+  for(const x of [-20.5,-18.62])pole(iron,x,.85,z,.056,1.26)
+  line(V(-20.6,1.49,z),V(-18.5,1.49,z),.044,orange)
+ }
+ walls.push([-19.32,-42,1.09,2.22],[-19.56,-47,1.13,.48],[-17,-45,.5,.51])
+ for(const z of [-38.2,-48.52])pole(iron,-21.59,1.65,z,.063,2.96)
+ lettering('TWO ACES   •   WORKOUT',-21.51,2.67,-43.36,9.98,1.03).rotation.y=pi/2
+ // Citrus stand and paddleboard racks keep the central walk unobstructed.
+ const citrus=mat(0xffa523),watermelon=mat(0xd7594d),lemon=mat(0xffd96d)
+ for(const z of [-5,-136,-231]){
+  const X=-19.41
+  box(emerald,X,.774,z,1.56,1.19,3.54)
+  box(woodgrain,X,1.38,z,1.76,.116,3.77)
+  for(const s of [-1,1]){
+   pole(brass,X,1.86,z+s*1.63,.045,2.4)
+   put(cyl,iron,X+.77,.487,z+s*1.17,.302,.11,.302).rotation.z=pi/2
+   put(cyl,brass,X+.85,.487,z+s*1.17,.17,.08,.17).rotation.z=pi/2
+   for(let j=0;j<4;j++)for(let d=0;d<3;d++)put(ball,s>0?citrus:lemon,X+.42-j*.195,1.538,z+s*(.89+d*.2),.102,.1,.102)
+  }
+  for(let j=-6;j<=6;j++){
+   const m=j%2?white:citrus
+   box(m,X,3.04,z+j*.309,2.49,.12,.311).rotation.z=-.106
+   box(m,X+1.23,2.83,z+j*.309,.08,.24,.31)
+  }
+  for(let i=-1;i<=1;i++){
+   pole(white,X,1.62,z+.41*i,.146,.37)
+   pole(i===0?lemon:watermelon,X,1.82,z+.41*i,.156,.06)
+   pole(teal,X,1.954,z+.41*i,.018,.235)
+  }
+  lettering('Л И М О Н А Д',X+.83,.946,z,3.18,.52).rotation.y=pi/2
+  walls.push([X,z,1,1.82])
+ }
+ for(const z of [-64,-164,-260]){
+  for(const s of [-1,1])box(woodgrain,-19.7,1.39,z+s*2.35,.14,2.48,.15)
+  for(const y of [.37,1.96])box(woodgrain,-19.72,y,z,.19,.16,5.2)
+  for(let j=-2;j<=2;j++){
+   const b=z+j*.89
+   put(ball,[lemon,teal,white,watermelon,brass][j+2],-19.46,1.74,b,.111,1.56,.401).rotation.z=.081
+   put(ball,emerald,-19.36,1.57,b,.045,.822,.34).rotation.z=.081
+   put(ball,white,-19.405,2.61,b,.054,.46,.042).rotation.z=.081
+  }
+  box(woodgrain,-19.13,.53,z,.13,.134,5.2)
+  walls.push([-19.45,z,.49,2.55])
+ }
+
+ // Shaded chess terrace. Board coordinates are shared with the animation.
+ for(const z of [-31,-114,-199]){
+  const x=-19.41
+  for(const s of [-1,1]){
+   pole(woodgrain,x,.434,z+s*.941,.318,.524)
+   pole(emerald,x,.695,z+s*.941,.368,.096)
+  }
+  pole(iron,x,.58,z,.187,.81);box(woodgrain,x,.975,z,1.36,.129,1.32)
+  walls.push([x,z,.71,1.31])
+  const square=(i,j)=>[x+(i-3.5)*.136,1.06,z+(j-3.5)*.136]
+  const movers=[]
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+   const [u,y,v]=square(i,j)
+   box((i+j)%2?teal:white,u,y-.01,v,.136,.021,.136)
+   if(j>1&&j<6)continue
+   const m=j<2?white:iron,pawn=j===1||j===6
+   if(pawn&&(i===4||i===3)){
+    const o=new T.Group();scene.add(o);o.position.set(u,y,v)
+    mesh(cyl,m,0,.05,0,.033,.1,.033,o);mesh(ball,m,0,.119,0,.043,.043,.043,o)
+    movers.push({o,v,sign:j===1?1:-1,order:(i===4?0:2)+(j===6?1:0)})
+   }else{
+    const h=pawn?.091:[.123,.143,.152,.189,.205,.152,.143,.123][i]
+    pole(m,u,y+.014,v,.052,.026);pole(m,u,y+h*.51,v,.029,h)
+    if(i===0&&!pawn||i===7&&!pawn)box(m,u,y+h,v,.091,.045,.091)
+    else put(ball,m,u,y+h,v,.043,.044,.043)
+   }
+  }
+  boards35.push({z,movers})
+  pole(woodgrain,x-1.36,1.57,z,.058,2.81)
+  line(V(x-1.36,2.98,z),V(x,2.98,z),.048,woodgrain)
+  put(new T.ConeGeometry(1.95,.64,10),z===-114?terracotta:teal,x,2.93,z,1,1,1)
+  pole(brass,x,2.615,z,1.946,.042);pole(lamp,x,2.62,z,.22,.11)
+ }
+ seed=save
 }
 
 finish();
@@ -3562,7 +3717,7 @@ let fleet = [];
 for (let i = 0; i < 4; i++) {
   let n = group();
   fleet.push(n);
-  n.position.set(-20 - (i % 2) * 9, -0.66, -69 - i * 68);
+  n.position.set(-41 - (i % 2) * 9, -0.66, -69 - i * 68);
   n.rotation.y=[1.06,-1.23,.86,-.93][i]
   n.scale.setScalar([1,.83,1.14,.91][i])
   function loft(m,rows){
@@ -3866,6 +4021,114 @@ const pets34=[],birds34=[]
   birds34.push({n,wings})
  }
 }
+const parkActors35=[],naps35=[]
+function populate35(source,hat,coats){
+ const actor=(x,z,heading,role,k)=>{
+  const n=cloneSkin(source.scene)
+  n.position.set(x,.176,z);n.rotation.y=heading;scene.add(n)
+  hat(n.getObjectByName('PokerCrown'),k)
+  n.getObjectByName('Sunglasses').visible=k%2===0
+  n.traverse(o=>{
+   if(!o.isMesh)return
+   o.castShadow=o.receiveShadow=true
+   if(o.isSkinnedMesh)o.frustumCulled=false
+   if(o.name==='Cranium'||o.name.startsWith('Auricle'))o.geometry=distant(o.geometry,o.name==='Cranium'?24:11)
+   if(o.material.name.startsWith('clothes/male')){o.material=o.material.clone();o.material.color.setRGB(...coats[k])}
+  })
+  const mix=new T.AnimationMixer(n)
+  mix.clipAction(source.animations.find(c=>c.name==='Idle')).play()
+  const a={n,mix,role,x,z,heading,k}
+  parkActors35.push(a);return a
+ }
+ for(const [i,offset] of [15,42,128,203,289,391,489,584,612,614.1].entries()){
+  actor(-12.72,offset,0,'run',[3,1,6,5,7,2,4,0,6,3][i])
+ }
+ actor(-19.28,-40,0,'pull',6)
+ actor(-19.28,-44,pi,'pull',3)
+ const lift=actor(-17,-45,pi/2,'curl',1)
+ lift.weights=[-1,1].map(s=>{
+  const g=group(scene)
+  mesh(cyl,alloy,0,0,0,.024,.38,.024,g).rotation.x=pi/2
+  for(const d of [-1,1])mesh(cyl,tires,0,0,d*.148,.096,.083,.096,g).rotation.x=pi/2
+  return g
+ })
+ for(const [j,{z}] of boards35.entries())for(const s of [-1,1])actor(-19.41,z+s*.941,s===1?pi:0,'chess',s===1?[1,7,2][j]:[5,4,3][j])
+ for(const [i,z] of [-23,-87,-156,-253].entries()){
+  const m=[mat(0xbb672c),white,tires,mat(0x958779)][i]
+  const n=group(scene);n.position.set(-19.5,.822,z+.705)
+  const belly=mesh(ball,m,0,0,0,.205,.135,.305,n)
+  mesh(ball,m,-.083,.059,-.203,.142,.131,.148,n)
+  for(const s of [-1,1]){
+   mesh(new T.ConeGeometry(.053,.108,6),m,-.073,.185,-.203+s*.089,1,1,1,n)
+   mesh(ball,tires,-.215,.077,-.203+s*.056,.008,.007,.029,n)
+   mesh(ball,m,-.144,-.058,-.197+s*.074,.108,.042,.049,n)
+  }
+  mesh(ball,mat(0xbd7762),-.231,.047,-.203,.014,.014,.021,n)
+  mesh(new T.TorusGeometry(.181,.044,6,16,pi),m,0,-.041,.079,1,1.3,1,n).rotation.x=pi/2
+  naps35.push({n,belly})
+ }
+}
+function parkTick35(t){
+ const x0=walking?px:x,z0=walking?pz:z
+ for(const {n,belly} of naps35){
+  n.visible=!gallery&&Math.abs(z0-n.position.z)<29&&Math.abs(x0+19)<32
+  belly.scale.y=.136+.008*Math.sin(3*t)
+ }
+ for(const {z,movers} of boards35)for(const {o,v,sign,order} of movers){
+  const elapsed=(t+Math.abs(z))%22
+  const p=T.MathUtils.smoothstep(elapsed,order*4+1,order*4+2)*(1-T.MathUtils.smoothstep(elapsed,20,21))
+  o.position.z=v+sign*.272*p;o.position.y=1.06+.098*Math.sin(pi*p)
+ }
+ for(const {n,mix,role,x:a,z:b,k,heading,weights} of parkActors35){
+  const run=role==='run',dist=(t*3.23+b)%652
+  if(run){
+   n.position.z=14-Math.min(dist,652-dist)
+   n.position.x=a+(dist<326?.59:-.59)*Math.min(1,Math.abs(dist-326),dist,652-dist)
+   n.rotation.y=pi*(1-T.MathUtils.smoothstep(dist,325,327)+T.MathUtils.smoothstep(dist,651,652))
+  }
+  n.visible=!gallery&&Math.abs(n.position.z-z0)<44&&Math.abs(x0-a)<47
+  if(weights)for(const g of weights)g.visible=n.visible
+  if(!n.visible)continue
+  mix.setTime(t*.69+k)
+  const turn=(parent,child,v)=>{
+   const bone=n.getObjectByName(parent),end=n.getObjectByName(child)
+   v.applyQuaternion(n.quaternion).applyQuaternion(bone.parent.getWorldQuaternion(new T.Quaternion()).invert()).normalize()
+   bone.quaternion.setFromUnitVectors(end.position.clone().normalize(),v)
+  }
+  if(role==='chess'){
+   n.position.y=-.062;seatedPose(n,null)
+   const phase=(t+Math.abs(b))%22
+   const reach=phase<16&&Math.floor(phase/4)%2===(heading?1:0)?Math.max(0,Math.sin(phase%4*pi/3)):0
+   turn('upperarm_r','lowerarm_r',V(.12,-1,.42+reach*1.1))
+   turn('lowerarm_r','hand_r',V(.24,-.43+reach*.46,1))
+   n.getObjectByName('neck_01').rotation.x=.26+.12*Math.sin(t)
+   continue
+  }
+  const phase=t*(8.61+k*.16)+k,up=.5+.5*Math.sin(t*2.33+k)
+  n.position.y=run?.18+.095*Math.sin(phase)**2:.22
+  for(const s of [-1,1]){
+   const side=s===1?'l':'r',swing=s*Math.sin(phase)
+   const arm=v=>turn('upperarm_'+side,'lowerarm_'+side,v)
+   const fore=v=>turn('lowerarm_'+side,'hand_'+side,v)
+   if(run){
+    turn('thigh_'+side,'calf_'+side,V(s*.075,-1,.34+.99*swing))
+    turn('calf_'+side,'foot_'+side,V(.035*s,-1,.19*swing-.91*Math.max(0,-s*Math.cos(phase))))
+    arm(V(.17*s,-1,-swing*.93));fore(V(-s*.32,.19-swing*.81,1))
+   }else if(role==='pull'){
+    arm(V(.64*s,1-1.6*up,.11-.5*up));fore(V(-.27*s,1,.04+.34*up))
+    turn('calf_'+side,'foot_'+side,V(0,-1,-.8))
+   }else{
+    arm(V(.24*s,-1,.22));fore(V(0,-Math.cos(up*2.46),Math.sin(up*2.46)+.21))
+    n.getObjectByName('hand_'+side).getWorldPosition(weights[s===1?1:0].position)
+   }
+  }
+  if(role==='pull'){
+   const hand=n.getObjectByName('hand_l').getWorldPosition(V())
+   n.position.y+=2.84-hand.y;n.position.z+=b-hand.z
+  }
+ }
+}
+
 function walk34(t){
  const ax=walking?px:x,az=walking?pz:z
  for(const {n,body,neck,legs,tail,id,cat,size,leash} of pets34){
@@ -3877,15 +4140,15 @@ function walk34(t){
   let phase=t*7+id,weight=1
   if(cat){
    const q=t*.18+id*3
-   n.position.set(-11.34+.16*Math.sin(q*2),.177,b+4.8*Math.sin(q))
+   n.position.set(-22.34+.16*Math.sin(q*2),.177,b+4.8*Math.sin(q))
    n.rotation.y=Math.atan2(.32*Math.cos(2*q),4.8*Math.cos(q))
    weight=Math.abs(Math.cos(q));phase=t*8+id
   }else{
    const a=owner.rotation.y,s=Math.sign(owner.position.x)
-   owner.position.x=s*8.46
-   n.position.set(s*(7.99+.041*Math.sin(t*1.7)),.177,b+.72*Math.cos(a))
+   owner.position.x=s<0?-15.56:s*8.46
+   n.position.set(s*((s<0?16.21:7.99)+.041*Math.sin(t*1.7)),.177,b+.72*Math.cos(a))
    n.rotation.y=a
-   const hand=V(s*8.24,.177+.74*owner.scale.y,b+.11*Math.cos(a))
+   const hand=V(s<0?-15.81:s*8.24,.177+.74*owner.scale.y,b+.11*Math.cos(a))
    const collar=V(0,.61,.283).applyQuaternion(n.quaternion).multiplyScalar(size).add(n.position)
    leash.position.lerpVectors(hand,collar,.5);leash.scale.set(.009,hand.distanceTo(collar),.009)
    leash.quaternion.setFromUnitVectors(V(0,1,0),hand.sub(collar).normalize())
@@ -3936,7 +4199,7 @@ function updateStreet(t, dt, look=0) {
     }
   }
 
-  walk34(t)
+  walk34(t);parkTick35(t)
   fleet.forEach((f, i) => {
     f.position.y = -0.66 + 0.09 * Math.sin(t + i);
     f.rotation.z = 0.026 * Math.sin(0.93 * t + i);
@@ -4216,6 +4479,7 @@ function initCafe(){
   catch{link.focus();link.select();message.textContent='Скопируй выделенную ссылку'}
  }
  try{
+  if(new URL(parent.location.href).searchParams.get('meet')==='park'){px=-15.43;pz=-22.8;yaw=-.23;walking=true;dirty=true;lighting(1)}
   if(new URL(parent.location.href).searchParams.get('meet')==='sunset'){
    px=-20.8;pz=40;yaw=-2.72;walking=true;dirty=true;lighting(1)
   }
@@ -4224,7 +4488,7 @@ function initCafe(){
 
 let seated=null
 const standingPose=new Map()
-const nearbyBench=()=>!walking||pz<31||pz>46||typeof landingSeats==='undefined'?null:landingSeats.find(([a,b])=>Math.hypot(px-a,pz-b)<1.86)
+const nearbyBench=()=>!walking||typeof landingSeats==='undefined'?null:landingSeats.find(([a,b])=>Math.hypot(px-a,pz-b)<1.86)
 const onPier=(a,b)=>a< -10.6&&(
  a> -32.8&&b>37.59&&b<42.41||
  a> -43.32&&a< -32.55&&b>34.67&&b<45.32||
@@ -4255,7 +4519,7 @@ function roadOK(a,b){
 function free(a,b,cam=false){
  if(!cam&&(parkedAt(a,b,.38)||approachingVehicle(px,pz,a,b,true)))return false
  if(b< -329&&locateRoad(a,b).dist<(cam?11.2:8.72))return true
- if(!onPier(a,b)&&!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
+ if(!(a>=-23.48&&a<=-10&&b>=-319.44&&b<=19.44)&&!onPier(a,b)&&!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
    a>7&&a<42&&b>19.5&&b<28.5||
    a>11.4&&a<70.65&&b>-10.4&&b<50||
    a>70.15&&a<74.47&&b>7.23&&b<40||a>38&&a<73.7&&b>=36&&b<51))return false
@@ -4266,7 +4530,7 @@ function free(a,b,cam=false){
   if((b< -18&&b> -39)&&Math.hypot(a-14.1,Math.min(Math.abs(b+32),Math.abs(b+38)))<1.53)return false
   if(Math.abs(Math.abs(a)-8.94)<.83&&Math.abs(Math.abs(b+84.5)-9.5)<.83)return false
   if(Math.abs(Math.abs(a)-7.49)<.52 && b<5 && Math.abs(4-b-18*Math.round((4-b)/18))<.51)return false
-  if(a<0&&Math.abs(a)>10.85&&b<18)return false
+  if(a<0&&Math.abs(a)>10.85&&b< -319.44)return false
   let dx=a-x,dz=b-z
   if(Math.abs(dx*Math.cos(angle)+dz*Math.sin(angle))<1.38&&Math.abs(dx*Math.sin(angle)-dz*Math.cos(angle))<2.25)return false
  }
@@ -4402,7 +4666,7 @@ function movePlayer(dt){
  $('#up').textContent=walking?'Идти':'Газ'
  $('#down').textContent=walking?'Назад':'Тормоз'
  document.body.classList.toggle('foot',walking)
- $('#note').textContent=seated?'':walking&&px< -12?(pz>43&&px> -32?'Sunset Café':'Закатный пирс'):!walking&&z>32?'Закатная набережная · к пирсу пешком':walking?(nearCar()?'':distance>30?'Карт · '+distance+' м':pz<17&&px>38?'Прямо в гараж · W':'' ):x>9?'Через ворота, затем направо':z<-270?wayfinding(x,z,angle):z>13&&z<32&&Math.cos(angle)<-.4?'Вилла слева':''
+ $('#note').textContent=seated?'':walking&&px< -11&&pz<20?(Math.abs(pz+43)<7?"Воркаут":[-31,-114,-199].some(b=>Math.abs(pz-b)<4)?"Шахматы":"Приморский парк"):walking&&px< -12?(pz>43&&px> -32?'Sunset Café':'Закатный пирс'):!walking&&z>32?'Закатная набережная · к пирсу пешком':walking?(nearCar()?'':distance>30?'Карт · '+distance+' м':pz<17&&px>38?'Прямо в гараж · W':'' ):x>9?'Через ворота, затем направо':z<-270?wayfinding(x,z,angle):z>13&&z<32&&Math.cos(angle)<-.4?'Вилла слева':''
 }
 // Campaign map origin 571,581. The legacy world has the house at 98,147.
 const atlas=(a,b)=>[571+(a-55)/5.6,581+(b-11)/5.6]
@@ -4546,6 +4810,7 @@ async function prepareAssets(){
  }
  spawn33(source)
  const coats=[[1,1,1],[4.4,.62,.34],[1,1,1],[.57,.54,1.48],[.5,.38,.35],[4.6,1.25,1.32],[3.9,.26,.35],[1.6,.47,1.76]]
+ populate35(source,hat,coats)
  for(let i=0;i<32+crossingSites.length*2+20;i++){
  const n=new T.Group(),k=(i+2*Math.floor(i/8))%8,h=cloneSkin(source.scene)
  scene.add(n);n.add(h);n.position.set(i%2?8.33:-8.33,.176,-i*9.56-4)
@@ -5200,7 +5465,7 @@ async function start() {
       const opening=T.MathUtils.clamp((25-Math.abs(ax-10))/12,0,1)*T.MathUtils.clamp((18-Math.abs(az-24))/9,0,1)
       gatePanels.forEach((g,i)=>g.position.set(10,0,24+(i?1:-1)*(2.47+opening*4.86)))
       garageDoor.position.y=2.18+4.5*T.MathUtils.clamp((23-Math.abs(ax-39))/10,0,1)
-      if(dirty){tilt=0;look=seated?(px>0?1.43:.68):0;pan=null;dirty=false}
+      if(dirty){tilt=0;look=seated?(pz<20?-2.13:px>0?1.43:.68):0;pan=null;dirty=false}
       if(!seated&&!pan&&now>release){look*=Math.exp(-dt*3.5);tilt*=Math.exp(-dt*3)}
       const dir=(walking?yaw:driverView?angle:body.heading)-look+(atCafe()&&order29?.48:0)
       const sx=Math.sin(dir),sz=-Math.cos(dir)
