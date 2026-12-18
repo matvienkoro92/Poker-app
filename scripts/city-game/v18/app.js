@@ -1,3 +1,4 @@
+import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 const $ = (s) => document.querySelector(s),
@@ -1145,7 +1146,7 @@ for (let i = 0; i < 90; i++) {
   let h = 6 + R() ** 3 * 28,
     x = i < 50 ? -154 - R() * 85 : R() * 300 - 150,
     z = i < 50 ? R() * 310 - 290 : -349;
-  let width=4+R()*7; if(z===-349&&Math.abs(x)<32)continue
+  let width=4+R()*7;if(i<50&&z> -216)continue; if(z===-349&&Math.abs(x)<32)continue
   box(block,x,h/2,z,width,h,12)
   if(h>17){
     box(block,x,h+1.35,z,width*.72,2.7,8)
@@ -1170,21 +1171,136 @@ for (let z = -3; z > -320; z -= 9)
 
 box(stone, -206, -0.45, -146, 140, 1.9, 454);
 box(leaf, -205, 0.55, -146, 136, 0.52, 454);
-for (let i = 0; i < 100; i++) {
-  let zz = 58 - i * 4.2;
-  if(i<21){
-    box(stone,-136,.14,zz,3.5,1.97,4.25)
-    if(i%3===0){
-      put(trunk,bark,-139,.7,zz,1,7,1)
-      put(leaves,frond,-139,7.7,zz,1,1,1).rotation.y=i
-    }
+// Terraced shoreline, a stepped financial district and sailing pontoons.
+{
+ const localSeed=seed
+ const seaGlass=mat(0x315675,{metalness:.34,roughness:.22}),pewter=mat(0x768996)
+ const panes=[0x92bcc3,0x829bad,0xb4a59e].map((hue,k)=>{
+  const t=tex(256,512,c=>{
+   const g=c.createLinearGradient(0,0,96,512)
+   g.addColorStop(0,'#a1bdd0');g.addColorStop(.55,'#476478');g.addColorStop(1,'#213848')
+   c.fillStyle=g;c.fillRect(0,0,256,512)
+   for(let j=0;j<24;j++)for(let i=0;i<10;i++){
+    c.fillStyle=R()<.19?'#f9d79b':R()<.48?'#11202b62':'#6a878e31'
+    c.fillRect(i*26,j*22,23,17)
+   }
+  })
+  return mat(hue,{map:t,metalness:.28,roughness:.31,emissiveMap:t,emissive:0xffc284,emissiveIntensity:.42})
+ })
+ for(let i=0;i<38;i++){
+  const z=-309+i*10.4,x=-205-R()*53,h=11+R()*28+Math.exp(-((z-12)**2)/1350)*9
+  box(panes[i%3],x,h/2,z,12,h,9.5)
+  box(pewter,x,h+.23,z,12.4,.51,9.8)
+ }
+ for(const [z,h,w,k] of [[-202,39,14,1],[-156,61,19,0],[-126,35,16,1],[-96,46,16,2],[-61,32,14,0],[-43,22,12,2],[-23,42,15,1],[-1,42,14,0],[13,47,17,2],[36,49,13,1],[60,26,19,0]]){
+  const x=-171-12*R()
+  box(panes[k],x,h*.5,z,w,h,w)
+  for(const s of [-1,1]){
+   box(pewter,x+w*.5,h*.5,z+s*w*.49,.41,h,.48)
+   if(k===1)box(white,x+w*.51,h*.5,z+s*w*.24,.26,h,.18)
   }
-  put(ball, leaf, -138, 1.38, zz, 2, 1.4 + R() * 2, 2.4);
-  if (i % 4 === 0) pole(lamp, -135, 1.05, zz, 0.12, 1.1);
+  for(let j=3;j<h;j+=k===0?3.5:12)box(k===0?white:pewter,x,j,z,w+.59,.28,w+.7)
+  const levels=h>50?3:1
+  for(let j=0;j<levels;j++){
+   const r=w*(.81-j*.22)
+   box(seaGlass,x,h+2+j*4,z,r,4,r)
+   box(amber,x,h+j*4,z,r+.27,.25,r+.27)
+  }
+  if(h>50){pole(iron,x,h+16,z,.17,12);pole(amber,x,h+22,z,.28,.66)}
+ }
+ for(let i=0;i<67;i++){
+  const z=76-i*6.66,x=-137-R()*2
+  box(stone,x,.09,z,6,1.66,6.85)
+  box(white,x,1,z,6.08,.22,6.85)
+  if(i%3!==0){
+   const h=5+R()*6
+   put(trunk,bark,x,.8,z,1,h,1).rotation.z=.055
+   crown(x-h*.055,h+.8,z,.8+R()*.38)
+  }
+  for(let j=0;j<4;j++)crown(x-1+R()*2,1.2,z+R()*5-2,.25+R()*.42)
+  if(i%2===0){pole(iron,x+2.6,2.38,z,.079,2.72);pole(lamp,x+2.6,3.8,z,.22,.52)}
+  if(i%4===0){
+   const h=4+R()*6
+   box(warm,x-12,h*.5,z,12,h,18)
+   for(let y=2;y<h;y+=3){
+    box(rooms,x-5.9,y,z,.2,2.24,17)
+    box(white,x-5.7,y+1.23,z,2,.29,18.3)
+    for(let n=-7;n<=7;n+=3)box(white,x-5.4,y,z+n,.54,2.5,.29)
+   }
+  }
+ }
+ for(const z of [-114,-44,50]){
+  box(bark,-117,.03,z,38,.44,2.35)
+  for(let i=0;i<8;i++){pole(iron,-99-5*i,0,z,.24,2.8);pole(lamp,-99-5*i,1.43,z,.28,.24)}
+ }
+ const sail=new T.BufferGeometry()
+ sail.setAttribute('position',new T.Float32BufferAttribute([0,0,0,0,10,0,0,0,3.7],3))
+ sail.computeVertexNormals()
+ for(let j=0;j<7;j++){
+  const z=[-131,-123,-55,-34,29,39,58][j],x=-106+(j%3)*5
+  const k=.74+.48*R()
+  put(ball,white,x,-.32,z,1.66,.94,5.47)
+  pole(iron,x,6*k,z,.054,12*k)
+  put(sail,linen,x,1,z,k,k,k)
+  put(sail,j%2?teal:linen,x,1.05,z-.21,k,k*.73,-k)
+  line(V(x,11.86*k,z),V(x,0,z-4.1),.027,white)
+ }
+ seed=localSeed
 }
+
 // Retain the game's villa plane. City coordinates are translated by (-43,-136).
 const estateSeed=seed
 const walnut=mat(0x653c27,{roughness:.7}),hedge=mat(0x194f30),turf=mat(0x427148),porcelain=mat(0xe4ddca)
+const veneer=tex(1024,512,c=>{
+ c.fillStyle='#885135';c.fillRect(0,0,1024,512)
+ for(let j=0;j<3100;j++){
+  const y=R()*512
+  c.strokeStyle=j%3?'#230f072c':'#f1bb761e';c.lineWidth=.25+R()*1.36;c.beginPath()
+  for(let i=0;i<=1024;i+=8)c.lineTo(i,y+3*Math.sin(i*.012+y*.035)+Math.sin(i*.029+y*.18)*1.74)
+  c.stroke()
+ }
+})
+const slate=tex(512,512,c=>{
+ c.fillStyle='#20272a';c.fillRect(0,0,512,512)
+ for(let i=0;i<38000;i++){
+  c.fillStyle=i%2?'#ffffff0d':'#00000012';c.fillRect(R()*512,R()*512,2,2)
+ }
+ for(let i=0;i<42;i++){
+  let x=R()*720-120,y=R()*512
+  c.strokeStyle=i%4?'#d8ceb22d':'#d7ad71a1';c.lineWidth=R()*1.5;c.beginPath();c.moveTo(x,y)
+  for(let j=0;j<80;j++){x+=R()*7;y+=R()*14-4;c.lineTo(x,y)}c.stroke()
+ }
+})
+const cloth=tex(256,256,c=>{
+ c.fillStyle='#e7e5df';c.fillRect(0,0,256,256)
+ for(let j=0;j<26500;j++){c.fillStyle=j%2?'#00000021':'#ffffff77';c.fillRect(R()*256,R()*256,1,1)}
+})
+const marble=mat(0xffffff,{map:slate,roughness:.27,metalness:.15})
+const emerald=mat(0x075546,{map:cloth,bumpMap:cloth,bumpScale:.012,roughness:.44})
+const honey=mat(0xc69b54,{metalness:.63,roughness:.22})
+const woodgrain=mat(0xffdfb8,{map:veneer,bumpMap:veneer,bumpScale:.014,roughness:.43})
+const plaster=mat(0xffe6c6,{map:cloth,roughness:.86})
+const cushion=new RoundedBoxGeometry(1,1,1,3,.18)
+function padded(m,x,y,z,w,h,d){return put(cushion,m,x,y,z,w,h,d)}
+function lampPair(x,y,z){
+ box(iron,x,y,z,.14,1.42,.32)
+ box(lamp,x-.11,y,z,.16,1.06,.18)
+ for(const j of [-1,1])box(honey,x-.09,y+.57*j,z,.29,.12,.33)
+ glow(x-.25,y,z,1.7,2.1,0xffbc68,.73)
+}
+function posy(x,y,z,r){
+ put(ball,hedge,x,y,z,r,.32*r,r)
+ for(let k=0;k<37;k++){
+  const a=k*2.4,d=r*Math.sqrt((k+1)/37)
+  put(petal,k%5?flower:lilac,x+Math.sin(a)*d,y+.37*r-.57*d*d/r+R()*.14,z+Math.cos(a)*d,.109,.123,.114)
+ }
+}
+function vase(x,y,z,r){
+ put(urn,teal,x,y,z,r,r,r)
+ pole(honey,x,y+.94*r,z,.61*r,.071*r)
+ for(let j=0;j<3;j++)crown(x,y+r,z,r*(.27+j*.094))
+}
+
 const gardenFloor=box(turf,42,-.19,10,64,.28,60)
 const estateStone=mat(0xbcaa93,{map:sidewalkTex,roughness:.68})
 function planted(x,z,h){
@@ -1216,9 +1332,9 @@ function wall(m,x,z,w,d,h=5.5){
  walls.push([x,z,w/2,d/2])
  return box(m,x,h/2,z,w,h,d)
 }
-const felt=mat(0x063e32), oak=mat(0x945d38), bone=mat(0xffe6bc)
+const felt=mat(0x075542,{map:cloth,bumpMap:cloth,bumpScale:.011}), oak=woodgrain, bone=mat(0xffe6bc)
 box(walnut,55,-.075,11,32,.15,44)
-for(let i=0;i<32;i++)box(i%4===0?oak:walnut,39.5+i,.006,3,.99,.011,27.6)
+for(let i=0;i<84;i++)for(let j=0;j<4;j++)box(woodgrain,43+j*8,.006,-10.55+i*.324,7.993,.011,.319)
 wall(limestone,55,-10.9,32,.2)
 wall(limestone,55,31.9,32,2.2)
 wall(walnut,62.5,23.8,17,14)
@@ -1232,7 +1348,9 @@ box(iron,43.5,4.92,16.75,3,1.18,.24)
 box(amber,43.5,4.35,16.68,3,.07,.35)
 for(let [x,w] of [[41,4],[50.5,9]])wall(walnut,x,5,w,.25)
 for(let [z,d] of [[-6,10],[3,2],[8,6],[15.5,3]])wall(walnut,55,z,.25,d)
-for(let [z,d] of [[-2,18],[16,2]])wall(glass,71,z,.32,d)
+const bayWindow=mat(0x87bfca,{transparent:true,opacity:.21,roughness:.13,depthWrite:false})
+for(let [z,d] of [[-2,18],[16,2]])wall(bayWindow,71,z,.32,d)
+for(let z=-10;z<7;z+=2.68)box(iron,70.78,2.6,z,.13,5.29,.108)
 for(let x=39.6;x<71;x+=2.45){
  box(iron,x,5.34,2.9,.26,.27,27.6)
  box(amber,x,5.18,2.9,.04,.05,27)
@@ -1249,27 +1367,140 @@ wall(teal,54.7,8,1,6)
 box(felt,54.14,2.76,8,.12,4.8,4.86)
 const lobbyAce=mesh(new T.PlaneGeometry(2.42,2.42),ace,54.04,3.04,8);lobbyAce.rotation.y=-pi/2
 for(let z of [5.6,10.4])box(amber,54,2.76,z,.08,4.8,.06)
-for(let z of [7.73,14.4]){
- wall(teal,50,z,5.55,1.3,.52)
- box(teal,50,.8,z+Math.sign(z-11)*.53,5.55,1.1,.29)
- for(let j=-2;j<=2;j++)box(bone,50+j*1.04,.59,z,1.01,.22,.93)
- for(let x of [47.34,52.66])box(teal,x,.8,z,.27,.54,1.33)
+// Club salon. Keep both walking passages and the entrance to the garage clear.
+const sofaGold=mat(0xbf8737,{map:cloth}),sofaLinen=mat(0xffedd2,{map:cloth})
+for(const s of [-1,1]){
+ const z=11+s*3.27
+ walls.push([50,z,2.82,.76])
+ box(walnut,50,.19,z,5.47,.26,1.29)
+ box(honey,50,.22,z,5.51,.045,1.34)
+ padded(emerald,50,.42,z,5.61,.48,1.44)
+ padded(emerald,50,.94,z+.6*s,5.52,1.17,.46).rotation.x=.1*s
+ for(let j=-2;j<=2;j++){
+  padded(emerald,50+j*.969,.71,z-s*.11,.97,.31,1.12)
+  padded(emerald,50+j*.969,1.18,z+s*.37,1,.91,.39).rotation.x=.14*s
+  for(let m of [-1,1])put(ball,honey,50+j*.969+.221*m,1.25,z+.166*s,.039,.037,.025)
+ }
+ for(const v of [-1,1]){
+  padded(emerald,50+2.59*v,.92,z,.49,.79,1.56)
+  const o=padded(v===s?sofaGold:sofaLinen,50+1.94*v,1.17,z-.12*s,.78,.79,.34)
+  o.rotation.set(.21*s,.31*v*s,-.22*v)
+  padded(sofaLinen,50+1.24*v,1.05,z-.19*s,.64,.41,.31).rotation.z=.13*v
+ }
 }
-pole(brass,50,.3,11,.69,.56);pole(iron,50,.6,11,1.11,.1);pole(brass,50,.55,11,1.12,.04)
+pole(honey,50,.33,11,.52,.52)
+pole(marble,50,.637,11,1.115,.11);pole(honey,50,.592,11,1.124,.045)
+for(let j=0;j<3;j++){box(j===1?walnut:teal,50.22,.74+j*.077,11.31,.54,.07,.39).rotation.y=.14*j}
+for(const z of [10.47,11.56]){pole(honey,49.57,.707,z,.144,.02);pole(bone,49.57,.82,z,.094,.21);pole(walnut,49.57,.93,z,.084,.013)}
+put(urn,honey,50.36,.71,10.64,.27,.39,.27);posy(50.36,1.13,10.64,.34)
 walls.push([50,11,1,1])
-for(let [x,z] of [[50,11],[46,-3],[63,11]]){
- pole(brass,x,4.7,z,.034,1.42)
- pole(brass,x,3.98,z,1.12,.17);pole(amber,x,3.87,z,1.05,.07)
- glow(x,3.76,z,2.2,1.8,0xffcb76,.7)
+// Polished trophies, cups and chip stacks.
+const cup26=lathe([[.26,0],[.27,.06],[.09,.14],[.055,.33],[.14,.42],[.27,.49],[.36,.82],[.39,.87],[.38,.92],[.32,.89],[.28,.68],[0,.58]])
+const loop26=new T.TorusGeometry(.23,.034,6,20)
+function trophy(x,y,z,n){
+ box(marble,x,y+.115*n,z,.56*n,.23*n,.56*n)
+ box(honey,x-.289*n,y+.12*n,z,.025,.11*n,.41*n)
+ put(cup26,honey,x,y+.23*n,z,n,n,n)
+ for(const s of [-1,1])put(loop26,honey,x,y+.905*n,z+s*.34*n,n,n,.72*n).rotation.y=pi/2
 }
+for(const [z,len] of [[6.5,2],[9.5,2]]){
+ box(marble,53.97,2.54,z,.23,4.96,len)
+ for(const s of [-1,1])box(honey,53.62,2.54,z+s*.98,.62,4.96,.053)
+ for(let j=0;j<3;j++){
+  const y=.44+j*1.48
+  box(walnut,53.62,y,z,.76,.13,1.95)
+  box(honey,53.21,y,z,.046,.071,1.97)
+  box(amber,53.47,y+1.34,z,.34,.047,1.87)
+  trophy(53.57,y+.075,z,1.02)
+  glow(53.19,y+1.08,z,1.19,1.72,0xffb03e,.53)
+ }
+}
+box(teal,53.84,2.51,8,.35,5,1.02)
+lobbyAce.scale.setScalar(.41);lobbyAce.position.x=53.63
+for(const z of [5.51,10.49])lampPair(53.22,2.75,z)
+for(let s of [-1,1])for(let f=0;f<3;f++){
+ const z=11+s*5.61,x=47.54+f*2.45
+ box(iron,x,2.6,z,2.13,2.91,.094)
+ box(honey,x,2.6,z-s*.064,2.04,2.82,.05)
+ box(felt,x,2.6,z-s*.103,1.96,2.74,.05)
+ const p=mesh(new T.PlaneGeometry(1.69,1.69),ace,x,2.66,z-s*.145);p.rotation.y=s>0?pi:0
+ for(const y of [1.56,3.67])box(honey,x,y,z-s*.181,1.51,.026,.032)
+}
+for(const r of [.88,1.45,1.97]){
+ const y=3.03+r*.49
+ put(new T.TorusGeometry(r,.052,8,56),honey,50,y,11,1,1,1).rotation.x=pi/2
+ put(new T.TorusGeometry(r,.029,6,56),amber,50,y-.052,11,1,1,1).rotation.x=pi/2
+ for(let j=0;j<3;j++)pole(brass,50+r*Math.cos(j*2.094),.5*(y+5.4),11+r*Math.sin(j*2.094),.012,5.4-y)
+}
+
+
 for(let [x,z] of [[40,6.45],[40,15.4],[53.6,15.4],[57,6],[69,6]]){
  pole(brass,x,.51,z,.49,1);crown(x,1.1,z,.33);walls.push([x,z,.44,.44])
 }
-for(let [x,z,w,d] of [[46,-3,4,8],[63,11,3,6]]){
- wall(walnut,x,z,w,d,.94);box(felt,x,.97,z,w-.3,.1,d-.3)
- for(let s of [-1,1])box(brass,x+s*(w/2-.07),1,z,.08,.08,d)
- for(let j=0;j<6;j++)put(ball,[white,terracotta,teal][j%3],x+.24*Math.cos(j),1.14,z+.24*Math.sin(j),.11,.11,.11)
+const ballPaint=[0xeeb41a,0x174695,0xb9291b,0x74388b,0xe47227,0x116346,0x871921,0x171719].map(c=>mat(c,{roughness:.2}))
+for(let [x,z,w,d] of [[46,-3,3.36,6.52],[63,11,2.96,5.6]]){
+ walls.push([x,z,w*.5,d*.5])
+ for(const s of [-1,1])for(const v of [-1,1]){
+  const X=x+s*(w/2-.35),Z=z+v*(d/2-.4)
+  pole(walnut,X,.48,Z,.177,.97);pole(honey,X,.12,Z,.211,.12);pole(honey,X,.74,Z,.245,.086)
+ }
+ padded(woodgrain,x,.85,z,w,.44,d)
+ box(honey,x,.716,z,w+.014,.049,d+.014)
+ box(felt,x,1.083,z,w-.19,.05,d-.19)
+ for(const s of [-1,1]){
+  padded(walnut,x+s*(w/2-.075),1.142,z,.213,.178,d)
+  padded(walnut,x,1.142,z+s*(d/2-.09),w,.178,.204)
+  for(let j=-3;j<=3;j++)pole(bone,x+s*(w/2-.075),1.234,z+d*j/8,.021,.009)
+  for(let j=-1;j<=1;j++){
+   const X=x+s*(w/2-.146),Z=z+j*(d/2-.148)
+   pole(honey,X,1.217,Z,.151,.031);pole(iron,X,1.237,Z,.126,.024)
+  }
+ }
+ for(let j=0,n=0;j<5;j++)for(let k=0;k<=j;k++,n++)put(ball,ballPaint[(n*5+2)%8],x+(k-j/2)*.173,1.196,z-.86-j*.152,.086,.086,.086)
+ put(ball,white,x,1.196,z+1.15,.087,.087,.087)
+ line(V(x-1.08,1.225,z+2.75),V(x+.52,1.223,z+.88),.029,bone)
+ line(V(x-1.08,1.225,z+2.75),V(x-.47,1.224,z+2.05),.046,walnut)
+ for(let j=-1;j<=1;j++){
+  pole(honey,x,4.34,z+j*1.38,.031,2.06)
+  put(new T.CylinderGeometry(.151,.565,.45,24),teal,x,3.16,z+j*1.38,1,1,1)
+  pole(honey,x,2.928,z+j*1.38,.571,.061);pole(lamp,x,2.89,z+j*1.38,.485,.033)
+ }
 }
+const bottle26=lathe([[.083,0],[.087,.26],[.037,.326],[.036,.462],[.045,.476],[0,.486]])
+function libraryBar(x,z){
+ box(marble,x,2.63,z,.36,5.09,7.84)
+ for(const v of [-1,1])lampPair(x-.3,2.72,z+v*3.64)
+ for(let j=0;j<3;j++){
+  const y=1.49+j*.91
+  box(woodgrain,x-.39,y,z,.6,.095,6.81)
+  box(amber,x-.56,y+.79,z,.17,.041,6.62)
+  for(let i=-11;i<=11;i++){
+   const k=.89+.56*R(),Z=z+i*.277
+   put(bottle26,[teal,walnut,brass,tint][(i+j+12)%4],x-.42,y+.05,Z,1,k,1)
+   pole(i%3?bone:honey,x-.42,y+.19*k,Z,.091,.115*k)
+  }
+ }
+ box(walnut,x-2.18,.63,z,1.18,1.26,7.42)
+ for(let j=-23;j<=23;j++)box(woodgrain,x-2.78,.63,z+j*.154,.079,1.17,.091)
+ box(marble,x-2.18,1.295,z,1.62,.127,7.7)
+ box(amber,x-2.91,1.196,z,.071,.042,7.49)
+ for(let i=-2;i<=2;i++){
+  const Z=z+i*1.4
+  pole(honey,x-3.54,.48,Z,.067,.9);pole(iron,x-3.54,.06,Z,.32,.11)
+  pole(emerald,x-3.54,.93,Z,.362,.19);padded(emerald,x-3.85,1.22,Z,.17,.53,.67)
+  pole(bone,x-2.48,1.47,Z,.075,.22)
+ }
+ walls.push([x-2.82,z,1.23,3.82])
+}
+libraryBar(54.64,-5)
+libraryBar(70.32,-5)
+for(let j=0;j<8;j++){
+ const z=-6+j*.61
+ line(V(39.56,.28,z),V(39.42,3.41,z),.029,bone)
+ line(V(39.56,.28,z),V(39.51,1.49,z),.049,walnut)
+}
+for(const y of [.23,2.47])box(honey,39.46,y,-3.88,.41,.121,5.3)
+
 for(let x=39.6;x<54;x+=1.17)if(x<41.8||x>45.4){
  box(walnut,x,2.8,17.02,.8,5.5,.1);box(amber,x+.48,2.8,17.02,.048,5,.11)
 }
@@ -1294,8 +1525,8 @@ pole(brass,towerX,23.72,towerZ,.064,1.75)
 glow(27.5,20,45,5,4,0xffdb94,1)
 walls.push([29,45,3.6,3.6])
 for(let [x,z] of [[43,14],[46,24],[50,10],[63,11]]){
- const point=new T.PointLight(0xffcd8d,24,9,2)
- point.position.set(x,4.15,z);scene.add(point)
+ const point=new T.PointLight(0xffd19d,z===24?40:32,10,2)
+ point.position.set(x,z===24?3.88:4.15,z);scene.add(point)
 }
 box(teal,45.8,2.93,30.22,6.52,2.6,.18)
 const plaque=mesh(new T.PlaneGeometry(1.94,1.94),ace,45.8,2.93,30.11)
@@ -1448,6 +1679,242 @@ for(let z of [20.1,27.9]){
  box(iron,53.23,.7,z,1.18,1.4,2.7)
  box(walnut,53.2,1.43,z,1.22,.13,2.85)
  for(let i=0;i<5;i++)box(brass,52.62,.23+.24*i,z,.08,.049,2.18)
+}
+
+// Motor court — stone inlay, gate lanterns and planting below the sight line.
+{
+ const paving=tex(1024,1024,c=>{
+  c.fillStyle='#827364';c.fillRect(0,0,1024,1024)
+  for(let i=0;i<8;i++)for(let j=-1;j<6;j++){
+   const x=j*204.8+(i%2)*102.4,y=i*128
+   c.fillStyle='hsl(35 23% '+(68+R()*11)+'%)';c.fillRect(x+1,y+1,203,126)
+   c.fillStyle='#fff9ea92';c.fillRect(x+1,y+1,202,2)
+  }
+  for(let i=0;i<85000;i++){
+   c.fillStyle=i%2?'#ffffff28':'#6d574423';c.fillRect(R()*1024,R()*1024,1.3,1.5)
+  }
+ })
+ paving.repeat.set(3.6,1.45)
+ const gravel=mat(0xf1eddd,{map:paving,bumpMap:paving,bumpScale:.036,roughness:.71})
+ box(gravel,23.87,.002,24,29.86,.008,9.78)
+ for(const side of [-1,1]){
+  const z=24+side*5.42
+  box(marble,24,.009,24+side*4.29,29,.01,.58)
+  for(const dz of [-.24,.24])box(honey,24,.016,24+side*4.29+dz,29,.01,.033)
+  for(let j=0;j<20;j++)box(plaster,10.64+j*1.41,.016,24+side*4.29,.21,.01,.21).rotation.y=pi/4
+  for(const d of [5.06,5.25,5.94,6.14]){
+    box(honey,10.58,1.76,24+side*d,.094,3.5,.07)
+  }
+  box(marble,10.59,1.67,z,.14,3.32,1.12)
+  box(honey,10.04,.26,z,1.32,.132,1.29)
+  box(marble,10,.12,z,1.42,.23,1.38)
+  lampPair(10.98,2.1,z)
+  pole(iron,10,3.61,z,.38,.23)
+  pole(lamp,10,4.03,z,.268,.66)
+  pole(honey,10,4.39,z,.384,.102)
+  put(new T.ConeGeometry(.46,.29,8),iron,10,4.56,z,1,1,1)
+  pole(honey,10,4.79,z,.067,.24)
+  for(let i=0;i<4;i++)pole(iron,10+.24*Math.cos(i*pi/2),4,z+.24*Math.sin(i*pi/2),.035,.74)
+  glow(10.3,4,z,3.8,3.8,0xffbb60,.96)
+  const medallion=mesh(new T.PlaneGeometry(.76,.76),ace,10.68,1.34,z)
+  medallion.rotation.y=pi/2
+  for(let j=0;j<3;j++){
+   const X=[15.8,24.3,33.2][j],Z=z+side*1.05
+   if(side<0&&j===1)continue
+   box(marble,X,.31,Z,7.16,.65,1.69)
+   box(honey,X,.54,Z,7.22,.064,1.74)
+   box(plaster,X,.7,Z,7.38,.128,1.88)
+   box(hedge,X,.81,Z,6.87,.25,1.43)
+   for(let f=-4;f<=4;f++){
+    const u=X+f*.761
+    crown(u,.98,Z+.28*side,.226+.13*R())
+    posy(u,1.01,Z-side*.434,.419)
+   }
+   for(let s of [-1,1]){
+    const u=X+s*2.39
+    pole(iron,u,1.37,Z,.049,1.48)
+    pole(lamp,u,2.03,Z,.142,.42);pole(honey,u,2.26,Z,.199,.073)
+    glow(u,2,Z,1.55,1.86,0xffba57,.6)
+   }
+   walls.push([X,Z,3.61,.91])
+  }
+  const X=14.32,Z=z+side*1.22
+  put(trunk,bark,X,.94,Z,1,7.52,1).rotation.z=-.109
+  crown(X+.81,8.4,Z,1.34)
+  for(let j=0;j<14;j++){
+   const u=10.93+j*.04,w=z+side*(1+j*.51)
+   crown(u,1.84,w,.284)
+   if(j%2===0)posy(u+.12,2.09,w,.36)
+  }
+ }
+ for(const x of [18.5,29.6])for(const z of [18.64,29.36]){
+  pole(iron,x,1.71,z,.071,3.4)
+  pole(honey,x,.52,z,.161,1.04)
+  pole(honey,x,3.22,z,.33,.13);pole(lamp,x,3.59,z,.26,.61)
+  pole(iron,x,3.98,z,.39,.18)
+  glow(x,3.62,z,2.91,3.23,0xffbc61,.71)
+ }
+ // Fluted stone portal and bronze fins on the upper terrace.
+ for(let s of [-1,1]){
+  const z=11+4.24*s
+  for(const y of [.34,5.17,11.46])box(marble,36.51,y,z,1.65,.48,1.64)
+  for(let j=-3;j<=3;j++)box(j%3?honey:woodgrain,35.86,5.95,z+j*.147,.19,10.54,.069)
+  lampPair(35.62,2.91,z)
+  vase(34.84,0,z,1.31)
+  for(let j=0;j<4;j++){
+   const Z=z+s*(2.08+j*3.13)
+   box(walnut,38.04,6.24,Z,.69,.52,2.94)
+   box(honey,37.68,6.36,Z,.05,.058,2.91)
+   for(let k=-2;k<=2;k++)posy(37.8,6.7,Z+.52*k,.341)
+  }
+ }
+ box(marble,36.22,5.29,11,3.81,.42,9.28)
+ box(honey,34.3,5.34,11,.092,.13,9.36)
+ box(amber,34.31,5.12,11,.055,.064,9.4)
+ for(let j=-5;j<=5;j++)box(woodgrain,36,5.03,11+j*.69,3.45,.14,.56)
+ for(let j=-3;j<=3;j++){
+  const h=2.46-Math.abs(j)*.51
+  box(j%2?plaster:teal,37.1,11.4+h/2,11+j*.67,1.08,h,.62)
+  box(honey,36.52,11.4+h/2,11+j*.67,.11,h,.089)
+ }
+ for(let z of [-8,-2,3.7,18.3,30]){
+  box(marble,38.26,2.68,z,.58,5.36,.71)
+  lampPair(37.87,2.77,z)
+ }
+ for(let x=39;x<70;x+=3.8){
+  box(walnut,x,2.76,33.08,.22,5.46,.22)
+  box(rooms,x+1.84,2.74,33.04,3.52,4.82,.095)
+  box(rooms,x+1.84,8.5,33.04,3.53,4.6,.095)
+  for(let y of [5.26,11.02])box(amber,x+1.8,y,33.21,3.76,.054,.21)
+ }
+ for(let x of [50,56,62,68]){
+  put(parasol,x%4?linen:shade,x,3.09,36.54,1.13,1,1.13)
+  pole(honey,x,1.61,36.54,.063,3.22)
+  pole(white,x,.112,36.54,.45,.25)
+  walls.push([x,36.54,.29,.29])
+ }
+ for(let j=0;j<30;j++)box(woodgrain,70.15,1,42.15+j*.195,.08,1.85,.133)
+ for(let j=-2;j<=2;j++){
+  const X=49.12,Z=45+j*1.81
+  box(walnut,X,.056,Z,1.51,.086,1.62)
+  box(amber,X,.12,Z+.72,1.38,.037,.038)
+ }
+ // Garage workshop, tire racks and workbench.
+ const shopFloor=tex(512,512,c=>{
+  c.fillStyle='#24282b';c.fillRect(0,0,512,512)
+  for(let j=0;j<8;j++)for(let k=0;k<8;k++){
+   c.fillStyle='hsl(198 7% '+(24+R()*6)+'%)';c.fillRect(j*64+1,k*64+1,62,62)
+   c.fillStyle='#ffffff2a';c.fillRect(j*64+1,k*64+1,61,1)
+  }
+  for(let j=0;j<24000;j++){c.fillStyle=j%2?'#fff1':'#0002';c.fillRect(R()*512,R()*512,1.6,1.6)}
+ })
+ shopFloor.repeat.set(2,2)
+ box(mat(0xf5ebdb,{map:shopFloor,bumpMap:shopFloor,bumpScale:.047,roughness:.4}),46.5,.002,24,14.89,.009,13.43)
+ for(let s of [-1,1]){
+  const z=24+2.35*s
+  box(honey,45.46,.011,z,9.2,.007,.08)
+  for(let j=0;j<9;j++)box(honey,49.02+j*.245,.012,z-s*.42,.105,.009,.67).rotation.y=s*.48
+  box(amber,49.87,5.41,24+s*2.78,6,.046,.16)
+  box(amber,46.86+s*3,5.41,24,.16,.046,5.67)
+  const Z=24+s*4.11
+  box(marble,53.35,3.17,Z,.62,3.32,3.05)
+  for(let y of [1.71,3.11,4.49]){
+   box(iron,52.74,y,Z,1.32,.094,3.08)
+   box(amber,52.14,y-.066,Z,.068,.071,3.16)
+  }
+  for(let k=-1;k<=1;k++){
+   const wheel=put(loop26,iron,52.59,2.36,Z+k*.95,1.62,1.62,4.2)
+   wheel.rotation.y=pi/2
+   pole(brass,52.59,2.36,Z+k*.95,.287,.159).rotation.z=pi/2
+   for(let j=0;j<5;j++)box(honey,52.48,2.36,Z+k*.95,.084,.063,.583).rotation.x=j*pi/5
+   pole(teal,52.47,2.36,Z+k*.95,.099,.046).rotation.z=pi/2
+   box(teal,52.68,3.62,Z+k*.95,.71,.86,.69)
+   box(honey,52.31,3.72,Z+k*.95,.031,.18,.51)
+  }
+ }
+ for(let z of [21.54,26.46])box(amber,53.64,3.11,z,.091,3.75,.053)
+ for(let i=0;i<16;i++){
+  const z=21.93+i*.27
+  box(brass,53.54,2.04,z,.064,.39+.32*Math.cos(i),.058)
+  pole(honey,53.54,2.36+.14*Math.cos(i),z,.077,.055).rotation.z=pi/2
+ }
+ box(marble,53.29,.77,24,1.14,1.52,4.83)
+ box(honey,52.67,1.51,24,.13,.09,4.87)
+ walls.push([53.17,24,.68,2.41])
+}
+
+{
+ // Covered east walk joins the games room and the pool deck.
+ const eastWater=mesh(new T.PlaneGeometry(230,70,78,32),waterMat,190,-.76,19)
+ eastWater.rotation.x=-pi/2;eastWater.castShadow=false
+ box(estateStone,73,-.091,16,4,.178,54)
+ for(let z=-9;z<39;z+=3.8){
+  box(iron,74.9,.61,z,.067,1.34,.067)
+  box(honey,74.9,1.22,z+.39,.092,.088,3.83)
+  box(honey,74.9,.61,z+.39,.061,.033,3.83)
+  if(z>6)box(lamp,74.83,.24,z,.131,.32,.13)
+ }
+ for(let z of [6.8,14.9,22.9,31.2]){
+  pole(walnut,74.46,2.09,z,.132,4.18);pole(honey,74.46,.36,z,.186,.33)
+  walls.push([74.46,z,.15,.15])
+  glow(74.53,.61,z,1.72,1.92,0xffaf54,.74)
+ }
+ for(let i=0;i<43;i++)box(woodgrain,72.83,4.29,6.6+i*.59,3.65,.18,.21)
+ box(walnut,74.47,4.11,19,.25,.28,25.32)
+ for(let z of [7,15,23,31]){box(woodgrain,71.19,2.17,z,.42,4.51,.4);lampPair(71.64,2.64,z)}
+ const poolPier=mesh(new T.PlaneGeometry(3.9,18),estateStone,58,.045,61)
+ poolPier.rotation.x=-pi/2
+ for(let j=0;j<4;j++)for(let s of [-1,1]){
+  const x=58+s*1.93,z=54+j*5.2
+  pole(walnut,x,.04,z,.156,2.51);pole(lamp,x,1.3,z,.151,.22)
+ }
+ // Wall panelling and custom cue room clock.
+ for(let x=39.48;x<70.9;x+=.42)box(woodgrain,x,2.6,-10.65,.372,5.27,.13)
+ for(let x of [46.3,62.9]){
+  box(marble,x,2.66,-10.48,7.23,5.21,.26)
+  for(const s of [-1,1]){
+   box(honey,x+s*3.53,2.66,-10.32,.081,5.22,.04)
+   box(lamp,x+s*2.88,2.66,-10.3,.076,2.8,.068)
+  }
+  const clock=tex(512,512,c=>{
+   c.fillStyle='#07312b';c.fillRect(0,0,512,512);c.translate(256,256)
+   c.strokeStyle='#e3ba69';c.lineWidth=7;c.beginPath();c.arc(0,0,247,0,2*pi);c.stroke()
+   c.fillStyle='#ede0bf';c.textAlign='center';c.font='bold 34px Georgia'
+   for(let j=1;j<=12;j++){const a=j*pi/6;c.fillText(j,201*Math.sin(a),11-201*Math.cos(a))}
+   c.font='bold 36px Georgia';c.fillText('♠',0,-113)
+   c.font='bold 25px Georgia';c.fillText('TWO ACES',0,108)
+   c.lineWidth=12;c.beginPath();c.moveTo(-92,-52);c.lineTo(0,0);c.lineTo(134,-79);c.stroke()
+  })
+  mesh(new T.CircleGeometry(1.76,64),basic(0xffffff,{map:clock}),x,2.84,-10.28)
+ }
+ // Navy inlay and stone rails in the lounge.
+ for(let j=0;j<8;j++){
+  const z=5.7+j*1.53
+  box(honey,39.27,2.64,z,.145,5.22,.08)
+ }
+ for(const s of [-1,1])for(let i=-4;i<=4;i++){
+  box(honey,50+i*.76,.055,11+3.89*s,.12,.016,.12).rotation.y=pi/4
+  box(honey,50+3.52*s,.055,11+i*.84,.12,.016,.12).rotation.y=pi/4
+ }
+ // Indirect contact shadows on the floor, independent of sun direction.
+ const ao=tex(128,128,c=>{
+  for(let i=0;i<60;i++){
+   c.fillStyle='rgba(0,0,0,.033)';c.fillRect(i*.47,i*.47,128-i*.94,128-i*.94)
+  }
+ })
+ const shadeMat=basic(0x160e0a,{map:ao,transparent:true,opacity:.71,depthWrite:false})
+ const patch=new T.PlaneGeometry(1,1)
+ for(const [x,z,w,d,y] of [[50,7.73,7.8,2.21,.062],[50,14.27,7.8,2.21,.062],[50,11,2.1,2.1,.062],[46,-3,4.63,9.23,.023],[63,11,4.24,7.64,.023],[52,-5,2.82,10,.023],[67.84,-5,2.8,10,.023],[52.6,24,2.78,15.2,.024],[43.5,17.41,12.2,1.42,.022]]){
+  put(patch,shadeMat,x,y,z,w,d,1).rotation.x=-pi/2
+ }
+ for(let z of [20.2,27.8]){
+  box(woodgrain,46.6,5.49,z,12.7,.17,.31)
+  box(lamp,46.6,5.37,z,12.3,.052,.098)
+ }
+ for(let z of [19.9,28.1]){
+  for(let i=0;i<7;i++)box(honey,52.21,4.02,z+(i-3)*.33,.12,.52,.064)
+  glow(51.96,4.38,z,2.01,1.2,0xffcf86,.65)
+ }
 }
 
 seed=estateSeed
@@ -2491,7 +2958,7 @@ for (let i = 0; i < 4; i++) {
 // Copy the actual instanced pieces, not just the transform hierarchy.
 const yachtKit=[]
 for(const {nodes,g,m} of parts.values())for(const item of nodes)if(item.parent===fleet[0])yachtKit.push({item,g,m})
-for(let i=0;i<6;i++){
+for(let i=0;i<8;i++){
  const yacht=group()
  for(const {item,g,m} of yachtKit){
   const copy=piece(yacht,g,m,...item.position.toArray(),...item.scale.toArray())
@@ -2499,6 +2966,7 @@ for(let i=0;i<6;i++){
  }
  yacht.position.set(i===5?82:-402,-.66,i===5?69:-630+i*21)
  yacht.rotation.y=i===5?-.91:-1.39;yacht.scale.setScalar(i===5?1:1.04+i%3*.15)
+ if(i>=6){yacht.position.set(i===6?-73:-104,-.66,i===6?12:65);yacht.rotation.y=i===6?.21:2.79;yacht.scale.setScalar(i===6?1.39:1.04)}
  fleet.push(yacht)
 }
 for (let b of parts.values()) {
@@ -2583,7 +3051,7 @@ function updateStreet(t, dt, look=0) {
     }
   }
   for (let n of moving) {
-    n.visible = Math.hypot(n.position.x-(walking&&!gallery?px:x),n.position.z-(walking&&!gallery?pz:z)) < (n.scale.x !== 1 ? 66 : 125);
+    n.visible = Math.hypot(n.position.x-(walking&&!gallery?px:x),n.position.z-(walking&&!gallery?pz:z)) < (fleet.includes(n)?240:125);
     if (n.visible) n.updateMatrixWorld(true);
   }
   for (let b of parts.values()) {
@@ -2740,7 +3208,7 @@ function free(a,b,cam=false){
  if(!(Math.abs(a)<(a<0?11.2:b< -18&&b> -39?16.65:b< -131&&b> -153?15:b< -11?10.3:9.33)&&b>-341&&b<50.8||
    a>7&&a<42&&b>19.5&&b<28.5||
    a>11.4&&a<70.65&&b>-10.4&&b<50||
-   a>38&&a<73.7&&b>=36&&b<51))return false
+   a>70.15&&a<74.47&&b>7.23&&b<40||a>38&&a<73.7&&b>=36&&b<51))return false
  const pad=cam?.16:.36
  if(walls.some(([u,w,r,h])=>Math.abs(u-a)<r+pad&&Math.abs(w-b)<h+pad))return false
  if(a>38&&a<40&&b>16&&b<31&&Math.abs(b-24)>3.96)return false
