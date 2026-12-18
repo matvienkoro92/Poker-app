@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Two Aces · Город</title>
 <style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#051b16;color:#ffdda0;font:16px system-ui;text-align:center}p{color:#fff;padding:.4em;max-width:330px}progress{width:80%;accent-color:#deb660}button,a{display:inline-block;background:#ffda8b;color:#08231e;padding:12px;border:0;border-radius:12px;font:inherit;text-decoration:none;margin:5px}[hidden]{display:none}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
-<main><h1>♠ Two Aces · V40</h1><progress id="bar" max="13622926" value="0"></progress><p id="msg">Запускаем загрузчик…</p><button hidden id="again">Повторить</button><a id="save" hidden download="Two-Aces-v40.html">Скачать игру</a></main>
+<main><h1>♠ Two Aces · V41</h1><progress id="bar" max="13622926" value="0"></progress><p id="msg">Запускаем загрузчик…</p><button hidden id="again">Повторить</button><a id="save" hidden download="Two-Aces-v41.html">Скачать игру</a></main>
 <script>
 const msg=document.querySelector('#msg'),bar=document.querySelector('#bar'),again=document.querySelector('#again'),save=document.querySelector('#save')
 again.onclick=()=>location.reload()
@@ -60,8 +60,8 @@ async function load(){
  }catch{return fail('Не удалось расшифровать игру. Открой полную ссылку с ключом.')}
  const blob=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).blob()
  msg.textContent='Обновляем город…'
- const patch=await fetch('./v40.txt',{cache:'no-store',signal:AbortSignal.timeout(25000)})
- if(!patch.ok)throw Error('V40')
+ const patch=await fetch('./v41.txt',{cache:'no-store',signal:AbortSignal.timeout(25000)})
+ if(!patch.ok)throw Error('V41')
  const buf=Uint8Array.from(atob(await patch.text()),c=>c.charCodeAt(0))
  const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12))
  const [head,end,script,from]=await new Response(new Blob([decoded]).stream().pipeThrough(new DecompressionStream('gzip'))).json()

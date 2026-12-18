@@ -297,17 +297,6 @@ for (let s of [-1, 1]) {
   for (let z = 4; z > -320; z -= 18) {
     
     let x = s * 7.49;
-    pole(iron, x, 2.65, z, 0.057, 5);
-    pole(iron, x, 0.55, z, 0.16, 0.8);
-    pole(gold, x, 1, z, 0.17, 0.07);
-    pole(gold, x, 4.87, z, 0.2, 0.08);
-    pole(lamp, x, 5.2, z, 0.2, 0.58);
-    pole(iron, x, 5.54, z, 0.32, 0.1);
-    pole(gold, x, 5.66, z, 0.06, 0.22);
-    for (let a of [-1, 1])
-      for (let b of [-1, 1])
-        box(iron, x + a * 0.145, 5.22, z + b * 0.145, 0.03, 0.62, 0.03);
-    glow(x, 5.22, z + 0.25, 6, 6, 0xffac45, 1.1);
     let pool = mesh(
       new T.PlaneGeometry(6, 23),
       basic(0xffad48, {
@@ -331,7 +320,7 @@ for (let s of [-1, 1]) {
 }
 const baluster=lathe([[.128,0],[.128,.08],[.082,.13],[.112,.21],[.058,.42],[.126,.54]])
 for (let z = 55; z > -325; z -= 5) {
-  if(z===40)continue
+  if(z<=20||z===40)continue
   if(z===-85)continue
   const bankX=z<=20?-24:-12
   box(white, bankX, 0.65, z, 0.46, 1, 0.46);
@@ -1159,6 +1148,7 @@ function arcade(front,z,hotel){
 arcade(17.3,-29,false)
 arcade(15.7,-142,true)
 
+const ironwork41=new T.TorusGeometry(.378,.022,5,20),reveal41=new T.TorusGeometry(1,.058,8,32,pi),ivory41=mat(0xffe6bf,{map:sidewalkTex,roughness:.5})
 const fabrics = [teal, terracotta, iron];
 for (let [z, floors, width, kind] of [
 
@@ -1232,7 +1222,27 @@ for (let [z, floors, width, kind] of [
       );
       box(wall, front - 0.22, h + 1.91, t - bay * 0.5, 0.48, 3.77, 0.33);
       box(brass, front - 0.21, h + 1.9, t, 0.12, 3, 0.066);
-      if (!l || kind === 1) {
+      // The gallery has scalloped architraves, the atelier has fluted bronze pilasters.
+      const offset41=front-.535,axis41=t-bay*.5
+      if(z===-260||z===-186){
+       const radius=(bay-.42)/2
+       put(reveal41,z===-260?ivory41:brushed,front-.32,h+1.91,t,radius,1.42,1).rotation.y=-pi/2
+       for(const s of [-1,1]){
+        pole(ivory41,front-.31,h+1.12,t+s*radius,.092,1.63)
+        pole(brass,front-.31,h+1.91,t+s*radius,.139,.103)
+       }
+       if(l>0&&z===-260){
+        for(const s of [-1,1])for(let n=0;n<6;n++)box(teal,front-.481,h+.52+.202*n,t+s*(radius-.255),.087,.151,.41).rotation.z=-.29
+       }
+      }else if(z===-164||z===-308){
+       for(let n=-2;n<=2;n++)pole(n%2?brass:velvet,offset41,h+1.95,axis41+n*.074,.04,3.54)
+       for(let n=0;n<3;n++)box(brass,front-.575,h+3.33+n*.107,axis41,.18,.066,.43+n*.11)
+       if(l===0)box(velvet,front-.57,.48,axis41,.39,.59,.56)
+      }else{
+       for(let n=0;n<5;n++)box(brushed,front-.31,h+3.017+n*.092,t,.166,.042,bay-.51)
+       box(brass,front-.181,h+.9,t,.084,.049,bay-.38)
+      }
+      if ((!l || kind === 1)&&z!==-260&&z!==-121) {
         box(
           fabric,
           front - 1.1,
@@ -1244,6 +1254,14 @@ for (let [z, floors, width, kind] of [
         ).rotation.z = 0.235;
         box(fabric, front - 2.14, h + 2.84, t, 0.11, 0.34, bay - 0.13);
         box(brass, front - 2.21, h + 2.71, t, 0.06, 0.05, bay - 0.14);
+      }
+      if(!l&&z===-121){
+       box(bronzeGlass,front-1,3.09,t,1.96,.09,bay-.042)
+       for(const side of [-1,1])line(V(front-.18,3.78,t+side*1.22),V(front-1.94,3.11,t+side*1.22),.023,brass)
+      }
+      if(!l&&z===-164)for(let n=-3;n<=3;n++){
+       box(n%2?velvet:ivory41,front-1.1,3.326,t+n*(bay-.143)/7,2.18,.027,(bay-.145)/7).rotation.z=.235
+       box(n%2?velvet:ivory41,front-2.207,2.84,t+n*(bay-.143)/7,.039,.334,(bay-.145)/7)
       }
       if (l === 0) {
         box(lamp, front - 0.55, 2.31, t - bay * 0.5, 0.1, 0.79, 0.13);
@@ -1260,6 +1278,9 @@ for (let [z, floors, width, kind] of [
             0.99,
             0.04,
           );
+        if(z===-164||z===-186){
+         for(let a=-1;a<=1;a++)put(ironwork41,brass,front-1.397,h+.487,t+a*bay*.308,.83,1,1).rotation.y=-pi/2
+        }
         if (j % 2 === 0) {
           box(teal, front - 1.42, h + 0.63, t, 0.42, 0.47, bay * 0.71);
           box(leaf, front - 1.45, h + 0.97, t, 0.55, 0.31, bay * 0.76);
@@ -3328,15 +3349,10 @@ const boards35=[]
   for(let i=0;i<=12;i++)pole(white,-12-i,.588,z,.084,.89)
  }
  for(let z=14;z>-318;z-=16){
-  pole(iron,-23.48,1.86,z,.054,3.39);pole(brass,-23.48,.56,z,.128,.81)
-  pole(lamp,-23.48,3.65,z,.155,.48);pole(teal,-23.48,3.94,z,.28,.1)
-  glow(-23.48,3.64,z,1.6,1.94,0xffcb76,.68)
   walls.push([-23.48,z,.14,.14])
  }
  for(const z of parkSeats35){
   for(const s of [-1,1]){
-   box(white,-19.42,.436,z+s*1.83,1.06,.53,.94)
-   posy(-19.42,.83,z+s*1.83,.54)
    walls.push([-19.42,z+s*1.83,.5,.5])
   }
  }
@@ -3877,6 +3893,143 @@ function signboard(title,x,y,z,angle,w){
   o.rotation.set(-pi/2,-s*.245,0,'YXZ')
  }
  seed=save
+}
+
+// Three stretches of the waterfront share fittings but have different silhouettes.
+function quarter41(z){return z>-94?0:z>-213?1:2}
+const enamel41=new T.MeshPhysicalMaterial({color:0x064439,metalness:.36,roughness:.265,clearcoat:1,clearcoatRoughness:.14})
+const brass41=mat(0xe5ac4e,{metalness:.84,roughness:.18})
+const dark41=mat(0x172b32,{roughness:.29,metalness:.66})
+const stone41=mat(0xffefd7,{roughness:.49,map:sidewalkTex,bumpMap:sidewalkTex,bumpScale:.006})
+const ceramic41=new T.MeshPhysicalMaterial({color:0x0b6680,metalness:.13,roughness:.22,clearcoat:1})
+const clay41=mat(0xc36a43,{roughness:.64})
+const cage41=mat(0xffdb94,{emissive:0xffbc53,emissiveIntensity:.36,roughness:.22})
+const pole41=[0,1,2].map(k=>artisan40((add,soft,tube,loop)=>{
+ const base=[enamel41,dark41,frame40][k]
+ const spin=(m,p)=>add(m,new T.LatheGeometry(p.map(([r,y])=>new T.Vector2(r,y)),24))
+ spin(base,[[0,0],[.225,0],[.236,.079],[.201,.13],[.15,.16],[.146,.52],[.105,.62],[.074,.75],[.049,2.95],[.104,3.04],[0,3.04]])
+ for(const h of [.11,.47,.59,2.89,2.964])loop(brass41,.014,0,h,0,h<.2?.2:h<.5?.15:h<1?.128:.068,h<.2?.2:h<.5?.15:h<1?.128:.068)
+ for(let j=0;j<10;j++){
+  const a=j*pi/5
+  tube(brass41,.009,[[.146*Math.cos(a),.18,.146*Math.sin(a)],[.146*Math.cos(a),.443,.146*Math.sin(a)]],false,1,4)
+ }
+ if(k===0){
+  spin(base,[[0,2.9],[.096,2.989],[.23,3.05],[.239,3.11],[0,3.11]])
+  spin(cage41,[[.16,3.11],[.237,3.64],[0,3.64]])
+  spin(base,[[0,3.64],[.337,3.64],[.346,3.695],[.307,3.71],[.102,3.86],[.033,3.97],[0,4]])
+  for(let j=0;j<8;j++){
+   const a=j*pi/4
+   tube(brass41,.016,[[.175*Math.sin(a),3.1,.175*Math.cos(a)],[.256*Math.sin(a),3.65,.256*Math.cos(a)]],false,2)
+  }
+  loop(brass41,.015,0,3.689,0,.344,.344)
+  add(brass41,ball.clone().scale(.054,.09,.054),0,4,0)
+ }else if(k===1){
+  for(const s of [-1,1]){
+   tube(base,.039,[[0,2.65,0],[0,2.93,s*.18],[0,3.03,s*.37],[0,3.25,s*.426]])
+   tube(brass41,.016,[[0,2.73,0],[0,2.79,s*.221],[0,3.06,s*.287]])
+   add(cage41,new T.SphereGeometry(.227,20,14),0,3.44,s*.426)
+   add(brass41,new T.CylinderGeometry(.104,.159,.093,20),0,3.246,s*.426)
+   loop(brass41,.012,0,3.436,s*.426,.229,.229)
+  }
+  add(brass41,new T.SphereGeometry(.107,16,10),0,3.075,0)
+ }else{
+  spin(cage41,[[0,3],[.113,3],[.113,3.838],[0,3.838]])
+  for(const y of [3.03,3.81])soft(dark41,0,y,0,.374,.086,.374,.028)
+  for(const s of [-1,1])for(const d of [-1,1])soft(brass41,s*.133,3.42,d*.133,.029,.79,.029,.009)
+  for(let j=0;j<6;j++)loop(base,.013,0,3.13+j*.114,0,.152,.152)
+ }
+}))
+for(let z=14;z>-318;z-=16){
+ const k=quarter41(z)
+ pole41[k](-23.48,.174,z)
+ glow(-23.48,3.61,z,1.9,2.1,0xffcb76,.6)
+}
+for(let z=4;z>-320;z-=18)for(const s of [-1,1]){
+ const k=quarter41(z)
+ pole41[k](7.49*s,.174,z)
+ glow(7.49*s,3.61,z,3.3,3.5,0xffb763,.68)
+}
+const span41=[0,1,2].map(k=>artisan40((add,soft,tube,loop)=>{
+ const m=[enamel41,dark41,stone41][k]
+ soft(stone41,0,.253,0,.34,.154,5,.037)
+ soft(m,0,1.061,0,.176,.085,5,.032)
+ soft(k===1?woodgrain:brass41,0,1.118,0,.191,.047,5,.019)
+ if(!k){
+  for(let j=-3;j<=3;j++){
+   const z=j*.653
+   add(m,new T.TorusGeometry(.298,.022,6,24),0,.678,z,0,pi/2)
+   for(const s of [-1,1])tube(brass41,.012,[[0,.356,z+s*.294],[0,.616,z+s*.083],[0,.678,z],[0,.757,z+s*.083],[0,1,z+s*.294]],false,10)
+   add(brass41,new T.SphereGeometry(.053,9,7),0,.678,z)
+  }
+ }else if(k===1){
+  for(let j=-1;j<=1;j++)soft(m,0,.686,j*1.14,.074,.736,.054,.018)
+  for(let j=0;j<4;j++)soft(brass41,0,.435+j*.155,0,.025,.025,4.7,.009)
+ }else{
+  for(let j=-3;j<=3;j++)add(m,baluster.clone().scale(1,1.27,1),0,.329,.647*j)
+  soft(stone41,0,.983,0,.27,.112,5,.026)
+ }
+}))
+for(let z=20;z>-320;z-=5){
+ const k=quarter41(z-2.5)
+ padded(stone41,-24,.64,z,.41,.979,.41)
+ padded(k===2?clay41:enamel41,-24,1.105,z,.48,.116,.48)
+ padded(brass41,-24,1.176,z,.458,.035,.458)
+ if(z!==-85)span41[k](-24,0,z-2.5)
+}
+const planter41=[0,1,2].map(k=>artisan40((add,soft,tube,loop)=>{
+ const m=[enamel41,ceramic41,clay41][k]
+ const profiles=[
+ [[0,0],[.38,0],[.395,.065],[.32,.12],[.39,.18],[.52,.46],[.50,.54],[.535,.59],[.53,.66],[.44,.66],[.44,.56],[0,.56]],
+ [[0,0],[.27,0],[.27,.065],[.44,.19],[.536,.4],[.52,.56],[.399,.67],[.42,.70],[.375,.71],[.36,.63],[0,.63]],
+ [[0,0],[.34,0],[.34,.073],[.461,.52],[.524,.536],[.51,.673],[.43,.68],[.414,.58],[0,.58]]]
+ add(m,new T.LatheGeometry(profiles[k].map(([r,y])=>new T.Vector2(r,y)),36))
+ const trim=k===1?.418:.524
+ loop(k===2?stone41:brass41,.017,0,k===1?.69:.622,0,trim,trim)
+ if(k===1){
+  for(const h of [.31,.395,.47])loop(stone41,.009,0,h,0,.536-Math.abs(.4-h)*.38,.536-Math.abs(.4-h)*.38)
+ }else for(let j=0;j<24;j++){
+  const a=j*pi/12
+  const path=k?[[.342,.09],[.397,.33],[.459,.509]]:[[.386,.18],[.475,.358],[.509,.474]]
+  tube(k?m:brass41,k?.015:.008,path.map(([r,y])=>[r*Math.cos(a),y,r*Math.sin(a)]),false,5,5)
+ }
+ add(frame40,new T.CylinderGeometry(.421,.4,.04,24),0,.62,0)
+}))
+// Rounded corollas and pointed leaves on trailing stems.
+const bloom41=new T.BufferGeometry(),leaf41=new T.BufferGeometry()
+{
+ const v=[],rgb=[]
+ for(let j=0;j<5;j++){
+  const a=j*pi*.4
+  const f=(r,w,y)=>[Math.cos(a)*r-Math.sin(a)*w,y,Math.sin(a)*r+Math.cos(a)*w]
+  for(let i=0;i<8;i++){
+   const rim=t=>f(.59-.49*Math.cos(t),.4*Math.sin(t),.29-.32*Math.cos(t)+.1*Math.sin(t)**2)
+   v.push(...f(.5,0,.11),...rim(i*pi/4),...rim((i+1)*pi/4));rgb.push(1,.51,.22,1,.97,.94,1,.92,.95)
+  }
+ }
+ bloom41.setAttribute('position',new T.Float32BufferAttribute(v,3));bloom41.setAttribute('color',new T.Float32BufferAttribute(rgb,3));bloom41.computeVertexNormals()
+ leaf41.setAttribute('position',new T.Float32BufferAttribute([0,0,0,-.45,.29,.43,0,.41,.42,0,0,0,0,.41,.42,.45,.29,.43,-.45,.29,.43,0,.07,1,0,.41,.42,0,.41,.42,0,.07,1,.45,.29,.43],3))
+ leaf41.computeVertexNormals()
+}
+const greens41=[0x205d28,0x56923a,0x113e31].map(c=>mat(c,{side:T.DoubleSide,roughness:.43}))
+for(const b of parkSeats35)for(const s of [-1,1]){
+ const z=b+s*1.83,x=-19.42,k=quarter41(z)
+ planter41[k](x,.176,z)
+ contact(x,.177,z,1.26,1.26)
+ const shades=[[flower,hues37[5]],[hues37[3],hues37[2]],[hues37[1],hues37[6]]][k]
+ for(let j=0;j<55;j++){
+  const a=j*2.399+z,r=Math.sqrt(j/55),d=.455*r
+  const X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d,Y=.885+(.29+.18*k)*(1-r*r)+.073*Math.cos(j*16+z)
+  put(leaf41,greens41[j%3],x+.44*d*Math.sin(a),.793,z+.44*d*Math.cos(a),.225,.39,.45).rotation.set((r-.7)*1.76,a,.24,'YXZ')
+  if(j%3!==0){
+   const size=.07+.039*Math.cos(a*4)**2
+   put(bloom41,shades[j%5?0:1],X,Y,Z,size,size,size).rotation.set(-r*1.15,a,0,'YXZ')
+   put(ball,gold,X,Y+.027,Z,.019,.017,.019)
+   line(V(X,.799,Z),V(X,Y,Z),.008,leaf)
+  }
+  if(j<8){
+   for(let h=0;h<5;h++)put(leaf41,greens41[h%3],x+.53*Math.sin(a),.877-.066*h,z+.53*Math.cos(a),.105,.093,.162).rotation.set(1.09,a+.29*Math.sin(h*4),.15,'YXZ')
+  }
+ }
 }
 
 finish();
@@ -5130,6 +5283,53 @@ let modes = [
   ["#718bd6", "#405271", 0.9, "#9ccfff", 0.55, "#233c61", 0.00265, "#04314a"],
 ];
 let mode = 1;
+// Reflect the current panoramic sky. Sample in world space so the image moves with the viewer.
+const horizon41=tex(1536,256,c=>{
+ const save=seed
+ for(let x=0;x<1536;){
+  const w=9+Math.floor(R()*27),h=7+R()**2*49
+  c.fillStyle='#192e45';c.fillRect(x,144-h,w,h)
+  c.fillStyle='#ffd582'
+  for(let y=141-h;y<144;y+=4)for(let a=x+1;a<x+w-2;a+=4)if(R()<.17)c.fillRect(a,y,2,1.3)
+  x+=w+1
+ }
+ c.fillStyle='#092f31'
+ for(let i=0;i<18;i++){
+  const x=i*86+R()*28,y=15+R()*63
+  c.beginPath();c.moveTo(x-3,148);c.quadraticCurveTo(x+2,104,x+6,y);c.lineTo(x+8,y);c.lineTo(x+2,148);c.fill()
+  for(let j=0;j<14;j++){
+   const a=j*2.4,u=x+6+Math.cos(a)*(23+R()*30),v=y+Math.sin(a)*26+11
+   c.beginPath();c.moveTo(x+6,y);c.quadraticCurveTo((x+u)/2,y-19,u,v);c.quadraticCurveTo((x+u)/2,y-8,x+6,y);c.fill()
+  }
+ }
+ seed=save
+})
+function polished41(m,amount){
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.sky41={value:skyTex}
+  shader.uniforms.shore41={value:horizon41}
+  shader.uniforms.amount41={value:amount}
+  shader.fragmentShader='uniform sampler2D sky41, shore41; uniform float amount41;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 eye41=normalize(vViewPosition);
+   vec3 ref41=inverseTransformDirection(reflect(-eye41,normal),viewMatrix);
+   float az41=atan(ref41.z,ref41.x)*0.15915494+.5;
+   vec2 lookup41=vec2(1.-az41,asin(clamp(ref41.y,-1.,1.))*.31830989+.5);
+   vec3 skyCol41=texture2D(sky41,lookup41).rgb;
+   vec4 silhouettes41=texture2D(shore41,vec2(az41,clamp(.48+ref41.y*1.12,.004,.994))).rgba;
+   vec3 bay41=mix(skyCol41,skyCol41*.52+silhouettes41.rgb*.42,silhouettes41.a);
+   bay41=mix(vec3(.033,.077,.089),bay41,smoothstep(-.28,.01,ref41.y));
+   float edge41=pow(1.-clamp(dot(eye41,normal),0.,1.),3.);
+   outgoingLight=mix(outgoingLight,bay41,min(.78,amount41*(.72+edge41)));
+   #include <opaque_fragment>`)
+ }
+ m.customProgramCacheKey=()=> 'coast41-'+amount
+}
+for(const m of [glass,windows,bronzeGlass,tint,bayWindow,...bayWindows])polished41(m,.56)
+polished41(rooms,.295)
+for(const m of [iron,teal]){m.metalness=.29;m.roughness=.32}
+for(const m of [gold,brass,honey]){m.roughness=.185;m.metalness=.74}
+for(const m of [white,limestone,stone])m.roughness=.64
+
 function lighting(i) {
   mode = i;oceanMode.value=i;
   let [skyC, bottom, aa, sc, intensity, fog, density, ink] = modes[i];
@@ -5143,7 +5343,7 @@ function lighting(i) {
   waterMat.uniforms.ink.value.set(ink);
   waterMat.uniforms.foam.value.set(i === 2 ? 0x6da4b4 : 0xe6ffff);
   red.emissive.set(i === 2 ? 0xa52b18 : 0x160500);
-  pavingMat.roughness=i===2?.49:.74
+  pavingMat.roughness=[.54,.46,.39][i]
   pavingMat.metalness=.04
   limestone.emissive.set(i===2?0x52321b:0)
   white.emissive.set(i===2?0x291e15:0)
@@ -5161,11 +5361,12 @@ function lighting(i) {
   bayWindows.forEach((m,k)=>m.emissiveIntensity=[.055,.46,2.1][i]*(.76+k*.17))
   lamp.color.multiplyScalar([1,1.9,3.8][i])
 
-  scene.environmentIntensity = [0.59, 0.53, 0.15][i];
+  scene.environmentIntensity = [.76,.66,.29][i];
   suites29.forEach((m,j)=>m.emissiveIntensity=[.23,.69,1.56][i]*[1,.52,.78,.37][j])
   rooms.emissiveIntensity = [0.49, 1.22, 3.25][i];
   amber.color.set(i === 0 ? 0xeac288 : 0xffdc94);
   amber.color.multiplyScalar([1,1.35,2.1][i])
+  cage41.emissiveIntensity=[.23,1.28,3.8][i]
   skyPaint(i);
   document
     .querySelectorAll("nav button")
@@ -5308,7 +5509,7 @@ function initCafe(){
  }
  try{
   const params36=new URL(parent.location.href).searchParams
-  const entries36={bench:[-22.24,-24.86,2.17],bar:[16.65,65.62,-.43],run:[-12.72,-53,0],coast:[0,59,pi-.32],ski:[32,84.6,pi],workout:[-16.58,-41.41,-1.7],chess:[-16.86,-31,-1.57],beach:[-22.14,-82,-1.57],bike:[-16.51,-18,-1.57],music:[-15.69,-27,-1.57]}
+  const entries36={promenade:[-20.1,-13.7,-.59],marina:[-20.82,-125,-.48],gallery41:[9,-255,.89],bench:[-22.24,-24.86,2.17],bar:[16.65,65.62,-.43],run:[-12.72,-53,0],coast:[0,59,pi-.32],ski:[32,84.6,pi],workout:[-16.58,-41.41,-1.7],chess:[-16.86,-31,-1.57],beach:[-22.14,-82,-1.57],bike:[-16.51,-18,-1.57],music:[-15.69,-27,-1.57]}
   const place36=params36.get('meet')
   if(Object.hasOwn(entries36,place36)){
    ;[px,pz,yaw]=entries36[place36];walking=true;dirty=true;lighting(1)
