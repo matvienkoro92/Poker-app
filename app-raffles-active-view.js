@@ -48,7 +48,10 @@ function initRafflesActiveViewRuntime(opts) {
     var accessLevel = typeof raffleAccessLevel === "function" ? raffleAccessLevel(raffle) : 0;
     var accessRestricted = raffleActiveViewHasAccessRestrictions(raffle, accessLevel);
     var accessText = typeof raffleAccessLevelText === "function" ? raffleAccessLevelText(raffle) : "";
-    if (knockoutTicketCard) {
+    if (raffle.activityMode === "required" && !knockoutTicketCard) {
+      raffleIdNote.innerHTML = (accessRestricted ? "<li>" + escapeHtml(accessText) + "</li>" : "") +
+        "<li>🔥 Только для активных игроков · 5 000 XP за 30 дней в Poker21.</li>";
+    } else if (knockoutTicketCard) {
       raffleIdNote.innerHTML =
         "<li>Получайте по билету на розыгрыш за каждые:</li>" +
         "<li>100 раздач на 20/40 Бонус гейм</li>" +
@@ -169,7 +172,9 @@ function initRafflesActiveViewRuntime(opts) {
     }
     if (raffleAccessLevelNote) {
       var accessText = typeof raffleAccessLevelText === "function" ? raffleAccessLevelText(raffle) : "для всех";
-      raffleAccessLevelNote.textContent = "Доступ: " + accessText;
+      raffleAccessLevelNote.textContent = raffle.activityMode === "required"
+        ? "🔥 Для активных" + (accessText === "для всех" ? "" : " · " + accessText)
+        : "Доступ: " + accessText;
       raffleAccessLevelNote.hidden = false;
       raffleAccessLevelNote.setAttribute("aria-hidden", "false");
     }

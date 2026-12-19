@@ -1165,6 +1165,7 @@ function initRafflesAdminCreateRuntime(opts) {
           raffleCreateResetUi();
           if (data && data.ok && data.raffle) {
             createForm.classList.add("raffle-create-form--hidden");
+            if (raffleActiveOnly) raffleActiveOnly.checked = false;
             if (isTickets && raffleEndDateInput) raffleEndDateInput.value = "";
             focusRaffleAfterMutation(data.raffle.id);
             clearRafflesCache();

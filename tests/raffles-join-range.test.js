@@ -126,3 +126,15 @@ test('admin can require activity for small prizes or waive only XP for expensive
   assert.ok((await run("off","10 000 ₽")).saved);
   assert.equal((await run("off","10 000 ₽",9)).status,403);
 });
+test('active-only checkbox gates every prize type on preview and join without price exceptions',async()=>{
+ for(const prizeKind of ['cash','tournament_ticket','prizes']){
+  const raffle={prizeKind,accessLevel:0,activityMode:'required',groups:[{count:1,prize:'200 ₽'}]};
+  const run=(xp,action='join')=>register(10,raffle,action,'111111',{ok:true},xp);
+  assert.equal((await run(null,'check-participation')).data.activity.ok,false);
+  assert.equal((await run(null)).data.code,'RAFFLE_ACTIVITY_REQUIRED');
+  assert.equal((await run(4999)).data.code,'RAFFLE_ACTIVITY_REQUIRED');
+  assert.ok((await run(5000)).saved);
+  raffle.activityMode='off';
+  assert.ok((await run(null)).saved);
+ }
+});

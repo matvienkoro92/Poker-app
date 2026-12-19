@@ -65,3 +65,25 @@ test('evening schedule moves the next draw and preserves the current deadline',(
   assert.equal(r.recurrence.nextStartAt,'2026-12-11T15:46:00.000Z');
   assert.equal(new Date(Date.parse(r.recurrence.nextStartAt)+r.recurrence.durationMs).toISOString(),'2026-12-12T15:45:00.000Z');
 });
+
+test('only daily 7 x 1000 requires confirmed activity, preserving registrations',()=>{
+ const r=raffle(series[1]);
+ r.endDate='2026-12-20T15:45:00Z';
+ r.recurrence.startTime='18:46';
+ normalize(r);
+ assert.equal(r.activityMode,'required');
+ assert.equal(r.accessLevel,10);
+ assert.deepEqual(r.participants,[{accountId:'A'}]);
+ assert.equal(normalize(r),false);
+ const small=raffle(series[0]);
+ small.endDate=r.endDate;
+ normalize(small);
+ assert.notEqual(small.activityMode,'required');
+});
+test('an explicit unchecked daily cash checkbox stays off',()=>{
+ const r=raffle(series[1]);
+ r.endDate='2026-12-20T15:45:00Z';
+ r.activityMode='off';
+ normalize(r);
+ assert.equal(r.activityMode,'off');
+});

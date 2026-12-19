@@ -38,3 +38,24 @@ test('backgammon award uses the monthly rating points, not result counts or all-
  const spec=c.hallFishAchievementSpecs(data).find(s=>s.key==='nardsKing');const month=c.hallFishAchievementRowsForMonth(spec,'10.2026');assert.equal(month[0].nick,'New');assert.equal(month[0].value,25.5);assert.equal(month[0].valueText,'25,5 очк.');assert.equal(month[0].rank,1);assert.equal(c.hallFishAchievementRowsForMonth(spec,'11.2026').length,0);assert.equal(c.hallFishPlayerMonthSpec(data,'10.2026').rows[0].nick,'New');assert.equal(c.hallFishPlayerMonthSpec(data,'10.2026').rows[0].value,1);
  c.hallFishActiveDayHeroMonth='10.2026';const preview=c.hallFishAchievementPreviewHtml(spec,data);assert.match(preview,/25,5 очк\./);assert.match(preview,/nardsKing/);assert.match(c.hallFishAchievementTrophyHtml(spec),/achievement-trophy-nards-king-v1.webp/);
 });
+
+test('overall prizes include all paid places and months, MTT ties use only wins',()=>{
+ const c=context();
+ c.pokerRatingAchievementAllTournamentRows=()=>[
+  {nick:'Alpha',date:'01.09.2026',reward:40000,place:1},
+  {nick:'Alpha',date:'01.10.2026',reward:20000,place:2},
+  {nick:'Beta',date:'02.10.2026',reward:15000,place:1},
+  {nick:'Beta',date:'01.11.2026',reward:150000,place:2}
+ ];
+ const data=c.hallFishAggregateTournamentAchievements([]);
+ assert.equal(data.king[0].nick,'Alpha');
+ assert.equal(data.monthChampion[0].nick,'Beta');
+ assert.equal(data.monthChampion[0].value,165000);
+ assert.equal(data.monthChampion[1].value,60000);
+ assert.equal(data.monthChampion[0].detailRows.length,2);
+ data.monthChampion[0].telegram='@beta';
+ const html=c.hallFishAchievementSectionHtml('Скрудж',data.monthChampion,'','monthChampion','');
+ assert.match(html,/165\s000 ₽/);
+ const spec=c.hallFishAchievementSpecs(data).find(s=>s.key==='monthChampion');
+ assert.equal(c.hallFishAchievementRowsForMonth(spec,'11.2026')[0].value,150000);
+});

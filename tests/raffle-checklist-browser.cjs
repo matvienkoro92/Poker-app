@@ -16,7 +16,7 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
       const getRafflesActiveById=()=>({}), raffleLevelRules=()=>[{min:0}], rafflesViewerNeedsLoginForParticipation=()=>guest;
       const pokerGuestOrAuthedPostBody=b=>b,parseRaffleActionResponse=d=>d;
       const fetch=async (_,opts)=>JSON.parse(opts.body).action==='check-participation'?(checks++,next):
-        (next.activity={ok:true,thresholds:[5000],required:5000,xp30:5100},{ok:true,profile:{activity:next.activity}});
+        (next.activity=window.refreshFixture||{ok:true,thresholds:[5000],required:5000,xp30:5100},{ok:true,profile:{activity:next.activity}});
       const handleRafflesActiveChooserAction=btn=>{joins++;btn.closest("dialog").showJoined({endDate:"2026-12-16T17:30:00Z"})};
       for(const type of ['raffle-login','raffle-link']) window.addEventListener(type,e=>route=e.type+e.detail);
       ${code}
@@ -68,7 +68,12 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
     await page.evaluate(()=>Object.assign(next,{levelOk:true,currentLevel:10,activity:{ok:false,stale:true,thresholds:[5000],required:5000}}));
     await page.getByText('Проверить условия').click();
     assert.equal(await panel.getByText('Подтвердить участие').count(),0);
-    await page.evaluate(()=>{next.activity={ok:false,required:5000,target:5000,xp30:4150};document.querySelector('dialog').close();openPanel()});
+    await page.evaluate(()=>{window.refreshFixture=next.activity={ok:false,pending:true,required:5000,target:5000,xp30:null};document.querySelector('dialog').close();openPanel()});
+    await panel.getByText('Обновить активность').click();
+    await panel.getByText(/Пока недостаточно истории/).waitFor();
+    assert.equal(await panel.getByText('Подтвердить участие').count(),0);
+    assert.equal(await panel.getByText('Обновить активность').count(),0);
+    await page.evaluate(()=>{delete window.refreshFixture;next.activity={ok:false,required:5000,target:5000,xp30:4150};document.querySelector('dialog').close();openPanel()});
     const activity=panel.getByText('Активный игрок',{exact:true});
     assert.equal(await activity.getAttribute('class'),'draw-rule');
     if(process.env.XP_PREVIEW) await panel.screenshot({path:'tmp/xp-join.png'});

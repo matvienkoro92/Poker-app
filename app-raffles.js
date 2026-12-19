@@ -545,9 +545,11 @@ function initRaffles() {
     raffleEnd.parentElement.removeAttribute("aria-hidden");
     var level = rafflesViewerPokerPlusStatusLevel;
     var min = raffleLowestAccessLevelForViewer(raffle);
+    var activeOnly = raffle.activityMode === "required";
     raffleAccessLevelNote.innerHTML = '<h3>Условия участия</h3>' +
-      (min ? '<div><i>' + (level > 0 ? '✓' : '–') + '</i>Профиль Poker21 ' + (level > 0 ? 'привязан' : 'не подтверждён') + '</div>' : '') +
-      '<div><i>' + (raffleViewerLevelAllowed(raffle, level) ? '✓' : '–') + '</i>' + escapeHtml(raffleAccessLevelText(raffle)) +
+      (activeOnly ? '<div>🔥 Активный игрок · 5 000 XP за 30 дней</div>' : '') +
+      (min || activeOnly ? '<div><i>' + (level > 0 ? '✓' : '–') + '</i>Профиль Poker21 ' + (level > 0 ? 'привязан' : 'не подтверждён') + '</div>' : '') +
+      '<div><i>' + (raffleViewerLevelAllowed(raffle, level) ? '✓' : '–') + '</i>' + escapeHtml(activeOnly && raffleAccessLevelText(raffle) === "для всех" ? "Без ограничения по уровню" : raffleAccessLevelText(raffle)) +
       '<span>Ваш уровень ' + level + '</span></div>';
     raffleParticipantsCount.textContent = "· " + count;
     var ids = collectRaffleIdentityIds();
@@ -1169,7 +1171,11 @@ function initRaffles() {
       return rule.min ? '<span class="draw-band draw-band--' + color + '">' + label +
         ' <b>' + escapeHtml(String(value)) + '</b></span>' : '<span>Для всех</span>';
     });
-    return '<div class="draw-level' + (seen.size === 1 && seen.has("ВСЕ") ? '' : ' draw-level--bands') +
+    if (raffle.activityMode === "required") {
+      if (seen.size === 1 && seen.has("ВСЕ")) labels.length = 0;
+      labels.push('<span class="draw-band draw-band--gold">🔥 Для активных</span>');
+    }
+    return '<div class="draw-level' + (raffle.activityMode !== "required" && seen.size === 1 && seen.has("ВСЕ") ? '' : ' draw-level--bands') +
       '">' + labels.join("") + '</div>';
   }
 
@@ -2442,6 +2448,7 @@ function initRaffles() {
         button("Повторить",requestNotifications);
       } finally { waiting = false; }
     }
+    let activityRefreshed = false;
     async function refreshActivity() {
       if (waiting) return;
       waiting = true;
@@ -2462,6 +2469,7 @@ function initRaffles() {
           button("К условиям",check);
           return;
         }
+        activityRefreshed = true;
         await check();
       } catch {
         if (panel.open) {
@@ -2534,8 +2542,18 @@ function initRaffles() {
       const a = data?.activity;
       if (a && data.linked) {
         const active = !a.stale && !a.pending && a.xp30 >= (a.target || 5000);
-        if (!a.pending) row(active, "Активный игрок");
-        if (!active && !a.pending) button("Обновить активность",refreshActivity);
+        if (!a.pending || !a.ok) row(active, "Активный игрок");
+        if (!a.ok) {
+          const note = document.createElement("p");
+          const target = (a.target || 5000).toLocaleString("ru-RU");
+          note.textContent = a.stale || a.pending
+            ? activityRefreshed
+              ? "Пока недостаточно истории, чтобы подтвердить " + target + " XP за 30 дней. Проверьте позже."
+              : "Обновите активность Poker21, чтобы проверить " + target + " XP за 30 дней."
+            : "За 30 дней набрано " + a.xp30.toLocaleString("ru-RU") + " из " + target + " XP.";
+          content.append(note);
+          if (!activityRefreshed) button("Обновить активность",refreshActivity);
+        }
       }
       if (guest) button("Войти в аккаунт",route("raffle-login"));
       else if (!gate.ok) {

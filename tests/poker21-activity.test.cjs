@@ -169,7 +169,7 @@ test("earliest matching legacy or daily snapshot proves activity, short history 
   assert.equal((await check()).active,true);
   delete db[date];
   const b=await check();
-  assert.deepEqual([b.days,b.xp30,b.active,b.pending,b.ok],[5,4150,null,true,true]);
+  assert.deepEqual([b.days,b.xp30,b.active,b.pending,b.ok],[5,4150,null,true,false]);
   delete db[PREFIX+(day(at)-4)];
   const c=await readActivity("ID100000","22",pipeline,p,at);
   assert.deepEqual([c.days,c.xp30,c.active],[1,100,null]);
@@ -403,4 +403,19 @@ test("daily collector marks both intervals only after all storage calls finish",
     assert.equal(result.failed,Number(fail));
     assert.deepEqual(marked,fail?[]:[[72,3]]);
   }
+});
+
+test('Active-only draw: unknown activity cannot join, partial history can prove 5000 XP',async()=>{
+ const {checkActivity}=require('../lib/raffle-activity');
+ const raffle={activityMode:'required',totalWinners:2,prizeKind:'tournament_ticket'};
+ const check=async (xp30,active,stale=false)=>{
+  const at=Date.now();
+  const raw=JSON.stringify({id:'22',at,cachedDay:day(at),result:{target:5000,stale,xp30,active}});
+  return checkActivity(raffle,[],'A','22',async()=>[{result:[raw]}]);
+ };
+ assert.equal((await check(5000,true)).ok,true);
+ assert.equal((await check(4999,false)).ok,false);
+ assert.equal((await check(4999,null)).ok,false);
+ assert.equal((await check(null,null)).ok,false);
+ assert.equal((await check(6000,true,true)).ok,false);
 });

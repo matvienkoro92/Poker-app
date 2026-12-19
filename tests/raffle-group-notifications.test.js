@@ -294,3 +294,11 @@ test('missing Telegram post is retired without reposting, other errors remain re
   assert.equal(edits,4);
   assert.equal(JSON.parse(saved).text,'original');
 });
+test('active-only note follows the checkbox for cash and tickets',()=>{
+ const {buildRaffleAnnouncement}=require('../lib/raffle-group-notifications');
+ for(const prizeKind of ['cash','tournament_ticket']){
+  const raffle={prizeKind,groups:[{count:1,prize:'200 ₽'}]};
+  assert.match(buildRaffleAnnouncement({...raffle,activityMode:'required'}),/Для активных|Только для активных игроков · 5 000 XP за 30 дней/);
+  assert.doesNotMatch(buildRaffleAnnouncement({...raffle,activityMode:'off'}),/активных/);
+ }
+});
