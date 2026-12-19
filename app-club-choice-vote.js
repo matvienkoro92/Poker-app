@@ -238,7 +238,7 @@
 
   function isWaaarNick(value) {
     var key = String(value || "").trim().toLowerCase().replace(/\s+/g, "");
-    return key === "waaar" || key === "waaarr" || key === "вааар" || key === "вааарр";
+    return /^(?:wa{3,5}r+|ваар)$/.test(key) || key === "вааар" || key === "вааарр";
   }
 
   function clubChoiceRatingNick(nick) {

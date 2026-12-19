@@ -85,13 +85,20 @@ Object.keys(context.WINTER_RATING_BY_DATE || {}).forEach((label) => {
     });
 });
 dated.sort((a, b) => a.stamp - b.stamp);
-const counters = Object.create(null);
+// Match the hall without changing the original nick or the keys used by news links.
+vm.runInContext(fs.readFileSync(path.join(root, "app-rating-core.js"), "utf8"), context);
+const counters = new Map();
 dated.forEach((row) => {
   const key = row.nick.toLocaleLowerCase("ru").replace(/\s+/g, "");
-  const state = counters[key] || (counters[key] = { first: 0, big50: 0, big100: 0, total: 0 });
-  if (row.place === 1) state.first += 1;
-  if (row.reward >= 100000) state.big100 += 1;
-  else if (row.reward >= 50000) state.big50 += 1;
+  const player = context.normalizeWinterNick(row.nick);
+  if (!counters.has(player)) counters.set(player, { first: 0, big50: 0, big100: 0, total: 0 });
+  const state = counters.get(player);
+  // A daily aggregate has no tournament place or individual tournament prize.
+  if (row.tournamentId) {
+    if (row.place === 1) state.first += 1;
+    if (row.reward >= 100000) state.big100 += 1;
+    else if (row.reward >= 50000) state.big50 += 1;
+  }
   state.total += row.reward;
   row.nickKey = key;
   row.firstPlacesCount = state.first;

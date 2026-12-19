@@ -97,7 +97,7 @@
   var REMOTE_CACHE_PREFIX = "poker_home_friend_news_remote_v1:";
   var RENDERED_EVENTS_CACHE_KEY = "poker_home_friend_news_rendered_v2";
   var PLAYER_EVENTS_CACHE_PREFIX = "poker_player_news_rendered_v2:";
-  var CLUB_EVENTS_CACHE_KEY = "poker_home_club_news_rendered_v14";
+  var CLUB_EVENTS_CACHE_KEY = "poker_home_club_news_rendered_v15";
   var CLUB_WALL_EVENTS_CACHE_KEY = "poker_home_club_wall_rendered_v1";
   var clubNewsLoading = true;
   var clubNewsLoaded = false;
@@ -763,13 +763,13 @@
       var sharedArt = window.pokerGetSummerRatingPlayerArt(nick);
       if (sharedArt && sharedArt.src) return String(sharedArt.src);
     }
-    return CLUB_NEWS_PERSONAL_ART_BY_NICK[matchKey(nick)] || "";
+    return CLUB_NEWS_PERSONAL_ART_BY_NICK[nicknameMatchKeys(nick)[0]] || "";
   }
 
   function clubNewsCardArt(nick, occurrence) {
     if (matchKey(nick) === "рыбнадзор") return "./assets/club-news-personal/rybnadzor-big-fish-transparent-v2-display-v1.webp";
     if (["fishkopcheny", "фишкопченый", "фишкапченый"].indexOf(matchKey(nick)) !== -1) return "./assets/club-news-personal/fishkopcheny-coach-cutout-v2.svg";
-    var slug = CLUB_NEWS_CARD_ART_BY_NICK[matchKey(nick)] || "";
+    var slug = CLUB_NEWS_CARD_ART_BY_NICK[nicknameMatchKeys(nick)[0]] || "";
     var variantIndex = Math.max(0, Number(occurrence) || 0);
     if (slug === "emil") {
       return [
@@ -881,7 +881,8 @@
   function nicknameMatchKeys(value) {
     var exact = matchKey(value);
     if (!exact) return [];
-    if (["waaar", "waaarr", "waaaar"].indexOf(exact) !== -1) return ["waaar", "waaarr", "waaaar"];
+    var aliases = ["waaar", "waaarr", "waaarrr", "waaaar", "waaaarr", "waaaaar", "ваар"];
+    if (aliases.includes(exact)) return aliases;
     var relaxed = exact.replace(/[!！?？.,:;"'`~()\[\]{}<>«»]+$/g, "");
     var keys = relaxed && relaxed !== exact && relaxed.length >= 3 ? [exact, relaxed] : [exact];
     if (exact === "романдий" && keys.indexOf("покерманки") === -1) keys.push("покерманки");
@@ -2036,7 +2037,7 @@
       var displayTitle = playerNewsDisplayTitle(displayName);
       var stableActorKey = "rating:" + (matchKey(displayName) || matchKey(friendName(friend)));
       var achievementParts = [];
-      if (place === 1) {
+      if (detail !== "Дневной итог" && place === 1) {
         var victoryCount = Math.max(1, Number(row && row.firstPlacesCount) || 1);
         var victoryWord = victoryCount % 10 === 1 && victoryCount % 100 !== 11
           ? "победа"
@@ -2045,10 +2046,10 @@
             : "побед";
         achievementParts.push("+1 ачивка «Король турниров»: " + victoryCount + " " + victoryWord);
       }
-      if (reward >= 100000) {
+      if (detail !== "Дневной итог" && reward >= 100000) {
         achievementParts.push("+1 ачивка «Занос от 100к»: " +
           Math.max(1, Number(row && row.bigWins100Count) || 1));
-      } else if (reward >= 50000) {
+      } else if (detail !== "Дневной итог" && reward >= 50000) {
         achievementParts.push("+1 ачивка «Занос от 50 до 100к»: " +
           Math.max(1, Number(row && row.bigWins50Count) || 1));
       }
