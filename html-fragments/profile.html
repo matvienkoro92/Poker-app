@@ -13,7 +13,6 @@
             <section id="profileSngTournaments" data-profile-club-panel aria-label="Текущие СНГ-баттлы" hidden></section>
             <div id="profileAppearanceIdentityHome" hidden>
               <div class="appearance-identity-settings" id="profileAppearanceIdentitySettings">
-                <h3>Данные профиля</h3>
                 <label for="profileChatDisplayNameInput">Имя</label>
               <div class="profile-chat-name profile-chat-name--editor profile-public-showcase__name-editor" id="profileChatNameEditor">
                 <div class="profile-chat-name__row" id="profileChatNameRow">
@@ -23,25 +22,27 @@
                       id="profileChatDisplayNameInput"
                       class="profile-chat-name__input"
                       maxlength="80"
-                      placeholder="Как вас показывать в чате?"
+                      placeholder="Ваше имя"
                       aria-label="Отображаемое имя в чатах"
                       autocomplete="nickname"
                     />
                   </div>
                 </div>
                 <div class="profile-chat-name__save-wrap" id="profileChatNameSaveWrap">
-                  <button type="button" class="profile-visible-to-others__p21-save" id="profileSaveBtn">Сохранить</button>
+                  <button type="button" class="profile-visible-to-others__p21-save" id="profileSaveBtn" aria-label="Сохранить имя">✓</button>
                   <span class="profile-visible-to-others__p21-feedback profile-chat-name__save-feedback" id="profileSaveFeedback" aria-live="polite"></span>
                 </div>
               </div>
 
                       <div class="profile-public-showcase__title-preferences">
-                        <div class="profile-hero-gender profile-public-showcase__identity-gender" id="profileHeroGender" role="group" aria-label="Пол героя">
+                        <div class="profile-hero-gender profile-public-showcase__identity-gender" id="profileHeroGender" role="group" aria-label="Пол">
+                          <span class="identity-caption">Пол</span>
                           <button type="button" class="profile-hero-gender__btn profile-hero-gender__btn--active" data-profile-gender="male" aria-pressed="true">М</button>
                           <button type="button" class="profile-hero-gender__btn" data-profile-gender="female" aria-pressed="false">Ж</button>
                           <span class="profile-hero-gender__feedback" id="profileHeroGenderFeedback" aria-live="polite"></span>
                         </div>
-                        <div class="profile-hero-specialty" id="profileHeroSpecialty" role="group" aria-label="Специализация игрока">
+                        <div class="profile-hero-specialty" id="profileHeroSpecialty" role="group" aria-label="Формат игры">
+                          <span class="identity-caption">Формат игры</span>
                           <button type="button" class="profile-hero-specialty__btn" id="profileSpecialtyMttBtn" data-profile-specialty="mtt" aria-pressed="false">МТТ</button>
                           <button type="button" class="profile-hero-specialty__btn" id="profileSpecialtyCashBtn" data-profile-specialty="cash" aria-pressed="false">Кеш</button>
                           <span class="profile-hero-specialty__feedback" id="profileSpecialtyFeedback" aria-live="polite"></span>
@@ -52,6 +53,7 @@
                         <label class="profile-hero-birth" id="profileHeroBirthDate" aria-label="Дата рождения">
                           <span class="profile-identity-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 11h18M7 15h2m6 0h2m-10 3h2"/></svg></span><span class="profile-hero-birth__label">Дата рождения</span>
                           <input type="date" class="profile-hero-birth__input" id="profileBirthDateInput" min="1965-01-01" max="2010-12-31" aria-label="Дата рождения" />
+                          <span id="identityBirthday" hidden></span>
                           <button type="button" class="profile-hero-birth__save" id="profileBirthDateSaveBtn" aria-label="Сохранить дату рождения">✓</button>
                           <span class="profile-hero-birth__feedback" id="profileBirthDateFeedback" aria-live="polite"></span>
                         </label>

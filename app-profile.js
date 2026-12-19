@@ -1262,8 +1262,17 @@ function profilePublicShowcaseApplyStatusContent(status) {
     section.dataset.levelState = levelState;
     section.setAttribute("aria-busy", String(levelState === "loading"));
   }
-  if (hasLevel && status.valuePercent != null) {
-    scale.dataset.percent = Math.max(0, Math.min(100, Math.round(Number(status.valuePercent) || 0))) + "%";
+  var progress = Math.max(0, Math.min(100, Math.round(Number(status?.valuePercent) || 0)));
+  var points = Number(status?.points);
+  var levelStart = Number(status?.levelStart) || 0;
+  var nextStart = Number(status?.nextStart) || 0;
+  var hasXpRange = hasLevel && status.points != null && isFinite(points) && nextStart > levelStart &&
+    Number(status.level) < (POKER_PROFILE_MAX_STATUS_LEVEL || 100);
+  if (hasXpRange) {
+    progress = Math.max(0, Math.min(99, Math.round(100 * (points - levelStart) / (nextStart - levelStart))));
+  }
+  if (hasLevel && (hasXpRange || status.valuePercent != null)) {
+    scale.dataset.percent = progress + "%";
   } else delete scale.dataset.percent;
   if (pointsBtn && pointsHome && pointsBtn.parentNode !== pointsHome) pointsHome.appendChild(pointsBtn);
   if (refreshBtn) {
@@ -1327,7 +1336,7 @@ function profilePublicShowcaseApplyStatusContent(status) {
     return;
   }
   var nextLevel = status.nextLevel != null ? status.nextLevel : Math.min(POKER_PROFILE_MAX_STATUS_LEVEL || 100, level + 1);
-  scale.style.setProperty("--status-value", String(Math.max(0, Math.min(100, parseInt(status.valuePercent, 10) || 0))));
+  scale.style.setProperty("--status-value", String(progress));
   if (currentCard) currentCard.textContent = pokerProfileStatusCardLabel(level);
   if (nextCard) nextCard.textContent = pokerProfileStatusCardLabel(nextLevel);
   levelText.innerHTML =
@@ -1336,10 +1345,7 @@ function profilePublicShowcaseApplyStatusContent(status) {
     '</span><span class="chat-user-modal__level-rest">/ 100</span>';
   levelText.hidden = false;
   if (xp) {
-    var points = Number(status.points);
-    var levelStart = Number(status.levelStart) || 0;
-    var nextStart = Number(status.nextStart) || 0;
-    if (isFinite(points) && nextStart > levelStart && level < (POKER_PROFILE_MAX_STATUS_LEVEL || 100)) {
+    if (hasXpRange) {
       var currentXp = Math.max(0, Math.floor(points - levelStart));
       var neededXp = Math.max(0, Math.floor(nextStart - levelStart));
       xp.textContent = profilePublicShowcaseFormatXp(currentXp) + " / " + profilePublicShowcaseFormatXp(neededXp) + " XP";

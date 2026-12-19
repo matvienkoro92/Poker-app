@@ -72,17 +72,18 @@
   const root=document.getElementById('homeMyCups'),token=++revision;if(!root)return;root.hidden=true;root.replaceChildren();if(detail?.open)detail.close();if(collection?.open)collection.close();
   const auth=typeof pokerApiAuthJsonBody==='function'?pokerApiAuthJsonBody({}):{};
   if(!auth.initData&&!auth.pwaSession&&!auth.pwaVkSession)return;
-  root.hidden=false;root.innerHTML='<header><strong>Мои кубки</strong></header><p role="status">Загружаем кубки…</p>';
+  root.hidden=false;root.innerHTML='<header><strong>Витрина</strong></header><p role="status">Загружаем кубки…</p>';
   try{
    const data=await readCups(token);if(token!==revision)return;
-   const items=data.items||[];root.innerHTML='<header><strong>Мои кубки'+(items.length?' · <span>'+items.length+'</span>':'')+'</strong>'+(items.length?'<div><button type="button" class="home-my-cups__all" data-cups-all>Все →</button><button data-cups-step="-1" aria-label="Кубки левее">‹</button><button data-cups-step="1" aria-label="Кубки правее">›</button></div>':'')+'</header>'+(items.length?'<div class="home-my-cups__track" tabindex="0" aria-label="Кубки по убыванию выигрыша">'+items.map((item,i)=>'<button class="home-my-cups__item" data-cup-index="'+i+'" aria-label="'+esc(item.history.tournament+' · '+money(item.history.results[0].reward))+'"><img loading="'+(i<6?'eager':'lazy')+'" fetchpriority="'+(i<6?'high':'low')+'" decoding="async" width="144" height="180" src="'+esc(cupThumbnail(item))+'" alt=""><span>'+money(item.history.results[0].reward)+'</span></button>').join('')+'</div>':'<p>Выиграйте первый турнир от 100 ₽, чтобы у вас появился кубок</p>');root.hidden=false;
+   const items=(data.items||[]).slice().sort((a,b)=>b.history.results[0].reward-a.history.results[0].reward);
+   root.innerHTML='<header><strong>Витрина</strong>'+(items.length?'<div><button type="button" class="home-my-cups__all" data-cups-all>Все →</button><button data-cups-step="-1" aria-label="Кубки левее">‹</button><button data-cups-step="1" aria-label="Кубки правее">›</button></div>':'')+'</header>'+(items.length?'<div class="home-my-cups__track" tabindex="0" aria-label="Кубки по убыванию выигрыша">'+items.map((item,i)=>'<button class="home-my-cups__item" data-cup-index="'+i+'" aria-label="'+esc(item.history.tournament+' · '+money(item.history.results[0].reward))+'"><img loading="'+(i<6?'eager':'lazy')+'" fetchpriority="'+(i<6?'high':'low')+'" decoding="async" width="144" height="180" src="'+esc(cupThumbnail(item))+'" alt=""><span>'+money(item.history.results[0].reward)+'</span></button>').join('')+'</div>':'<p>Выиграйте первый турнир от 100 ₽, чтобы у вас появился кубок</p>');root.hidden=false;
    const track=root.querySelector('.home-my-cups__track');root.onclick=e=>{if(e.target.closest('[data-cups-all]')){showAll(items);return;}const cup=e.target.closest('[data-cup-index]'),step=e.target.closest('[data-cups-step]');if(cup)show(items[Number(cup.dataset.cupIndex)]);if(step)track.scrollBy({left:Number(step.dataset.cupsStep)*track.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
-  }catch(error){if(token!==revision)return;root.hidden=false;root.innerHTML='<header><strong>Мои кубки</strong></header><p role="status">Не удалось загрузить кубки</p><button class="home-my-cups__retry" type="button">Повторить</button>';root.querySelector('button').onclick=load;console.warn('[home-cups]',error.message);}
+  }catch(error){if(token!==revision)return;root.hidden=false;root.innerHTML='<header><strong>Витрина</strong></header><p role="status">Не удалось загрузить кубки</p><button class="home-my-cups__retry" type="button">Повторить</button>';root.querySelector('button').onclick=load;console.warn('[home-cups]',error.message);}
  }
  window.pokerMountProfileCups=function(anchor){
   if(!anchor)return;
   let root=document.getElementById('homeMyCups'),created=!root;
-  if(!root){root=document.createElement('section');root.id='homeMyCups';root.className='home-my-cups profile-my-cups';root.setAttribute('aria-label','Мои кубки');root.hidden=true;}
+  if(!root){root=document.createElement('section');root.id='homeMyCups';root.className='home-my-cups profile-my-cups';root.setAttribute('aria-label','Витрина');root.hidden=true;}
   if(anchor.previousElementSibling!==root)anchor.insertAdjacentElement('beforebegin',root);
   if(created)load();
  };

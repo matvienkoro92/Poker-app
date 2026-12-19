@@ -83,7 +83,7 @@ function paintBasicTransport(canvas,id){const key='basic-transport:'+id;if(canva
 function paintSavedVehicle(canvas,look,options){
  if(!canvas)return;const transport=options?.transport;if(G.adminTransport(transport))look={...look,transport};if(transport==='bicycle')look={...look,transport,bicycle:options?.bicycle||look.bicycle||window.PokerBicycle.defaults};if(transport==='scooter')look={...look,transport,scooter:options?.scooter||look.scooter||window.PokerScooter.defaults};if(transport==='hoverboard')look={...look,transport};delete canvas.dataset.transport;const parking=canvas.classList.contains('player-hall__parked-kart'),side=options?.side===true,trim=parking||side||options?.trim===true,night=options?.night??(canvas.closest('.player-hall__room')?.dataset.theme==='midnight');
  const characterKeys=new Set(['suit','pants','shoes','helmet','visor','patch','patchText','hair','body','hat','glasses','watch','necklace','ring','bracelet','gloves','belt','target']);
- const profileCar=!side&&!!canvas.closest('#profilePublicShowcase .garage-showcase--compact')&&G.adminTransport(transport);
+ const profileCar=!side&&!!canvas.closest('#profilePublicShowcase .garage-showcase--compact')&&(!transport||transport==='kart'||G.adminTransport(transport));
  const roster=!!canvas.closest('#hallFishRatingBody .hall-fish-level-list, #profilePublicShowcase .garage-showcase--compact, #homeFriendNewsList [data-day-rank]')&&!side;
  // Fill more of the snapshot with the BMW before trimming. Keep the roster cache small.
  const profileHD=parking || (!!profileCar && (window.devicePixelRatio||1)>1);

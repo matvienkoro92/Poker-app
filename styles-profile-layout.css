@@ -190,10 +190,10 @@
   #profilePublicHero .club-vehicle:after {content:"";position:absolute;inset:0;background:radial-gradient(ellipse 6% 6% at var(--lamp) var(--beam),#fffee6,#ffc2607a 40%,transparent),radial-gradient(ellipse 1.6% 3% at var(--far-lamp,91%) var(--far-height,var(--beam)),var(--far-color,#fff6d8),transparent);mix-blend-mode:screen}
   #profilePublicHero #profilePublicRatingArt:before {content:"P21";position:absolute;top:17%;left:7%;font-size:4cqw;font-weight:900;color:#efaf68aa;transform:skewY(8deg)}
   #profilePublicHero #profilePublicRatingArt.garage-profile-character-ready::after {
-    inset:auto 0 0;height:15%;
+    content:"";position:absolute;pointer-events:none;z-index:-1;inset:auto 0 0;height:15%;
     background:
-      radial-gradient(ellipse 13% 18% at 36% 73%,#000 10%,#000c 48%,transparent),
-      radial-gradient(ellipse 13% 18% at 64% 73%,#000 10%,#000c 48%,transparent),
+      radial-gradient(ellipse 14% 21% at 36% 67%,#000 10%,#000c 48%,transparent),
+      radial-gradient(ellipse 14% 21% at 64% 67%,#000 10%,#000c 48%,transparent),
       radial-gradient(ellipse 40% 32% at 49% 66%,#000c,transparent),
       radial-gradient(ellipse 33% 48% at 42% 48%,#0008,transparent);
   }
@@ -351,4 +351,129 @@ dialog.profile-passport {
   #app #profileView #profilePublicHero .profile-header-tools {gap:3px;flex-wrap:nowrap}
   #app #profileView #profilePublicHero :is(#clubTools summary,#profilePassportOpen) {min-width:30px!important;width:30px;padding:0!important}
   #app #profileView #profilePublicHero #profileRespectOpenVotersBtn {padding-inline:3px!important;gap:2px}
+}
+
+body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg-decor__text {display:none}
+
+/* Personal garage and trophy shelf. Keep the public player modal separate. */
+#app #profileView:not(.profile-view--login-only,.profile-view--tab-poker21,.profile-view--tab-achievements,.profile-view--tab-friends) #profilePublicShowcase:not([hidden]) {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.9cqw 8px!important;
+  background:linear-gradient(#050808,#030908)!important;
+  > * {grid-column:1/-1;min-width:0}
+  #profilePublicHero {
+    grid-row:1;display:block!important;min-height:0!important;
+    padding:0!important;overflow:visible;
+    &::before {
+      inset:0!important;
+      background:linear-gradient(0deg,#030908 0%,transparent 33%,transparent 83%,#0009),url('./assets/player-hall/profile-bay-v3.webp') center top / 100% 94% no-repeat!important;
+      filter:none;
+    }
+    .club-vehicle {left:auto;right:0;bottom:auto;top:18cqw;width:62%;height:36cqw}
+    .club-vehicle:is([data-model="kart"],[data-model="bmw-e60"]) {
+      right:2%;top:16.5cqw;width:63%;
+    }
+    .club-vehicle[data-model="kart"] canvas {
+      filter:brightness(1.09) saturate(1.12) contrast(1.03) drop-shadow(0 .55cqw .55cqw #0009);
+    }
+    .club-vehicle[data-model="bmw-e60"] canvas {
+      filter:brightness(1.07) contrast(1.01) drop-shadow(0 .55cqw .55cqw #0009);
+    }
+    .club-vehicle[data-model="bmw-e60"]::after {
+      background:radial-gradient(ellipse 10% 7% at 77% 69%,#fffde1ba, #ffdb8840 44%,transparent),
+        radial-gradient(ellipse 4% 5% at 94% 67%,#fff8d480,transparent);
+      pointer-events:none;
+    }
+    .club-vehicle canvas {
+      filter:brightness(.94) contrast(1.02) drop-shadow(0 1cqw .8cqw #000e);
+      -webkit-box-reflect:below -1.6cqw linear-gradient(transparent 78%,#0004);
+    }
+    .club-vehicle:is([data-model="kart"],[data-model="bmw-e60"]) canvas {
+      -webkit-box-reflect:below -2.2cqw linear-gradient(transparent 69%,#0005 88%,#0007);
+    }
+    .club-vehicle::before {filter:blur(.5cqw);transform:scaleX(1.08)}
+    #profilePublicRatingArt.garage-profile-character-ready {
+      overflow:visible!important;
+      .garage-profile-character {
+        filter:contrast(1.03) drop-shadow(0 .65cqw .6cqw #000a);
+        -webkit-box-reflect:below -1.2cqw linear-gradient(transparent 88%,#0004);
+      }
+    }
+    #profilePublicRatingArt {position:absolute!important;inset:8cqw auto auto 4%!important;width:44%!important;height:50cqw!important;margin:0!important;z-index:1}
+    #profilePublicRatingArt:before {display:none}
+    .chat-user-modal__hero-status {position:relative;width:100%!important;box-sizing:border-box;display:flex!important;flex-direction:column;padding:54cqw 3cqw 0!important;pointer-events:none}
+    .chat-user-modal__hero-status > * {pointer-events:auto}
+    .profile-header-tools {position:absolute;top:3cqw;right:4cqw;width:auto!important;gap:1.6cqw}
+    .profile-public-showcase__hero-name {position:absolute;left:4cqw;top:3cqw;width:min(48%,100% - 160px);text-shadow:0 2px 6px black}
+    #profilePublicTitle {font:700 clamp(15px,4.35cqw,26px)/1.15 system-ui!important;color:white!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #profilePublicStatusSection:not([hidden]) {
+      width:100%!important;grid-template-columns:20% minmax(0,1fr) 32px!important;
+      grid-template-rows:auto auto auto;gap:0 1.4cqw!important;
+    }
+    [data-level-state="error"] #profilePublicLevelText {grid-area:1/1/2/3!important}
+    [data-level-state="ready"] #profilePublicLevelText {grid-area:1/1/3/2!important;width:100%!important;aspect-ratio:1.16;display:grid;place-items:center;background:url('./assets/player-hall/profile-crest-v2.webp') center/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #000)}
+    .chat-user-modal__level-num {font:700 5.6cqw/1 system-ui!important;color:#ffdc76!important;transform:translateY(.9cqw);text-shadow:0 2px 3px #000}
+    #profilePublicStatusTitle {display:none!important}
+    #profileStatusRefreshBtn:not([hidden]) {grid-area:1/3!important}
+    #profileStatusXpRow {grid-area:1/2!important;align-self:end;padding-bottom:.9cqw}
+    #profilePublicStatusXp {font:650 3.35cqw/1.1 system-ui!important;color:#fff4cf!important}
+    #profilePublicStatusScale {grid-area:2/2/3/4!important;align-self:start;width:100%!important}
+    .chat-user-modal__status-track {box-sizing:border-box;border:1px solid #d6ad5b;padding:2px;background:#070905!important;height:3.8cqw!important;border-radius:20px;box-shadow:inset 0 0 0 2px #070905;overflow:hidden}
+    .chat-user-modal__status-fill {height:100%!important;border-radius:20px;background:linear-gradient(90deg,#ffdf81,#ec980e)!important}
+    #profilePublicStatusScale:after {text-align:right;padding-right:2cqw;font-size:2.9cqw;line-height:3.8cqw;color:#fff2ba;text-shadow:0 1px 3px #000,0 0 3px #000}
+    #profileStatusRefreshFeedback {grid-area:3/1/4/-1!important}
+    .chat-user-modal__level:has(#profilePokerPlusRefreshAction:not([hidden])) {width:100%}
+  }
+  #profilePublicHero::after {content:"P21"!important;display:block!important;position:absolute;inset:23% 4% auto auto!important;width:auto;height:auto;background:none!important;font:bold 4cqw system-ui;color:#d89b52a6;transform:skewY(-7deg);pointer-events:none}
+  #profileLevelRewards,#profileActivity:not([hidden]) {box-sizing:border-box;grid-row:2;width:auto!important;min-width:0;margin:0!important;align-self:stretch;min-height:21cqw}
+  #profileLevelRewards {grid-column:1;margin-left:10px!important}
+  #profileActivity:not([hidden]) {margin-right:10px!important}
+  &:has(.profile-level-rewards__max) #profilePublicHero .chat-user-modal__level-num {font-size:4.15cqw!important}
+  .profile-level-rewards__max {display:grid;place-items:center;box-sizing:border-box;height:100%;margin:0;text-align:center;border-radius:3cqw;border:1px solid #977040;background:linear-gradient(145deg,#462e15,#120d05);color:#ffe6ab;font:650 3.8cqw/1.2 system-ui}
+  #profileActivity:not([hidden]) {grid-column:2;position:relative;display:flex!important;flex-direction:column;justify-content:center;align-items:stretch;gap:1cqw;padding:1.5cqw;border:1px solid #518e70;border-radius:3cqw;background:radial-gradient(ellipse at 70% -30%,#13754c,transparent 76%),radial-gradient(ellipse 75% 205% at 33% -82%,#00150e 71%,#08432f 77%,#032a20 80%,#001d14 86%,#06402e 88%,#001c15 95%)}
+  &:not(:has(#profileActivity:not([hidden]))) #profileLevelRewards,
+  &:not(:has(#profileLevelRewards:not([hidden]))) #profileActivity {grid-column:1/-1;margin-inline:10px!important}
+  .profile-level-rewards__strip {
+    display:flex!important;flex-direction:column;justify-content:center!important;align-items:flex-start!important;gap:.6cqw;width:100%;height:100%!important;padding:1cqw .6cqw 1cqw 18.8cqw!important;text-align:left;
+    border-radius:3cqw!important;border:1px solid #977040!important;background:url('./assets/player-hall/profile-signet-v2.webp') 7% center / 38% auto no-repeat,radial-gradient(ellipse at 30% 20%,#74471d,#23180c 68%,#130e07)!important;color:#ffdf91!important;
+    span {display:block!important;white-space:normal!important;font:700 4cqw/1.12 system-ui!important;color:#ffe4a1!important}
+    strong,b {color:inherit!important}
+    b {display:inline!important;background:none!important}
+    span:first-child {font:550 3cqw/1.25 system-ui!important;color:#fff0d0!important}
+  }
+  .activity-heading {font-size:3.85cqw;line-height:1.06;justify-content:center;text-align:center;color:#fff;gap:0}
+  .activity-heading span {max-width:29cqw;text-wrap:balance}
+  .activity-check {position:absolute;top:1.6cqw;left:1.6cqw;display:grid;place-items:center;width:5cqw;aspect-ratio:1;border-radius:50%;background:#119b55;color:white;font:800 3.6cqw/1 system-ui;box-shadow:inset 0 0 0 1px #65ed9d}
+  #profileActivityHelp {position:absolute;right:1cqw;top:1cqw;width:6cqw;height:6cqw;font-size:3.4cqw;background:none}
+  #profileActivityValue.has-xp {font:700 5.65cqw/1.1 system-ui;text-align:center;color:#fff0af;letter-spacing:-.04em;overflow-wrap:anywhere}
+  #profileActivityValue {padding-left:8cqw;font-size:clamp(11px,3cqw,18px);line-height:1.15}
+  #profileActivityRefresh {position:absolute;left:2cqw;bottom:1cqw;width:8cqw;height:10cqw;padding:0;background:transparent!important;box-shadow:none!important;color:#fcdc8d;border:0;font-size:0}
+  #profileStatusRefreshBtn:not(.profile-status__refresh-btn--done)::before,
+  #profileActivityRefresh::after {
+    content:""!important;display:block;margin:auto;width:clamp(18px,5.6cqw,26px);aspect-ratio:1;height:auto;
+    background:#edcb83;filter:none!important;animation:none!important;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10a9 9 0 0 1 16-4l2 3m0-5v5h-5M21 14a9 9 0 0 1-16 4l-2-3m0 5v-5h5'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    #profileStatusRefreshBtn.profile-status__refresh-btn--loading::before,
+    #profileActivityRefresh:disabled::after {animation:profile-status-refresh-spin 1s linear infinite!important}
+  }
+  #homeMyCups {grid-row:3;margin:0 10px!important;position:relative;z-index:2;background:#030908;isolation:isolate}
+  #homeMyCups header {position:relative;justify-content:center;min-height:6cqw;margin:0}
+  #homeMyCups header div {position:absolute;right:0}
+  #homeMyCups header strong {font:700 4.3cqw/1.15 system-ui;color:#ffda87}
+  #homeMyCups header strong span {display:none}
+  #homeMyCups header strong::before,#homeMyCups header strong::after {content:"";display:inline-block;width:4cqw;height:4cqw;background:url("./assets/player-hall/profile-laurel.svg") center/contain no-repeat;margin:0 1.4cqw;vertical-align:middle}
+  #homeMyCups header strong::after {transform:scaleX(-1)}
+  #homeMyCups .home-my-cups__track {padding:0;scroll-padding:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;border-radius:0;margin-top:-1cqw;background:url("./assets/player-hall/profile-shelf.svg") center 96% / 96% 8cqw no-repeat}
+  #homeMyCups .home-my-cups__item {flex:0 0 25%;width:25%;min-width:0;background:url("./assets/player-hall/profile-lamp.svg") center/100% 100% no-repeat!important}
+  #homeMyCups .home-my-cups__item img {height:22cqw;padding-top:2.6cqw;filter:brightness(1.14) drop-shadow(0 .4cqw .5cqw #000b);-webkit-box-reflect:below -.6cqw linear-gradient(transparent 80%,#0006)}
+  #homeMyCups .home-my-cups__item span {position:relative;width:fit-content;max-width:98%;box-sizing:border-box;margin:-1cqw auto 0;z-index:1;background:#0d0c05;border:1px solid #ba8e3f;border-radius:2cqw;padding:.6cqw 1cqw;font-size:2.95cqw}
+  .garage-showcase--profile {grid-row:4;margin:.7cqw 10px 0!important;width:auto!important;min-width:0}
+  [data-showcase-detail] {background:linear-gradient(180deg,#06110fbb,#030a09a6),url("./assets/player-hall/profile-bay-v3.webp") center bottom / cover;border-color:#514c3b}
+  [data-showcase-detail] strong {font:700 3.8cqw/1.1 system-ui}
+  [data-showcase-detail=car] small,[data-showcase-detail=character]::before {display:none}
+  [data-showcase-detail=car] canvas {width:90%;height:68%;right:3%;transform:none}
+  [data-showcase-detail=character]::after {inset:10% 2% -10% 32%}
 }

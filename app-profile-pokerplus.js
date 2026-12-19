@@ -162,7 +162,9 @@ function initProfilePokerPlus(options) {
   }
 
   var pokerPlusRefreshErrorText = "";
-  function setFeedback(text, tone) {
+  var pokerPlusKeyRequired = false;
+  function setFeedback(text, tone, needsKey) {
+    pokerPlusKeyRequired = !!needsKey;
     pokerPlusRefreshErrorText = tone ? String(text || "") : "";
     if (!feedback) return;
     feedback.textContent = text || "";
@@ -507,6 +509,20 @@ function initProfilePokerPlus(options) {
     }
     if (statusFeedback) {
       statusFeedback.textContent = state === "failed" ? (pokerPlusRefreshErrorText || "Не удалось получить свежие данные Poker21. Попробуйте обновить ещё раз.") : text;
+      if (state === "failed" && pokerPlusKeyRequired && pokerPlusProfileLinked) {
+        var openKey = document.createElement("button");
+        openKey.type = "button";
+        openKey.className = "profile-status__enter-key";
+        openKey.textContent = pokerPlusLocale() === "en" ? "Enter key" : "Ввести ключ";
+        openKey.addEventListener("click", function () {
+          setProfileTab("poker21");
+          setProfilePoker21Tab("stats");
+          if (input.hidden) setPokerPlusRefreshNeedsKeyMode();
+          var guide = section.querySelector(".profile-pokerplus-key-guide");
+          (guide || input).scrollIntoView({ block: "start" });
+        });
+        statusFeedback.appendChild(openKey);
+      }
       if (state === "done" && typeof pokerPlusLastSyncedAt === "number" && pokerPlusLastSyncedAt > 0) {
         statusFeedback.textContent = (pokerPlusLocale() === "en" ? "Updated at " : "Данные обновлены в ") +
           new Date(pokerPlusLastSyncedAt).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
@@ -1607,11 +1623,6 @@ function initProfilePokerPlus(options) {
     bindBtn.hidden = false;
     bindBtn.style.removeProperty("display");
     bindBtn.textContent = "Обновить по ключу";
-    if (input && typeof input.focus === "function") {
-      setTimeout(function () {
-        try { input.focus(); } catch (eFocusRefreshKey) {}
-      }, 0);
-    }
   }
 
   function renderActivity(profile, linked) {
@@ -1624,6 +1635,15 @@ function initProfilePokerPlus(options) {
     var label = box.querySelector(".activity-heading span");
     var help = document.getElementById("profileActivityHelp");
     help.onclick = function () { document.getElementById("activityGuide").showModal(); };
+    var guide = document.getElementById("activityGuide");
+    var summary = guide.querySelector(".activity-summary");
+    if (!summary) {
+      summary = document.createElement("p");
+      summary.className = "activity-summary";
+      guide.querySelector(".activity-target").after(summary);
+    }
+    summary.hidden = true;
+    value.classList.remove("has-xp");
     label.textContent = "Активность за 30 дней";
     if (!a || a.unavailable) value.textContent = "Нет данных";
     else if (a.stale || Date.now()-a.at>26*3600000) value.textContent = "Нужно обновить";
@@ -1631,11 +1651,30 @@ function initProfilePokerPlus(options) {
     else {
       var target = a.target || 5000;
       var active = a.xp30 >= target;
-      label.textContent = active ? "🔥 Активный игрок" : a.partial ? "Активность" : "💤 Неактивный игрок";
+      var statusText = active ? "🔥 Активный игрок" : a.partial ? "Активность" : "💤 Неактивный игрок";
       var days = a.days || 30;
       var unit = days >= 11 && days <= 14 ? "дней" : days % 10 === 1 ? "день" : [2,3,4].includes(days % 10) ? "дня" : "дней";
-      value.textContent = a.xp30.toLocaleString("ru-RU") + " XP за " + days + " " + unit +
+      var period = " за " + days + " " + unit;
+      var amount = a.xp30.toLocaleString("ru-RU") + " XP";
+      label.textContent = "Активность" + period;
+      if (active && Number(a.at) > 0) {
+        var mark = document.createElement("i");
+        mark.className = "activity-check";
+        mark.setAttribute("role", "img");
+        mark.setAttribute("aria-label", "Активный игрок");
+        mark.title = "Активный игрок";
+        mark.textContent = "✓";
+        label.append(mark);
+      }
+      value.classList.add("has-xp");
+      value.textContent = amount;
+      var description = document.createElement("span");
+      description.hidden = true;
+      description.textContent = period;
+      value.append(description);
+      summary.textContent = statusText + " · " + amount + period +
         (active ? "" : " · Осталось " + (target-a.xp30).toLocaleString("ru-RU") + " XP");
+      summary.hidden = false;
     }
     var btn = document.getElementById("profileActivityRefresh");
     btn.onclick = async function () {
@@ -1992,11 +2031,11 @@ function initProfilePokerPlus(options) {
           }
           if (data.syncError) {
             var syncError = String(data.syncError || "");
-            if (data.needsCiphertext || /сохран[её]нн(?:ый|ого)\s+ключ|saved\s+key|нужен\s+ключ/i.test(syncError)) {
-              setPokerPlusRefreshNeedsKeyMode();
-            }
-            var keyHint = "";
-            if (!silentRefresh) setFeedback("Показаны сохранённые данные Poker21. Свежее обновление не прошло: " + syncError + keyHint, "warn");
+            var needsKey = data.needsCiphertext || /сохран[её]нн(?:ый|ого)\s+ключ|saved\s+key|нужен\s+ключ/i.test(syncError);
+            if (needsKey) setPokerPlusRefreshNeedsKeyMode();
+            if (!silentRefresh) setFeedback(needsKey
+              ? (pokerPlusLocale() === "en" ? "Enter your Poker21 key to update." : "Для обновления нужен ключ Poker21.")
+              : syncError, "warn", needsKey);
             return { refreshStatus: "failed" };
           } else if (refresh && refreshCiphertext) {
             markPokerPlusKeySaved(pokerPlusAccountId);
@@ -2369,6 +2408,9 @@ function initProfilePokerPlus(options) {
       });
     }
     var initialState = syncVisibility();
+    // A first level refresh can open the key guide before the tab has loaded.
+    // Re-rendering cached stats here would hide the input again.
+    if (pokerPlusKeyRequired && pokerPlusProfileLinked) return;
     var profileRoot = document.getElementById("profileView");
     var activeProfileTab = profileRoot && profileRoot.dataset ? profileRoot.dataset.profileActiveTab : "";
     if (initialState.isVerified && !initialState.isGuest && section.dataset.profilePokerPlusLoaded !== "1") {

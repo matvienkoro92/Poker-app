@@ -5237,6 +5237,20 @@
 .view[data-view="profile"] .profile-review-invite{box-sizing:border-box;min-width:0;max-width:100%}
 .view[data-view="profile"] .profile-review-invite[data-invite-mode="channel"] .profile-review-invite__copy strong{white-space:normal;overflow-wrap:anywhere}
 
+#profileStatusRefreshFeedback .profile-status__enter-key {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 6px 3px;
+  border: 1px solid #ffe296;
+  border-radius: 12px;
+  background: linear-gradient(#ffe69b, #eda739);
+  color: #281803;
+  font: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer;
+}
+
 #profileActivity[hidden] {display:none!important}
 #profileActivity:not([hidden]) {
   display:grid;
