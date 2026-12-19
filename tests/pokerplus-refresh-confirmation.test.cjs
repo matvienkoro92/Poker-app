@@ -68,8 +68,14 @@ test('only valid local request IDs persist with the profile',async ()=>{
   const server = fs.readFileSync(require.resolve('../lib/pokerplus.js'),'utf8');
   let stored;
   const ctx = {canonicalAccountId:x=>x,require:()=>({}),PROFILE_HASH_KEY:'p',PROFILE_SYNC_AT_HASH_KEY:'t',
-    pokerPlusProfileNickname:()=>'',savePokerPlusStatsSnapshot:noop,readPokerPlusStatsSnapshots:noop,
-    redisPipeline:async cmds=>{stored=JSON.parse(cmds[0].at(-1));return [{result:0}]}};
+    pokerPlusProfileNickname:()=>'',pokerPlusSnapshotHashKey:()=>'history',
+    pokerPlusStatsSnapshotFromProfile:()=>({date:'2026-12-19'}),parseStatsSnapshots:noop,
+    redisPipeline:async cmds=>{
+      assert.equal(cmds.at(-2)[0],'HSET');
+      assert.equal(cmds.at(-2)[1],'history');
+      assert.equal(cmds.at(-1)[0],'HGETALL');
+      stored=JSON.parse(cmds[0].at(-1));return cmds.map(()=>({result:0}));
+    }};
   vm.runInNewContext(server.slice(server.indexOf('async function savePokerPlusProfile('),
     server.indexOf('function pokerPlusProfileNickname(')),ctx);
   await ctx.savePokerPlusProfile('A',{},id);

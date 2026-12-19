@@ -2534,7 +2534,7 @@ function initRaffles() {
       const a = data?.activity;
       if (a && data.linked) {
         const active = !a.stale && !a.pending && a.xp30 >= (a.target || 5000);
-        row(active, "Активный игрок");
+        if (!a.pending) row(active, "Активный игрок");
         if (!active && !a.pending) button("Обновить активность",refreshActivity);
       }
       if (guest) button("Войти в аккаунт",route("raffle-login"));

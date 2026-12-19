@@ -111,3 +111,52 @@ test("a counter rollback cannot unlock the grace period",async()=>{
   assert.equal(result.stale,true);
   assert.equal(result.xp30,null);
 });
+
+test("fresh profile reads the same XP as the raffle check in one Redis trip",async()=>{
+  const {readActivity}=require("../lib/poker21-activity");
+  const {total,start}=sample(profile,now);
+  const db={[PREFIX+"latest"]:JSON.stringify({id:"22",at:now,total}),
+    [PREFIX+(day(now)-29)]:JSON.stringify({id:"22",start})};
+  let calls=0;
+  const pipeline=async cmds=>{
+    calls++;
+    return cmds.map(([op,key])=>({result:op==="HMGET"?[db[key]||null]:db[key]||null}));
+  };
+  const fast=await readActivity("ID100000","22",pipeline,{...profile,syncedAt:now},now);
+  assert.equal(calls,1);
+  assert.equal(fast.xp30,4520);
+  assert.deepEqual(fast,await readActivity("ID100000","22",pipeline,null,now));
+});
+
+test("earliest matching legacy or daily snapshot proves activity, short history preserves grace",async()=>{
+  const {readActivity}=require("../lib/poker21-activity");
+  const {checkActivity}=require("../lib/raffle-activity");
+  const at=Date.now(), capturedAt=at-23*86400000;
+  const date=new Date(capturedAt+10800000).toISOString().slice(0,10);
+  const p={...profile,syncedAt:at,totalCounter:counter(6000),todayCounter:counter(100)};
+  const db={
+    [PREFIX+"latest"]:{id:"22",at,total:sample(p,at).total},
+    [PREFIX+(day(at)-26)]:{id:"33",start:Array(7).fill(0)},
+    [PREFIX+(day(at)-4)]:{id:"22",start:[1850,0,0,0,0,0,0]},
+    [date]:{date,capturedAt,pokerPlusUserId:"22",totalCounter:counter(1000),todayCounter:counter()}
+  };
+  let calls=0;
+  const pipeline=async cmds=>{
+    calls++;
+    return cmds.map(([op,key,...fields])=>{
+      const get=f=>JSON.stringify(db[key.startsWith("poker_app:pokerplus_profile_snapshots:")?f:key]??null);
+      return {result:op==="HMGET"?fields.map(get):get(fields[0])};
+    });
+  };
+  const a=await readActivity("ID100000","22",pipeline,p,at);
+  assert.equal(calls,2);
+  assert.deepEqual([a.days,a.xp30,a.active],[24,5000,true]);
+  const check=()=>checkActivity({activityMode:"required"},[],"ID100000","22",pipeline);
+  assert.equal((await check()).active,true);
+  delete db[date];
+  const b=await check();
+  assert.deepEqual([b.days,b.xp30,b.active,b.pending,b.ok],[5,4150,null,true,true]);
+  delete db[PREFIX+(day(at)-4)];
+  const c=await readActivity("ID100000","22",pipeline,p,at);
+  assert.deepEqual([c.days,c.xp30,c.active],[1,100,null]);
+});

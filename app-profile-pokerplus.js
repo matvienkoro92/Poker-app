@@ -1667,12 +1667,14 @@ function initProfilePokerPlus(options) {
     label.textContent = "Активность за 30 дней";
     if (!a || a.unavailable) value.textContent = "Нет данных";
     else if (a.stale || Date.now()-a.at>26*3600000) value.textContent = "Нужно обновить";
-    else if (a.xp30 == null) value.textContent = "Копим историю";
+    else if (a.xp30 == null) value.textContent = "Нет данных для сравнения";
     else {
       var target = a.target || 5000;
       var active = a.xp30 >= target;
-      label.textContent = active ? "🔥 Активный игрок" : "💤 Неактивный игрок";
-      value.textContent = a.xp30.toLocaleString("ru-RU") + " XP за 30 дней" +
+      label.textContent = active ? "🔥 Активный игрок" : a.partial ? "Активность" : "💤 Неактивный игрок";
+      var days = a.days || 30;
+      var unit = days >= 11 && days <= 14 ? "дней" : days % 10 === 1 ? "день" : [2,3,4].includes(days % 10) ? "дня" : "дней";
+      value.textContent = a.xp30.toLocaleString("ru-RU") + " XP за " + days + " " + unit +
         (active ? "" : " · Осталось " + (target-a.xp30).toLocaleString("ru-RU") + " XP");
     }
     var btn = document.getElementById("profileActivityRefresh");
