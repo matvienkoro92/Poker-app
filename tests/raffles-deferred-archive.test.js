@@ -3,9 +3,30 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-test('the results panel has no historical archive loader', () => {
-  const source = fs.readFileSync(require.resolve('../app-raffles-completed.js'), 'utf8');
-  assert.doesNotMatch(source, /scope=archive|buildCompletedArchiveHtml|data-raffles-archive-month/);
+test('archive loads one Moscow day and keeps older dates admin-only', async () => {
+  const source = fs.readFileSync(require.resolve('../lib/api-handlers/raffles.js'), 'utf8');
+  let calls = 0;
+  const start = Date.parse('2026-01-01T21:00:00Z');
+  const context = {
+    Date: class extends Date { static now(){return Date.parse('2026-12-19T13:00Z');} },
+    raffleArchiveScope: () => 'archive-day',
+    raffleIdsForMoscowPeriod: async (from,to) => {
+      calls++;
+      assert.equal(from,start);
+      assert.equal(to,start+86400000-1);
+      return ['1'];
+    },
+    loadCompletedRaffleArchiveRows: async () => [start-1,start,start+86400000-1,start+86400000],
+    raffleSummaryCompletedTimeMs: ms => ms,
+    sanitizeRafflesForViewer: (rows,admin) => {assert.equal(admin,true);return rows;}
+  };
+  vm.runInNewContext(source.slice(source.indexOf('async function loadRaffleArchiveScopePayload'),source.indexOf('function buildRaffleActiveOnlyPayload')),context);
+  const load = (day,admin) => context.loadRaffleArchiveScopePayload({query:{day}},admin);
+  assert.equal((await load('2026-01-02',false)).ok,false);
+  assert.equal((await load('2026-02-31',true)).ok,false);
+  assert.equal(calls,0);
+  assert.deepEqual((await load('2026-01-02',true)).raffles,[start,start+86400000-1]);
+  assert.equal(calls,1);
 });
 
 test('opening completed requests results even when the recent cache is empty', () => {

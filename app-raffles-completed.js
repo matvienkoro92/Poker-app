@@ -1549,7 +1549,7 @@ function initRafflesCompletedRuntime(opts) {
   function buildCompletedRaffleCardHtml(raffle) {
     var created = raffle.createdAt ? new Date(raffle.createdAt).toLocaleDateString("ru-RU") : "";
     var completedAt = raffleCompletedDate(raffle);
-    var end = completedAt ? completedAt.toLocaleString("ru-RU") : "";
+    var end = completedAt ? completedAt.toLocaleString("ru-RU", {timeZone:"Europe/Moscow"}) + " МСК" : "";
     var batchLabel = String(raffle && raffle.resultBatchLabel || "").trim();
     var batchTime = String(raffle && raffle.resultBatchTime || "").trim();
     var awaitingDraw = raffle.status === "active" && !raffle.drawnAt;
@@ -1767,6 +1767,70 @@ function initRafflesCompletedRuntime(opts) {
       "</section>";
   }
 
+  function mountRaffleArchive() {
+    var archive = document.createElement("details");
+    archive.className = "raffle-history";
+    archive.innerHTML = '<summary>Архив розыгрышей</summary>' +
+      '<div class="raffle-history__date"><button type="button" data-day="-1" aria-label="Предыдущий день">‹</button>' +
+      '<input type="date" aria-label="Дата завершения по Москве">' +
+      '<button type="button" data-day="1" aria-label="Следующий день">›</button></div>' +
+      '<div class="raffle-history__results" aria-live="polite"></div>';
+    var input = archive.querySelector("input");
+    var results = archive.querySelector(".raffle-history__results");
+    var request;
+    var dayMs = 86400000;
+    function dateKey(ms) { return new Date(ms).toISOString().slice(0,10); }
+    async function showDay() {
+      if (request) request.abort();
+      var day = input.value;
+      archive.querySelector('[data-day="-1"]').disabled = !day || day <= input.min;
+      archive.querySelector('[data-day="1"]').disabled = !day || day >= input.max;
+      if (!day || !input.validity.valid) {
+        results.textContent = "Выберите доступную дату";
+        return;
+      }
+      var controller = request = new AbortController();
+      results.textContent = "Загружаем результаты…";
+      var timeout = setTimeout(function () { controller.abort(); }, 20000);
+      try {
+        var query = pokerRafflesApiQueryLeading();
+        var response = await fetch(base + "/api/raffles" + query + "&scope=archive-day&day=" + day,
+          {signal:controller.signal,cache:"no-store"});
+        var data = await response.json();
+        if (!response.ok || !data.ok || !Array.isArray(data.raffles)) throw Error();
+        if (!archive.isConnected || request !== controller || !archive.open) return;
+        results.innerHTML = data.raffles.length
+          ? sortCompletedRafflesNewestFirst(data.raffles).map(buildCompletedRaffleCardHtml).join("")
+          : "За этот день нет завершённых розыгрышей";
+        syncRaffleCompletedTimers();
+      } catch (error) {
+        if (archive.isConnected && request === controller && archive.open) {
+          results.innerHTML = 'Не удалось загрузить архив. <button type="button" data-retry>Повторить</button>';
+        }
+      } finally { clearTimeout(timeout); }
+    }
+    archive.ontoggle = function () {
+      if (!archive.open) {
+        if (request) request.abort();
+        results.replaceChildren();
+        return;
+      }
+      var today = new Date(Date.now()+10800000);
+      input.max = dateKey(today);
+      input.min = rafflesIsAdmin ? "" : dateKey(today - (7 + (today.getUTCDay()+6)%7)*dayMs);
+      if (!input.value || !input.validity.valid) input.value = dateKey(today - dayMs);
+      showDay();
+    };
+    input.onchange = showDay;
+    archive.onclick = function (event) {
+      var btn = event.target.closest("[data-day],[data-retry]");
+      if (!btn) return;
+      if (btn.dataset.day) input.valueAsNumber += Number(btn.dataset.day)*dayMs;
+      showDay();
+    };
+    rafflesCompleted.appendChild(archive);
+  }
+
   function buildCompletedRafflesListHtml(completed) {
     var list = sortCompletedRafflesNewestFirst(completed);
     if (list.length <= 0) return "";
@@ -1838,6 +1902,7 @@ function initRafflesCompletedRuntime(opts) {
             if (rafflesCompletedEmpty) rafflesCompletedEmpty.classList.remove("raffle-empty--hidden");
             syncRaffleCompletedTimers();
           }
+          mountRaffleArchive();
         }
 
 

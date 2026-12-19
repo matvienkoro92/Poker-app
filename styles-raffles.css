@@ -427,3 +427,30 @@ dialog.draw-checklist {
   background:linear-gradient(90deg,transparent,#14634185,transparent);
 }
 .draw-personal span {font-size:max(14px,4.3cqw);color:#ffda78;font-weight:600}
+
+#rafflesCompleted .raffle-history {
+  margin:16px 0 24px;
+  color:#ffe4a2;
+  min-width:0;
+  width:100%;
+}
+.raffle-history summary,.raffle-history__date button,.raffle-history__date input,.raffle-history [data-retry] {
+  box-sizing:border-box;
+  min-height:44px;
+  border:1px solid #bc9043;
+  border-radius:14px;
+  background:linear-gradient(#352915,#15110c);
+  color:#ffe4a2;
+  font:700 15px system-ui;
+  cursor:pointer;
+  text-align:center;
+}
+.raffle-history summary {display:flex;align-items:center;justify-content:center;gap:12px;list-style:none}
+.raffle-history summary::-webkit-details-marker {display:none}
+.raffle-history summary::after {content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
+.raffle-history[open] summary::after {transform:rotate(225deg)}
+.raffle-history__date {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;margin:12px 0}
+.raffle-history__date input {min-width:0;width:100%;color-scheme:dark;padding:0 10px}
+.raffle-history__date button {font-size:24px}
+.raffle-history__date button:disabled {opacity:.35}
+.raffle-history__results {display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
