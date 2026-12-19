@@ -307,3 +307,65 @@ test('fresh login survives a reload, another player still receives a check',asyn
   await login(2);
   assert.equal(requests,2);
 });
+
+test("activity retries stale metadata once, checks identity and never retries throttling",async()=>{
+  const text=require("node:fs").readFileSync(require.resolve("../lib/pokerplus"),"utf8");
+  const calls=[];
+  let mode="recover";
+  const ctx={
+    CIPHERTEXT_HASH_KEY:"k",TELEGRAM_HASH_KEY:"t",EMAIL_HASH_KEY:"e",KEY_FIELD_HASH_KEY:"f",
+    redisPipeline:async()=>["saved","123","","key"].map(result=>({result})),
+    normalizePokerPlusCiphertext:x=>x,decryptStoredCiphertext:x=>x,
+    pokerPlusKeyBindPayload:(user,key)=>({user_app_id:user,key}),
+    isPokerPlusBindingFailedError:()=>true,normalizePlayerProfile:x=>x,
+    requestWithToken:async(_,params)=>{
+      calls.push(params);
+      if(params.user_app_id || mode==="reject")throw Object.assign(Error("private"),{statusCode:mode==="limit"?429:502});
+      return {Id:mode==="changed"?"99":"22"};
+    }
+  };
+  require("node:vm").runInNewContext(text.slice(text.indexOf("async function fetchActivityProfile("),
+    text.indexOf("async function refreshMiniAppPlayerBySavedKey(")),ctx);
+  const lookup=()=>ctx.fetchActivityProfile("account","22");
+  assert.equal((await lookup()).Id,"22");
+  assert.deepEqual(calls.splice(0),[{user_app_id:"123",key:"saved"},{user_app_id:"",key:"saved"}]);
+  for(const [type,activityCode,n] of [["limit","rate_limited",1],["changed","identity_mismatch",2],["reject","binding_rejected",2]]){
+    mode=type;
+    await assert.rejects(lookup,{activityCode});
+    assert.equal(calls.splice(0).length,n);
+  }
+});
+
+test("background errors retain only safe categories and do not replace XP",async()=>{
+  const {syncAccount}=require("../lib/poker21-background");
+  for(const [reason,expected] of [["timeout","timeout"],["private","failed"],["empty","counters"]]){
+    const writes=[];
+    const redis=async ([cmd])=>{
+      if(cmd[0]==="HSET")writes.push(JSON.parse(cmd[3]));
+      return [{result:[""]}];
+    };
+    const source={fetchActivityProfile:async()=>{
+      if(reason==="empty")return {...profile,totalCounter:counter()};
+      throw Object.assign(Error("private"),{activityCode:reason});
+    }};
+    assert.equal(await syncAccount(redis,source,"account","22",now),"failed");
+    assert.deepEqual(writes,[{id:"22",at:now,code:expected}]);
+  }
+});
+
+test("retry only processes matching errors without newer stats",async()=>{
+  const rows=["failed","fixed","changed","deleted"].map(account=>({account,at:now}));
+  const error=JSON.stringify({id:"22",at:now});
+  const redis=async ([cmd])=>{
+    if(cmd[0]==="HMGET")return [{result:[error,error,JSON.stringify({id:"22",at:now+1}),null]},
+      {result:[null,error,null,null]}];
+    assert.equal(cmd[0],"EVAL");
+    assert.equal(cmd[8],"failed");
+    assert.equal(cmd[9],"22");
+    return [{result:0}];
+  };
+  assert.deepEqual(await cron.retryFailures(redis,{},rows),{updated:0,missing:0,failed:0,skipped:4});
+  const res={status(code){this.code=code;return this;},json(){}};
+  await cron({method:"POST",body:{retry:rows},headers:{}},res);
+  assert.equal(res.code,403);
+});
