@@ -1,0 +1,41 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Two Aces · Город</title>
+<style>body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#051b16;color:#ffdda0;font:16px system-ui;text-align:center}p{color:#fff;padding:.4em;max-width:330px}progress{width:80%;accent-color:#deb660}button,a{display:inline-block;background:#ffda8b;color:#08231e;padding:12px;border:0;border-radius:12px;font:inherit;text-decoration:none;margin:5px}[hidden]{display:none}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+<main><h1>♠ Two Aces · V82</h1><progress id="bar" max="14" value="0"></progress><p id="msg">Запускаем загрузчик…</p><button hidden id="again">Повторить</button><a id="save" hidden download="Two-Aces-v82.html">Скачать игру</a></main>
+<script>
+const el=id=>document.getElementById(id)
+el('again').onclick=()=>location.reload()
+async function start(){
+ const token=location.hash.slice(1)
+ if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error()
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(token.replaceAll('-','+').replaceAll('_','/')+'='),x=>x.charCodeAt(0)),'AES-GCM',false,['decrypt'])
+ const parts=[],count=14
+ let cursor=0
+ el('msg').textContent='Загружаем город…'
+ async function worker(){
+ while(cursor<count){
+ const i=cursor++,name='v82-'+i
+ for(let r=0;r<3;r++)try{
+ const res=await fetch(name+'.bin',{signal:AbortSignal.timeout(90000)})
+ if(!res.ok)throw Error()
+ const b=new Uint8Array(await res.arrayBuffer())
+ parts[i]=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(name)},key,b.subarray(12))
+ el('bar').value++
+ break
+ }catch(e){if(r===2)throw e}
+ }}
+ await Promise.all(Array.from({length:4},worker))
+ el('msg').textContent='Готовим сцену…'
+ const game=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).blob()
+ parts.length=0
+ const url=URL.createObjectURL(new Blob([game],{type:'text/html;charset=utf-8'}))
+ el('save').href=url
+ el('save').hidden=false
+ const frame=document.createElement('iframe')
+ frame.style.visibility='hidden'
+ frame.src=url
+ document.body.append(frame)
+ const timer=setInterval(()=>{if(frame.contentWindow.ready){clearInterval(timer);frame.style.visibility='visible';document.querySelector('main').hidden=true}},200)
+ setTimeout(()=>{if(!frame.contentWindow.ready){el('msg').textContent='Сцена загружается дольше обычного. Можно скачать игру.';el('again').hidden=false}},150000)
+}
+start().catch(()=>{el('msg').textContent='Не удалось открыть город. Проверь полную ссылку и подключение.';el('again').hidden=false})
+</script>
