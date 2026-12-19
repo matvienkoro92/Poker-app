@@ -18,7 +18,18 @@ hallFishLoadBilliardsAchievementRows=()=>new Promise(r=>window.finishBilliards=r
 hallFishLoadNardsAchievementRows=()=>new Promise(r=>window.finishNards=r);
 `});
 p.setDefaultTimeout(4000);
-if(entry==='home')await p.evaluate(()=>window.openHallFishAchievementsModal());
+if(entry==='home'){
+  await p.evaluate(()=>{
+    document.body.dataset.view='home';
+    window.pokerEnsureLazyDomains=()=>Promise.resolve();
+    window.hallFishCurrentAchievementMonth=()=>'10.2026';
+    hallFishActiveDayHeroMonth='all';
+    hallFishAchievementDetailsOpen=true;
+    document.getElementById('homePlayerMonth').innerHTML='<button data-home-reward-tab="playerMonth"><span class="reward-ace__action">Рейтинг</span></button>';
+  });
+  await p.locator('.reward-ace__action').click();
+  assert.equal(await p.evaluate(()=>hallFishActiveDayHeroMonth),'10.2026');
+}
 else await p.evaluate(()=>openHallFishAchievementTab());
 await p.waitForFunction(()=>!document.getElementById('hallFishRatingModal').hidden);if(entry==='home'){assert.equal(await p.evaluate(()=>hallFishAchievementDetailsOpen),false);assert.equal(await p.locator('[data-hall-fish-achievement-back]').count(),0);}
 await p.waitForSelector('.club-award-art img',{state:'attached'});

@@ -146,7 +146,9 @@ document.addEventListener('click', function(event) {
   homeRewardLoadHall().then(function () {
     if (document.body.dataset.view !== 'home') return;
     hallFishActiveDayHeroMonth = hallFishCurrentAchievementMonth();
-    window.openHallFishAchievementsModal(button.dataset.homeRewardTab || 'playerMonth');
+    var key = button.dataset.homeRewardTab;
+    if (!key || key === 'playerMonth') window.openHallFishAchievementsModal();
+    else window.openHallFishAchievementsModal(key);
   }).catch(function () {
     button.querySelector('.reward-ace__action').textContent = 'Повторить';
   }).finally(function () { button.disabled = false; });

@@ -3506,6 +3506,7 @@ dialog.garage-showcase-dialog.roster-garage {background:#0b0b0b;color:#ffefd4}
   & .hall-fish-achievement-tabs--matrix:has(.club-awards) {margin-top:0;padding-block:0;row-gap:4px}
   & .hall-fish-achievement-card--featured {padding:0;margin:0;border:0}
   & .club-awards {
+    filter:brightness(.8);
     --rail:linear-gradient(95deg,#483112,#ffe19a 3%,#62421d 9%,#fff0b0 27%,#795025 36%,#2d1f0f 52%,#ffdd8e 73%,#503515 96%,#f4cb78);
     --shelf:clamp(52px,calc(18dvh - 39px),150px);
     background:#050705;border-radius:5px;border:1px solid #443321;
