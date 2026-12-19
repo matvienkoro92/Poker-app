@@ -43,6 +43,73 @@ async function characterArt(look){
 async function characterCanvas(c,look){const art=await characterArt(look);if(!c.isConnected)return;c.width=art.width;c.height=art.height;c.getContext('2d').drawImage(art,0,0);}
 
 function restoreProfileActions(node){const actions=node.querySelector('.chat-user-modal__profile-actions');if(actions)node.insertAdjacentElement('beforebegin',actions);}
+// One ignition per visit, including when the vehicle canvas is reused.
+let profileVisit;
+function prepareProfileIgnition(stage){
+ const view=stage.closest('#profileView');
+ const motorized=car=>['kart','bmw-e60','mustang-gt500'].includes(car?.dataset.model);
+ if(!view||!motorized(stage))return;
+ const rearLight=document.createElement('i');
+ rearLight.className='profile-tail-reflection';
+ stage.prepend(rearLight);
+ if(stage.dataset.model==='bmw-e60'){
+  const dimmer=document.createElement('i');
+  dimmer.className='profile-lamp-dimmer';
+  stage.append(dimmer);
+ }
+ if(profileVisit?.view!==view){
+  profileVisit?.dispose();
+  const sound=new Audio('./assets/player-hall/profile-ignition-m5.mp3');
+  sound.volume=.65;
+  let timer,started=false;
+  const sync=()=>{
+   const car=view.querySelector('#profilePublicHero .club-vehicle');
+   const open=view.classList.contains('view--active');
+   if(!open||document.hidden||!motorized(car)||!car.getClientRects().length){
+    clearTimeout(timer);
+    timer=null;
+    sound.pause();
+    if(!open)started=false;
+    return;
+   }
+   if(started||timer)return;
+   car.classList.add('ignition-wait');
+   timer=setTimeout(()=>{
+    timer=null;
+    const current=view.querySelector('#profilePublicHero .club-vehicle');
+    if(!motorized(current)||!current.getClientRects().length||document.hidden)return;
+    started=true;
+    current.classList.remove('ignition-wait');
+    sound.currentTime=0;
+    sound.play().catch(()=>{}); // WebViews may disallow audio without a gesture.
+   },760);
+  };
+  const observer=new MutationObserver(sync);
+  observer.observe(view,{attributes:true,attributeFilter:['class']});
+  observer.observe(stage.parentElement,{childList:true});
+  observer.observe(stage.closest('#profilePublicShowcase'),{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('visibilitychange',sync);
+  profileVisit={view,sync,dispose(){
+   clearTimeout(timer);
+   sound.pause();
+   observer.disconnect();
+   document.removeEventListener('visibilitychange',sync);
+  }};
+ }
+ profileVisit.sync();
+}
+
+function profileJewelry(holder,look){
+ holder.querySelectorAll('.profile-glint').forEach(el=>el.remove());
+ for(const key of ['necklace','watch','bracelet','ring']){
+  if(!look[key]||look[key]==='none')continue;
+  const star=document.createElement('i');
+  star.className='profile-glint profile-glint--'+key;
+  star.setAttribute('aria-hidden','true');
+  holder.append(star);
+ }
+}
+
 function compactProfile(node,d){
  restoreProfileActions(node);
  const levelRewards=node.parentElement?.querySelector("#profileLevelRewards");
@@ -53,6 +120,7 @@ function compactProfile(node,d){
  const holder=node.parentElement.querySelector('#profilePublicRatingArt, #chatUserModalRatingArt');if(!holder)return;
  let canvas=holder.querySelector('.garage-profile-character');if(!canvas){canvas=document.createElement('canvas');canvas.className='garage-profile-character';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Персонаж игрока в выбранной одежде');holder.append(canvas);}
  if(holder.id==='profilePublicRatingArt'){
+  profileJewelry(holder,look);
   const car=node.querySelector('[data-showcase-detail="car"]');
   const wardrobe=node.querySelector('[data-showcase-detail="character"]');
   car.innerHTML='<strong>Гараж ›</strong><small>'+esc(transportName(d))+'</small><canvas aria-hidden="true"></canvas>';
@@ -69,6 +137,7 @@ function compactProfile(node,d){
    vehicle.width=preview.width;vehicle.height=preview.height;
    vehicle.getContext('2d').drawImage(preview,0,0);
    scene.prepend(stage);
+   prepareProfileIgnition(stage);
   },{once:true});
   carCanvas(preview,look).catch(()=>preview.remove());
  }
