@@ -66,7 +66,8 @@ test("cron skips duplicate delivery and isolates missing keys, failed reads and 
   const redis=async ([cmd])=>{
     if(cmd[0]==="SET"){const result=!locked;locked=true;return [{result}];}
     if(cmd[0]==="HSET"){assert.ok(!cmd.join("").includes("private"));return [{result:1}];}
-    if(cmd[2]===2)return [{result:["good","22","missing","24","failed","25","changed","22"]}];
+    if(cmd[2]===1)return [{result:1}];
+    if(cmd[1].includes("BITPOS"))return [{result:[-1,["good","22","missing","24","failed","25","changed","22"]]}];
     if(cmd[2]===5)return [{result:[""]}];
     assert.equal(cmd[2],8);
     assert.ok(cmd[1].includes("profileWithGameExperience"));
@@ -313,7 +314,7 @@ test("activity retries stale metadata once, checks identity and never retries th
   const calls=[];
   let mode="recover";
   const ctx={
-    CIPHERTEXT_HASH_KEY:"k",TELEGRAM_HASH_KEY:"t",EMAIL_HASH_KEY:"e",KEY_FIELD_HASH_KEY:"f",
+    ID_TO_USER_KEY:"direct",CIPHERTEXT_HASH_KEY:"k",TELEGRAM_HASH_KEY:"t",EMAIL_HASH_KEY:"e",KEY_FIELD_HASH_KEY:"f",
     redisPipeline:async()=>["saved","123","","key"].map(result=>({result})),
     normalizePokerPlusCiphertext:x=>x,decryptStoredCiphertext:x=>x,
     pokerPlusKeyBindPayload:(user,key)=>({user_app_id:user,key}),
@@ -331,6 +332,19 @@ test("activity retries stale metadata once, checks identity and never retries th
   const lookup=()=>ctx.fetchActivityProfile("account","22");
   assert.equal((await lookup()).Id,"22");
   assert.deepEqual(calls.splice(0),[{user_app_id:"123",key:"saved"},{user_app_id:"",key:"saved"}]);
+  const originalRedis=ctx.redisPipeline,originalRequest=ctx.requestWithToken;
+  ctx.redisPipeline=async()=>["saved","ID100001","","key","tg_123"].map(result=>({result}));
+  ctx.requestWithToken=async(_,params)=>{
+    calls.push(params);
+    if(params.user_app_id!=="123")throw Error("binding failed");
+    return {Id:"22"};
+  };
+  const timing={};
+  assert.equal((await ctx.fetchActivityProfile("ID100001","22",timing)).Id,"22");
+  assert.equal(timing.lookup,"alternate");
+  assert.deepEqual(calls.splice(0).map(p=>p.user_app_id),["ID100001","123"]);
+  ctx.redisPipeline=originalRedis;
+  ctx.requestWithToken=originalRequest;
   for(const [type,activityCode,n] of [["limit","rate_limited",1],["changed","identity_mismatch",2],["reject","binding_rejected",2],["secondary","binding_rejected",2]]){
     mode=type;
     await assert.rejects(lookup,{activityCode});
@@ -371,4 +385,22 @@ test("retry only processes matching errors without newer stats",async()=>{
   const res={status(code){this.code=code;return this;},json(){}};
   await cron({method:"POST",body:{retry:rows},headers:{}},res);
   assert.equal(res.code,403);
+});
+
+test("daily collector marks both intervals only after all storage calls finish",async()=>{
+  for (const fail of [true,false]) {
+    const marked=[],seen=[];
+    const redis=async ([cmd])=>{
+      if(cmd[0]==="SET")return [{result:"OK"}];
+      if(cmd[1].includes("BITPOS"))return [{result:[3,["current","22","past","23"]]}];
+      if(cmd[1].includes("SETBIT")){ marked.push(cmd.slice(-2));return [{result:1}]; }
+      seen.push(cmd[8]);
+      if(fail && cmd[8]==="past")throw Error("unavailable");
+      return [{result:0}];
+    };
+    const result=await cron.collect(redis,{BIND_HASH_KEY:"bind"},now+6*3600000);
+    assert.deepEqual(seen,["current","past"]);
+    assert.equal(result.failed,Number(fail));
+    assert.deepEqual(marked,fail?[]:[[72,3]]);
+  }
 });
