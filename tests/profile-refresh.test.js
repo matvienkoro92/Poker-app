@@ -71,3 +71,32 @@ test('both profile refresh buttons share requests across repeated initialization
     assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('poker_profile_pokerplus_last_linked_v1')).profile.nickname), 'Late update');
   } finally { await browser.close(); }
 });
+
+test('club tab loads the linked account activity without opening Poker21', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844}});
+    await page.route('http://profile.test/**', route => route.fulfill({body:'<html></html>',contentType:'text/html'}));
+    await page.goto('http://profile.test/');
+    await page.setContent(fs.readFileSync('html-fragments/profile.html','utf8'));
+    const src = fs.readFileSync('app-profile.js','utf8');
+    await page.addScriptTag({content:src.slice(0,src.indexOf('var profileOwnWallState'))});
+    await page.addScriptTag({path:'app-profile-pokerplus.js'});
+    await page.evaluate(()=>{
+      window.__pokerTelegramAuth={status:'verified'};
+      window.getApiBase=()=>location.origin;
+      window.pokerApiAuthJsonBody=extra=>({...extra,pwaSession:'test'});
+      window.refreshProfileOwnWall=()=>{};
+      window.updateProfileHeroPokerPlusId=()=>{};
+      window.pokerEnsureLazyDomains=async domains=>{window.domains=domains;};
+      window.fetch=async()=>({status:200,json:async()=>({ok:true,linked:true,accountId:'ID123456',
+        profile:{nickname:'Player',pokerPlusUserId:'21',syncedAt:Date.now(),totalCounter:{fee:100},
+          activity:{at:Date.now(),xp30:5100}}})});
+      setProfileTab('club');
+    });
+    await page.locator('#profileActivity').waitFor({state:'visible',timeout:3000});
+    assert.deepEqual(await page.evaluate(()=>window.domains),['profile-pokerplus']);
+    assert.equal(await page.locator('#profileView').getAttribute('data-profile-active-tab'),'club');
+    assert.match(await page.locator('#profileActivityValue').textContent(),/5\s100 XP/);
+  } finally { await browser.close(); }
+});

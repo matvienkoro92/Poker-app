@@ -59,13 +59,13 @@ function setProfileTab(tab) {
   try {
     if (typeof updateProfileExitBtnVisibility === "function") updateProfileExitBtnVisibility();
   } catch (eProfileTabAuthSync) {}
-  if (activeTab === "poker21" || activeTab === "friends") {
+  if (root) {
     var domain = activeTab === "friends" ? "profile-friends" : "profile-pokerplus";
     Promise.resolve(window.pokerEnsureLazyDomains([domain])).then(function () {
       if (root.dataset.profileActiveTab !== activeTab) return;
       if (activeTab === "friends") initProfileFriends();
       else {
-        initProfilePoker21Tabs();
+        if (activeTab === "poker21") initProfilePoker21Tabs();
         initProfilePokerPlus();
       }
     }).catch(profileSectionLoadError);

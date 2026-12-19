@@ -601,7 +601,7 @@ function updateProfileExitBtnVisibility() {
         if (
           root &&
           root.dataset &&
-          root.dataset.profileActiveTab === "poker21" &&
+          ["club", "poker21"].includes(root.dataset.profileActiveTab) &&
           typeof initProfilePokerPlus === "function"
         ) {
           initProfilePokerPlus();
@@ -665,7 +665,7 @@ window.addEventListener("poker-telegram-auth", function () {
     if (
       root &&
       root.dataset &&
-      root.dataset.profileActiveTab === "poker21" &&
+      ["club", "poker21"].includes(root.dataset.profileActiveTab) &&
       typeof initProfilePokerPlus === "function"
     ) {
       initProfilePokerPlus();
