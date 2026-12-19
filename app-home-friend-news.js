@@ -1019,24 +1019,82 @@
   }
 
   function clubAvailableWinDayKeys(rows) {
-    var available = [...new Set((Array.isArray(rows) ? rows : []).map(function (row) {
-      return row && row.at ? eventDayKey(row.at) : "";
-    }).filter(function (key) { return key && key !== "unknown"; }))];
-    var now = new Date();
-    var yesterday = eventDayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-    var dayBefore = eventDayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2));
-    if (available.indexOf(yesterday) !== -1) {
-      return [yesterday].concat(available.indexOf(dayBefore) !== -1 ? [dayBefore] : []);
+    var today = clubTodayDayKey();
+    var dates = (Array.isArray(rows) ? rows : []).filter(function (row) {
+      return row && row.at && row.type !== "birthday" && row._eventKind !== "club-choice";
+    }).map(function (row) { return eventDayKey(row.at); });
+    return [...new Set(dates.filter(function (key) { return key <= today; }))].sort().reverse();
+  }
+
+  var archivedWinDays = new Map();
+  var winDayRequest = 0;
+  var pendingWinDays = new Map();
+  function loadWinDay(key) {
+    var url = "./club-win-days/" + key + ".json?v=" + encodeURIComponent(window.POKER_CLUB_NEWS_DATA.archiveVersion);
+    if (pendingWinDays.has(url)) return pendingWinDays.get(url);
+    var request = (typeof pokerFetchWithTimeout === "function" ? pokerFetchWithTimeout(url, {}, 8000) : fetch(url))
+      .then(function (response) {
+        if (!response.ok) throw Error();
+        return response.json();
+      }).then(function (rows) {
+        if (!Array.isArray(rows) || !rows.length) throw Error();
+        return rows.map(function (row) {
+          return {...row,date:key+"T12:00:00",dateLabel:key.split("-").reverse().join(".")};
+        });
+      }).finally(function () { pendingWinDays.delete(url); });
+    pendingWinDays.set(url, request);
+    return request;
+  }
+  function winCalendar() {
+    var days = window.POKER_CLUB_NEWS_DATA?.winDays || [];
+    var today = clubTodayDayKey();
+    return [...new Set(clubAvailableWinDayKeys(clubEvents).concat(days.filter(function (d) {
+      return d <= today;
+    })))].sort().reverse();
+  }
+
+  async function showWinDay(key, button) {
+    var request = ++winDayRequest;
+    var modalSequence = newsModalOpenSequence;
+    if (key !== "latest" && key !== "heroes" && !archivedWinDays.has(key) &&
+        !clubAvailableWinDayKeys(clubEvents).includes(key)) {
+      if (!winCalendar().includes(key)) return;
+      var label = button.textContent;
+      button.textContent = "…";
+      button.disabled = true;
+      try {
+        var version = window.POKER_CLUB_NEWS_DATA.archiveVersion;
+        var rows = await loadWinDay(key);
+        if (version !== window.POKER_CLUB_NEWS_DATA.archiveVersion) return;
+        archivedWinDays.set(key, rows);
+      } catch {
+        var retry = button.parentElement?.querySelector("button:nth-child(2)");
+        if (retry && request === winDayRequest) {
+          retry.textContent = "Повторить";
+          retry.dataset.clubWinsDay = key;
+          retry.setAttribute("aria-label", "Повторить загрузку дня");
+        }
+        return;
+      } finally {
+        button.textContent = label;
+        button.disabled = false;
+      }
     }
-    return available.indexOf(dayBefore) !== -1 ? [dayBefore] : [];
+    if (request !== winDayRequest || modalSequence !== newsModalOpenSequence || clubNewsTab !== "wins") return;
+    clubWinsDayTab = key;
+    var dayRows = clubWinsEventsForTab(clubEvents);
+    renderModalList(dayRows);
+    loadActiveModalFeedback(dayRows);
   }
 
   function clubWinsEventsForTab(rows) {
     var source = Array.isArray(rows) ? rows : [];
     if (clubWinsDayTab === "heroes") return clubCurrentMonthHeroEvents(source);
     var keys = clubAvailableWinDayKeys(source);
-    var selectedKey = clubWinsDayTab === "previous" ? keys[1] : keys[0];
-    if (!selectedKey) selectedKey = keys[0] || "";
+    var selectedKey = clubWinsDayTab === "latest" ? keys[0] : clubWinsDayTab;
+    if (!keys.includes(selectedKey) && archivedWinDays.has(selectedKey)) {
+      return buildClubEventsFromRows([], [], null, [], archivedWinDays.get(selectedKey));
+    }
     var selectedRows = source.filter(function (row) {
       if (String(row && row._eventKind || "") === "club-choice" && !isUnpinnedAugustClubChoice(row)) return clubWinsDayTab === "latest";
       return !!selectedKey && eventDayKey(row && row.at) === selectedKey;
@@ -1152,14 +1210,14 @@
 
   function clubWinsDayTabsHtml() {
     if (newsModalMode !== "club" || clubNewsTab !== "wins") return "";
-    var keys = clubAvailableWinDayKeys(clubEvents);
-    var previous = clubWinsDayTab === "previous";
-    var date = keys[previous ? 1 : 0] || keys[0];
-    var label = date ? eventDateLabel(date + "T12:00:00", false) : "Вчера";
+    var keys = winCalendar();
+    var index = Math.max(0, keys.indexOf(clubWinsDayTab));
+    var date = keys[index];
+    var label = date ? eventDateLabel(date + "T12:00:00", false) : "Нет результатов";
     return '<div class="home-friend-news-modal__day-tabs awards-nav">' +
-      '<div><button type="button" aria-label="Предыдущий день" data-club-wins-day="previous"' + (previous || !keys[1] ? ' disabled' : '') + '>‹</button>' +
-      '<button type="button" data-club-wins-day="' + (previous ? 'previous' : 'latest') + '">' + esc(label) + '</button>' +
-      '<button type="button" aria-label="Последний день" data-club-wins-day="latest"' + (clubWinsDayTab === "latest" ? ' disabled' : '') + '>›</button></div>' +
+      '<div><button type="button" aria-label="Предыдущий день" data-club-wins-day="' + (keys[index+1] || "") + '"' + (!keys[index+1] ? ' disabled' : '') + '>‹</button>' +
+      '<button type="button" aria-label="Последний день" data-club-wins-day="latest">' + esc(label) + '</button>' +
+      '<button type="button" aria-label="Следующий день" data-club-wins-day="' + (index > 1 ? keys[index-1] : 'latest') + '"' + (!index ? ' disabled' : '') + '>›</button></div>' +
       '<button type="button" aria-pressed="' + (clubWinsDayTab === "heroes") + '" data-club-wins-day="heroes">Герои ' + esc(clubHeroMonthLabel()) + ' <b>›</b></button></div>';
   }
 
@@ -3048,6 +3106,7 @@
       return;
     }
     var snapshot = Array.isArray(rows) ? rows.slice() : [];
+    if (!snapshot.length && newsModalMode === "club" && clubNewsTab === "wins") achievementPromo += clubWinsDayTabsHtml();
     var wallInvite = newsModalMode === "club" && clubNewsTab === "wall"
       ? '<div class="home-friend-news-modal__wall-invite">Добавьте запись у себя на стене, чтобы она отобразилась в новостях клуба. ' +
           '<button type="button" data-club-news-write>Написать</button></div>' : "";
@@ -3103,7 +3162,7 @@
     if (target && clubNewsTab === "wins") {
       var dayKeys = clubAvailableWinDayKeys(clubEvents);
       var targetDay = eventDayKey(target.at);
-      var requestedDay = dayKeys[1] === targetDay ? "previous" : "latest";
+      var requestedDay = dayKeys.indexOf(targetDay) > 0 ? targetDay : "latest";
       if (clubWinsDayTab !== requestedDay) {
         clubWinsDayTab = requestedDay;
         renderModalList(clubWinsEventsForTab(clubEvents));
@@ -3349,6 +3408,7 @@
     var sequence = ++newsModalOpenSequence;
     newsModalMode = "club";
     clubNewsTab = "wins";
+    clubWinsDayTab = "latest";
     syncNewsModalHeading();
     var list = el("homeFriendNewsList");
     if(list && !list.childElementCount)list.innerHTML='<div class="home-friend-news-modal__loading" role="status">Загружаем результаты турниров…</div>';
@@ -3517,10 +3577,7 @@
         var winsDayTab = event.target.closest("[data-club-wins-day]");
         if (winsDayTab && !winsDayTab.disabled) {
           var requestedWinsDay = winsDayTab.getAttribute("data-club-wins-day");
-          clubWinsDayTab = requestedWinsDay === "previous" || requestedWinsDay === "heroes" ? requestedWinsDay : "latest";
-          var dayRows = clubWinsEventsForTab(clubEvents);
-          renderModalList(dayRows);
-          loadActiveModalFeedback(dayRows);
+          showWinDay(requestedWinsDay, winsDayTab);
           return;
         }
         if (event.target.closest("[data-club-news-write]")) {
@@ -4135,8 +4192,8 @@
     }, []);
   }
 
-  function buildClubEventsFromRows(players, winners, tournamentSnapshots, choiceRows) {
-    var sourceRows = clubNewsStaticRows();
+  function buildClubEventsFromRows(players, winners, tournamentSnapshots, choiceRows, archiveRows) {
+    var sourceRows = archiveRows || clubNewsStaticRows();
     var allPlayers = Array.isArray(players) ? players.slice() : [];
     var knownNicks = {};
     allPlayers.forEach(function (row) {
@@ -4156,6 +4213,7 @@
       });
     });
     var snapshots = { __recentEvents: sourceRows };
+    if (archiveRows) return arrangeClubWinEvents(attachFriendAvatars(recentTournamentEvents(allPlayers, snapshots), allPlayers));
     var ratingChanges = Array.isArray(tournamentSnapshots && tournamentSnapshots.__ratingChanges)
       ? tournamentSnapshots.__ratingChanges : [];
     var todayDay = clubTodayDayKey();
@@ -4175,7 +4233,7 @@
       allPlayers
     )).filter(function (row) {
       return isCurrentClubEvent(row);
-    })).slice(0, MAX_EVENTS);
+    }));
   }
 
   function loadClubWallEvents(players, tournamentDay) {
@@ -4279,7 +4337,7 @@
       if (/\b50\s*(?:₽|р\.?|руб)/i.test(String(row.text || ""))) return;
       if (!rows.some(function (candidate) { return candidate && candidate.id === row.id; })) rows.push(row);
     });
-    return arrangeClubWinEvents(rows).slice(0, MAX_EVENTS);
+    return arrangeClubWinEvents(rows);
   }
 
   function publishClubNewsProgressively(tasks, publish) {
@@ -4322,6 +4380,7 @@
         if (window.pokerClubNewsArchive && data.archiveVersion !== window.pokerClubNewsArchive.version) {
           window.pokerClubNewsArchive = null;
         }
+        if (previous !== JSON.stringify(data)) archivedWinDays.clear();
         window.POKER_CLUB_NEWS_DATA = data;
         clubNewsSourceCheckedAt = Date.now();
       }).catch(function () {

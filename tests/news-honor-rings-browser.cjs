@@ -3,8 +3,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'..');
 (async()=>{const browser=await chromium.launch();try{
  const page=await browser.newPage({viewport:{width:390,height:700}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('http://rings.test/**',route=>{const url=new URL(route.request().url());if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#142020;color:#f6db93"><div class="home-friend-news-modal--club"><p>ПокерМанки</p><span class="home-news-honors-slot" data-club-honors-nick="ПокерМанки"></span><p>FrankL</p><span class="home-news-honors-slot" data-club-honors-nick="FrankL"></span><p>Без наград</p><span class="home-news-honors-slot" data-club-honors-nick="Новичок"></span></div>'});const file=path.join(root,url.pathname);return fs.existsSync(file)?route.fulfill({path:file}):route.fulfill({status:404});});
- await page.goto('http://rings.test/');for(const css of ['styles-home-news-modal.css','styles-club-honors.css'])await page.addStyleTag({url:'/'+css});for(const file of ['app-hall-trophies.js','app-tournament-history-data.js','app-club-honors.js'])await page.addScriptTag({url:'/'+file});
+ await page.route('http://rings.test/**',route=>{const url=new URL(route.request().url());if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#142020;color:#f6db93"><div class="home-friend-news-modal--club"><p>ПокерМанки</p><span class="home-news-honors-slot" data-club-honors-nick="ПокерМанки"></span><p>FrankL</p><span class="home-news-honors-slot" data-club-honors-nick="FrankL"></span><span class="home-news-honors-slot" data-club-honors-nick="Waaarr"></span><p>Без наград</p><span class="home-news-honors-slot" data-club-honors-nick="Новичок"></span></div>'});const file=path.join(root,url.pathname);return fs.existsSync(file)?route.fulfill({path:file}):route.fulfill({status:404});});
+ await page.goto('http://rings.test/');for(const css of ['styles-home-news-modal.css','styles-club-honors.css'])await page.addStyleTag({url:'/'+css});const scripts=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script [^>]+>/g)
+   .filter(tag=>/data-poker-lazy-domain="[^"]*home-news-modal/.test(tag))
+   .map(tag=>tag.match(/src="\.\/(app-rating-core|app-club-honors)\.js/)?.[1]).filter(Boolean);
+ assert.deepEqual(scripts,['app-rating-core','app-club-honors']);
+ for(const file of ['app-hall-trophies.js','app-tournament-history-data.js',...scripts.map(name=>name+'.js')])await page.addScriptTag({url:'/'+file});
  await page.evaluate(async()=>{
   const winner=nick=>({nick,awards:2,prizes:167850,categories:['Король турниров','Герой дня'],achievements:[{title:'Король турниров',valueText:'3 победы'},{title:'Герой дня',valueText:'2 раза'}]});
   window.pokerSocialRequest=async()=>({ok:true,current:'11.2026',through:'2026-11-12',issues:[{month:'02.2026',final:true,winners:[winner('ПокерМанки')]},{month:'04.2026',final:true,winners:[winner('FrankL')]},{month:'09.2026',final:true,winners:[winner('ПокерМанки')]},{month:'11.2026',final:false,winners:[winner('Новичок')]}],seasons:[]});
@@ -14,6 +18,9 @@ const root=path.resolve(__dirname,'..');
  assert.equal(await page.locator('[data-club-honors-nick="ПокерМанки"] .home-news-honor b').innerText(),'×2');
  assert.equal(await page.locator('[data-club-honors-nick="ПокерМанки"] .home-week-cup').count(),7);
  assert.equal(await page.locator('[data-club-honors-nick="Новичок"] .home-week-cup.is-unearned').count(),7);
+ const waaarr=page.locator('[data-club-honors-nick="Waaarr"]');
+ assert.ok(await waaarr.locator('.home-week-cup:not(.is-unearned)').count()>=5);
+ assert.ok(await waaarr.locator('[data-week-cup="0"] b').count());
  const rings=page.locator('.home-news-honor');assert.equal(await rings.locator('strong,small').count(),0);
  for(const width of [320,390]){await page.setViewportSize({width,height:700});assert.equal(await rings.first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');assert.equal(await rings.first().evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
  await rings.locator('img').evaluateAll(async imgs=>{for(const img of imgs)img.loading='eager';await Promise.all(imgs.map(img=>img.decode()));});
