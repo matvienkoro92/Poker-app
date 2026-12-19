@@ -57,7 +57,7 @@ test("CRM separates missing, stale, relinked and zero activity and sums only iss
 });
 
 test("cron skips duplicate delivery and isolates missing keys, failed reads and unlinked accounts",async()=>{
-  const source={BIND_HASH_KEY:"bind",fetchActivityProfile:async id=>{
+  const source={BIND_HASH_KEY:"bind",PROFILE_HASH_KEY:"profiles",PROFILE_SYNC_AT_HASH_KEY:"sync",PROFILE_SNAPSHOT_HASH_PREFIX:"history:",fetchActivityProfile:async id=>{
     if(id==="missing")return null;
     if(id==="failed")throw Error("private");
     return profile;
@@ -67,8 +67,10 @@ test("cron skips duplicate delivery and isolates missing keys, failed reads and 
     if(cmd[0]==="SET"){const result=!locked;locked=true;return [{result}];}
     if(cmd[0]==="HSET"){assert.ok(!cmd.join("").includes("private"));return [{result:1}];}
     if(cmd[2]===2)return [{result:["good","22","missing","24","failed","25","changed","22"]}];
-    assert.equal(cmd[1],saveCommand("bind","good",profile,now)[1]);
-    return [{result:cmd[7]==="good"?1:0}];
+    if(cmd[2]===5)return [{result:[""]}];
+    assert.equal(cmd[2],8);
+    assert.ok(cmd[1].includes("profileWithGameExperience"));
+    return [{result:cmd[11]==="good"?1:0}];
   };
   assert.deepEqual(await cron.collect(redis,source,now),{updated:1,missing:1,failed:1,skipped:1});
   assert.deepEqual(await cron.collect(redis,source,now),{duplicate:true});
@@ -122,7 +124,18 @@ test("fresh profile reads the same XP as the raffle check in one Redis trip",asy
     calls++;
     return cmds.map(([op,key])=>({result:op==="HMGET"?[db[key]||null]:db[key]||null}));
   };
+  // Hydrate the historical window once, then verify the actual cached path.
+  const migrate=async cmds=>{
+    if(cmds[0][0]!=="EVAL")return pipeline(cmds);
+    const [, , , key, , old, value]=cmds[0];
+    assert.equal(db[key],old);
+    db[key]=value;
+    return [{result:1}];
+  };
+  const imported=await readActivity("ID100000","22",migrate,{...profile,syncedAt:now},now);
+  calls=0;
   const fast=await readActivity("ID100000","22",pipeline,{...profile,syncedAt:now},now);
+  assert.deepEqual(fast,imported);
   assert.equal(calls,1);
   assert.equal(fast.xp30,4520);
   assert.deepEqual(fast,await readActivity("ID100000","22",pipeline,null,now));
@@ -149,7 +162,7 @@ test("earliest matching legacy or daily snapshot proves activity, short history 
     });
   };
   const a=await readActivity("ID100000","22",pipeline,p,at);
-  assert.equal(calls,2);
+  assert.equal(calls,3); // read, one-time import, cache write
   assert.deepEqual([a.days,a.xp30,a.active],[24,5000,true]);
   const check=()=>checkActivity({activityMode:"required"},[],"ID100000","22",pipeline);
   assert.equal((await check()).active,true);
@@ -159,4 +172,138 @@ test("earliest matching legacy or daily snapshot proves activity, short history 
   delete db[PREFIX+(day(at)-4)];
   const c=await readActivity("ID100000","22",pipeline,p,at);
   assert.deepEqual([c.days,c.xp30,c.active],[1,100,null]);
+});
+
+test('recover a missing link date only from a confirmed first pair and real timestamp',async()=>{
+  const {readActivity}=require('../lib/poker21-activity');
+  const account='ID100000', at=now-29*86400000;
+  const old={capturedAt:at,date:'2026-11-20',totalCounter:counter(1000),todayCounter:counter(100)};
+  const db={'account:ID100000':'22','poker21:22':account,'22':at-1000};
+  const pipe=async cmds=>cmds.map(([op,key,...fields])=>{
+    const get=f=>key.endsWith(':'+account)&&f===old.date?JSON.stringify(old):
+      key.endsWith('unbound_at')?db.unbound:key.includes('first_')?db[f]:null;
+    return {result:op==='HMGET'?fields.map(get):get(fields[0])};
+  });
+  const read=()=>readActivity(account,'22',pipe,{...profile,syncedAt:now,totalCounter:counter(6000),todayCounter:counter(200)},now);
+  const a=await read();
+  assert.deepEqual([a.days,a.xp30,a.active],[30,5100,true]);
+  delete old.todayCounter;
+  old.totalCounter=counter(1100);
+  const partial=await read();
+  assert.deepEqual([partial.xp30,partial.partial,partial.active],[4900,true,null]);
+  db.unbound=at+1;
+  assert.equal((await read()).days,1);
+  db.unbound=null;db['22']=1;
+  assert.equal((await read()).days,1);
+  db['22']=at-1000;db['poker21:22']='ID222222';
+  assert.equal((await read()).days,1);
+});
+
+test('background refresh skips fresh accounts and rejects a different Poker21 identity',async()=>{
+  const {syncAccount}=require('../lib/poker21-background');
+  let calls=0,reserve=0;
+  const source={...require('../lib/pokerplus'),fetchActivityProfile:async()=>{calls++;return profile;}};
+  const pipe=async cmds=>cmds.map(([op,key])=>{
+    if(op==='EVAL'){assert.match(key,/SET.*NX/);return {result:reserve};}
+    if(op==='HSET')assert.equal(key,PREFIX+'error');
+    return {result:null};
+  });
+  assert.equal(await syncAccount(pipe,source,'ID100000','33',now),'skipped');
+  assert.equal(calls,0);
+  reserve=[""];
+  assert.equal(await syncAccount(pipe,source,'ID100000','33',now),'failed');
+  assert.equal(calls,1);
+});
+
+test('login triggers a single background check without a local key or profile tab',async()=>{
+  const file=require('node:fs').readFileSync(require.resolve('../app-auth.js'),'utf8');
+  const listeners={},calls=[],events=[];
+  let tick;
+  const target={addEventListener:(name,fn)=>{listeners[name]=fn;}};
+  const window={...target,dispatchEvent:event=>events.push(event)};
+  require('node:vm').runInNewContext(file.slice(file.indexOf('(function installPoker21BackgroundRefresh')),{
+    window,document:target,pokerApiHasCredential:()=>true,pokerApiAuthJsonBody:body=>body,
+    setTimeout:fn=>{tick=fn;},clearTimeout:()=>{},
+    CustomEvent:class {constructor(type,options){this.type=type;this.detail=options.detail;}},
+    fetch:async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,json:async()=>({ok:true,updated:true,accountId:'ID100000'})};}
+  });
+  await tick();assert.equal(calls.length,0);
+  window.__pokerTelegramAuth={status:'verified',user:{id:123}};
+  listeners['poker-telegram-auth']();
+  await Promise.all([tick(),tick()]);
+  listeners.visibilitychange();await tick();
+  assert.deepEqual(calls,[{background:true}]);
+  assert.equal(events[0].type,'poker21-stats-updated');
+  assert.equal(events[0].detail.accountId,'ID100000');
+});
+
+test('at Moscow midnight the expired day leaves the window before the next sync',async()=>{
+  const at=now-60000;
+  const p={...profile,syncedAt:at,totalCounter:counter(10000)};
+  const pipeline=async cmds=>cmds.map(([op,key])=>{
+    const d=Number(key.slice(PREFIX.length));
+    const fee=d===day(now)-29?8200:1000;
+    return {result:op==='HMGET'?[Number.isInteger(d)?JSON.stringify({id:'22',start:[fee,0,0,0,0,0,0]}):null]:null};
+  });
+  const result=await require('../lib/poker21-activity').readActivity('ID100000','22',pipeline,p,now);
+  assert.equal(result.xp30,1800);
+  assert.equal(result.active,false);
+});
+
+test('cached activity costs one command, two after a sync or MSK day change; stale data expires',async()=>{
+  const {readActivity}=require('../lib/poker21-activity');
+  const account='ID100000';
+  const at=now-60000;
+  const state={id:'22',at,total:sample({...profile,totalCounter:counter(9000)},at).total,imported:true,
+    points:{[day(now)-30]:{start:[1000,0,0,0,0,0,0]},[day(now)-29]:{start:[6000,0,0,0,0,0,0]}}};
+  let raw=JSON.stringify(state), commands=0;
+  const pipe=async cmds=>cmds.map(([op,key,count,hash,field,expected,value])=>{
+    commands++;
+    if(op==='EVAL'){
+      assert.equal(hash,PREFIX+'latest');
+      assert.equal(field,account);
+      assert.equal(expected,raw);
+      raw=value;
+      return {result:1};
+    }
+    assert.equal(key,PREFIX+'latest');
+    return {result:[raw]};
+  });
+  const read=async(time,cost)=>{
+    commands=0;
+    const a=await readActivity(account,'22',pipe,null,time);
+    assert.equal(commands,cost);
+    return a;
+  };
+  assert.equal((await read(at,2)).xp30,8000);
+  assert.equal((await read(at+1,1)).active,true);
+  assert.equal((await read(now,2)).xp30,3000);
+  assert.equal((await read(now+1,1)).active,false);
+  raw=JSON.stringify({...state,at:now+2,total:[12000,0,0,0,0,0,0]});
+  assert.equal((await read(now+3,2)).xp30,6000);
+  assert.equal((await read(now+4,1)).active,true);
+  assert.equal((await read(now+27*3600000,1)).stale,true);
+});
+
+test('fresh login survives a reload, another player still receives a check',async()=>{
+  const file=require('node:fs').readFileSync(require.resolve('../app-auth.js'),'utf8');
+  const source=file.slice(file.indexOf('(function installPoker21BackgroundRefresh'));
+  const storage=new Map();
+  let requests=0;
+  async function login(id){
+    let tick;
+    const target={addEventListener(){}};
+    const window={...target,__pokerTelegramAuth:{status:'verified',user:{id}}};
+    require('node:vm').runInNewContext(source,{
+      window,document:target,pokerApiHasCredential:()=>true,pokerApiAuthJsonBody:body=>body,
+      localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
+      setTimeout:fn=>{tick=fn;},clearTimeout:()=>{},
+      fetch:async()=>{requests++;return {ok:true,json:async()=>({ok:true,nextCheckAt:Date.now()+3600000})};}
+    });
+    await tick();
+  }
+  await login(1);await login(1);
+  assert.equal(requests,1);
+  await login(2);
+  assert.equal(requests,2);
 });

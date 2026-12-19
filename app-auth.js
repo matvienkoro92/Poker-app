@@ -1564,3 +1564,53 @@ function pokerPersistPasswordPreference(password, remember) {
     localStorage.setItem(POKER_AUTH_PASSWORD_REMEMBER_KEY, "1");
   } catch (e) {}
 }
+
+// Refresh linked Poker21 stats after login without delaying the home screen.
+(function installPoker21BackgroundRefresh() {
+  var pending, nextCheck = 0, owner = "", timer;
+  function refresh() {
+    var auth = window.__pokerTelegramAuth;
+    if (auth?.status !== "verified" || !pokerApiHasCredential()) return;
+    var current = String(auth.user?.memberId || auth.user?.id || "");
+    if (owner === current && (pending || Date.now()<nextCheck)) return pending;
+    var cacheKey = "p21:next-check:" + current;
+    if (current) {
+      try {
+        var due = Number(localStorage.getItem(cacheKey));
+        if (due > Date.now() && due <= Date.now()+86400000) return;
+      } catch {}
+    }
+    owner = current;
+    nextCheck = Date.now()+300000;
+    var base = typeof getApiBase === "function" ? getApiBase() : "";
+    var request = fetch(base + "/api/pokerplus-player", {
+      method:"POST", cache:"no-store", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(pokerApiAuthJsonBody({background:true})),
+      signal:window.AbortSignal?.timeout?.(30000)
+    }).then(function (response) {
+      return response.ok ? response.json() : null;
+    }).then(function (data) {
+      if (request !== pending || !data?.ok) return;
+      if (data.nextCheckAt > Date.now()) {
+        nextCheck = Math.min(data.nextCheckAt, Date.now()+86400000);
+        if (current) try { localStorage.setItem(cacheKey,String(nextCheck)); } catch {}
+      }
+      if (data.updated) {
+        window.dispatchEvent(new CustomEvent("poker21-stats-updated",{detail:{accountId:data.accountId}}));
+      }
+    }).catch(function () {}).finally(function () {
+      if (request === pending) pending = null;
+    });
+    pending = request;
+    return request;
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(refresh, 1500);
+  }
+  window.poker21RefreshIfStale = refresh;
+  window.addEventListener("poker-telegram-auth", schedule);
+  window.addEventListener("poker-auth-changed", schedule);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) schedule(); });
+  schedule();
+})();

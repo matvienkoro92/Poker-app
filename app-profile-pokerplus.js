@@ -106,7 +106,6 @@ function initProfilePokerPlus(options) {
   var pokerPlusProfileLinked = false;
   var pokerPlusGameExperience = 0;
   var pokerPlusProfileLoading = false;
-  var pokerPlusAutoRefreshPromise = null;
   var pokerPlusActiveLoadPromise = null;
   var pokerPlusActiveLoadRefresh = false;
   var pokerPlusActiveLoadSilent = false;
@@ -122,7 +121,6 @@ function initProfilePokerPlus(options) {
   var pokerPlusStatsActivePeriod = "week";
   var POKERPLUS_LOCAL_CIPHERTEXT_KEY = "poker_profile_pokerplus_ciphertext";
   try { localStorage.removeItem(POKERPLUS_LOCAL_CIPHERTEXT_KEY); } catch {}
-  var POKERPLUS_AUTO_REFRESH_AT_KEY = "poker_profile_pokerplus_auto_refresh_at";
   var POKERPLUS_PROFILE_SESSION_CACHE_KEY = "poker_profile_pokerplus_last_linked_v1";
   var POKERPLUS_PROFILE_SESSION_CACHE_MAX_AGE = 30 * 60 * 1000;
   var pokerPlusRatingRetryTimer = null;
@@ -284,17 +282,11 @@ function initProfilePokerPlus(options) {
     return id ? POKERPLUS_LOCAL_CIPHERTEXT_KEY + ":" + id : POKERPLUS_LOCAL_CIPHERTEXT_KEY;
   }
 
-  function pokerPlusAutoRefreshAtKey(accountId) {
-    var id = String(accountId || "").trim();
-    return id ? POKERPLUS_AUTO_REFRESH_AT_KEY + ":" + id : POKERPLUS_AUTO_REFRESH_AT_KEY;
-  }
-
   // The saved key belongs to the authenticated server account. Never replay a
   // browser-wide key, including legacy keys left behind on shared devices.
   function markPokerPlusKeySaved(accountId) {
     if (!accountId) return;
     clearPokerPlusLocalCiphertext(accountId);
-    try { localStorage.setItem("p21:auto-key:"+accountId,"1"); } catch {}
   }
 
   function clearPokerPlusLocalCiphertext(accountId) {
@@ -303,38 +295,6 @@ function initProfilePokerPlus(options) {
       localStorage.removeItem(pokerPlusLocalCiphertextKey(accountId));
       localStorage.removeItem(POKERPLUS_LOCAL_CIPHERTEXT_KEY);
     } catch (eClearLocalP21Key) {}
-  }
-
-  function readPokerPlusAutoRefreshAt(accountId) {
-    try {
-      var raw = localStorage.getItem(pokerPlusAutoRefreshAtKey(accountId)) || localStorage.getItem(POKERPLUS_AUTO_REFRESH_AT_KEY) || "";
-      var n = Number(raw);
-      return isFinite(n) ? n : 0;
-    } catch (eReadP21AutoRefresh) {
-      return 0;
-    }
-  }
-
-  function writePokerPlusAutoRefreshAt(accountId, value) {
-    var n = Number(value) || Date.now();
-    try {
-      localStorage.setItem(POKERPLUS_AUTO_REFRESH_AT_KEY, String(n));
-      localStorage.setItem(pokerPlusAutoRefreshAtKey(accountId), String(n));
-    } catch (eWriteP21AutoRefresh) {}
-  }
-
-  function shouldAutoRefreshPokerPlus() {
-    if (pokerPlusBinding || !pokerPlusProfileLinked || pokerPlusProfileLoading || pokerPlusAutoRefreshPromise) return false;
-    if (!pokerPlusAccountId) return false;
-    try {
-      if (localStorage.getItem(pokerPlusLocalCiphertextKey(pokerPlusAccountId))) markPokerPlusKeySaved(pokerPlusAccountId);
-      if (!localStorage.getItem("p21:auto-key:"+pokerPlusAccountId)) return false;
-    } catch { return false; }
-    var now = Date.now();
-    if (pokerPlusLastSyncedAt && now - pokerPlusLastSyncedAt < POKERPLUS_AUTO_REFRESH_INTERVAL_MS) return false;
-    var lastAttemptAt = readPokerPlusAutoRefreshAt(pokerPlusAccountId);
-    if (lastAttemptAt && now - lastAttemptAt < POKERPLUS_AUTO_REFRESH_INTERVAL_MS) return false;
-    return true;
   }
 
   function auth() {
@@ -2087,21 +2047,20 @@ function initProfilePokerPlus(options) {
   }
 
   function maybeAutoRefreshPokerPlus() {
-    if (!shouldAutoRefreshPokerPlus()) return;
-    var state = syncVisibility();
-    if (!state.isVerified || state.isGuest) return;
-    writePokerPlusAutoRefreshAt(pokerPlusAccountId, Date.now());
-    try {
-      pokerPlusAutoRefreshPromise = pokerPlusRunFinally(
-        Promise.resolve(loadProfile(true, { silent: true, auto: true })).catch(function () {}),
-        function () {
-          pokerPlusAutoRefreshPromise = null;
-        }
-      );
-    } catch (eAutoP21Refresh) {
-      pokerPlusAutoRefreshPromise = null;
+    if (!pokerPlusBinding && pokerPlusProfileLinked && !pokerPlusProfileLoading &&
+        Date.now() - pokerPlusLastSyncedAt >= POKERPLUS_AUTO_REFRESH_INTERVAL_MS) {
+      window.poker21RefreshIfStale?.();
     }
   }
+
+  window.addEventListener("poker21-stats-updated", function (event) {
+    var owner = pokerPlusOwner();
+    Promise.resolve(pokerPlusActiveLoadPromise).catch(function () {}).then(function () {
+      if (owner !== pokerPlusOwner() || pokerPlusBinding || pokerPlusButtonRefreshPromise ||
+          !pokerPlusAccountId || event.detail?.accountId !== pokerPlusAccountId) return;
+      return loadProfile(false, {silent:true});
+    }).catch(function () {});
+  });
 
   function bindPokerPlus() {
     if (pokerPlusBinding || pokerPlusButtonRefreshPromise) return;
