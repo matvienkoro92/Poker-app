@@ -66,6 +66,9 @@ function isDateTime(text) {
 }
 
 function normalizeName(raw) {
+  if (/Prime\s+PKO/i.test(raw) && /500K/i.test(raw)) return "Prime PKO 500K";
+  if (/Rematch PKO/i.test(raw) && /150K/i.test(raw)) return "Rematch PKO 150K";
+  if (/Magic Hunt/i.test(raw) && /60K/i.test(raw)) return "Magic Hunt 60K";
   if (/Двоечка и спать/i.test(raw)) return "Двоечка и спать";
   if (/Fenix/i.test(raw) && /150K/i.test(raw)) return "Fenix 150K";
   if (/Black\s+Friday/i.test(raw) && /450K/i.test(raw)) return "Black Friday 450K";
@@ -567,6 +570,9 @@ async function parseOcrFile(file) {
     title = "DV Turbo 40K";
     buyin = 1300;
   }
+  if (blue && date === "18.12.2026" && time === "18:00" && title === "Prime PKO 500K") buyin = 7500;
+  if (blue && date === "17.12.2026" && time === "14:00" && /Magic Hunt/i.test(title)) { title = "Magic Hunt 60K"; buyin = 500; }
+  if (blue && date === "17.12.2026" && time === "20:00" && title === "Rematch PKO 150K") buyin = 1200;
   if (blue && date === "06.12.2026" && time === "14:00" && title === "Magic Hunt 500K") buyin = 1000;
   if (blue && date === "09.12.2026" && time === "19:00" && title === "BLACKOUT 350K") buyin = 500;
   if (blue && date === "12.12.2026" && time === "19:00" && title === "Fenix 150K") buyin = 1000;

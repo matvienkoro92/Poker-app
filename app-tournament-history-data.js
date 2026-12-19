@@ -1292,6 +1292,21 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             10260
           ]
         ]
+      ],
+      [
+        "17.12.2026",
+        [
+          [
+            2,
+            "Baldendi",
+            19000
+          ],
+          [
+            3,
+            "ПокерМанки",
+            14620
+          ]
+        ]
       ]
     ]
   },
@@ -1670,6 +1685,16 @@ var HOME_TOURNAMENT_HISTORY_BY_WEEKDAY = {
             2,
             "Neo777",
             41940.28
+          ]
+        ]
+      ],
+      [
+        "18.12.2026",
+        [
+          [
+            1,
+            "Luck_is_Suck",
+            38415.62
           ]
         ]
       ]
@@ -2123,6 +2148,6 @@ HOME_TOURNAMENT_HISTORY_BY_WEEKDAY[1].cupResults = [["09.03.2026",[[1,"Prushnik"
 HOME_TOURNAMENT_HISTORY_BY_WEEKDAY[2].cupResults = [["03.03.2026",[[1,"Виктор",30300]]],["17.03.2026",[[1,"GetHigh",32090]]],["24.03.2026",[[1,"kriak",31000]]],["07.04.2026",[[1,"KamepuHa",32370]]],["21.04.2026",[[1,"doss93",29000]]],["28.04.2026",[[1,"Shkarubo",27710]]],["26.05.2026",[[1,"Shkarubo",37400]]],["09.06.2026",[[1,"COBRA",32500]]],["30.06.2026",[[1,"Пряник",40300]]],["18.08.2026",[[1,"Stepchik",37800]]],["08.09.2026",[[1,"AliySvin",37300]]],["13.10.2026",[[1,"AliPetuhov",37300]]],["20.10.2026",[[1,"MaxVerstappen",40300]]],["10.11.2026",[[1,"kriak",39800]]],["17.11.2026",[[1,"WiNifly",39300]]],["08.12.2026",[[1,"Pentagrammall",44200]]],["15.12.2026",[[1,"Бабник",44400]]]];
 HOME_TOURNAMENT_HISTORY_BY_WEEKDAY[3].cupResults = [["04.03.2026",[[1,"Sergo$",14680]]],["25.03.2026",[[1,"Ksuha",14500]]],["15.04.2026",[[1,"doss93",14870]]],["06.05.2026",[[1,"kriak",14500]]],["20.05.2026",[[1,"mamalena",19260]]],["22.07.2026",[[1,"WildBoar",19900]]],["16.09.2026",[[1,"RedRocket🚀",65675]]],["23.09.2026",[[1,"ШАХиМАТ",78475]]],["30.09.2026",[[1,"Waaar",31500]]],["07.10.2026",[[1,"Coo1er91",91250]]],["14.10.2026",[[1,"Rifa",83250]]],["21.10.2026",[[1,"игрунка",98175]]],["28.10.2026",[[1,"Rifa",86000]]]];
 HOME_TOURNAMENT_HISTORY_BY_WEEKDAY[4].cupResults = [["05.03.2026",[[1,"FrankL",48100]]],["19.03.2026",[[1,"Coo1er91",95100]]],["02.04.2026",[[1,"kriak",65900]]],["16.04.2026",[[1,"WiNifly",58700]]],["30.04.2026",[[1,"ПокерМанки",37550]]],["11.06.2026",[[1,"Waaar",61180]]],["25.06.2026",[[1,"ПокерМанки",99800]]],["02.07.2026",[[1,"ПашаACK",69680]]],["23.07.2026",[[1,"GUCCI",26420]]],["30.07.2026",[[1,"Whenstarzz",35560]]],["06.08.2026",[[1,"MissClick",16480]]],["13.08.2026",[[1,"Twisted-fate_08",32140]]],["10.09.2026",[[1,"Shkarubo",33770]]],["24.09.2026",[[1,"Prushnik",46990]]],["15.10.2026",[[1,"Zeus",39450]]],["29.10.2026",[[1,"Бабник",43800]]],["05.11.2026",[[1,"Luck_is_Suck",50460]]],["19.11.2026",[[1,"YuraK700",23660]]]];
-HOME_TOURNAMENT_HISTORY_BY_WEEKDAY[5].cupResults = [["13.03.2026",[[1,"TonniHalf",41968.72]]],["27.03.2026",[[1,"Рамиль01",29639.61]]],["03.04.2026",[[1,"WiNifly",30519.3]]],["17.04.2026",[[1,"Y-gin",27001.9]]],["08.05.2026",[[1,"Coo1er91",23100.42]]],["15.05.2026",[[1,"ПокерМанки",27089.88]]],["22.05.2026",[[1,"Proxor",32650.8]]],["19.06.2026",[[1,"Бабник",29261.05]]],["03.07.2026",[[1,"Ksuha🐉",39516.25]]],["10.07.2026",[[1,"😘ЛяЛя🤢",40332.47]]],["24.07.2026",[[1,"@Felix",45767.8]]],["07.08.2026",[[1,"FrankL",35781.18]]],["14.08.2026",[[1,"Damir86rus",40743.92]]],["04.09.2026",[[1,"FrankL",42829.62]]],["18.09.2026",[[1,"IIIIII",37878.14]]],["25.09.2026",[[1,"Coo1er91",35360.62]]],["02.10.2026",[[1,"Coo1er91",43014.61]]],["23.10.2026",[[1,"CD_u_Dymau",41211.93]]],["30.10.2026",[[1,"BlackJackovich",47597.35]]],["20.11.2026",[[1,"FrankL",52992.98]]],["04.12.2026",[[1,"51region",43035.04]]],["11.12.2026",[[1,"Waaar",41340.32]]]];
+HOME_TOURNAMENT_HISTORY_BY_WEEKDAY[5].cupResults = [["13.03.2026",[[1,"TonniHalf",41968.72]]],["27.03.2026",[[1,"Рамиль01",29639.61]]],["03.04.2026",[[1,"WiNifly",30519.3]]],["17.04.2026",[[1,"Y-gin",27001.9]]],["08.05.2026",[[1,"Coo1er91",23100.42]]],["15.05.2026",[[1,"ПокерМанки",27089.88]]],["22.05.2026",[[1,"Proxor",32650.8]]],["19.06.2026",[[1,"Бабник",29261.05]]],["03.07.2026",[[1,"Ksuha🐉",39516.25]]],["10.07.2026",[[1,"😘ЛяЛя🤢",40332.47]]],["24.07.2026",[[1,"@Felix",45767.8]]],["07.08.2026",[[1,"FrankL",35781.18]]],["14.08.2026",[[1,"Damir86rus",40743.92]]],["04.09.2026",[[1,"FrankL",42829.62]]],["18.09.2026",[[1,"IIIIII",37878.14]]],["25.09.2026",[[1,"Coo1er91",35360.62]]],["02.10.2026",[[1,"Coo1er91",43014.61]]],["23.10.2026",[[1,"CD_u_Dymau",41211.93]]],["30.10.2026",[[1,"BlackJackovich",47597.35]]],["20.11.2026",[[1,"FrankL",52992.98]]],["04.12.2026",[[1,"51region",43035.04]]],["11.12.2026",[[1,"Waaar",41340.32]]],["18.12.2026",[[1,"Luck_is_Suck",38415.62]]]];
 HOME_TOURNAMENT_HISTORY_BY_WEEKDAY[6].cupResults = [["18.07.2026",[[1,"ПокерМанки",101784.38]]],["29.07.2026",[[1,"Waaar",107369.69]]],["05.08.2026",[[1,"Proxor",93820.32]]],["29.08.2026",[[1,"FrankL",127345.34]]],["09.09.2026",[[1,"ПокерМанки",73198.45]]],["26.09.2026",[[1,"FishKopcheny",91768.76]]],["14.11.2026",[[1,"ПокерМанки",40816.45]]],["05.12.2026",[[1,"Coo1er91",54994.77]]],["12.12.2026",[[1,"RS888",45541.24]]]];
-var HOME_EVENING_CUP_WINNERS = [["FishKopcheny","FrankL","Luck_is_Suck","Rifa","Waaar"],["Adam1993","Aza32","Local","Luck_is_Suck","MaxVerstappen","Proxor","Prushnik","Stepchik","Tanechka","WiNifly","Y-gin","kriak","myhomor4ik","time2bass","Бабник","Дикий","ПСИХ","ПокерМанки","абыРвалГ"],["AliPetuhov","AliySvin","COBRA","GetHigh","KamepuHa","MaxVerstappen","Pentagrammall","Shkarubo","Stepchik","WiNifly","doss93","kriak","Бабник","Виктор","Пряник"],["Coo1er91","Ksuha","RedRocket🚀","Rifa","Sergo$","Waaar","WildBoar","doss93","kriak","mamalena","ШАХиМАТ","игрунка"],["Coo1er91","FrankL","GUCCI","Luck_is_Suck","MissClick","Prushnik","Shkarubo","Twisted-fate_08","Waaar","Whenstarzz","WiNifly","YuraK700","Zeus","kriak","Бабник","ПашаACK","ПокерМанки"],["51region","@Felix","BlackJackovich","CD_u_Dymau","Coo1er91","Damir86rus","FrankL","IIIIII","Ksuha🐉","Proxor","TonniHalf","Waaar","WiNifly","Y-gin","Бабник","ПокерМанки","Рамиль01","😘ЛяЛя🤢"],["Coo1er91","FishKopcheny","FrankL","Proxor","RS888","Waaar","ПокерМанки"]];
+var HOME_EVENING_CUP_WINNERS = [["FishKopcheny","FrankL","Luck_is_Suck","Rifa","Waaar"],["Adam1993","Aza32","Local","Luck_is_Suck","MaxVerstappen","Proxor","Prushnik","Stepchik","Tanechka","WiNifly","Y-gin","kriak","myhomor4ik","time2bass","Бабник","Дикий","ПСИХ","ПокерМанки","абыРвалГ"],["AliPetuhov","AliySvin","COBRA","GetHigh","KamepuHa","MaxVerstappen","Pentagrammall","Shkarubo","Stepchik","WiNifly","doss93","kriak","Бабник","Виктор","Пряник"],["Coo1er91","Ksuha","RedRocket🚀","Rifa","Sergo$","Waaar","WildBoar","doss93","kriak","mamalena","ШАХиМАТ","игрунка"],["Coo1er91","FrankL","GUCCI","Luck_is_Suck","MissClick","Prushnik","Shkarubo","Twisted-fate_08","Waaar","Whenstarzz","WiNifly","YuraK700","Zeus","kriak","Бабник","ПашаACK","ПокерМанки"],["51region","@Felix","BlackJackovich","CD_u_Dymau","Coo1er91","Damir86rus","FrankL","IIIIII","Ksuha🐉","Luck_is_Suck","Proxor","TonniHalf","Waaar","WiNifly","Y-gin","Бабник","ПокерМанки","Рамиль01","😘ЛяЛя🤢"],["Coo1er91","FishKopcheny","FrankL","Proxor","RS888","Waaar","ПокерМанки"]];

@@ -1767,4 +1767,30 @@ var SUMMER_RATING_IMAGES_LEAGUE1 = {
     "rating-compressed-preview/rating-15-12-2026-league1-turbina-500s-pko-2-3-22h.jpg",
     "rating-compressed-preview/rating-15-12-2026-league1-black-magic-80k-23h.jpg"
   ]
+,
+  "16.12.2026": [
+    "rating-compressed-preview/rating-16-12-2026-league1-super-ko-2-3-120k-00h.jpg",
+    "rating-compressed-preview/rating-16-12-2026-league1-hot-bounty-2-3-40k-16h.jpg",
+    "rating-compressed-preview/rating-16-12-2026-league1-boevoj-kosar-18h.jpg",
+    "rating-compressed-preview/rating-16-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
+  ]
+,
+  "17.12.2026": [
+    "rating-compressed-preview/rating-17-12-2026-league1-magic-hunt-60k-14h.jpg",
+    "rating-compressed-preview/rating-17-12-2026-league1-rematch-pko-150k-20h.jpg",
+    "rating-compressed-preview/rating-17-12-2026-league1-super-pyatihatka-21h.jpg",
+    "rating-compressed-preview/rating-17-12-2026-league1-blackout-220k-21h.jpg",
+    "rating-compressed-preview/rating-17-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
+  ]
+,
+  "18.12.2026": [
+    "rating-compressed-preview/rating-18-12-2026-league1-dv-rebuy-12h.jpg",
+    "rating-compressed-preview/rating-18-12-2026-league1-dv-bounty-100k-13h.jpg",
+    "rating-compressed-preview/rating-18-12-2026-league1-pyatnica-progressiv-18h.jpg",
+    "rating-compressed-preview/rating-18-12-2026-league1-black-friday-450k-18h.jpg",
+    "rating-compressed-preview/rating-18-12-2026-league1-prime-pko-500k-18h.jpg",
+    "rating-compressed-preview/rating-18-12-2026-league1-super-pyatihatka-20h.jpg",
+    "rating-compressed-preview/rating-18-12-2026-league1-lucky-slot-150k-20h.jpg",
+    "rating-compressed-preview/rating-18-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
+  ]
 };
