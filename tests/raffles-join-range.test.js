@@ -11,7 +11,7 @@ const join = new vm.Script([
 ].join('\n'));
 
 // Run the join branch through the atomic write with isolated profile, Telegram and Redis fixtures.
-async function register(level, raffle, action="join", binding="111111", gate={ok:true}) {
+async function register(level, raffle, action="join", binding="111111", gate={ok:true},xp=null) {
   let saved;
   const response = await join.runInNewContext({
     ...core, ...require('../lib/raffle-player-level-requirements'),
@@ -24,7 +24,7 @@ async function register(level, raffle, action="join", binding="111111", gate={ok
     isRaffleAccountSubscriber:()=>true, resolveRaffleTelegramGateMemberId:()=> 'tg_123',
     checkTelegramParticipationGate:(_id,_token,opts)=>{assert.equal(opts.botFirst,true);return gate}, BOT_TOKEN:'',RAFFLE_CHANNEL:'',
     resolveRaffleViewerPokerPlusStatus:()=>{assert.ok(binding);return {level,points:0}}, POKER_PROFILE_LEVEL_BANDS:[],
-    require:name=>name.endsWith('raffle-prize-totals') ? require('../lib/raffle-prize-totals') : name.endsWith('seating-penalties') ? {...require('../lib/raffle-seating-penalties'),penaltyCount:()=>0} :
+    require:name=>name.endsWith('raffle-activity') ? require('../lib/raffle-activity') : name.endsWith('raffle-prize-totals') ? require('../lib/raffle-prize-totals') : name.endsWith('seating-penalties') ? {...require('../lib/raffle-seating-penalties'),penaltyCount:()=>0} :
       {businessEventWrites:()=>({commands:[],values:[]})},
     participantIdentityConflict:()=>null, raffleParticipantPokerPlusConflict:()=>null,
     hydrateRaffleParticipantNamesFromRedis:raffle=>({raffle}), sanitizeRaffleForViewer:r=>r,
@@ -32,7 +32,13 @@ async function register(level, raffle, action="join", binding="111111", gate={ok
     RAFFLE_IPS_PREFIX:'ip:',RAFFLE_DEVICES_PREFIX:'devices:',CHAT_DISPLAY_NAMES_KEY:'names',
     USERNAMES_KEY:'users',RAFFLE_ACTIVE_IDS_KEY:'active',RAFFLE_PUBLIC_LIST_CACHE_KEY:'list',
     RAFFLE_SUMMARY_CACHE_KEY:'summary',RAFFLE_ARCHIVE_INDEX_CACHE_KEY:'archive',
-    RAFFLE_PARTICIPANTS_DATA_PREFIX:'p:',rawRedisPipeline:null,
+    RAFFLE_PARTICIPANTS_DATA_PREFIX:'p:',rawRedisPipeline:async commands=>commands.map(([op,key])=>{
+      const prefix=require('../lib/poker21-activity').PREFIX;
+      const total=[xp||0,0,0,0,0,0,0];
+      const data=key===prefix+'latest' ? {at:Date.now()-(xp==='stale'?86400000*2:60000),total,id:binding} :
+        key.startsWith(prefix) && !key.endsWith("error") && xp!=null ? {id:binding,start:total.map(()=>0)} : null;
+      return {result:op==='HMGET'?[JSON.stringify(data)]:null};
+    }),
     redisPipeline:(commands,opts)=>commands.map(([op,key,value])=>{
       if(op==='HMGET') return {result:['1','2','150000',null,null]};
       if(op==='GET') return {result:JSON.stringify({id:'test',status:'active',participants:[],endDate:'2099-01-01',...raffle})};
@@ -88,4 +94,35 @@ test('personal stats are returned only on acceptance',async()=>{
  assert.equal((await register(0,raffle,'check-participation')).data.playerStats,undefined);
  assert.deepEqual((await register(0,raffle)).data.playerStats,{wins:2,amount:1500});
  assert.equal((await register(0,{...raffle,participants:[{userId:'tg_123'}]})).data.playerStats.wins,2);
+});
+
+test('One XP threshold applies to one prize, including tickets and non-breaking spaces',()=>{
+  const {requirement}=require('../lib/raffle-activity');
+  for(const [text,xp] of [['200 ₽',0],['499р',0],['Билет 500 руб.',5000],['1 000 ₽ на кеш 20/40',5000],['2 999 ₽',5000],['3 000 ₽',5000],['5000 ₽',5000],['10 000 ₽',5000],['Билет 18:00',0]]) assert.equal(requirement(text),xp,text);
+});
+test('join and preview enforce server activity and preserve levels, grace and stale checks',async()=>{
+  const raffle={accessLevel:10,groups:[{count:7,prize:"1000 ₽"}]};
+  const run=(xp,action="join",lvl=10)=>register(lvl,raffle,action,"111111",{ok:true},xp);
+  assert.equal((await run(4999,"check-participation")).data.activity.ok,false);
+  for(const xp of [0,4999,"stale"]){
+    const res=await run(xp);
+    assert.equal(res.data.code,"RAFFLE_ACTIVITY_REQUIRED");
+    assert.equal(res.saved,undefined);
+  }
+  assert.ok((await run(5000)).saved);
+  assert.ok((await run(null)).saved);
+  assert.equal((await run(50000,"join",9)).status,403);
+});
+test('XP-restricted ticket groups cannot win by reroll',async()=>{
+  const raffle={groups:[{accessLevel:1,count:1,prize:"200 ₽"},{accessLevel:10,count:1,prize:"5000 ₽"}]};
+  const {saved,data}=await register(15,raffle,"join","111111",{ok:true},3200); assert.ok(saved,JSON.stringify(data));
+  assert.deepEqual(saved.participants[0].ticketGroups.map(t=>t.groupIndex),[0]);
+  assert.equal(core.raffleParticipantEligibleForGroupDraw(saved,saved.participants[0],1),false);
+});
+test('admin can require activity for small prizes or waive only XP for expensive prizes',async()=>{
+  const run=(mode,prize,level=10)=>register(level,{activityMode:mode,accessLevel:10,groups:[{count:1,prize}]},"join","111111",{ok:true},4150);
+  assert.equal((await run("required","200 ₽")).data.code,"RAFFLE_ACTIVITY_REQUIRED");
+  assert.ok((await run("auto","200 ₽")).saved);
+  assert.ok((await run("off","10 000 ₽")).saved);
+  assert.equal((await run("off","10 000 ₽",9)).status,403);
 });

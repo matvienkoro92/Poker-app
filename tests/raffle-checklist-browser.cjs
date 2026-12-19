@@ -5,7 +5,7 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
 (async () => {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({viewport:{width:375,height:700}});
+    const page = await browser.newPage({viewport:{width:390,height:844}});
     await page.setContent('<body style="background:#00120c;font-family:Arial"><div id="app"><div class="view" data-view="raffles" style="container-type:inline-size"><div id="rafflesActiveChooser" class="draw-grid"><article class="draw-card draw-card--sapphire"><h3>Кеш-приз</h3><strong class="draw-sum">10 000 ₽</strong><button class="draw-join">Участвовать</button></article></div></div></div>');
     await page.route('https://test.local/raffle-participation.webp', route => route.fulfill({path:'assets/raffle-participation.webp'}));
     await page.route("https://test.local/raffle-joined.webp", route => route.fulfill({path:"assets/raffle-joined.webp"}));
@@ -15,7 +15,8 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
       let guest=true, checks=0, joins=0, next, route;
       const getRafflesActiveById=()=>({}), raffleLevelRules=()=>[{min:0}], rafflesViewerNeedsLoginForParticipation=()=>guest;
       const pokerGuestOrAuthedPostBody=b=>b,parseRaffleActionResponse=d=>d;
-      const fetch=async (_,opts)=>JSON.parse(opts.body).action==='check-participation'?(checks++,next):null;
+      const fetch=async (_,opts)=>JSON.parse(opts.body).action==='check-participation'?(checks++,next):
+        (next.activity={ok:true,thresholds:[5000],required:5000,xp30:5100},{ok:true,profile:{activity:next.activity}});
       const handleRafflesActiveChooserAction=btn=>{joins++;btn.closest("dialog").showJoined({endDate:"2026-12-16T17:30:00Z"})};
       for(const type of ['raffle-login','raffle-link']) window.addEventListener(type,e=>route=e.type+e.detail);
       ${code}
@@ -33,7 +34,8 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
     });
     const primary = panel.locator('.draw-steps > button:not(.draw-rule)');
     assert.equal(await primary.innerText(),'Разрешить уведомления');
-    assert.equal(await panel.locator('.is-met').count(),1);
+    assert.doesNotMatch(await panel.innerText(), /Аккаунт Two Aces/);
+    assert.equal(await panel.locator('.is-met').count(),0);
     await primary.click();
     assert.match(await panel.innerText(),/Для участия разреши/);
     assert.equal(await page.evaluate(()=>checks),1);
@@ -63,6 +65,18 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
     assert.match(await panel.innerText(),/Уровень 5\+ · У тебя 3/);
     assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
     if(process.env.RAFFLE_SCREENSHOT) await page.screenshot({path:process.env.RAFFLE_SCREENSHOT});
+    await page.evaluate(()=>Object.assign(next,{levelOk:true,currentLevel:10,activity:{ok:false,stale:true,thresholds:[5000],required:5000}}));
+    await page.getByText('Проверить условия').click();
+    assert.equal(await panel.getByText('Подтвердить участие').count(),0);
+    await page.evaluate(()=>{next.activity={ok:false,required:5000,target:5000,xp30:4150};document.querySelector('dialog').close();openPanel()});
+    const activity=panel.getByText('Активный игрок',{exact:true});
+    assert.equal(await activity.getAttribute('class'),'draw-rule');
+    if(process.env.XP_PREVIEW) await panel.screenshot({path:'tmp/xp-join.png'});
+    await panel.getByText('Обновить активность').click();
+    if(process.env.XP_PREVIEW) await panel.screenshot({path:'tmp/xp-confirm.png'});
+    assert.equal(await activity.getAttribute('class'),'draw-rule is-met');
+    assert.equal(await panel.getByText('Подтвердить участие').count(),1);
+    await page.evaluate(()=>{delete next.activity;next.levelOk=false;document.querySelector('dialog').close();openPanel()});
     await page.evaluate(()=>Object.assign(next,{levels:[{min:0}],needsBinding:false,linked:false,currentLevel:0,levelOk:true,gate:{ok:true}}));
     await page.getByText('Проверить условия').click();
     assert.doesNotMatch(await panel.innerText(),/Poker21/);

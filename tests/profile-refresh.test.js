@@ -22,14 +22,17 @@ test('both profile refresh buttons share requests across repeated initialization
         requests.push(JSON.parse(options.body));
         replies.push(profile => resolve({status: 200, json: async () => ({ok: true, linked: true, accountId: 'ID1', profile})}));
       });
-      window.reply = nickname => replies.shift()({nickname, pokerPlusUserId: '21', syncedAt: Date.now(), totalCounter: {fee: 100}});
+      window.reply = nickname => replies.shift()({nickname, activity:{at:Date.now(),xp30:3210}, pokerPlusUserId: '21', syncedAt: Date.now(), totalCounter: {fee: 100}});
     });
     await page.addScriptTag({path: 'app-profile-pokerplus.js'});
     await page.evaluate(() => { initProfilePokerPlus(); initProfilePokerPlus(); initProfilePokerPlus(); });
     assert.equal(await page.evaluate(() => requests.length), 1);
     await page.evaluate(() => reply('Before'));
     await page.waitForFunction(() => document.getElementById('profilePokerPlusLinkedValue').textContent.includes('Before'));
+    assert.match(await page.locator('#profileActivity').textContent(),/Неактивный игрок/);
+    assert.match(await page.locator('#profileActivityValue').textContent(),/3\s210 XP/);
     await page.evaluate(() => {
+      document.getElementById('profileActivityRefresh').click();
       document.getElementById('profileStatusRefreshBtn').click();
       initProfilePokerPlus();
     });

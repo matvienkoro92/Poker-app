@@ -1654,7 +1654,38 @@ function initProfilePokerPlus(options) {
     }
   }
 
+  function renderActivity(profile, linked) {
+    var box = document.getElementById("profileActivity");
+    if (!box) return;
+    box.hidden = !linked;
+    if (!linked) return;
+    var a = profile?.activity;
+    var value = document.getElementById("profileActivityValue");
+    var label = box.querySelector(".activity-heading span");
+    var help = document.getElementById("profileActivityHelp");
+    help.onclick = function () { document.getElementById("activityGuide").showModal(); };
+    label.textContent = "Активность за 30 дней";
+    if (!a || a.unavailable) value.textContent = "Нет данных";
+    else if (a.stale || Date.now()-a.at>26*3600000) value.textContent = "Нужно обновить";
+    else if (a.xp30 == null) value.textContent = "Копим историю";
+    else {
+      var target = a.target || 5000;
+      var active = a.xp30 >= target;
+      label.textContent = active ? "🔥 Активный игрок" : "💤 Неактивный игрок";
+      value.textContent = a.xp30.toLocaleString("ru-RU") + " XP за 30 дней" +
+        (active ? "" : " · Осталось " + (target-a.xp30).toLocaleString("ru-RU") + " XP");
+    }
+    var btn = document.getElementById("profileActivityRefresh");
+    btn.onclick = async function () {
+      btn.disabled = true;
+      btn.textContent = "Обновляем…";
+      try { await refreshPokerPlusFromButton(); }
+      finally { btn.disabled = false; btn.textContent = "Обновить активность"; }
+    };
+  }
+
   function renderProfile(profile, linked) {
+    renderActivity(profile, linked);
     pokerPlusGameExperience=Math.max(0,Number(profile&&profile.gameExperience)||0);
     var p = profile && typeof profile === "object" ? profile : null;
     if (linked && p && p.statsPending && pokerPlusProfileHasOnlyZeroStats(p)) {

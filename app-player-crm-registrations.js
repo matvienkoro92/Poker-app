@@ -204,6 +204,7 @@ function initPlayerCrmPokerPlusRuntime(ctx) {
   }
 
   function sortValue(row, field) {
+    if (["xp7","xp30","activityAt","raffleIssued"].includes(field)) return row[field] == null ? null : row[field];
     if (field === "linkedAt") return pokerPlayerCrmSortDateValue(row && row.linkedAt);
     if (field === "hands") return Number(row && row.hands) || 0;
     if (field === "fee") return Number(row && row.fee) || 0;
@@ -224,24 +225,50 @@ function initPlayerCrmPokerPlusRuntime(ctx) {
     var field = state.pokerPlusSortField || "level";
     var dir = state.pokerPlusSortDir || "desc";
     return "<thead><tr>" +
-      pokerPlayerCrmSortableTh(esc, "pokerplus", "linkedAt", "Дата", field, dir) +
-      (compact ? "" : "<th>Аккаунт</th>") + "<th>" + (compact ? "Poker21" : "Poker21 ID") + "</th><th>Ник</th>" +
+      "<th>Ник</th>" +
       pokerPlayerCrmSortableTh(esc, "pokerplus", "level", "Уровень", field, dir) +
+      pokerPlayerCrmSortableTh(esc, "pokerplus", "xp7", "XP · 7 дн.", field, dir) +
+      pokerPlayerCrmSortableTh(esc, "pokerplus", "xp30", "XP · 30 дн.", field, dir) +
+      pokerPlayerCrmSortableTh(esc, "pokerplus", "activityAt", "Обновление XP", field, dir) +
+      pokerPlayerCrmSortableTh(esc, "pokerplus", "raffleIssued", "Розыгрыши · ₽", field, dir) +
+      pokerPlayerCrmSortableTh(esc, "pokerplus", "linkedAt", "Привязка", field, dir) +
+      (compact ? "" : "<th>Аккаунт</th>") + "<th>" + (compact ? "Poker21" : "Poker21 ID") + "</th>" +
       pokerPlayerCrmSortableTh(esc, "pokerplus", "fee", "Fee", field, dir) +
       pokerPlayerCrmSortableTh(esc, "pokerplus", "hands", "Раздач", field, dir) +
       "<th>Email</th>" +
     "</tr></thead>";
   }
 
+  function activityNote(rows) {
+    var players = new Map();
+    rows.forEach(function (row) {
+      var id = row.pokerPlusUserId || row.accountId;
+      var prev = players.get(id);
+      if (!prev || (row.activityAt || 0) > (prev.activityAt || 0)) players.set(id, row);
+    });
+    var known = Array.from(players.values()).filter(function (row) { return row.xp30 != null; });
+    var avg = known.length ? intFmt(Math.round(known.reduce(function(sum,row){ return sum + row.xp30; },0) / known.length)) : "—";
+    return '<div class="player-crm__activity-note"><strong>Опыт Poker21 за 30 дней · в среднем ' + esc(avg) +
+      ' XP</strong><br>Есть данные у ' + known.length + ' из ' + players.size + ' игроков Poker21' +
+      '. Учитываем кеш, МТТ и СНГ за 30 дней по МСК до последнего обновления включительно. Прочерк означает, что данных недостаточно. В розыгрышах показаны выданные призы за всё время.</div>';
+  }
+
   function tableRow(r, compact) {
     var linkedLabel = dateTime(r.linkedAt);
+    var status = r.activityError === "missing" ? "Нужен ключ" : r.activityError ? "Сбой обновления" :
+      r.activityAt && Date.now() - r.activityAt > 26 * 3600000 ? "Устарело" : "";
+    var stamp = r.activityAt ? dateTime(r.activityAt) : "—";
     if (compact) linkedLabel = linkedLabel.replace(/^(\d{2}\.\d{2}\.)\d{2}(\d{2}),?\s*/, "$1$2 ");
     return "<tr>" +
+      "<td>" + esc(r.nickname || "—") + "</td>" +
+      "<td>" + esc(r.level || "—") + "</td>" +
+      '<td class="crm-xp">' + esc(r.xp7 == null ? "—" : intFmt(r.xp7)) + "</td>" +
+      '<td class="crm-xp">' + esc(r.xp30 == null ? "—" : intFmt(r.xp30)) + "</td>" +
+      "<td>" + esc(stamp) + (status ? '<small class="crm-xp-error">' + esc(status) + '</small>' : "") + "</td>" +
+      "<td>" + esc(r.raffleIssued == null ? "—" : money(r.raffleIssued)) + "</td>" +
       "<td>" + esc(linkedLabel) + "</td>" +
       (compact ? "" : "<td>" + esc(r.accountId || "—") + "</td>") +
       "<td>" + esc(r.pokerPlusUserId || "—") + "</td>" +
-      "<td>" + esc(r.nickname || "—") + "</td>" +
-      "<td>" + esc(r.level || "—") + "</td>" +
       "<td>" + esc(compact ? intFmt(r.fee || 0) : money(r.fee || 0)) + "</td>" +
       "<td>" + esc(intFmt(r.hands || 0)) + "</td>" +
       "<td>" + esc(r.email || "—") + "</td>" +
@@ -264,14 +291,14 @@ function initPlayerCrmPokerPlusRuntime(ctx) {
       el.innerHTML = summary + "<div class=\"player-crm__timeline-item\">По этим фильтрам пусто.</div>";
       return;
     }
-    el.innerHTML = summary + "<div class=\"player-crm__source-table-wrap\"><table class=\"player-crm__source-table player-crm__pokerplus-table\">" +
+    el.innerHTML = summary + activityNote(rows) + "<div class=\"player-crm__source-table-wrap\"><table class=\"player-crm__source-table player-crm__pokerplus-table\">" +
       tableHead(false) + "<tbody>" + sortRows(rows).map(function (row) { return tableRow(row, false); }).join("") + "</tbody></table></div>";
   }
 
   function renderPokerPlusModalList() {
-    var rows = (Array.isArray(state.pokerPlusAccounts) ? state.pokerPlusAccounts : []).filter(function (r) { return dateInSelectedPeriod(r && r.linkedAt); });
+    var rows = (Array.isArray(state.pokerPlusAccounts) ? state.pokerPlusAccounts : []).filter(function (r) { return state.pokerPlusAllBindings || dateInSelectedPeriod(r && r.linkedAt); });
     if (!rows.length) return "<div class=\"player-crm__timeline-item\">Привязанных аккаунтов Poker21 пока нет.</div>";
-    return "<div class=\"player-crm__modal-content\"><div class=\"player-crm__source-table-wrap\"><table class=\"player-crm__source-table player-crm__pokerplus-table player-crm__pokerplus-table--modal\">" +
+    return "<div class=\"player-crm__modal-content\">" + activityNote(rows) + "<div class=\"player-crm__source-table-wrap\"><table class=\"player-crm__source-table player-crm__pokerplus-table player-crm__pokerplus-table--modal\">" +
       tableHead(true) + "<tbody>" + sortRows(rows).map(function (row) { return tableRow(row, true); }).join("") + "</tbody></table></div></div>";
   }
 
@@ -285,8 +312,8 @@ function initPlayerCrmPokerPlusRuntime(ctx) {
       if (document.body && noOpenDialogModals()) document.body.classList.remove("player-crm-dialog-modal-open");
       return;
     }
-    var rows = (Array.isArray(state.pokerPlusAccounts) ? state.pokerPlusAccounts : []).filter(function (r) { return dateInSelectedPeriod(r && r.linkedAt); });
-    if (subtitleEl) subtitleEl.textContent = periodLabel() + " · " + intFmt(rows.length) + " аккаунтов";
+    var rows = (Array.isArray(state.pokerPlusAccounts) ? state.pokerPlusAccounts : []).filter(function (r) { return state.pokerPlusAllBindings || dateInSelectedPeriod(r && r.linkedAt); });
+    if (subtitleEl) subtitleEl.textContent = (state.pokerPlusAllBindings ? "Все привязки" : periodLabel()) + " · " + intFmt(rows.length) + " аккаунтов";
     bodyEl.innerHTML = renderPokerPlusModalList();
     modal.hidden = false;
     if (document.body) document.body.classList.add("player-crm-dialog-modal-open");

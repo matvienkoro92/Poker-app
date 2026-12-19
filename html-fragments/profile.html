@@ -133,6 +133,27 @@
                   </section>
                 </div>
               </div>
+              <div class="profile-activity" id="profileActivity" hidden>
+                <div class="activity-heading"><span>Активность за 30 дней</span><button type="button" id="profileActivityHelp" aria-label="Как набрать опыт активности" aria-haspopup="dialog">?</button></div>
+                <dialog id="activityGuide" aria-labelledby="activityGuideTitle">
+                  <h3 id="activityGuideTitle">🔥 Активный игрок</h3>
+                  <p class="activity-target"><b>5 000 XP</b> за 30 дней</p>
+                  <p>Открывает розыгрыши для активных игроков.</p>
+                  <div class="activity-cash"><b>Кеш</b><span>1 ₽ рейка = 1 XP</span></div>
+                  <table aria-label="Итого XP за один турнир Poker21">
+                    <thead><tr><th>XP за турнир</th><th>MTT</th><th>SNG</th></tr></thead>
+                    <tbody>
+                      <tr><td>Без призов</td><td>300</td><td>60</td></tr>
+                      <tr><td>В призах, кроме 1-го</td><td>1 000</td><td>200</td></tr>
+                      <tr><td>Победа</td><td>3 300</td><td>460</td></tr>
+                    </tbody>
+                  </table>
+                  <p class="activity-note">Учитываем только игры в Poker21.<br>Уровень сохраняется.</p>
+                  <form method="dialog"><button>Понятно</button></form>
+                </dialog>
+                <strong id="profileActivityValue" aria-live="polite"></strong>
+                <button type="button" id="profileActivityRefresh">Обновить активность</button>
+              </div>
             </section>
             <div class="profile-achievements-showcase__rating-total" id="profileRatingTotal" data-profile-club-panel></div>
             <section class="profile-friends profile-friends--loading" id="profileFriendsPanel" data-profile-friends-panel aria-label="Друзья" aria-busy="true">

@@ -1085,7 +1085,7 @@ function profileRaffleRewardLevel(value) {
 
 
 function profileRenderLevelRewards(status) {
-  var anchor = document.getElementById("profilePublicHero");
+  var anchor = document.getElementById("profileActivity") || document.getElementById("profilePublicHero");
   var showcase = document.querySelector("#profilePublicShowcase > .garage-showcase--profile");
   if (!anchor) return;
   var block = document.getElementById("profileLevelRewards");

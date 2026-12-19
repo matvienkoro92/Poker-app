@@ -122,6 +122,7 @@
     }
   },
   "crons": [
+    { "path": "/api/cron-poker21-activity", "schedule": "*/5 * * * *" },
     { "path": "/api/cron-exchange", "schedule": "* * * * *" },
     { "path": "/api/cron-support-timer", "schedule": "* * * * *" },
     { "path": "/api/cron-tournament-bet-close", "schedule": "* * * * *" },

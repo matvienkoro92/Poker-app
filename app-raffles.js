@@ -2442,6 +2442,35 @@ function initRaffles() {
         button("Повторить",requestNotifications);
       } finally { waiting = false; }
     }
+    async function refreshActivity() {
+      if (waiting) return;
+      waiting = true;
+      content.textContent = "Обновляем активность Poker21…";
+      const controller = new AbortController();
+      const timer = setTimeout(()=>controller.abort(),20000);
+      try {
+        const syncRequestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,"0")).join("");
+        const result = await fetch(base + "/api/pokerplus-player", {
+          method:"POST", headers:{"Content-Type":"application/json"}, signal:controller.signal,
+          body:JSON.stringify(pokerGuestOrAuthedPostBody({refresh:"1",syncRequestId}))
+        }).then(parseRaffleActionResponse);
+        if (!panel.open) return;
+        if (!result?.ok || result.cached || result.syncError || !result.profile?.activity || result.profile.activity.stale || result.profile.activity.unavailable) {
+          content.textContent = result?.needsCiphertext ? "Нужно обновить ключ Poker21 в профиле." : "Не удалось обновить активность Poker21.";
+          if (result?.needsCiphertext) button("Открыть профиль",route("raffle-link"));
+          else button("Повторить",refreshActivity);
+          button("К условиям",check);
+          return;
+        }
+        await check();
+      } catch {
+        if (panel.open) {
+          content.textContent = "Poker21 не ответил. Попробуйте ещё раз.";
+          button("Повторить",refreshActivity);
+          button("К условиям",check);
+        }
+      } finally { clearTimeout(timer); waiting = false; }
+    }
     async function check(afterGrant = false) {
       const guest = rafflesViewerNeedsLoginForParticipation();
       let data;
@@ -2472,7 +2501,7 @@ function initRaffles() {
       content.innerHTML = "<h2>Условия участия</h2>";
       const levels = data?.levels || raffleLevelRules(raffle);
       const needsBinding = data?.needsBinding ?? levels.every(rule => rule.min > 0);
-      row(!guest, guest ? "Войти в Two Aces" : "Аккаунт Two Aces", guest && route("raffle-login"));
+      if (guest) row(false, "Войти в Two Aces", route("raffle-login"));
       const gate = data?.gate;
       const missing = gate?.missing || [];
       const telegram = !guest && !missing.includes("telegram");
@@ -2502,17 +2531,25 @@ function initRaffles() {
       if (needsBinding) row(data?.linked, "Привязка Poker21");
       const ranges = levels.filter(r => r.max == null || r.max >= r.min).map(r => r.min + (r.max == null ? "+" : "–"+r.max));
       if (levels.some(r => r.min > 1 || r.max != null) || !levels.length || (data?.linked && !data.levelOk)) row(data?.levelOk, (ranges.length ? "Уровень " + [...new Set(ranges)].join(" или ") : "Нет доступных уровней") + (data?.currentLevel == null ? "" : " · У тебя " + data.currentLevel));
+      const a = data?.activity;
+      if (a && data.linked) {
+        const active = !a.stale && !a.pending && a.xp30 >= (a.target || 5000);
+        row(active, "Активный игрок");
+        if (!active && !a.pending) button("Обновить активность",refreshActivity);
+      }
       if (guest) button("Войти в аккаунт",route("raffle-login"));
       else if (!gate.ok) {
         primary = nextTelegram?.open ? button(nextTelegram.label,nextTelegram.open) : button("Проверить условия",check);
       }
       else if (needsBinding && !data.linked) button("Привязать Poker21",route("raffle-link"));
+      else if (a && !a.ok) return;
       else if (data.levelOk) {
         const confirm = button("Подтвердить участие", () => handleRafflesActiveChooserAction(confirm));
         confirm.dataset.raffleActiveAction = "join";
         confirm.dataset.raffleActiveId = id;
       } else button("Проверить условия",check);
     }
+    panel.recheckActivity = check;
     check();
 
   }
@@ -2660,6 +2697,7 @@ function initRaffles() {
           restoreActiveChooserActionButton(actionBtn, originalText);
           const panel = actionBtn.closest?.("dialog.draw-checklist");
           if (panel?.open) {
+            if (data?.code === "RAFFLE_ACTIVITY_REQUIRED") return panel.recheckActivity();
             const error = document.createElement("p");
             error.textContent = data?.error || "Не удалось подтвердить участие.";
             panel.querySelector(".draw-steps").replaceChildren(error,actionBtn);

@@ -3531,46 +3531,30 @@ body > .admin-report-rakeback-totals-modal .admin-report-rakeback-totals-modal__
 .player-crm__registrations-table {
   min-width: 900px;
 }
-.player-crm__pokerplus-table {
-  min-width: 1040px;
+.player-crm__activity-note {
+  padding: 10px 12px;
+  margin: 8px 0;
+  background: #eab74c0d;
+  border-left: 2px solid #d9ab50;
+  color: #d3ccbd;
+  font-size: 12px;
+  line-height: 1.45;
 }
-.player-crm__pokerplus-table--modal {
-  min-width: 0;
-  table-layout: fixed;
-  font-size: 10px;
-  line-height: 1.15;
-}
-.player-crm__pokerplus-table--modal th,
-.player-crm__pokerplus-table--modal td {
-  height: auto !important;
-  padding: 4px 5px;
+.player-crm__activity-note strong,
+.player-crm__pokerplus-table .crm-xp { color: #ffda84; font-weight: 700; }
+.player-crm__pokerplus-table .crm-xp-error { display: block; color: #ffab84; }
+.player-crm__pokerplus-table { min-width: 1220px; table-layout: auto; font-variant-numeric: tabular-nums; }
+.player-crm__pokerplus-table--modal { min-width: 1000px; font-size: 12px; }
+.player-crm__pokerplus-table :is(td, th) { white-space: nowrap; padding: 7px; }
+.player-crm__pokerplus-table :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  background: #131920;
+  z-index: 1;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.player-crm__pokerplus-table--modal th {
-  white-space: normal;
-  vertical-align: bottom;
-}
-.player-crm__pokerplus-table--modal td { white-space: nowrap; }
-.player-crm__pokerplus-table--modal .player-crm__sort-btn {
-  min-height: 18px;
-  gap: 2px;
-  line-height: 1.1;
-}
-.player-crm__pokerplus-table--modal th:nth-child(1),
-.player-crm__pokerplus-table--modal td:nth-child(1) { width: 23%; }
-.player-crm__pokerplus-table--modal th:nth-child(2),
-.player-crm__pokerplus-table--modal td:nth-child(2) { width: 13%; }
-.player-crm__pokerplus-table--modal th:nth-child(3),
-.player-crm__pokerplus-table--modal td:nth-child(3) { width: 17%; }
-.player-crm__pokerplus-table--modal th:nth-child(4),
-.player-crm__pokerplus-table--modal td:nth-child(4) { width: 7%; text-align: right; }
-.player-crm__pokerplus-table--modal th:nth-child(5),
-.player-crm__pokerplus-table--modal td:nth-child(5) { width: 15%; text-align: right; overflow: visible; text-overflow: clip; }
-.player-crm__pokerplus-table--modal th:nth-child(6),
-.player-crm__pokerplus-table--modal td:nth-child(6) { width: 13%; text-align: right; overflow: visible; text-overflow: clip; }
-.player-crm__pokerplus-table--modal th:nth-child(7),
-.player-crm__pokerplus-table--modal td:nth-child(7) { width: 12%; white-space: normal; overflow-wrap: anywhere; }
 .player-crm__channel-table {
   min-width: 820px;
 }
@@ -4510,3 +4494,11 @@ body > .admin-report-rakeback-totals-modal .admin-report-rakeback-totals-modal__
 .ci-freq{display:grid;grid-template-columns:48px minmax(0,1fr) 50px;align-items:center;gap:10px;margin:12px 0;font-size:13px}
 .ci-freq i{background:linear-gradient(90deg,#3386ca,#6de2d2);height:9px;border-radius:6px}
 .ci-freq b{text-align:right;color:#ffdc91}
+
+#playerCrmPokerPlusModalBody .player-crm__modal-content { min-width: 0; display: flex; flex-direction: column; }
+#playerCrmPokerPlusModalBody .player-crm__source-table-wrap { min-height: 0; overflow: auto; }
+#playerCrmPokerPlusModalBody th { position: sticky; top: 0; background: #131920; z-index: 2; }
+#playerCrmPokerPlusModalBody th:first-child { z-index: 3; }
+[data-theme="light"] .player-crm__activity-note { color: #41371f; }
+[data-theme="light"] :is(.player-crm__activity-note strong,.player-crm__pokerplus-table .crm-xp) { color: #754a00; }
+[data-theme="light"] :is(#playerCrmPokerPlusModalBody th,.player-crm__pokerplus-table :is(td,th):first-child) { background: #fff8e6; color: #322812; }

@@ -30,6 +30,7 @@ function initRafflesAdminCreateRuntime(opts) {
     var raffleDailyStartTime = document.getElementById("raffleDailyStartTime");
     var rafflePrivateCashPrize = document.getElementById("rafflePrivateCashPrize");
     var raffleAccessLevel = document.getElementById("raffleAccessLevel");
+    var raffleActiveOnly = document.getElementById("raffleActiveOnly");
     var raffleGlobalAccessWrap = document.getElementById("raffleGlobalAccessWrap");
     var duplicateOptionsEl = document.getElementById("raffleDuplicateOptions");
     var createBtn = document.getElementById("raffleCreateBtn");
@@ -1138,6 +1139,7 @@ function initRafflesAdminCreateRuntime(opts) {
             prizeKind: prizeKind,
             prizeAction: prizeAction || undefined,
             accessLevel: dailyEnabled ? Math.max(3, getRaffleCreateAccessLevel()) : getRaffleCreateAccessLevel(),
+            activityMode: raffleActiveOnly?.checked ? "required" : "off",
             maxAccessLevel: raffleSelectedLimit(raffleAccessLevel),
             daily: dailyEnabled,
             dailyStartTime: dailyStartTime || undefined,

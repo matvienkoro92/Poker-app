@@ -6394,6 +6394,7 @@
         return;
       }
       if (e.target.closest("[data-crm-pokerplus-modal]")) {
+        state.pokerPlusAllBindings = e.target.closest("[data-crm-pokerplus-modal]").getAttribute("data-crm-pokerplus-modal") === "activity";
         state.pokerPlusModalOpen = true;
         renderStats();
         renderPokerPlusModal();
