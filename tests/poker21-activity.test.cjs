@@ -317,10 +317,12 @@ test("activity retries stale metadata once, checks identity and never retries th
     redisPipeline:async()=>["saved","123","","key"].map(result=>({result})),
     normalizePokerPlusCiphertext:x=>x,decryptStoredCiphertext:x=>x,
     pokerPlusKeyBindPayload:(user,key)=>({user_app_id:user,key}),
-    isPokerPlusBindingFailedError:()=>true,normalizePlayerProfile:x=>x,
+    isPokerPlusBindingFailedError:()=>mode!=="secondary" || calls.length===1,
+    isPokerPlusNoBindingInfoError:()=>false,isPokerPlusPlayerNotFoundError:()=>false,
+    isPokerPlusParameterError:()=>true,normalizePlayerProfile:x=>x,
     requestWithToken:async(_,params)=>{
       calls.push(params);
-      if(params.user_app_id || mode==="reject")throw Object.assign(Error("private"),{statusCode:mode==="limit"?429:502});
+      if(params.user_app_id || mode==="reject" || mode==="secondary")throw Object.assign(Error("private"),{statusCode:mode==="limit"?429:502});
       return {Id:mode==="changed"?"99":"22"};
     }
   };
@@ -329,7 +331,7 @@ test("activity retries stale metadata once, checks identity and never retries th
   const lookup=()=>ctx.fetchActivityProfile("account","22");
   assert.equal((await lookup()).Id,"22");
   assert.deepEqual(calls.splice(0),[{user_app_id:"123",key:"saved"},{user_app_id:"",key:"saved"}]);
-  for(const [type,activityCode,n] of [["limit","rate_limited",1],["changed","identity_mismatch",2],["reject","binding_rejected",2]]){
+  for(const [type,activityCode,n] of [["limit","rate_limited",1],["changed","identity_mismatch",2],["reject","binding_rejected",2],["secondary","binding_rejected",2]]){
     mode=type;
     await assert.rejects(lookup,{activityCode});
     assert.equal(calls.splice(0).length,n);
@@ -362,6 +364,7 @@ test("retry only processes matching errors without newer stats",async()=>{
     assert.equal(cmd[0],"EVAL");
     assert.equal(cmd[8],"failed");
     assert.equal(cmd[9],"22");
+    assert.equal(cmd[10],now);
     return [{result:0}];
   };
   assert.deepEqual(await cron.retryFailures(redis,{},rows),{updated:0,missing:0,failed:0,skipped:4});
