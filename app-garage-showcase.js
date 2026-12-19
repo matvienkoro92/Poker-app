@@ -17,13 +17,13 @@ function paintBadges(root){root.querySelectorAll('[data-showcase-badge]').forEac
 function vehicleLook(d,look){return garage().adminTransport(d?.selectedTransport)?{...garage().defaults,...d.garage.importedCar,roadLevel:look.roadLevel}:look;}
 function prizeVehicle(look){
  const id=look.villaKit?.vehicle
- return Number.isInteger(id)&&id>=0&&id<17&&look.villaKit.paint!==id
+ return Number.isInteger(id)&&id>=0&&id<17&&(id<7||look.villaKit.paint!==id)
 }
 async function carCanvas(c,look){
  if(prizeVehicle(look)){
   await ensurePortraitRenderer()
   if(garage()?.prizeCar){
-   const art=await garage().prizeCar(look.villaKit.vehicle,look.roadLevel)
+   const art=await garage().prizeCar(look.villaKit.vehicle,look.roadLevel,look.villaKit.edition===look.villaKit.vehicle,look.villaKit.paint===look.villaKit.vehicle)
    if(!c.isConnected)return
    c.width=art.width;c.height=art.height;c.getContext('2d').drawImage(art,0,0)
    c.dataset.newsVehicle='ready';c.dispatchEvent(new Event('roster-vehicle-ready'));return
@@ -39,9 +39,10 @@ async function carCanvas(c,look){
 async function ensurePortraitRenderer(){
  if(!garage())await window.pokerEnsureScriptDomains(['portrait-renderer']);
 }
+window.pokerWeeklyPortrait=characterArt;
 async function characterArt(look){
  await ensurePortraitRenderer();
- const fields=garage().characterFields;const key='character-fit-villa-r3:'+JSON.stringify([look.villaJewels,look.villaKit])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ const fields=garage().characterFields;const key='character-fit-villa-weekly-v4:'+JSON.stringify([look.villaJewels,look.villaKit])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});
@@ -81,8 +82,16 @@ function compactProfile(node,d){
  node.innerHTML='<div class="garage-showcase__collection"><button type="button" data-showcase-detail="car"><strong>'+esc(transportName(d))+'</strong><small>'+esc(transportDescription(d))+'</small><b>Открыть гараж ↗</b></button><button type="button" data-showcase-detail="character"><strong>Одежда</strong><small>'+esc(garage().activeOutfit(look)?.title||garage().item('suit',look.suit).title)+'</small><b>Открыть гардероб ↗</b></button></div><p class="garage-showcase__status" role="status"></p>';
  const actions=node.closest('#chatUserModal')?.querySelector('.chat-user-modal__profile-actions');if(actions){node.querySelector('.garage-showcase__collection').append(actions);node.classList.add('garage-showcase--with-actions');}
  const holder=node.parentElement.querySelector('#profilePublicRatingArt, #chatUserModalRatingArt');if(!holder)return;
- const accent=['#be78fa','#59ce8d','#579eff','#2adbc9','#ff5860','#ff8734','#ffcb47','#efd9ac'][look.villaKit?.frame];
- holder.style.boxShadow=accent?'inset 0 0 0 3px '+accent+',inset 0 0 24px '+accent+'55':'';
+ holder.querySelector('.weekly-frame')?.remove()
+ const src=garage().weeklyFrame?.(look.villaKit?.frame)
+ if(src){
+  const img=new Image()
+  img.src=src;img.alt='';img.className='weekly-frame'
+  img.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;object-fit:fill'
+  holder.append(img)
+ }
+ const accent=['#be78fa' ,'#59ce8d','#579eff','#2adbc9','#ff5860','#ff8734','#ffcb47','#efd9ac'][look.villaKit?.frame];
+ holder.style.boxShadow=accent&&!src?'inset 0 0 0 3px '+accent+',inset 0 0 24px '+accent+'55':'';
  let canvas=holder.querySelector('.garage-profile-character');if(!canvas){canvas=document.createElement('canvas');canvas.className='garage-profile-character';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Персонаж игрока в выбранной одежде');holder.append(canvas);}
  if(holder.id==='profilePublicRatingArt'){
   const car=node.querySelector('[data-showcase-detail="car"]');
@@ -257,7 +266,17 @@ window.pokerOpenRosterGarage=async function(row,openProfile){
  return true;
 };
 document.addEventListener('click',async e=>{const detail=e.target.closest('[data-showcase-detail]');if(detail){e.preventDefault();e.stopImmediatePropagation();const root=detail.closest('.garage-showcase');if(root?._showcase)openLook(root._showcase,detail.dataset.showcaseDetail);return;}const view=e.target.closest('[data-showcase-view]');if(view){e.preventDefault();e.stopImmediatePropagation();const root=view.closest('[data-showcase-news]');if(root?._showcase)openLook(root._showcase);return;}const tab=e.target.closest('[data-showcase-tab]');if(tab){e.stopImmediatePropagation();const root=tab.closest('.garage-showcase');if(root?._showcase)profileRender(root,root._showcase,tab.dataset.showcaseTab);return;}const b=e.target.closest('[data-showcase-open]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(!allowed()||b.disabled)return;b.disabled=true;try{const visitHall=b.hasAttribute('data-showcase-hall'),api=visitHall?'pokerOpenPlayerHall':'pokerOpenPlayerGarage';if(!window[api]&&window.pokerEnsureLazyDomains)await window.pokerEnsureLazyDomains(['villa'],{styles:true,scripts:true});if(!window[api])throw Error(visitHall?'Зал пока недоступен':'Гараж пока недоступен');b.closest('.garage-showcase-dialog')?.close();await window[api](b.dataset.showcaseOpen,visitHall?undefined:b.dataset.showcaseFocus);}catch(err){const root=b.closest('.garage-showcase');let status=root.querySelector('[role="status"]');if(!status){status=document.createElement('span');status.setAttribute('role','status');root.appendChild(status);}status.textContent=err.message;}finally{b.disabled=false;}},true);
-function clear(){document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle').forEach(n=>n.remove());epoch++;cache.clear();newsIdentities.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n.dataset.portraitRetried;n.removeAttribute('aria-busy');delete n._showcase;});}
+window.addEventListener('weekly-kit-saved',e=>{
+ const root=document.getElementById('profilePublicShowcase')
+ const node=root?.querySelector('.garage-showcase--profile')
+ cache.clear();characters.clear()
+ if(node&&node._showcase&&e.detail?.garage){
+  const old=node._showcase
+  if(old.accountId&&old.accountId!==e.detail.accountId)return
+  compactProfile(node,{...old,garage:{...old.garage,...e.detail.garage},selectedTransport:e.detail.selectedTransport})
+ }
+})
+function clear(){document.querySelectorAll('.weekly-frame').forEach(x=>x.remove());document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle').forEach(n=>n.remove());epoch++;cache.clear();newsIdentities.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n.dataset.portraitRetried;n.removeAttribute('aria-busy');delete n._showcase;});}
 function refreshNewsAccess(){
  clear();
  const list=document.getElementById('homeFriendNewsList');
