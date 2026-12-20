@@ -4035,6 +4035,27 @@ var SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE = {
           "points": 50
         }
       ]
+    },
+    {
+      "time": "11:00",
+      "name": "Magic Lite 50K",
+      "blue": true,
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Бабник",
+          "place": 1,
+          "reward": 13103,
+          "points": 135
+        },
+        {
+          "nick": "outsider",
+          "place": 15,
+          "reward": 488,
+          "points": 0
+        }
+      ]
     }
   ]
 };

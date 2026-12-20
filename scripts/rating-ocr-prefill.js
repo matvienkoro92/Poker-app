@@ -66,6 +66,7 @@ function isDateTime(text) {
 }
 
 function normalizeName(raw) {
+  if (/Magic Lite/i.test(raw) && /50K/i.test(raw)) return "Magic Lite 50K";
   if (/Prime\s+PKO/i.test(raw) && /500K/i.test(raw)) return "Prime PKO 500K";
   if (/Rematch PKO/i.test(raw) && /150K/i.test(raw)) return "Rematch PKO 150K";
   if (/Magic Hunt/i.test(raw) && /60K/i.test(raw)) return "Magic Hunt 60K";
@@ -570,6 +571,7 @@ async function parseOcrFile(file) {
     title = "DV Turbo 40K";
     buyin = 1300;
   }
+  if (blue && date === "18.12.2026" && time === "11:00" && title === "Magic Lite 50K") buyin = 300;
   if (blue && date === "18.12.2026" && time === "18:00" && title === "Prime PKO 500K") buyin = 7500;
   if (blue && date === "17.12.2026" && time === "14:00" && /Magic Hunt/i.test(title)) { title = "Magic Hunt 60K"; buyin = 500; }
   if (blue && date === "17.12.2026" && time === "20:00" && title === "Rematch PKO 150K") buyin = 1200;
