@@ -40,7 +40,7 @@ export function prepareImportedCar(transport){
  return asset.pending;
 }
 
-export function createImportedCar(scene,look){
+export function createImportedCar(scene,look,prizePaint){
  const asset=assets[look.transport];
  if(!asset.template)throw Error('Машина ещё загружается');
  const car=new T.Group();
@@ -50,7 +50,7 @@ export function createImportedCar(scene,look){
  car.scale.setScalar(1.22*(asset.scale||1));
  const G=window.PokerGarage;
  const colors={
-  paint:look=>look.paint==='classic'?null:G.item('paint',look.paint).color,
+  paint:look=>prizePaint?prizePaint:look.paint==='classic'?null:G.item('paint',look.paint).color,
   wheels:look=>look.wheels==='classic'?null:G.wheelPaintColor(look),
   glass:look=>look.glassTint==='original'?null:G.glassTints[look.glassTint]?.color
  };
@@ -63,6 +63,7 @@ export function createImportedCar(scene,look){
   object.castShadow=true;
   object.receiveShadow=true;
   const kind=Object.keys(colors).find(key=>asset[key]===object.material.name);
+  if(kind==='paint'&&prizePaint)object.material.userData.prizePaint=true;
   if(kind)finishes.push({kind,material:object.material,original:object.material.color.clone()});
  });
  car.add(body);

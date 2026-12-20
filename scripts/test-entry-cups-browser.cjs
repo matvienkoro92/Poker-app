@@ -60,6 +60,9 @@ async function test(browser,engine){
  assert.equal(loads,0)
  await p.evaluate(()=>{window.offline=false;window.weekly=true;dispatchEvent(new Event('online'))})
  const dialog=p.locator('.aces-entry-cups[open]')
+ await p.locator('.aces-celebrate[open]').waitFor()
+ assert.equal(await dialog.count(),0)
+ await p.evaluate(()=>{window.weekly=false;document.querySelector('.aces-celebrate').close()})
  await dialog.waitFor()
  assert.equal(await dialog.locator('h2').innerText(),wins[0].history.tournament)
  await dialog.locator('.sound').click()
@@ -71,14 +74,19 @@ async function test(browser,engine){
  assert.equal(await dialog.locator('.sound').getAttribute('aria-pressed'),'false')
  assert.equal(await dialog.locator('h2').textContent(),wins[1].history.tournament)
  await dialog.locator('.done').click()
- await p.locator('.aces-celebrate[open]').waitFor()
+ await dialog.waitFor({state:'detached'})
  assert.equal(await dialog.count(),0)
  await p.evaluate(items=>{
   window.weekly=false;cred={pwaSession:'pwa'};pending={history:items,wins:[]}
   dispatchEvent(new Event('poker-auth-changed'))
  },wins.slice(0,5))
  await dialog.waitFor()
- assert.equal(await dialog.locator('img').count(),5)
+ for(let i=0;i<5;i++){
+  await dialog.locator('.info').filter({hasText:(i+1)+' из 5'}).waitFor()
+  assert.equal(await dialog.locator('img').count(),1)
+  assert.equal(await dialog.locator('.done').innerText(),i===4?'Готово':'Следующий кубок')
+  if(i<4)await dialog.locator('.done').click()
+ }
  assert.equal(await p.locator('.aces-celebrate[open]').count(),0)
  await p.evaluate(()=>{cred={};dispatchEvent(new Event('poker-auth-changed'))})
  await dialog.waitFor({state:'detached'})

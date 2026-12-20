@@ -95,12 +95,40 @@
    return dialog.returnValue;
   }
   async function run(){
-   const {pending,accountId,cups}=await request({action:'prizes-entry'});
+   const {pending,accountId,cups,honors=[]}=await request({action:'prizes-entry'});
    if(!valid())return;
+   if(honors.length){
+    const {openHonor}=await import('./app-honor-ceremony.mjs?v=4');
+    for(const event of honors){
+     if(!valid())return;
+     if(blocked()){again=true;return}
+     const dialog=await openHonor(event,accountId,valid,blocked);
+     if(!dialog){if(valid())again=true;return}
+     const action=await waitForClose(dialog);
+     if(!valid())return;
+     if(action==='collections'){
+      await window.pokerEnsureLazyDomains(['villa','garage'],{scripts:true,styles:true});
+      if(valid())await window.pokerOpenPrizeCollection();
+      again=true;return;
+     }
+    }
+   }
+   if(pending&&valid()){
+   if(blocked()){again=true;return}
+   await window.pokerEnsureScriptDomains(['prize-presentation','reward-catalogs']);
+   if(!valid())return;
+   const {hall}=await request({action:'get'});
+   if(!valid()||hall?.accountId!==accountId)return;
+   if(blocked()){again=true;return}
+   if(window.pokerPresentNewPrizes?.(hall)){
+    const weekly=document.querySelector('.aces-celebrate[open]');
+    if(weekly)await waitForClose(weekly);
+   }
+   }
    if(cups?.history?.length||cups?.wins?.length){
-    const {prepare}=await import('./app-cup-ceremony.mjs?v=1');
+    const {prepare}=await import('./app-cup-ceremony.mjs?v=6');
     const queue=cups.wins.map(item=>({kind:'win',items:[item]}));
-    if(cups.history.length)queue.unshift({kind:'history',items:cups.history});
+    for(const item of cups.history)queue.push({kind:'archive-win',items:[item]});
     for(const [index,entry] of queue.entries()){
      if(!valid())return;
      if(blocked()){again=true;return}
@@ -120,25 +148,11 @@
      if(!result.claimed){again=true;return}
      while(blocked()&&valid())await new Promise(r=>setTimeout(r,350));
      if(!valid())return;
-     const action=await waitForClose(show());
+     await waitForClose(show());
      if(!valid())return;
-     if(action==='collection'){
-      await window.pokerOpenMyCups(valid);
-      again=true;return;
-     }
     }
    }
-   if(!pending||!valid())return;
-   if(blocked()){again=true;return}
-   await window.pokerEnsureScriptDomains(['prize-presentation','reward-catalogs']);
-   if(!valid())return;
-   const {hall}=await request({action:'get'});
-   if(!valid()||hall?.accountId!==accountId)return;
-   if(blocked()){again=true;return}
-   if(window.pokerPresentNewPrizes?.(hall)){
-    const weekly=document.querySelector('.aces-celebrate[open]');
-    if(weekly)await waitForClose(weekly);
-   }
+
   }
   busy=true;last=Date.now();
   run().then(()=>{if(valid())failures=0}).catch(()=>{if(valid()&&failures++<2)again=true}).finally(()=>{
@@ -147,6 +161,13 @@
    if(again){again=false;schedule(failures?2500:500)}
   });
  }
+ window.pokerReplayHonor=async(event,accountId)=>{
+  const key=identity(),valid=()=>!!key&&identity()===key;
+  if(active?.open||!valid()||document.querySelector('.aces-honor[open]'))return;
+  const {openHonor}=await import('./app-honor-ceremony.mjs?v=4');
+  const dialog=await openHonor(event,accountId,valid,()=>false,true);
+  if(dialog)return waitForClose(dialog);
+ };
  function auth(){
   const key=identity();
   if(key!==session)reset(key);

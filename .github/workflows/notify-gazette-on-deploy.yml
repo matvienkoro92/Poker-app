@@ -13,6 +13,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Identify newly published tournament winners
+        continue-on-error: true
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+          fi
+          git show "$BEFORE:lib/player-hall-tournament-results.json" > "$RUNNER_TEMP/previous-results.json"
+          node scripts/new-cup-results.cjs "$RUNNER_TEMP/previous-results.json" > "$RUNNER_TEMP/cup-publication.json"
+
       - name: Wait for Vercel deploy
         env:
           # Опционально: переменная APP_URL (иначе используется URL ниже)
@@ -51,8 +63,13 @@ jobs:
             echo "CRON_SECRET not set in repo secrets — skipping deploy-hook."
             exit 0
           fi
+          if [ ! -s "$RUNNER_TEMP/cup-publication.json" ]; then
+            echo "::warning::Cup comparison unavailable, skipping cup notifications"
+            echo '{}' > "$RUNNER_TEMP/cup-publication.json"
+          fi
           res=$(curl -s -w "\n%{http_code}" -X POST "${BASE}/api/deploy-hook" \
-            -H "X-Cron-Secret: ${CRON_SECRET}")
+            -H "X-Cron-Secret: ${CRON_SECRET}" -H "Content-Type: application/json" \
+            --data-binary "@$RUNNER_TEMP/cup-publication.json")
           code=$(echo "$res" | tail -n1)
           body=$(echo "$res" | sed '$d')
           echo "$body" | head -c 500

@@ -17,7 +17,7 @@ test('archive eligibility, next goals and distinct cars are consistent for every
   assert(view.goals.every(g=>g.remaining>0))
   assert(view.bands.reduce((a,b)=>a+b,0)<=p.wins)
   for(const item of p.milestones)add(item.art)
-  p.counts.forEach((v,i)=>{if(v)add('set'+i);if(v>=2)add('gold'+i)})
+  p.counts.forEach((v,i)=>{if(v)add('set'+i);if(v>0&&(i<7||v>=2))add('gold'+i)})
  }
  for(const [id,n] of Object.entries(totals))assert.equal(rewards.frequency().totals[id],n,id)
 })

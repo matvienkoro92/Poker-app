@@ -317,7 +317,7 @@
   function garageVehiclePlaceholder(){return '<div class="garage-locked-vehicle'+(garageVehicle>=5?' garage-basic-vehicle':'')+'"><img '+(space==='garage'?'src':'data-garage-src')+'="'+(garageVehicleAssets[garageVehicle]||garageVehicleAssets[1])+'" alt="'+(garageVehicle>=5?garageVehicleNames[garageVehicle]:'Силуэт закрытого транспорта')+'">'+(garageVehicle>=5?'<span class="garage-basic-vehicle__label">Базовая модель</span>':'<button type="button" data-garage-locked aria-label="Транспорт заблокирован"><span class="garage-lock">🔒</span></button>')+'</div>';}
   function garageScene(){return garageVehiclePlaceholder()+'<div class="player-hall__garage-scene"'+(space==='garage'?'':' inert')+'>'+(window.pokerGarageRadioObjectHtml?window.pokerGarageRadioObjectHtml():'')+'<button class="player-hall__garage-object player-hall__garage-object--kart" data-hall-garage="menu" aria-label="Открыть меню транспорта"><span>Ваш транспорт <b>↗</b><small>Уровень '+esc(String(data.garage?.stats?.level??1))+'</small></span></button><nav class="garage-game-passages" aria-label="Игровые комнаты">'+(data.livingAccess===true?'<button type="button" class="garage-games-hall" data-hall-space="living" aria-label="Войти в зал"><span class="garage-lock" aria-hidden="true">↖</span><strong>Зал</strong></button>':'')+'<button type="button" class="garage-house-passage" data-house-passage aria-label="Войти в бильярдную"><span class="garage-lock" aria-hidden="true">↗</span><strong>Бильярдная</strong><small role="status"></small></button></nav><section class="garage-shelf-inventory" aria-label="Детали и экипировка на полках">'+(window.pokerGarageShelf?window.pokerGarageShelf(data.garage):'')+'</section></div>';}
   function roomSaveValues(){var values=Object.assign({},selection);delete values.garage;return values;}
-  function mountWorkshop(){var root=dialog&&dialog.querySelector('[data-garage-workshop]');if(!root||!window.pokerMountGarageWorkshop)return;var gen=generation,req=request;window.pokerMountGarageWorkshop(root,data.garage,data.self,async function(look,scope){if(busy)throw Error('Дождитесь сохранения');busy=true;try{var saved=await pokerSocialRequest('player-hall',Object.assign({action:'save',version:data.version},selection,{garage:look,garageScope:scope}));if(gen!==generation||req!==request)throw Error('Аккаунт изменился');if(scope==='character'){
+  function mountWorkshop(){var root=dialog&&dialog.querySelector('[data-garage-workshop]');if(!root||!window.pokerMountGarageWorkshop)return;var gen=generation,req=request;window.pokerMountGarageWorkshop(root,data.garage,data.self,async function(look,scope){if(busy)throw Error('Дождитесь сохранения');busy=true;try{var saved=await pokerSocialRequest('player-hall',Object.assign({action:'save',version:data.version},selection,{garage:look,garageScope:scope,...(scope==='character'&&look.honorGear?{honorWear:{ring:look.honorGear.ring,bracelet:look.honorGear.bracelet}}:{})}));if(gen!==generation||req!==request)throw Error('Аккаунт изменился');if(scope==='character'){
  const changed=k=>data.garage?.loadout?.[k]!==saved.hall.garage?.loadout?.[k];
  if(['body','hair'].some(changed))window.pokerClubActivity?.('appearance','manual');
  if(window.PokerGarage.characterFields.some(k=>!['body','hair'].includes(k)&&changed(k)))window.pokerClubActivity?.('clothes','manual');
@@ -535,7 +535,9 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
     let version=initial.version
     async function receive(e){
       if(e.origin===location.origin&&e.source===f.contentWindow&&owner&&d.open&&gen===generation&&e.data?.type==='aces-review'){
-        d.close();celebrate(firstPresentation(prizeSnapshot(data)));return
+        const events=firstPresentation(prizeSnapshot(data))
+        if(events.length){d.close();celebrate(events)}
+        return
       }
       if(e.origin===location.origin&&e.source===f.contentWindow&&owner&&d.open&&e.data?.type==='aces-replay'&&gen===generation){
         const i=e.data.i
@@ -571,7 +573,12 @@ function villaGoals(){
  const next=g.goals[0]
  return '<button data-villa-collections data-prize-path style="width:100%;padding:12px;border-radius:12px;border:1px solid #806944;color:#f5dcad;background:#132621">Мои цели · '+esc(next.title)+' · '+(next.unit==='wins'?'побед':'коллекций')+' до цели — '+next.remaining+' ↗</button>'
 }
-function awardSections(kind){return villaGoals()+(data.collections?'<button type="button" style="display:block;width:100%;padding:14px;background:#132d26;color:#f5d399;border:1px solid #ad9257;border-radius:14px;margin:10px 0;font-weight:700" data-villa-collections>♠　Коллекции и браслеты　↗</button>':'')+Object.keys(labels).filter(function(k){return kind==='all'||k===kind;}).map(function(k){var list=categoryItems(k),locked=k==='achievements'?(data.achievementProgress||[]).filter(function(i){return !i.unlocked;}):[];return '<section class="player-hall__award-section"><h3>'+labels[k]+' <small>'+count(k)+'</small></h3><div class="player-hall__collection">'+list.map(awardCard).join('')+locked.map(lockedCard).join('')+'</div>'+(!list.length&&!locked.length?'<p class="player-hall__hint">'+(k==='seasons'?'Здесь появятся награды за итоговые места в рейтингах.':'Здесь появятся награды после публикации ваших результатов.')+'</p>':'')+'</section>';}).join('');}
+function honorHistory(kind){
+ if(!data.self||!['all','achievements'].includes(kind)||!data.honorEvents?.length)return ''
+ return '<section class="player-hall__award-section"><h3>Звания и награды</h3>'+data.honorEvents.map((e,i)=>
+  '<button type="button" data-honor-replay="'+i+'" style="width:100%;padding:12px;border:1px solid #b79558;border-radius:12px;background:#102e24;color:#ffdf99;margin-bottom:7px">'+esc(e.title)+(e.month?' · '+esc(e.month):'')+'<br><small>Повторить церемонию</small></button>').join('')+'</section>'
+}
+function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collections?'<button type="button" style="display:block;width:100%;padding:14px;background:#132d26;color:#f5d399;border:1px solid #ad9257;border-radius:14px;margin:10px 0;font-weight:700" data-villa-collections>♠　Коллекции и браслеты　↗</button>':'')+Object.keys(labels).filter(function(k){return kind==='all'||k===kind;}).map(function(k){var list=categoryItems(k),locked=k==='achievements'?(data.achievementProgress||[]).filter(function(i){return !i.unlocked;}):[];return '<section class="player-hall__award-section"><h3>'+labels[k]+' <small>'+count(k)+'</small></h3><div class="player-hall__collection">'+list.map(awardCard).join('')+locked.map(lockedCard).join('')+'</div>'+(!list.length&&!locked.length?'<p class="player-hall__hint">'+(k==='seasons'?'Здесь появятся награды за итоговые места в рейтингах.':'Здесь появятся награды после публикации ваших результатов.')+'</p>':'')+'</section>';}).join('');}
   function collection(){return '<div class="player-hall__filters">'+['all'].concat(Object.keys(labels)).map(function(k){return '<button data-hall-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+(labels[k]||'Все')+'</button>';}).join('')+'</div><p class="player-hall__hint">Полученные награды можно поставить в витрину. Силуэты показывают следующие достижения.</p>'+awardSections(filter)+(!data.linked?'<p class="player-hall__blank">Привяжите Poker21 в профиле, чтобы увидеть свои результаты.</p>':'');}
   window.addEventListener('poker-city-access',function(){if(data&&dialog.open)render();});
   function render(){var previousRoom=dialog.querySelector('.player-hall__room');if(previousRoom&&previousRoom._cancelPassage)previousRoom._cancelPassage();dialog.classList.remove('player-hall-dialog--pending');dialog.classList.toggle('player-hall-dialog--guest',!!data.guest);var y=dialog.scrollTop;dialog.classList.toggle('player-hall-dialog--immersive',tab==='room');dialog.classList.toggle('player-hall-dialog--picker',tab==='edit');dialog.innerHTML='<header class="player-hall__header">'+(tab!=='room'?'<button class="player-hall__back" '+(tab==='edit'?'data-hall-picker-back':'data-hall-tab="room"')+' aria-label="Вернуться в комнату">←</button>':'')+(hallReturn!==null&&tab==='room'?'<button data-hall-owner aria-label="Вернуться в предыдущий дом">←</button>':'')+'<div><span class="player-hall__kicker">ДВА ТУЗА · ИСТОРИЯ ИГРОКА</span><h2 id="playerHallTitle">'+(data.guest?'Вилла':data.self?'Дом':'Дом игрока')+'</h2>'+(tab==='room'?'<p class="player-hall__identity"><strong>'+esc(data.name)+'</strong><span>'+data.wins+' побед · '+data.items.length+' наград</span></p>':'')+'</div><button data-hall-close aria-label="Закрыть дом">✕</button></header>'+startRoomControl()+(tab==='room'?room():tab==='collection'?collection():tab==='edit'?picker():goal())+(data.self&&tab==='settings'?'<section class="player-hall__settings"><h3>Свет в кабинете</h3><div class="player-hall__themes">'+data.themes.map(function(t){return '<button data-hall-theme="'+t.id+'" aria-pressed="'+(selection.theme===t.id)+'"'+(!t.unlocked?' disabled':'')+'>'+esc(t.title)+(!t.unlocked?'<small>Откроется за '+t.min+' побед</small>':'')+'</button>';}).join('')+'</div><p>До пяти кубков и пяти достижений на отдельных полках. Их порядок можно менять стрелками.</p><div class="player-hall__order">'+selectedItems().map(function(i,n){return '<div><span>'+esc(objectTitle(i))+'</span><button data-hall-move="'+n+'" data-step="-1" aria-label="Переместить '+esc(i.title)+' левее"'+(!n?' disabled':'')+'>←</button><button data-hall-move="'+n+'" data-step="1" aria-label="Переместить '+esc(i.title)+' правее"'+(n===selection.featured.length-1?' disabled':'')+'>→</button></div>';}).join('')+'</div></section><footer class="player-hall__footer"><p role="status" id="playerHallStatus"></p><button class="player-hall__primary" data-hall-save>Сохранить дом</button></footer>':'');const kit=data.collections?.kit,prizeRoom=dialog.querySelector('.player-hall__room')
@@ -658,13 +665,12 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     now.counts.forEach((count,i)=>{
       const added=count-old.counts[i]
       if(added<=0)return
-      const first=!old.counts[i],gold=old.counts[i]<2&&count>=2
+      const first=!old.counts[i],gold=i===7&&old.counts[i]<2&&count>=2
       list.push({i,title:prizeNames[i],cup:cupDays[i],caption:'Побед в серии · '+count,
-        text:[first?'Открыты машина, образ, перстень и игровой комплект.':'',i===7&&first?'Также доступны часы, трон и оформление Royal.':'',gold?'Открыты золотая окраска и золотой перстень.':'',old.counts[i]<3&&count>=3?(i===7?'Открыто купе Royal.':'Открыт платиновый образ.'):'',old.counts[i]<5&&count>=5?(i===7?'Открыта яхта Royal.':'Открыт автомобиль серии V.'):'',!first&&!gold?'Победа добавлена в коллекцию.':''].filter(Boolean).join(' '),
-        car:first||gold||count>=5,bracelets:added,previous:old.counts[i],count})
+        text:i<7?(first?'Все 13 наград открыты. Примерь платиновый образ, выбери перстень и автомобиль серии V.':'Ещё одна победа в серии. Все 13 наград уже открыты.'):[first?'Открыты машина, образ, перстень и игровой комплект.':'',i===7&&first?'Также доступны часы, трон и оформление Royal.':'',gold?'Открыты золотая окраска и золотой перстень.':'',old.counts[i]<3&&count>=3?(i===7?'Открыто купе Royal.':'Открыт платиновый образ.'):'',old.counts[i]<5&&count>=5?(i===7?'Открыта яхта Royal.':'Открыт автомобиль серии V.'):'',!first&&!gold?'Победа добавлена в коллекцию.':''].filter(Boolean).join(' '),
+        car:first||gold||(i===7&&count>=5),bracelets:added,previous:old.counts[i],count})
     })
     // Ordinary wins have their own per-tournament entry receipts.
-    for(const month of now.months)if(!old.months.includes(month))list.push({title:'Игрок месяца',caption:month.slice(6),ring:true,text:'Именной перстень доступен в гардеробе. Его можно носить вместе с турнирным.'})
     if(Array.isArray(old.milestones)){
       const prizes=(source.collections.milestones||[]).filter(x=>x.slot&&!old.milestones.includes(x.art))
       if(prizes.length)list.push({title:'Новые награды',path:true,caption:'Открыто · '+prizes.length,cup:'champion',text:prizes.map(x=>x.title).join(' · ')})
@@ -695,19 +701,18 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     return list
   }
   function firstPresentation(now,source=data){
-    const c=source.collections
-    const sets=now.counts.filter(Boolean).length
-    const cars=sets+(c.milestones||[]).filter(x=>x.slot==='vehicle').length
-    const list=[{intro:true,title:(source.nick||source.name)+', награды готовы!',caption:'Твоя история в Two Aces',cup:'champion',
-      text:'Победы · '+now.wins+'　 Коллекции · '+sets+'/8\nМашины · '+cars+'　 Royal · '+now.counts[7]+(now.months.length?'\nИгрок месяца × '+now.months.length:'')}]
     const before={...now,wins:0,counts:Array(8).fill(0),months:now.months,absolute:false,milestones:[]}
-    list.push(...prizeEvents(now,before,source))
-    if(now.months.length)list.push({title:'Игрок месяца',caption:'Перстни · '+now.months.length,ring:true,text:now.months.map(x=>x.slice(6)).join(' · ')})
-    return list
+    return prizeEvents(now,before,source)
   }
+  window.addEventListener('honor-equipped',e=>{
+    if(dialog?.open&&data?.self&&data.accountId===e.detail.accountId){
+      data=e.detail
+      render()
+    }
+  })
   window.pokerPresentNewPrizes=hall=>checkPrizes(hall,true)
   function checkPrizes(source=data,startup=false){
-    if(document.querySelector('.aces-celebrate[open]'))return false
+    if(document.querySelector('.aces-celebrate[open],.aces-honor[open],.aces-entry-cups[open]'))return false
     const data=source
     if(!data.self||data.guest||!data.accountId||!data.collections||!data.linked)return false
     const c=data.collections,key='aces:prizes:v2:'+JSON.stringify([data.accountId,data.nick]),now=prizeSnapshot(data)
@@ -715,7 +720,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     try{local=JSON.parse(localStorage.getItem(key)||'null')}catch{}
     const old=JSON.stringify(local)===JSON.stringify(now)?local:c.seen||local
     const returning=Array.isArray(old?.counts)&&old.counts.length===8&&Array.isArray(old.months)
-    const list=returning?prizeEvents(now,old,data):now.months.length||now.counts.some(Boolean)?firstPresentation(now,data).slice(0,1):[]
+    const list=returning?prizeEvents(now,old,data):[]
     const save=()=>{
       c.seen=now
       try{localStorage.setItem(key,JSON.stringify(now))}catch{}
@@ -755,9 +760,12 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     d.addEventListener('cancel',mark)
     dialog?.addEventListener('close',leave)
     d.onclose=()=>{dialog?.removeEventListener('close',leave);d.remove()}
+    let stopMusic,currentPage
     function page(n){
+      stopMusic?.()
+      currentPage=n
       const a=list[n],root=d.querySelector('article')
-      root.innerHTML='<small>TWO ACES　 /　 '+(n+1)+' из '+list.length+'</small><h2>'+esc(a.title)+'</h2><small>'+esc(a.caption)+'</small><figure></figure><p>'+esc(a.text)+'</p><button type="button">'+(a.intro?'Забрать награды':n+1<list.length?'Дальше':a.look?'В гардероб':a.level||a.ring?'К вилле':'К коллекциям')+'</button><button type="button">' +(list.length>1?'Пропустить':'Закрыть')+'</button>'
+      root.innerHTML='<small>TWO ACES　 /　 '+(n+1)+' из '+list.length+'</small><h2>'+esc(a.title)+'</h2><small>'+esc(a.caption)+'</small><figure></figure><p>'+esc(a.text)+'</p><button type="button">'+(n+1<list.length?'Дальше':a.look?'В гардероб':a.level||a.ring?'К вилле':'К коллекциям')+'</button><button type="button">' +(list.length>1?'Пропустить':'Закрыть')+'</button>'
       const stage=root.querySelector('figure')
       if(a.level){
         if(!a.look||!window.pokerPrepareHallCharacter)stage.remove()
@@ -796,8 +804,8 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
         const strip=document.createElement('div')
         strip.style.cssText='display:flex;justify-content:center;flex-wrap:wrap;margin-bottom:12px'
         const names=['Машина','Образ','Перстень','Кий','Бильярдный стол','Нарды','Фишки','Шахматы','Рамка','Золотой перстень','Золотая окраска','Платиновый образ','Серия V']
-        ;[1,1,1,1,1,1,1,1,1,2,2,3,5].forEach((target,j)=>{
-          if(target<=a.previous||target>a.count)return
+        ;names.forEach((name,j)=>{
+          if(a.previous>0)return
           const item=document.createElement('span')
           item.setAttribute('role','img');item.setAttribute('aria-label',names[j])
           item.style.cssText=`width:56px;height:56px;background:url("./villa-collections/weekly-${a.i}.webp") ${j%4*100/3}% ${Math.floor(j/4)*100/3}%/400% 400% no-repeat`
@@ -809,9 +817,9 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
         const line=document.createElement('p');line.textContent='Браслеты за победы　+'+a.bracelets;line.style.color='#f1cb80';stage.after(line)
         const studio=window.PokerGarage
         if(studio){
-          const look={...data.garage.loadout,villaJewels:{arms:[[1],[]],ring:a.i??null,gold:data.collections.counts[a.i]>=2}}
+          const look={...data.garage.loadout,villaJewels:{arms:[[1],[]],ring:a.i??null,gold:a.i<7||data.collections.counts[a.i]>=2}}
           if(a.i!=null)look.villaKit={...look.villaKit,outfit:a.i}
-          Promise.all([look.villaKit?.outfit!=null?studio.loadWardrobe(look):null,a.car?studio.prizeCar(a.i,data.garage.stats.level,a.count>=5,a.count===2):null]).then(async ([,car])=>{
+          Promise.all([look.villaKit?.outfit!=null?studio.loadWardrobe(look):null,a.car?studio.prizeCar(a.i,data.garage.stats.level,a.i<7||a.count>=5,a.i===7&&a.count===2):null]).then(async ([,car])=>{
             if(!stage.isConnected)return
             const dressed=look.villaKit?.outfit!=null
             let art=dressed?studio.royalPortrait(look,1):data._characterArt
@@ -863,6 +871,14 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
       }
       root.lastElementChild.onclick=close
       d.scrollTop=0;root.querySelector('button').focus()
+      if(cupDays.includes(a.cup))import('./app-cup-ceremony.mjs?v=6').then(({audioControl})=>{
+        if(!d.open||currentPage!==n)return
+        const bar=document.createElement('div')
+        bar.style.cssText='position:relative;height:34px;margin:-10px 0 2px;text-align:left'
+        bar.innerHTML='<button type="button" style="padding:6px;background:#061813;color:#edce8f;border:1px solid #977545;display:inline-flex"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9H7L12 5V19L7 15H3Z"/><path/></svg></button>'
+        root.prepend(bar)
+        stopMusic=audioControl(bar.firstElementChild,d,a.cup)
+      }).catch(()=>{})
     }
     page(0);d.showModal()
   }
@@ -1103,7 +1119,17 @@ if(window.pokerSyncGarageRadio)window.pokerSyncGarageRadio(false);if(loungeLive)
     if(busy)return;
     if(el.hasAttribute('data-hall-toggle')&&data.self){var id=el.dataset.hallToggle,n=selection.featured.indexOf(id);var item=data.items.find(function(i){return i.id===id;});if(n<0&&selectedItems().filter(function(i){return i.kind===item.kind;}).length>=5){detail.querySelector('#hallDetailStatus').textContent='В витрине пять наград. Сначала уберите одну.';return;}if(n>=0)selection.featured.splice(n,1);else selection.featured.push(id);if(selection.shelves[item.kind]){var row=selection.shelves[item.kind];if(n>=0)row[row.indexOf(id)]=null;else row[row.indexOf(null)]=id;}detail.close();render();status('Витрина изменена. Сохраните свой зал.');return;}
 
-    if(el.hasAttribute('data-hall-tab')){tab=el.dataset.hallTab;if(tab==='collection')filter='all';dialog.scrollTop=0;render();if(tab==='room')syncRoom();return;}if(el.hasAttribute('data-hall-shelf')){tab='collection';filter=el.dataset.hallShelf;render();dialog.scrollTop=0;return;}if(el.hasAttribute('data-hall-filter')){filter=el.dataset.hallFilter;render();return;}
+    if(el.hasAttribute('data-hall-tab')){tab=el.dataset.hallTab;if(tab==='collection')filter='all';dialog.scrollTop=0;render();if(tab==='room')syncRoom();return;}if(el.hasAttribute('data-hall-shelf')){tab='collection';filter=el.dataset.hallShelf;render();dialog.scrollTop=0;return;}if(el.hasAttribute('data-honor-replay')){
+ const event=data.honorEvents?.[Number(el.dataset.honorReplay)]
+ if(data.self&&event){
+  el.disabled=true
+  try{
+   const action=await window.pokerReplayHonor(event,data.accountId)
+   if(action==='collections'&&dialog?.open)showVillaCollection()
+  }catch{el.textContent='Не удалось открыть. Повторить'}finally{el.disabled=false}
+ }
+ return
+}if(el.hasAttribute('data-hall-filter')){filter=el.dataset.hallFilter;render();return;}
     if(el.hasAttribute('data-hall-theme')&&data.self){selection.theme=el.dataset.hallTheme;render();status('Оформление изменено. Сохраните свой зал.');return;}
     if(el.hasAttribute('data-hall-move')&&data.self){var from=Number(el.dataset.hallMove),to=from+Number(el.dataset.step);if(to>=0&&to<selection.featured.length){var moved=selection.featured.splice(from,1)[0];selection.featured.splice(to,0,moved);selection.shelves=null;normalizeShelves();render();status('Порядок изменён. Сохраните свой зал.');}return;}
     if(el.hasAttribute('data-hall-save')&&data.self){busy=true;var gen=generation,current=request;dialog.querySelectorAll('button,select').forEach(function(b){b.disabled=true;});status('Сохраняем…');try{var saved=await pokerSocialRequest('player-hall',Object.assign({action:'save',version:data.version},roomSaveValues()));if(gen!==generation||current!==request)return;data=saved.hall;if(tab==='edit'){editingShelf=null;tab='room';dialog.scrollTop=0;}render();updateEntry();status('Ваш дом сохранён. Игроки увидят эту витрину.');if(window.pokerTrackEngagement)window.pokerTrackEngagement('player_hall_saved',{source:'profile',count:selection.featured.length});}catch(err){if(gen!==generation||current!==request)return;render();status(err.message);}finally{if(gen===generation&&current===request)busy=false;}}

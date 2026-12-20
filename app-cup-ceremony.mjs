@@ -30,7 +30,7 @@ function stone(){
 }
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 
-// A short original fanfare. AudioContext is resumed by a gesture on restricted devices.
+// Original score used to render ceremony-fanfare.mp3 offline.
 export function fanfare(ctx,output){
  const t=ctx.currentTime+.035
  const echo=ctx.createDelay(),returnGain=ctx.createGain(),bus=ctx.createGain()
@@ -60,40 +60,74 @@ export function fanfare(ctx,output){
  }
  for(let j=0;j<12;j++)tone([77,81,84,89][j%4]+12,3.18+j*.088,1.4,.032)
 }
-function audioControl(button,dialog){
- let enabled=true,ctx,gain,played=false
+function audioControl(button,dialog,cup){
+ const fallback='./assets/player-hall/ceremony-fanfare.mp3'
+ let url=cup&&Object.hasOwn(window.PokerHallTrophies?.assets||{},cup)
+  ?'./assets/player-hall/cup-music/'+cup+'.mp3':fallback
+ let enabled=true,closed=false,waiting=false,ended=false,attempt=0
  try{enabled=localStorage.getItem(soundKey)!=='off'}catch{}
+ const track=new Audio()
+ track.preload='none'
+ const hint=document.createElement('button')
+ hint.type='button'
+ hint.textContent='Со звуком ▶'
+ hint.hidden=true
+ hint.style.cssText='position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#061813ed;border:1px solid #ad8c52;color:#ffe4ae;border-radius:20px;padding:8px 12px;font:600 12px system-ui;z-index:5'
+ button.parentElement.style.position='relative'
+ button.parentElement.append(hint)
  function label(){
-  button.setAttribute('aria-label',enabled?'Выключить звук':'Включить звук')
-  button.setAttribute('aria-pressed',String(enabled))
-  button.querySelector('path:last-child').setAttribute('d',enabled?'M15 8Q19 12 15 16M18 5Q25 12 18 19':'M16 9L22 15M22 9L16 15')
+  const playing=enabled&&!waiting&&!ended&&!track.paused
+  hint.hidden=!waiting||!enabled||closed
+  button.setAttribute('aria-label',playing?'Выключить звук':ended?'Повторить музыку':'Включить звук')
+  button.setAttribute('aria-pressed',String(playing))
+  button.querySelector('path:last-child').setAttribute('d',playing?'M15 8Q19 12 15 16M18 5Q25 12 18 19':ended?'M19 11A7 7 0 1 1 14 5M14 2V6H18':'M16 9L22 15M22 9L16 15')
  }
- async function start(){
-  if(!enabled||played||!dialog.open)return
+ let timer
+ function start(){
+  if(!enabled||closed||!dialog.open)return
+  const token=++attempt
+  const blocked=()=>{
+   if(token!==attempt||closed||!enabled)return
+   waiting=true;label()
+  }
+  clearTimeout(timer)
+  timer=setTimeout(blocked,900)
   try{
-   ctx??=new (window.AudioContext||window.webkitAudioContext)()
-   if(ctx.state!=='running'){
-    button.setAttribute('aria-label','Включить звук')
-    button.setAttribute('aria-pressed','false')
-    button.querySelector('path:last-child').setAttribute('d','M16 9L22 15M22 9L16 15')
-    await ctx.resume()
-   }
-   if(played||!enabled||!dialog.open||ctx.state!=='running')return
-   gain=ctx.createGain();gain.connect(ctx.destination);played=true;label();fanfare(ctx,gain)
-  }catch{}
+   if(!track.src||track.error)track.src=url
+   if(ended)track.currentTime=0
+   ended=false
+   track.play()?.catch(blocked)
+  }catch{blocked()}
  }
- const unlock=e=>{if(!e.target.closest('button'))start()}
+ track.onerror=()=>{
+  if(!closed&&enabled&&url!==fallback){url=fallback;start()}
+ }
+ track.onplaying=()=>{clearTimeout(timer);waiting=false;label()}
+ track.onended=()=>{ended=true;waiting=false;label()}
+ track.onpause=()=>{if(!closed&&enabled&&!track.ended){waiting=true;label()}}
+ hint.onclick=start
+ const unlock=e=>{
+  if(waiting&&e.target!==hint&&!button.contains(e.target))start()
+ }
  button.onclick=()=>{
-  if(enabled&&!played&&ctx?.state==='suspended'){start();return}
-  enabled=!enabled;label()
+  enabled=!enabled||waiting||ended||track.paused
   try{localStorage.setItem(soundKey,enabled?'on':'off')}catch{}
-  if(gain)gain.gain.setTargetAtTime(enabled?1:0,ctx.currentTime,.028)
   if(enabled)start()
+  else{attempt++;track.pause();label()}
  }
+ const root=button.getRootNode()
+ for(const type of ['click','keydown'])root.addEventListener(type,unlock,true)
  label();start()
- button.getRootNode().addEventListener('pointerup',unlock)
- dialog.addEventListener('close',()=>ctx?.close().catch(()=>{}),{once:true})
- return ()=>{if(gain)gain.gain.setTargetAtTime(0,ctx.currentTime,.06)}
+ function stop(){
+  if(closed)return
+  closed=true;attempt++;clearTimeout(timer);hint.hidden=true
+  track.pause()
+  for(const type of ['click','keydown'])root.removeEventListener(type,unlock,true)
+  hint.remove()
+  dialog.removeEventListener('close',stop)
+ }
+ dialog.addEventListener('close',stop,{once:true})
+ return stop
 }
 function hall(){
  const arch='M25 645V278Q25 122 210 42Q395 122 395 278V645'
@@ -199,7 +233,7 @@ export async function prepare({kind,items},index,total){
  <div class="title"><div class="ornament">♠</div><h1>${title}</h1>${history?'':'<h2></h2>'}<p class="nick"></p></div>
  <div class="stage">${n>=4?wreath(n):''}${items.map((_,i)=>pedestal(n,i)).join('')}</div>
  <div class="result"><p class="caption">${history?'Сумма выигрышей':'Выигрыш'}</p><p class="amount">0 ₽</p><p class="info"></p></div>
- <button class="done" disabled>${history?'К коллекции':'Готово'}</button></main>`
+ <button class="done" disabled>${index<total?'Следующий кубок':'Готово'}</button></main>`
  const q=s=>root.querySelector(s)
  if(!history)q('h2').textContent=h.tournament
  q('.nick').textContent=h.results[0].nick
@@ -224,7 +258,9 @@ export async function prepare({kind,items},index,total){
   document.body.append(d);d.showModal()
   q('main').tabIndex=-1;q('main').style.outline='none';q('main').focus({preventScroll:true})
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  const stop=audioControl(q('.sound'),d)
+  const art=window.PokerHallTrophies.forItem(items[0]).split('?')[0]
+  const cup=Object.keys(window.PokerHallTrophies.assets||{}).find(key=>window.PokerHallTrophies.assets[key]===art)
+  const stop=audioControl(q('.sound'),d,cup)
   const amount=q('.amount'),done=q('.done'),start=performance.now()
   let closing=false,frame
   function animate(now){
@@ -244,7 +280,7 @@ export async function prepare({kind,items},index,total){
    if(d.open)d.close(action)
   }
   q('.skip').onclick=()=>finish('skip')
-  done.onclick=()=>finish(history?'collection':'done')
+  done.onclick=()=>finish('done')
   d.oncancel=e=>{e.preventDefault();finish('skip')}
   d.addEventListener('close',()=>{
    cancelAnimationFrame(frame)
@@ -255,3 +291,5 @@ export async function prepare({kind,items},index,total){
   return d
  }
 }
+
+export {audioControl,css,hall,stone,pause}

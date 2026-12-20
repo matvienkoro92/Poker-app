@@ -5,7 +5,7 @@ export function prizeVehicle(scene,look){
  const id=look.villaKit.vehicle,p=series[id],car=new T.Group()
  car.name='TA / '+p.name;scene.add(car)
  const material=(color,m=.48,r=.29)=>new T.MeshStandardMaterial({color,metalness:m,roughness:r})
- const paint=material(look.villaKit.paint===id?'#d8a34d':id===6?'#b6802d':id===7?'#111b2b':['#48237a','#145340','#14395f','#006c76','#8d101e','#ef560e'][id]),trim=material(p.trim,.74,.19),base=material(p.base),black=material('#16191e',.04,.8),glass=material('#172839',.52,.13),metal=material('#bbc8cf',.76,.24),light=new T.MeshBasicMaterial({color:'#fff6c0'}),red=new T.MeshBasicMaterial({color:'#ff392c'})
+ const paint=material(look.villaKit.paint===id?'#d8a34d':id===2?(look.villaKit.edition===2?'#1236b0':'#1955c9'):id===7?'#111b2b':['#48237a','#145340','#14395f','#006c76','#8d101e','#ef560e'][id]),trim=material(p.trim,.74,.19),base=material(p.base),black=material('#16191e',.04,.8),glass=material('#172839',.52,.13),metal=material('#bbc8cf',.76,.24),light=new T.MeshBasicMaterial({color:'#fff6c0'}),red=new T.MeshBasicMaterial({color:'#ff392c'})
  const carbon=material('#0c1016',.27,.38),brake=material('#565963',.5,.4),champagne=material('#ceb384',.78,.22),ice=new T.MeshBasicMaterial({color:'#64ffe7'})
  Object.assign(paint,{metalness:.61,roughness:.21})
  glass.color.set('#0d1b2b');glass.roughness=.105
@@ -54,17 +54,17 @@ export function prizeVehicle(scene,look){
   disk(brake,0,0,f*1.12,R*.72,.012,g)
   torus(metal,R*.96,.016,f*1.16)
   torus(black,R*.57,.013,f*1.16)
-  const count=limo?18:tractor?8:muscle?5:9
+  const count=limo?18:tractor?8:9
   for(let j=0;j<count;j++){
    const a=j*2*Math.PI/count
-   const spoke=box(limo||id===6||tractor?trim:metal,Math.sin(a)*R*.56,Math.cos(a)*R*.56,f*1.22,R*(muscle?.26:.105),R*.8,.042,g)
+   const spoke=box(limo||id===2||tractor?trim:metal,Math.sin(a)*R*.56,Math.cos(a)*R*.56,f*1.22,R*.105,R*.8,.042,g)
    spoke.rotation.z=-a+.14
   }
   disk(carbon,0,0,f*1.29,R*.29,.06,g);disk(trim,0,0,f*1.43,R*.16,.02,g)
   if(tractor||truck)for(let j=0;j<28;j++){const a=j*Math.PI/14;box(black,r*.974*Math.sin(a),r*.974*Math.cos(a),0,r*.14,.095,d*1.03,g).rotation.z=-a}
  }
- const truck=id===4,tractor=id===1,formula=id===5,hover=id===3,limo=id===7,muscle=id===2
- const y=truck?1.54:tractor?1.44:limo||muscle?1.22:.97
+ const truck=id===4,tractor=id===1,formula=id===5,hover=id===3,limo=id===7
+ const y=truck?1.54:tractor?1.44:limo?1.22:.97
  if(tractor){
  box(base,0,.74,0,5.2,.43,1.52)
  shell(paint,[[.3,.76,.82,2],[2.25,.78,.85,1.94],[2.65,.66,.92,1.74]])
@@ -86,20 +86,20 @@ export function prizeVehicle(scene,look){
  for(let j=0;j<3;j++)box(metal,-.06,.94-j*.19,s*(.77+j*.13),.44,.05,.27)
  }
  }else if(!formula){
-  const sport=id===0||id===6
-  const H=limo?1.27:truck?1.6:muscle?1.21:hover?1.06:1.04
+  const sport=id===0||id===2
+  const H=limo?1.27:truck?1.6:hover?1.06:1.04
   const front=truck?2.02:1.91,rear=truck?-2.07:-1.9
   const w=truck?1.23:1.16,rad=truck?.674:sport?.505:.534
-  const nose=limo||truck?H-.03:muscle?1.02:hover?.84:.74
+  const nose=limo||truck?H-.03:hover?.84:.74
   const tail=truck?H:limo?1.16:sport?1.08:1.12
   const belt=truck?.67:hover?.4:.32
   shell(paint,[[-3.04,w*.78,belt+.19,tail-.16],[-2.92,w*.93,belt+.08,tail],[-2.52,w*.996,belt,tail+.04],[rear,w*1.025,belt,H+.15],[-1.28,w*.975,belt,H+.085],[-.35,w*.962,belt,H],[.84,w*.966,belt,H+.015],[front,w*1.015,belt,H+.12],[2.43,w*.985,belt+.02,nose+.224],[2.93,w*.88,belt+.06,nose],[3.04,w*.76,belt+.13,nose-.072]],.49)
   shell(carbon,[[-3.06,.94,belt-.023,belt+.18],[-2.78,1.08,belt-.04,belt+.105],[0,1.105,belt-.048,belt+.05],[2.74,1.07,belt-.052,belt+.12],[3.09,.85,belt-.05,belt+.11]],.37,18)
-  const top=truck?2.45:limo?1.994:muscle?1.85:hover?1.72:1.625
+  const top=truck?2.45:limo?1.994:hover?1.72:1.625
   const aft=truck?-.88:limo?-2.19:sport?-2.47:-2.06,roofBack=truck?-.68:limo?-1.35:-1.02,roofFront=truck?.41:limo?.04:.09,foot=truck?1.13:limo?1.05:1.49
   shell(glass,[[aft,.82,H-.15,H+.064],[roofBack-.055,.83,H-.12,top-.058],[roofBack+.32,.864,H-.09,top],[roofFront,.858,H-.08,top-.022],[foot-.19,.944,H-.09,H+.144],[foot,.923,H-.08,H+.02]],.63,32)
   shell(limo?champagne:paint,[[roofBack-.19,.54,top-.105,top-.063],[roofBack+.09,.736,top-.046,top+.052],[roofFront-.24,.724,top-.043,top+.058],[roofFront+.17,.607,top-.092,top-.021]],.69,16)
-  if(sport||muscle){
+  if(sport){
    for(const side of [-1,1]){
     shell(paint,[[1.27,.13,H-.18,H+.04],[1.68,.22,H-.1,H+.132],[1.952,.231,H-.084,H+.141],[2.352,.204,nose-.07,nose+.265],[2.67,.135,nose-.057,nose+.092]],.75,16).position.z=side*.988
    }
@@ -138,7 +138,7 @@ export function prizeVehicle(scene,look){
    const head=[[3.026,nose-.179,.542*s],[3.016,nose-.153,.795*s],[2.87,nose-.11,.978*s],[2.652,nose+.022,1.016*s]]
    strip(carbon,.079,head)
    strip(hover?ice:light,.024,head.map(([x,y,z])=>[x+.071,y+.047,z+.05*s]))
-   if(limo||muscle||truck)strip(light,.015,head.map(([x,y,z])=>[x+.079,y-.012,z+.058*s]))
+   if(limo||truck)strip(light,.015,head.map(([x,y,z])=>[x+.079,y-.012,z+.058*s]))
    strip(carbon,.076,[[-3.044,tail-.236,.121*s],[-3.024,tail-.215,.808*s],[-2.815,tail-.177,1.081*s]])
    strip(red,.033,[[-3.118,tail-.22,.12*s],[-3.09,tail-.198,.826*s],[-2.83,tail-.137,1.142*s]])
    if(!hover){oval(metal,-3.065,belt+.074,s*.67,.109,.089,.147);oval(black,-3.106,belt+.074,s*.67,.084,.071,.122)}
@@ -154,9 +154,8 @@ export function prizeVehicle(scene,look){
    const h=nose-belt
    oval(carbon,3.04,belt+h*.42,0,.111,h*.295,.692)
    strip(metal,.015,[[3.074,belt+.086,-.72],[3.135,belt+.038,0],[3.074,belt+.086,.72]])
-   if(muscle){shell(carbon,[[1.445,.282,H+.013,H+.084],[1.95,.408,H+.076,H+.243],[2.21,.372,H+.082,H+.241]],.43,10)}
   }
-  if(sport||muscle){
+  if(sport){
    for(const s of [-1,1])box(carbon,-2.678,tail+.145,s*.68,.096,.27,.046)
    shell(id===0?paint:carbon,[[-2.989,1.224,tail+.29,tail+.324],[-2.815,1.235,tail+.25,tail+.303],[-2.621,1.173,tail+.239,tail+.255]],.62,8)
   }

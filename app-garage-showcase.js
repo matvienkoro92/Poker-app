@@ -20,7 +20,7 @@ function prizeVehicle(look){
  return Number.isInteger(id)&&id>=0&&id<17&&(id<7||look.villaKit.paint!==id)
 }
 async function carCanvas(c,look){
- if(prizeVehicle(look)){
+ if(prizeVehicle(look)&&look.villaKit.vehicle>=7){
   await ensurePortraitRenderer()
   if(garage()?.prizeCar){
    const art=await garage().prizeCar(look.villaKit.vehicle,look.roadLevel,look.villaKit.edition===look.villaKit.vehicle,look.villaKit.paint===look.villaKit.vehicle)
@@ -40,9 +40,9 @@ async function ensurePortraitRenderer(){
  if(!garage())await window.pokerEnsureScriptDomains(['portrait-renderer']);
 }
 window.pokerWeeklyPortrait=characterArt;
-async function characterArt(look){
+async function characterArt(look,ringDetail=false){
  await ensurePortraitRenderer();
- const fields=garage().characterFields;const key='character-fit-villa-weekly-v4:'+JSON.stringify([look.villaJewels,look.villaKit])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ const fields=garage().characterFields;const key=(ringDetail?'ring-detail-v1:':'character-fit-villa-weekly-v5:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});
@@ -51,13 +51,21 @@ async function characterArt(look){
   const base=body ? null : image(renderer.characterBasePath);
   const [fallback]=await Promise.all([base,renderer.loadWardrobe(look),helmetReady]);
   const im=body?.naturalWidth ? body : fallback || await image(renderer.characterBasePath);
-  const rendered=renderer.renderCharacter(im,look),art=document.createElement('canvas');art.width=600;art.height=Math.round(600*rendered.height/rendered.width);art.getContext('2d').drawImage(rendered,0,0,art.width,art.height);window.pokerGaragePreviewCache?.write(key,art);return art;
+  const rendered=renderer.renderCharacter(im,look,ringDetail?2:1),art=document.createElement('canvas');
+  if(ringDetail){
+   if(!rendered.ringCenter)throw Error('Перстень не отрисован');
+   const {x,y}=rendered.ringCenter;
+   const size=Math.round(rendered.width*.215);
+   art.width=art.height=size;
+   art.getContext('2d').drawImage(rendered,Math.round(size*.5-x),Math.round(size*.61-y));
+   return art;
+  }
+  art.width=600;art.height=Math.round(600*rendered.height/rendered.width);art.getContext('2d').drawImage(rendered,0,0,art.width,art.height);window.pokerGaragePreviewCache?.write(key,art);return art;
  })();characters.set(key,pending);while(characters.size>24)characters.delete(characters.keys().next().value);pending.catch(()=>{if(characters.get(key)===pending)characters.delete(key);});return pending;
 }
 async function characterCanvas(c,look){const art=await characterArt(look);if(!c.isConnected)return;c.width=art.width;c.height=art.height;c.getContext('2d').drawImage(art,0,0);}
 
 function restoreProfileActions(node){const actions=node.querySelector('.chat-user-modal__profile-actions');if(actions)node.insertAdjacentElement('beforebegin',actions);}
-// One ignition per visit, including when the vehicle canvas is reused.
 let profileVisit;
 function prepareProfileIgnition(stage){
  const view=stage.closest('#profileView');
@@ -66,47 +74,150 @@ function prepareProfileIgnition(stage){
  const rearLight=document.createElement('i');
  rearLight.className='profile-tail-reflection';
  stage.prepend(rearLight);
- if(stage.dataset.model==='bmw-e60'){
+ if(['bmw-e60','kart'].includes(stage.dataset.model)){
   const dimmer=document.createElement('i');
   dimmer.className='profile-lamp-dimmer';
   stage.append(dimmer);
  }
- if(profileVisit?.view!==view){
+ const chip=view.querySelector('#profilePublicLevelText');
+ if(!chip)return;
+ if(profileVisit?.chip!==chip){
   profileVisit?.dispose();
-  const sound=new Audio('./assets/player-hall/profile-ignition-m5.mp3');
-  sound.volume=.65;
-  let timer,started=false;
-  const sync=()=>{
-   const car=view.querySelector('#profilePublicHero .club-vehicle');
-   const open=view.classList.contains('view--active');
-   if(!open||document.hidden||!motorized(car)||!car.getClientRects().length){
-    clearTimeout(timer);
-    timer=null;
-    sound.pause();
-    if(!open)started=false;
-    return;
+  const off=document.createElement('button');
+  off.type='button';
+  off.className='profile-motor-off';
+  off.textContent='⏻  Заглушить';
+  off.hidden=true;
+  view.querySelector('.profile-header-tools').append(off);
+  let ctx,buffer,source,gain,loading,spin,tail;
+  let running=true,visible=false;
+  const car=()=>view.querySelector('#profilePublicHero .club-vehicle');
+  function stop(){
+   if(!source)return;
+   gain.gain.setTargetAtTime(0,ctx.currentTime,.045);
+   source.stop(ctx.currentTime+.22);
+   source=null;
+  }
+  function cancelTail(){
+   if(!tail)return;
+   const now=ctx.currentTime;
+   tail.gain.cancelScheduledValues(now);
+   tail.gain.setTargetAtTime(0,now,.012);
+   tail=null;
+  }
+  async function shutdown(){
+   if(!ctx)return;
+   try{
+    await ctx.resume();
+    if(!buffer)await loading;
+    if(!visible||running||!buffer||ctx.state!=='running')return;
+    const now=ctx.currentTime,engine=ctx.createBufferSource(),out=ctx.createGain();
+    tail=out;
+    // Slow the recorded idle down to the last few crankshaft turns.
+    engine.buffer=buffer;
+    engine.playbackRate.setValueAtTime(1,now);
+    engine.playbackRate.exponentialRampToValueAtTime(.32,now+.88);
+    out.gain.setValueAtTime(0,now);
+    out.gain.linearRampToValueAtTime(.78,now+.06);
+    out.gain.linearRampToValueAtTime(.56,now+.49);
+    out.gain.exponentialRampToValueAtTime(.001,now+1.02);
+    engine.connect(out).connect(ctx.destination);
+    engine.start(now,5.2);
+    engine.stop(now+1.04);
+    engine.onended=()=>{if(tail===out)tail=null};
+    for(const [delay,hz] of [[.52,94],[.68,70],[.87,190]]){
+     const hit=ctx.createOscillator(),level=ctx.createGain(),at=now+delay;
+     hit.type='triangle';
+     hit.frequency.setValueAtTime(hz,at);
+     hit.frequency.exponentialRampToValueAtTime(hz*.4,at+.08);
+     level.gain.setValueAtTime(0,at);
+     level.gain.linearRampToValueAtTime(.23,at+.005);
+     level.gain.exponentialRampToValueAtTime(.001,at+.11);
+     hit.connect(level).connect(out);
+     hit.start(at);hit.stop(at+.12);
+    }
+   }catch{}
+  }
+  async function play(){
+   if(!visible||!running)return;
+   try{
+    ctx??=new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    if(source)return;
+    if(!buffer){
+     loading??=fetch('./assets/player-hall/profile-motor.mp3').then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw)).then(b=>{
+      // Blend the tail into the idle sound immediately preceding the loop point.
+      const samples=b.getChannelData(0),fade=Math.round(.32*b.sampleRate),start=Math.round(4.5*b.sampleRate);
+      for(let i=0;i<fade;i++){
+       const t=i/fade,j=samples.length-fade+i;
+       samples[j]=samples[j]*Math.cos(t*Math.PI/2)+samples[start-fade+i]*Math.sin(t*Math.PI/2);
+      }
+      return b;
+     });
+     buffer=await loading;
+    }
+    if(!visible||!running||source)return;
+    source=ctx.createBufferSource();
+    source.buffer=buffer;
+    source.loop=true;
+    source.loopStart=4.5;
+    source.loopEnd=buffer.duration;
+    gain=ctx.createGain();
+    gain.gain.value=.58;
+    source.connect(gain).connect(ctx.destination);
+    source.start();
+   }catch{loading=null;source=null}
+  }
+  function sync(){
+   const current=car();
+   const available=motorized(current);
+   visible=available&&view.classList.contains('view--active')&&!document.hidden&&!!current.getClientRects().length;
+   off.hidden=!available;
+   off.textContent=running?'⏻  Заглушить':'⏻  Завести';
+   if(!visible||running)cancelTail();
+   if(available)current.classList.toggle('ignition-wait',!running);
+   const ready=chip.closest('[data-level-state="ready"]');
+   if(available&&ready){
+    chip.setAttribute('role','button');
+    chip.tabIndex=0;
+    chip.setAttribute('aria-label','Уровень '+chip.textContent.trim()+(running?' · Крутить фишку':' · Завести машину'));
+   }else if(chip.hasAttribute('role')){
+    chip.removeAttribute('role');chip.removeAttribute('tabindex');
+    if(ready)chip.removeAttribute('aria-label');
    }
-   if(started||timer)return;
-   car.classList.add('ignition-wait');
-   timer=setTimeout(()=>{
-    timer=null;
-    const current=view.querySelector('#profilePublicHero .club-vehicle');
-    if(!motorized(current)||!current.getClientRects().length||document.hidden)return;
-    started=true;
-    current.classList.remove('ignition-wait');
-    sound.currentTime=0;
-    sound.play().catch(()=>{}); // WebViews may disallow audio without a gesture.
-   },760);
+   if(!visible||!running)stop();else play();
+  }
+  function start(){
+   if(!chip.matches('[role="button"]'))return;
+   spin?.cancel();
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    spin=chip.animate([{transform:'rotate(0)'},{transform:'rotate(720deg)'}],{duration:940,easing:'cubic-bezier(.16,.66,.2,1)'});
+   running=true;sync();
+  }
+  function key(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)start()}}
+  off.onclick=e=>{
+   e.stopPropagation();
+   running=!running;
+   sync();
+   if(!running)shutdown();
   };
+  chip.addEventListener('click',start);
+  chip.addEventListener('keydown',key);
+  const unlock=()=>{if(ctx?.state!=='running')play()};
   const observer=new MutationObserver(sync);
   observer.observe(view,{attributes:true,attributeFilter:['class']});
   observer.observe(stage.parentElement,{childList:true});
+  observer.observe(chip.parentElement,{attributes:true,attributeFilter:['data-level-state']});
+  observer.observe(chip,{childList:true,subtree:true});
   observer.observe(stage.closest('#profilePublicShowcase'),{attributes:true,attributeFilter:['hidden']});
   document.addEventListener('visibilitychange',sync);
-  profileVisit={view,sync,dispose(){
-   clearTimeout(timer);
-   sound.pause();
-   observer.disconnect();
+  document.addEventListener('click',unlock);
+  profileVisit={chip,sync,dispose(){
+   visible=false;cancelTail();stop();ctx?.close().catch(()=>{});
+   observer.disconnect();off.remove();
+   chip.removeEventListener('click',start);
+   chip.removeEventListener('keydown',key);
+   document.removeEventListener('click',unlock);
    document.removeEventListener('visibilitychange',sync);
   }};
  }
@@ -124,23 +235,6 @@ function profileJewelry(holder,look){
  }
 }
 
-function prestigeCard(d){
- const p=d.prestige,look=d.garage.loadout,kit=look.villaKit||{}
- if(!p||(!p.wins&&!p.sets&&!d.monthSignets))return
- const box=document.createElement('details')
- box.className='aces-prestige'
- box.style.cssText='display:block;width:100%;box-sizing:border-box;grid-column:1/-1;background:linear-gradient(145deg,#24382f,#101918);border:1px solid #dcbf8050;color:#ffefcf;padding:14px;border-radius:16px;font:14px/1.45 system-ui;text-align:left'
- const worn=look.villaJewels?.arms?.flat()||[],bands=worn.length?worn:p.bands
- const palette={1:'sepia(.7) saturate(1.6) brightness(.76)',5:'grayscale(1)',10:'none',25:'hue-rotate(155deg)',50:'hue-rotate(235deg)',100:'grayscale(1) brightness(.55)',250:'hue-rotate(-52deg)',500:'hue-rotate(115deg)'}
- const labels={1:'Бронза',5:'Серебро',10:'Золото',25:'Бриллиант',50:'Аметист',100:'Чёрный бриллиант',250:'Королевский',500:'Легендарный'}
- const outfit=['Mystery','Тракторист','Боевой Касарь','Magic','Нокаут','Фаст-трек','Боевой Пятак','Royal','Кожаная куртка'][kit.outfit]||garage().activeOutfit(look)?.title||garage().item('suit',look.suit)?.title
- const line=(name,value)=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #fff2"><span>'+name+'</span><b style="text-align:right;color:#f1ce86">'+esc(value)+'</b></div>'
- box.innerHTML='<summary style="cursor:pointer;color:#f6d69d;font-weight:600">Коллекции '+p.sets+'/8　·　Победы '+p.wins+'</summary>'+
- (bands.length?'<div style="margin:15px 0 7px">'+(worn.length?'На руках':'Можно собрать')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px;margin-bottom:12px">'+bands.map(n=>'<div style="text-align:center;font-size:12px"><div style="max-width:126px;margin:auto;aspect-ratio:4.18;background:url(./villa-collections/metal.webp) center 8.4% / 100% auto no-repeat;filter:'+palette[n]+'"></div>'+labels[n]+'</div>').join('')+'</div>':'')+
- line('Транспорт',transportName(d))+line('Образ',outfit||'Базовый')+
- (p.rare?'<div style="padding-top:10px;border-top:1px solid #fff2">Редкая награда<br><strong style="font:22px Georgia;color:#efcf90">'+esc(p.rare.title)+'</strong><div style="font-size:12px;color:#c0cfc4">Достигли порога по архиву на '+esc(p.archive)+' · '+p.rare.count+'</div></div>':'')
- return box
-}
 function compactProfile(node,d){
  restoreProfileActions(node);
  const levelRewards=node.parentElement?.querySelector("#profileLevelRewards");
@@ -167,6 +261,7 @@ function compactProfile(node,d){
   car.innerHTML='<strong>Гараж ›</strong><small>'+esc(transportName(d))+'</small><canvas aria-hidden="true"></canvas>';
   wardrobe.innerHTML='<strong>Гардероб ›</strong>';
   const preview=car.querySelector('canvas'),scene=holder.parentElement;
+  scene.querySelectorAll(':scope > .club-vehicle').forEach(el=>el.remove());
   preview.addEventListener('roster-vehicle-ready',()=>{
    if(!preview.isConnected||node._showcase!==d)return;
    const vehicle=document.createElement('canvas');
@@ -182,17 +277,17 @@ function compactProfile(node,d){
   },{once:true});
   carCanvas(preview,look).catch(()=>preview.remove());
  }
- if(d.monthSignets>0||d.absolute){
+ if(d.monthSignets>0||d.absolute||d.grandSlam){
   const honors=document.createElement('div')
   honors.style.cssText='display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:5px;color:#edce8f;font:600 13px system-ui'
   if(d.monthSignets>0){
    const ring=new Image(33,33);ring.src='./assets/play-card/month-champion-ring.webp';ring.alt='Перстень';ring.style.objectFit='contain'
    honors.append(ring,'Игрок месяца × '+Number(d.monthSignets))
   }
+  if(d.grandSlam){const tag=document.createElement('span');tag.textContent='Обладатель Гранд-слэма';honors.append(tag)}
   if(d.absolute){const tag=document.createElement('span');tag.textContent='♛ Абсолютный чемпион · 8/8';honors.append(tag)}
   node.querySelector('.garage-showcase__collection').after(honors)
  }
- const card=prestigeCard(d);if(card)node.append(card)
  const stamp=epoch;characterCanvas(canvas,look).then(()=>{if(stamp===epoch&&canvas.isConnected)holder.classList.add('garage-profile-character-ready');}).catch(()=>{});
 }
 

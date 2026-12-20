@@ -90,8 +90,10 @@ test('account switch, guests, offline service, invalid receipts and reconnect',a
  try{await assert.rejects(api.claim('a',body),/offline/)}finally{offline=false}
  a.items.unshift(a.wins[0])
  assert.deepEqual((await api.pending('a')).history,history)
- assert.equal((await api.claim('a',body)).claimed,true)
+ assert.equal((await api.claim('a',body)).claimed,false)
  assert.deepEqual((await api.pending('a')).wins,[a.wins[0]])
+ assert.equal((await api.claim('a',receipt('a','win',[a.wins[0]]))).claimed,true)
+ assert.equal((await api.claim('a',body)).claimed,true)
  assert.equal((await api.pending('b')).history.length,5)
 })
 test('lost acknowledgement can be recovered only by the original in-flight attempt',async()=>{
@@ -101,5 +103,17 @@ test('lost acknowledgement can be recovered only by the original in-flight attem
  assert.equal((await api.claim(id,body)).claimed,true)
  assert.equal((await api.claim(id,{...body,retry:true})).claimed,true)
  assert.equal((await api.claim(id,{...body,retry:true,attempt:'b'.repeat(32)})).claimed,false)
+ assert.deepEqual(await api.pending(id),empty)
+})
+test('individual archived trophies resume after interruption and stop at five',async()=>{
+ const id='single-history',u=account(id)
+ u.items=u.wins.slice(0,12)
+ for(let i=0;i<5;i++){
+  const {history}=await api.pending(id)
+  assert.deepEqual(history,u.wins.slice(i,5))
+  const body=receipt(id,'archive-win',history.slice(0,1))
+  assert.equal((await api.claim(id,body)).claimed,true)
+  assert.equal((await api.claim(id,body)).claimed,false)
+ }
  assert.deepEqual(await api.pending(id),empty)
 })

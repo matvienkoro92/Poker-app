@@ -30,7 +30,7 @@ const days=['Понедельник','Вторник','Среда','Четвер
 const themes=['Гиперкар-хамелеон|Маска и плащ|Аметист|Кристалл|Чёрное стекло|Фигуры в капюшонах','Спортивный трактор|Комбинезон и кепка|Изумруд|Гаечный ключ|Шестерёнки|Фермеры','Бронемаслкар|Бронежилет|Сапфир|Карбон|Стальной кейс|Роботы','Парящий родстер|Мантия мага|Голубой топаз|Посох|Книга заклинаний|Драконы','Пикап 6×6|Халат и пояс|Рубин|Красная кожа|Боксёрский ринг|Боксёры','Болид № 21|Комбинезон и шлем|Янтарь|Тахометр|Гоночные колёса|Пилоты','Золотой гиперкар|Шуба и костюм|Жёлтый бриллиант|Красное дерево|Сейф|Банкиры','Купе Royal|Корона и смокинг|Чёрный бриллиант|Чёрное дерево|Оникс|Королевская армия']
 const values=[1,5,10,25,50,100,250,500],names=['Бронза','Серебро','Золото','Бриллиант','Аметист','Чёрный бриллиант','Королевский','Легендарный'],colors=['#ba7141','#b6c4ce','#eab436','#83d5fe','#9656e3','#394352','#fa5355','#15c9b1']
 let kit={},pending=false,savingKit=false
-const repeatSlots=(i,n)=>[...(n>=3?[i===7?'royalCoupe':'platinum']:[]),...(n>=5?[i===7?'royalYacht':'edition']:[])]
+const repeatSlots=(i,n)=>[...(n>=(i===7?3:1)?[i===7?'royalCoupe':'platinum']:[]),...(n>=(i===7?5:1)?[i===7?'royalYacht':'edition']:[])]
 function repeats(i,n){
  const api=parent.PokerGarage
  const box=document.createElement('section')
@@ -41,9 +41,9 @@ function repeats(i,n){
   const title={platinum:'Платиновый образ',edition:'Серия V',royalCoupe:'Купе Imperial',royalYacht:'Яхта Royal'}[slot]
   const btn=document.createElement('button')
   btn.className='chip';btn.dataset.slot=slot
-  btn.disabled=!owner||pending||n<target
+  btn.disabled=!owner||pending||n<(i===7?target:1)
   btn.style.cssText='width:100%;margin-bottom:10px;color:inherit;opacity:1'
-  btn.textContent=title+' · '+(n<target?n+' / '+target:kit[slot]===i?owner?'Снять':'Выбрано':owner?'Применить':'Открыто')
+  btn.textContent=title+' · '+(n<(i===7?target:1)?n+' / '+(i===7?target:1):kit[slot]===i?owner?'Снять':'Выбрано':owner?'Применить':'Открыто')
   box.append(btn)
   if(slot==='edition'&&parent.pokerInspectRoyal){
    const inspect=document.createElement('button')
@@ -51,7 +51,7 @@ function repeats(i,n){
    inspect.onclick=()=>parent.pokerInspectRoyal(motorLevel,i)
    box.append(inspect)
   }
-  api?.repeatArt?.(i,target).then(cv=>{
+  api?.repeatArt?.(i,target,n).then(cv=>{
    cv.style.cssText='display:block;width:100%;height:230px;object-fit:contain;pointer-events:none'
    btn.prepend(cv)
   }).catch(()=>{btn.title='Примерка недоступна'})
@@ -64,7 +64,7 @@ function cleanKit(next){
  if(next.water!=null)delete next.royalYacht
 }
 const rewards={vehicle:'Транспорт',paint:'Золотая окраска',outfit:'Образ',ring:'Перстень',cue:'Кий',table:'Бильярдный стол',backgammon:'Нарды',checkers:'Фишки',chess:'Шахматы',frame:'Рамка профиля',watch:'Часы Royal',villa:'Оформление виллы',throne:'Трон в гостиной'}
-function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','throne'].includes(k)||i===7).filter(k=>k!=='paint'||n>=2)}
+function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','throne'].includes(k)||i===7).filter(k=>k!=='paint'||n>=(i===7?2:1))}
 function prizePreview(i){
  const api=parent.PokerLivingBoardPreview
  if(!api?.pieceSVG)return ''
@@ -98,23 +98,26 @@ function toggle(k){
  savingKit=true;pending=true;render()
  parent.postMessage({type:'aces-save',kit:next,jewels},location.origin)
 }
+let baseRing=null
+function ringStyle(r){return r!=null&&(r===7?profile[9]>=2:r!==baseRing)}
 let ring=null,saved=null;let profile,arms,side=0,tab=0,card=-1,key,owner=true
 const total=a=>a.flat().reduce((s,n)=>s+n,0)
 function validate(a){return Array.isArray(a)&&a.length===2&&a.every(b=>Array.isArray(b)&&b.length<=5&&b.every(n=>values.includes(n)))&&total(a)<=profile[1]}
 function best(){let a=[[],[]],left=profile[1];for(let n of values.slice().reverse())while(left>=n&&a.flat().length<10){a[a[0].length>a[1].length?1:0].push(n);left-=n}return a}
 function select(p,id,can=true,eq=null){ring=null;profile=p;owner=can;key='aces-bracelets-v1:'+id;arms=best();side=0;card=-1
 if(profiles)try{eq=JSON.parse(localStorage.getItem(key))}catch{}
+ baseRing=eq?.gold===false?eq.ring:null
  if(eq&&validate(eq.arms)){arms=eq.arms;ring=eq.ring??null}
  saved=JSON.stringify({arms,ring})
 $('caption').textContent=p[0]+'  ·  Побед: '+p[1]+(profiles?'  ·  Архив':'')
 $('note').textContent=(profiles?'Архив до 15.12.2026 по никам. Примерка сохраняется только в этом браузере.':'Награды рассчитываются по истории клуба.')+' Royal учитывается отдельно от семи дней недели. Примерка не меняет сохранённые вещи.'
 if(rarity)$('note').textContent='Редкость рассчитана по никам, достигшим порога к '+rarity.date+'. Реальные привязки и выбранные предметы не учитываются.'
 render()}
-function drawCard(i){let n=profile[i+2];return '<button class="card '+(n?'':'locked')+'" data-id="'+i+'"><div class=pic style="background-image:url(car-'+i+'.webp),radial-gradient(#655647,#151e1c);background-size:95% auto,cover;background-position:center 72%,center;background-repeat:no-repeat"><span class=badge>'+days[i].toUpperCase()+'</span></div><div class=info><strong>'+titles[i]+'</strong><small class="'+(n?'gold':'')+'">'+(n?'✓ Открыто · ×'+n:'Нужна победа')+'</small><small class=rare>'+reach('set'+i)+'</small></div></button>'}
+function drawCard(i){let n=profile[i+2];return '<button class="card '+(n?'':'locked')+'" data-id="'+i+'"><div class=pic style="background-image:url('+(i===2||i===6?'series-'+i+'-0':'car-'+i)+'.webp),radial-gradient(#655647,#151e1c);background-size:95% auto,cover;background-position:center 72%,center;background-repeat:no-repeat"><span class=badge>'+days[i].toUpperCase()+'</span></div><div class=info><strong>'+titles[i]+'</strong><small class="'+(n?'gold':'')+'">'+(n?'✓ Открыто · ×'+n:'Нужна победа')+'</small><small class=rare>'+reach('set'+i)+'</small></div></button>'}
 async function previewOutfit(i,n){
  const poster=document.querySelector('#out .poster'),studio=parent.PokerGarage
  if(!poster||!studio?.royalPortrait)return
- const v={villaKit:{platinum:kit.platinum,outfit:i,watch:i===7?7:null},villaJewels:{arms,ring:i,gold:n>=2}}
+ const v={outfitCups:n,villaKit:{platinum:kit.platinum,outfit:i,watch:i===7?7:null},villaJewels:{arms,ring:i,gold:i<7||n>=2}}
  await studio.loadWardrobe(v)
  if(!poster.isConnected)return
  const art=studio.royalPortrait({...v,watch:i===7?'diamondRoyal':'none'},2)
@@ -223,7 +226,7 @@ async function previewReward(cv,x){
   cv.style.background='linear-gradient(#303e51,#f0bf8b 67%,#315361 68%,#162d39)'
   return tile(cv,x)
  }
- const player={...actualLook,villaKit:k,villaJewels:{arms,ring,gold:ring!=null&&profile[2+ring]>=2}}
+ const player={...actualLook,outfitCups:profile[k.outfit+2],villaKit:k,villaJewels:{arms,ring,gold:ringStyle(ring)}}
  let portrait,demo=false
  if(k.outfit==null&&actualLook.body&&x.art!=='absolute'){
   try{
@@ -272,7 +275,7 @@ function render(){
  $('cups').className=tab?'':'on';$('hands').className=tab===1?'on':''; $('path').className=tab===2?'on':''; if(tab===2)return focusReward?tryReward(achievements().find(t=>t.art===focusReward)):progressPage()
  if(tab){wrists();return wear()}
  if(card>=0){let i=card,n=profile[i+2]
- $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);repeats(i,n);previewOutfit(i,n);return}
+ $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(i<7?'Открыты все 13 наград':n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);repeats(i,n);previewOutfit(i,n);return}
  let week=profile.slice(2,9),n=week.filter(Boolean).length
  $('out').innerHTML='<div class=panel><div class=row><b>Гранд-слэм</b><b class=gold>'+n+' / 7</b></div><div class=track>'+week.map((n,i)=>'<i class="'+(n?'yes':'')+'">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]+'</i>').join('')+'</div><p class=muted>'+(n===7&&profile[9]?'Абсолютный чемпион · 8/8 · Вилла Absolute открыта':'Вилла Absolute · '+(n+Number(!!profile[9]))+'/8 · Нужны семь разных недельных кубков и Royal')+'</p></div><div class=cards>'+week.map((_,i)=>drawCard(i)).join('')+drawCard(7)+'</div>'+(owner&&profile[1]?'<button class=mini id=reviewAll>▶ Посмотреть все награды</button>':'');showFleet()
 }
@@ -361,7 +364,7 @@ function paint(){
   studio.loadWeeklyAtlas().then(()=>{atlasReady=true;if(drawId===revision)paint()}).catch(()=>{})
  }
  if(Number.isInteger(kit.outfit)&&studio?.royalPortrait){
-  const v={villaKit:kit,villaJewels:{arms,ring,gold:ring!=null&&profile[2+ring]>=2}}
+  const v={outfitCups:profile[kit.outfit+2],villaKit:kit,villaJewels:{arms,ring,gold:ringStyle(ring)}}
   studio.loadWardrobe(v).then(()=>{
    if(drawId!==revision||!cv.isConnected)return
    const art=studio.renderCharacter(model,v,2);if(!art)return
@@ -372,7 +375,7 @@ function paint(){
    })
   })
  }else studio?.paintPrizeVest?.(c,kit.outfit)
- paintVillaJewels(c,{body:'bodySlim',watch:'none',villaJewels:{arms,ring,gold:ring!=null&&profile[2+ring]>=2}})
+ paintVillaJewels(c,{body:'bodySlim',watch:'none',villaJewels:{arms,ring,gold:ringStyle(ring)}})
  document.querySelectorAll('.wrist').forEach((el,k)=>{
  const zoom=document.createElement('canvas');zoom.width=252;zoom.height=315
  zoom.getContext('2d').drawImage(cv,k?695:77,650,252,315,0,0,252,315)
@@ -400,6 +403,7 @@ else{$('profiles').hidden=true;window.addEventListener('message',e=>{
  if(m?.type==='aces-villa'){motorLevel=m.motorLevel||0;motorsFirst=m.openPath==='motors';rarity=m.frequency||null;prestige=m.prestige||null;actualLook=m.look||{};kit=m.kit||{};select(m.p,'live',m.owner,m.equipped);if(m.openPath)$('path').click()}
  else if(m?.ok||m?.error){pending=false
  if(m.ok){
+  baseRing=m.equipped.gold===false?m.equipped.ring:null
   kit=m.kit||kit
   const previous=JSON.parse(saved)
   if(!savingKit||previous.ring!==m.equipped.ring)ring=m.equipped.ring

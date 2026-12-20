@@ -11,9 +11,9 @@ test('all weekly grants and Royal thresholds',()=>{
  const slots=['ring','vehicle','outfit','frame','cue','table','backgammon','checkers','chess','goldRing','paint','platinum','edition']
  for(let n=0;n<=5;n++){
   const r=rewards.grantsFor(8*n,Array(8).fill(n))
-  for(let i=0;i<7;i++)for(const [j,k] of slots.entries()){
+  for(let i=0;i<7;i++)for(const k of slots){
    const id=i+':'+k,has=r.grants.includes(id)
-   assert.equal(has,n>=[1,1,1,1,1,1,1,1,1,2,2,3,5][j])
+   assert.equal(has,n>=1)
    if(has)unlocked.add(id)
   }
   assert.equal(r.grants.includes('7:royalCoupe'),n>=3)
@@ -36,7 +36,7 @@ test('published winners reconcile per nickname and series, repeated input is ide
 })
 test('equipment and receipt survive reload and are visible to another player',async t=>{
  const social=require('../lib/club-social'),store=new Map(),id='ID000001'
- const nick=[...index].find(([,counts])=>counts[0]>=2)[0]
+ const nick=[...index].find(([,counts])=>counts[0]===1)[0]
  t.mock.method(social,'memberProfile',async()=>({bound:true,nick,level:10,accountId:id}))
  t.mock.method(social,'redis',async commands=>commands.map(([cmd,k,a,b,c,d])=>{
   if(cmd==='SET'){store.set(k,a);return 'OK'}
@@ -46,6 +46,8 @@ test('equipment and receipt survive reload and are visible to another player',as
  }))
  const h=require('../lib/player-hall')
  const before=await h.read(id,true)
+ assert.equal(before.collections.counts[0],1)
+ assert.equal(rewards.choose({arms:[[],[]],ring:0,gold:false},before.collections).gold,false)
  const kit={frame:0,vehicle:0,paint:0,chess:0,checkers:0,backgammon:0,cue:0,table:0}
  const body={version:0,featured:[],theme:'walnut',goal:'wins',villaKit:kit,jewels:{arms:[[1],[]],ring:0}}
  await h.save(id,body)
@@ -60,7 +62,13 @@ test('equipment and receipt survive reload and are visible to another player',as
  await h.acknowledge(id,snapshot)
  assert.equal((await h.prizeStatus(id)).pending,false)
  assert.deepEqual((await h.read(id,true)).collections.seen,snapshot)
- await h.save(id,{...body,version:1,villaKit:{},jewels:{arms:[[],[]],ring:null}})
+ const upgraded={outfit:0,platinum:0,vehicle:0,edition:0}
+ await h.save(id,{...body,version:1,villaKit:upgraded,jewels:{...body.jewels,gold:false}})
+ const restored=await h.read(id,true)
+ assert.deepEqual(restored.collections.kit,upgraded)
+ assert.equal(restored.garage.loadout.outfitCups,restored.collections.counts[0])
+ assert.equal(restored.garage.loadout.villaJewels.gold,false)
+ await h.save(id,{...body,version:2,villaKit:{},jewels:{arms:[[],[]],ring:null}})
  assert.deepEqual((await h.read(id,true)).collections.kit,{})
 })
 for(const discipline of ['chess','long','pool8'])test('immutable host rewards: '+discipline,async()=>{

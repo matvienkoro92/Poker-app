@@ -115,35 +115,64 @@
    .closed img{filter:saturate(.6) brightness(.83) drop-shadow(0 3px 3px #000)}
    .row>svg{transform:rotate(90deg);opacity:.7}
    .active .row>svg{transform:rotate(-90deg);opacity:1}
-   .prizes{background:#071c17;border-radius:10px;margin:0 6px 6px;overflow:hidden}
-   .steps{gap:5px;padding:6px}
-   .step{flex:1;display:grid;justify-items:center;position:relative;background:radial-gradient(ellipse at 50% 40%,#604f2b77,transparent 75%),#1d2820;border:1px solid #d8b15f55;border-radius:9px;padding:5px 0;color:#ffe1a3;font-size:11px}
-   .step svg{position:absolute;right:3px;top:3px;padding:2px;border-radius:50%;background:#09261e;color:#89edbc}
-   .step.locked{background:#122521;border-color:#ffffff12;color:#b9c5c0}
-   .step.locked svg{background:#061410;color:#dfc795}
+   .prizes{padding:0 8px 8px}
+   .steps{gap:6px;align-items:stretch}
+   .step,.piece{position:relative;overflow:hidden;border-radius:11px;border:1px solid #ebc88a38;background:radial-gradient(ellipse at 50% 30%,var(--glow),transparent 80%),linear-gradient(150deg,#1d2829,#080f11);box-shadow:inset 0 1px #ffffff12}
+   .step{flex:1;min-width:0;display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;padding:0 0 8px}
+   .step small{font:650 clamp(10px,2.9vw,14px)/1.2 system-ui;color:#fff4da;position:relative}
+   .step svg,.piece svg{position:absolute;top:6px;right:6px;width:14px;height:14px;filter:drop-shadow(0 1px 3px #000)}
+   .step .art{width:93%;filter:drop-shadow(0 4px 5px #0009)}
+
+   .step:first-child .art{transform:scale(.88)}
+   .step:active,.piece:active{transform:scale(.97)}
+   .step.worn,.piece.worn{border-color:#f7d38a}
+   .set-note{display:flex;align-items:center;justify-content:center;gap:6px;color:#b9ecd3;font-size:12px;padding:4px 0 10px}
+   .set-note svg{color:inherit}
+   .closed .set-note{color:#f2d69a}
+   .series.active{background:radial-gradient(ellipse at 15% 0%,var(--glow),transparent 45%),linear-gradient(150deg,#142924,#071512 85%);box-shadow:inset 0 1px #ffecab38,0 6px 16px #0006}
+   .active .row{min-height:clamp(72px,19vw,90px);background:linear-gradient(110deg,#ffffff08,transparent 58%)}
+   .active .car{width:46%;height:clamp(66px,18vw,88px)}
+   .active .row strong{font-size:clamp(15px,4.7vw,22px)}
+   .active .state{margin-top:5px}
+   .series .row>svg{transition:transform .18s ease}
+   .series:not(.active) .row{min-height:56px}
+   .series:not(.active) .car:after{content:'';position:absolute;bottom:2px;width:80%;height:2px;background:linear-gradient(90deg,transparent,var(--glow),transparent)}
+   .series .car img{object-fit:contain}
+   .active .car img{filter:drop-shadow(0 5px 4px #000b)}
+   .active .car{background:radial-gradient(ellipse at 50% 83%,#fff5,transparent 58%)}
+   .active .car:before{content:'';position:absolute;top:3%;height:2px;width:62%;background:linear-gradient(90deg,transparent,#fff8d8,transparent);box-shadow:0 4px 14px #fff7}
+   .bar i{position:relative}
+   .bar i:after{content:attr(data-day);position:absolute;top:10px;left:0;right:0;text-align:center;font:650 9px system-ui;color:#98afa6}
+   .bar i.won:after{color:#ffdc91}
+   section{padding-bottom:31px}
+   .step:last-child .art{transform:scale(1.02)}
+   .set-note:before,.set-note:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#dfbc7355)}
+   .set-note:after{transform:scaleX(-1)}
    p{font-size:13px;line-height:1.45;color:#eadcbf;margin:6px 13px 12px}
    details{font-size:13px;color:#ffdf91}
-   summary{cursor:pointer;list-style:none;padding:4px 12px 10px;text-align:center;color:#f5d399}
-   summary:after{content:'⌄';margin-left:7px}
-   details[open] summary:after{content:'⌃'}
+   summary{display:flex;justify-content:center;align-items:center;gap:9px;cursor:pointer;list-style:none;padding:11px 5px;margin:8px 0 0;background:linear-gradient(110deg,#46372355,#be975629,#46372355);border:1px solid #cfa45a55;border-radius:10px;font-size:13px;color:#ffdd97}
+   summary svg{transform:rotate(90deg)}
+   details[open] summary svg{transform:rotate(-90deg)}
+   details[open] summary{margin-bottom:10px}
+   details[open] .expand,details:not([open]) .collapse{display:none}
    summary::-webkit-details-marker{display:none}
    summary:focus-visible{outline:2px solid white}
    .retry{padding:12px;color:#ffdf91;border:1px solid;border-radius:9px}
    .art{display:block;width:100%;aspect-ratio:1;background-size:400% 400%;background-repeat:no-repeat;pointer-events:none}
-   .step .art{width:auto;position:absolute;max-width:none}
    .stage:has(.art:only-child){overflow:hidden}
-   .step{overflow:hidden}
    .locked .art{filter:brightness(.58)}
    .stage.dressed .art+.art,.stage.dressed canvas+.art{transform:scaleY(2.16)}
    .stage.dressed:has(.art+.art) .art:first-child,.stage.dressed:has(canvas+.art) canvas{transform:translateY(3%) scale(.83)}
    .stage.dressed{margin:12px auto}
-   .tier{text-align:left;color:#ffdb91;font-size:13px;margin:14px 10px 6px}
-   .pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 6px 7px}
-   .piece{position:relative;display:flex;flex-direction:column;align-items:center;padding:3px 2px 6px;border:1px solid #695632;background:linear-gradient(150deg,#174134,#071612);border-radius:11px;font-size:12px;color:#ffefd2;overflow:hidden}
-   .piece .art{width:85%}
-   .piece svg{position:absolute;right:5px;top:6px}
-   .piece b{color:#92efbd;font-size:10px}
-   .piece[data-piece="0"] .art,.piece[data-piece="10"] .art,.piece[data-piece="12"] .art,.piece[data-piece="7"] .art{width:98%}
+   .pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+   .pieces.cars{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px}
+   .piece{display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;font-size:clamp(10px,2.95vw,14px);color:#fff1d2;padding:4px 2px 9px}
+   .piece .art{width:85%;filter:drop-shadow(0 3px 4px #0008)}
+   .cars .art{width:90%;margin:-14% 0}
+   .piece[data-piece="8"]{grid-column:span 2}
+   .piece[data-piece="8"] .art{width:54%;margin:-6% 0}
+   .piece[data-piece="7"] .art{width:97%}
+   .piece span:last-child{position:relative}
    .fitting{text-align:center;background:radial-gradient(ellipse at 50% 30%,#204036,#03110e 62%)}
    .stage{position:relative;width:min(92%,54dvh);margin:8px auto}
    .stage canvas{height:100%;width:100%;object-fit:contain;display:block}
@@ -154,10 +183,6 @@
    .apply{color:#211709;background:linear-gradient(#ffebaf,#edb853)}
    .fitting button:disabled{opacity:.6}
    .fitting p{padding-bottom:8px}
-   .step{height:clamp(72px,21vw,100px);align-items:end}
-   .step .art{height:76%;top:0}
-   .step:last-child .art{height:130%;top:-23%}
-   .step small{position:relative;font-size:11px;background:#0b211de6;border-radius:6px;padding:1px 5px}
   </style><button class="entry" type="button">${cup} Бонусы за кубки <b>…</b>${arrow}</button>
   <dialog aria-label="Бонусы за кубки"><div class="head"><button type="button" aria-label="Назад">${arrow}</button>Бонусы за кубки</div><main aria-live="polite"></main></dialog>`;
   const dialog=weeklyDialog=ui.querySelector('dialog'), main=ui.querySelector('main'), badge=ui.querySelector('.entry b');
@@ -166,30 +191,34 @@
   let account, saving=false;
   const slots=['vehicle','outfit','ring','cue','table','backgammon','checkers','chess','frame','goldRing','paint','platinum','edition'];
   const labels=['Транспорт','Образ','Перстень','Кий','Бильярдный стол','Нарды','Фишки нард','Шахматы','Рамка профиля','Золотой перстень','Золотая окраска','Платиновый образ','Серия V'];
-  const targets=[1,1,1,1,1,1,1,1,1,2,2,3,5];
-  const art=(i,j)=>`<span aria-hidden="true" class="art" style="background-image:url('./villa-collections/weekly-${i}.webp');background-position:${j%4*100/3}% ${Math.floor(j/4)*100/3}%"></span>`;
+
+  const carFile=(i,j=0)=>i===2||i===6?'series-'+i+'-'+j:'car-'+i;
+  const art=(i,j)=>(i===2||i===6)&&[0,10,12].includes(j)
+   ?`<span aria-hidden="true" class="art" style="background-image:url('./villa-collections/${carFile(i,j)}.webp');background-position:center;background-size:contain"></span>`
+   :`<span aria-hidden="true" class="art" style="background-image:url('./villa-collections/weekly-${i}.webp');background-position:${j%4*100/3}% ${Math.floor(j/4)*100/3}%"></span>`;
   function current(i,j){
-   const {kit={},equipped,counts}=account.collections;
-   if(j===2||j===9)return equipped?.ring===i&&((j===9)===(counts[i]>=2));
+   const {kit={},equipped}=account.collections;
+   if(j===2||j===9)return equipped?.ring===i&&((j===9)===(equipped.gold!==false));
    if(j===0&&(kit.edition===i||kit.paint===i))return false;
    if(j===1&&kit.platinum===i)return false;
    return kit[slots[j]]===i;
   }
   function rewards(n,i){
-   const next=[1,2,3,5].find(t=>n<t);
-   const progress=next?['','Коллекция','Золото','Платина','','Серия V'][next]+' · '+n+' / '+next:'Серия V · 5 / 5 ✓';
-   const cards=(ids,small)=>ids.map(j=>{
-    const locked=n<targets[j];
-    return `<button type="button" class="${small?'step':'piece'}${locked?' locked':''}" data-piece="${j}" aria-label="${labels[j]} · ${locked?'закрыто':current(i,j)?'выбрано':'открыто'}">${art(i,j)}${locked?lock:''}${small?'<small>'+targets[j]+(targets[j]===5?' побед':' победы')+'</small>':'<span>'+labels[j]+'</span>'+(current(i,j)?'<b>Выбрано</b>':'')}</button>`
+   const check=icon('<path d="m5 12 4 4 10-10"/>',16);
+   const cards=(ids,small=false)=>ids.map(j=>{
+    const worn=current(i,j),title=labels[j],caption=small?({9:'Золото',11:'Платина',12:'Серия V'})[j]:title;
+    return `<button type="button" class="${small?'step':'piece'}${!n?' locked':''}${worn?' worn':''}" data-piece="${j}" aria-label="${title} · ${!n?'закрыто':worn?'выбрано':'открыто'}">${art(i,j)}${!n?lock:worn?check:''}${small?'<small>'+caption+'</small>':'<span>'+caption+'</span>'}</button>`;
    }).join('');
-   return '<div class="prizes"><div class="steps">'+cards([9,11,12],true)+'</div><details><summary>'+progress+'　›　Все 13</summary>'+
-    [1,2,3,5].map(t=>'<div class="tier">'+t+(t===1?' победа':t===5?' побед':' победы')+' · '+(n>=t?'открыто':n+' / '+t)+'</div><div class="pieces">'+cards(targets.flatMap((v,j)=>v===t?[j]:[]),false)+'</div>').join('')+'</details></div>';
+   return `<div class="prizes"><div class="set-note">${n?check+'Все 13 наград открыты':'Выиграй турнир и получи все 13 наград'}</div>
+    <div class="steps">${cards([9,11,12],true)}</div>
+    <details><summary><span class="expand">Вся коллекция</span><span class="collapse">Свернуть коллекцию</span>${arrow}</summary>
+    <div class="pieces cars">${cards([0,10])}</div><div class="pieces">${cards([1,2,3,4,5,7,6,8])}</div></details></div>`;
   }
   function selection(i,j){
    const kit={...account.collections.kit},jewels={...account.collections.equipped};
    const remove=current(i,j);
    const slot=slots[j];
-   if(j===2||j===9)jewels.ring=remove?null:i;
+   if(j===2||j===9){jewels.ring=remove?null:i;jewels.gold=j===9;}
    else if(remove)delete kit[slot];
    else{
     kit[slot]=i;
@@ -206,25 +235,25 @@
    return {villaKit:kit,jewels};
   }
   function preview(i,j,btn){
-   const n=account.collections.counts[i],t=targets[j],worn=current(i,j);
+   const n=account.collections.counts[i],worn=current(i,j);
    const d=document.createElement('dialog');
    d.className='fitting';
    d.setAttribute('aria-label',labels[j]);
-   const locked=n<t,converted=j===2&&n>=2,wearable=[1,2,8,9,11].includes(j);
-   const target=t+(t===1?' победа':t===5?' побед':' победы');
-   const note=converted?'Перстень уже улучшен до золотого.':locked?'Пока закрыто · '+n+' / '+t:'Открыто · '+target;
+   const locked=!n,wearable=[1,2,8,9,11].includes(j);
+   const note=locked?'Нужна одна победа в турнире «'+names[i]+'»':worn?'Сейчас выбрано':'Получено за победу в турнире «'+names[i]+'»';
    const hint= j===12||j===10?'При выборе меняется транспорт. Золотая окраска и серия V применяются по отдельности.':j===11?'Применится вместе с образом этой серии.':'';
    d.innerHTML=`<div class="head"><button type="button" aria-label="Назад">${arrow}</button>${names[i]}</div>
     <div class="stage">${art(i,j)}</div><small class="preview-note"></small><h2>${labels[j]}</h2><p>${note}</p>
     ${wearable?'<button class="try">На персонаже</button>':''}
-    ${!locked&&!converted&&account.self?'<button class="apply">'+(worn?'Снять':'Применить')+'</button>':''}
+    ${!locked&&account.self?'<button class="apply">'+(worn?'Снять':'Применить')+'</button>':''}
     <p role="status">${!locked&&!worn?hint:''}</p>`;
    ui.append(d);
    const closePreview=()=>d.close();
    dialog.addEventListener('close',closePreview,{once:true});
    const back=d.querySelector('.head button'),action=d.querySelector('.apply');
    back.onclick=()=>d.close();
-   d.onclose=()=>{dialog.removeEventListener('close',closePreview);d.remove();if(btn.isConnected)btn.focus({preventScroll:true})};
+   let viewer,portrait;
+   d.onclose=()=>{viewer?.dispose();dialog.removeEventListener('close',closePreview);d.remove();if(btn.isConnected)btn.focus({preventScroll:true})};
    d.oncancel=e=>{if(saving)e.preventDefault()};
    const toggle=d.querySelector('.try');
    let dressed=false,drawId=0;
@@ -233,27 +262,37 @@
     toggle.textContent=dressed?'Вернуться к предмету':'На персонаже';
     const stage=d.querySelector('.stage');
     stage.classList.toggle('dressed',dressed);
-    stage.innerHTML=dressed?art(i,j===11?14:j===9||j!==2&&n>=2?13:15)+(j===8?art(i,8):''):art(i,j);
-    if(!dressed){d.querySelector('.preview-note').textContent='';return;}
+    stage.innerHTML=dressed?art(i,j===11?14:j===9||j!==2&&n>0?13:15)+(j===8?art(i,8):''):art(i,j);
+    if(!dressed){if(portrait)stage.replaceChildren(portrait);d.querySelector('.preview-note').textContent='';return;}
     const hint=d.querySelector('.preview-note');
-    hint.textContent='Образ коллекции';
+    const ringDetail=j===9||j===2;
+    hint.textContent=ringDetail?'Загружаем примерку…':'Образ коллекции';
     const original=account.garage?.loadout;
-    if(!original||!window.pokerWeeklyPortrait)return;
+    if(!original||!window.pokerWeeklyPortrait){
+     if(ringDetail){stage.innerHTML=art(i,j);hint.textContent='Примерка недоступна'}
+     return;
+    }
     const v={...original,villaKit:{...account.collections.kit},villaJewels:{...account.collections.equipped}};
     if(j===1||j===11){
+     v.outfitCups=n;
      v.villaKit.outfit=i;
      if(j===11)v.villaKit.platinum=i;
      else delete v.villaKit.platinum;
     }
     if(j===9||j===2){v.villaJewels.ring=i;v.villaJewels.gold=j===9}
-    window.pokerWeeklyPortrait(v).then(canvas=>{
+    window.pokerWeeklyPortrait(v,ringDetail).then(canvas=>{
      if(!d.open||request!==drawId||!canvas?.width)return;
      const copy=document.createElement('canvas');
      copy.width=canvas.width;copy.height=canvas.height;
      copy.getContext('2d').drawImage(canvas,0,0);
      stage.firstElementChild.replaceWith(copy);
-     hint.textContent='Твой персонаж · примерка';
-    }).catch(()=>{});
+     hint.textContent=ringDetail?'На руке · крупный план':'Твой персонаж · примерка';
+    }).catch(()=>{
+     if(ringDetail&&d.open&&request===drawId){
+      stage.innerHTML=art(i,j);
+      hint.textContent='Не удалось загрузить примерку';
+     }
+    });
    };
    if(action)action.onclick=async()=>{
     if(saving||token!==revision)return;
@@ -273,7 +312,7 @@
      const panel=btn.closest('.prizes'),open=panel.querySelector('details').open;
      panel.outerHTML=rewards(n,i);
      main.querySelector('.active details').open=open;
-     btn=main.querySelector('.active '+(open?'.piece':'.step')+'[data-piece="'+j+'"]')||main.querySelector('.active .row');
+     btn=main.querySelector('.active [data-piece="'+j+'"]')||main.querySelector('.active .row');
      window.dispatchEvent(new CustomEvent('weekly-kit-saved',{detail:hall}));
      window.pokerCaptureCityGarage?.(hall);
     }catch{
@@ -283,6 +322,44 @@
     }finally{saving=false;action.disabled=back.disabled=false}
    };
    d.showModal();
+   const vehicle=[0,10,12].includes(j);
+   if(!vehicle&&j!==1&&j!==11)return;
+   const display=d.querySelector('.stage'),message=d.querySelector('.preview-note');
+   display.style.aspectRatio='1';
+   display.replaceChildren();
+   message.textContent=vehicle?'Загружаем 3D-модель…':'Загружаем образ…';
+   async function loadDetail(){
+    await window.pokerEnsureScriptDomains?.(['garage']);
+    if(!d.open)return;
+    const G=window.PokerGarage;
+    if(vehicle){
+     await window.pokerLoadGarageViewer();
+     if(!d.open)return;
+     const villaKit={vehicle:i};
+     if(j===10)villaKit.paint=i;
+     if(j===12)villaKit.edition=i;
+     const modelLook={...G.defaults,villaKit,transport:'kart',roadLevel:account.garage?.loadout?.roadLevel||1};
+     await window.pokerPrepareGarageVehicle(modelLook);
+     if(!d.open)return;
+     viewer=window.pokerCreateGarage3D(display,modelLook,{manual:true,yaw:.79,pitch:.23,neon:0});
+     if(!viewer)throw Error('3D');
+     display.querySelector('canvas').style.touchAction='none';
+     message.textContent='Поверни машину пальцем';
+    }else{
+     const look={...G.defaults,outfitCups:n,villaKit:{outfit:i},watch:'none'};
+     if(j===11)look.villaKit.platinum=i;
+     await G.loadWardrobe(look);
+     if(!d.open)return;
+     portrait=G.royalPortrait(look);
+     if(!portrait)throw Error('portrait');
+     if(!dressed){display.replaceChildren(portrait);message.textContent=''}
+    }
+   }
+   loadDetail().catch(()=>{
+    if(!d.open||dressed)return;
+    display.innerHTML=art(i,j);
+    message.textContent='Доступна только миниатюра';
+   });
   }
   main.addEventListener('click',event=>{
    const btn=event.target.closest('[data-piece]');
@@ -291,11 +368,11 @@
   function draw(counts){
    const total=counts.filter(Boolean).length+' / 7';
    badge.textContent=total;
-   main.innerHTML='<section><img src="./assets/player-hall/award-cup-v3.webp" alt=""><small>Коллекции клуба</small><div class="title">Гранд-слэм<b>'+total+'</b></div><div class="bar">'+counts.map((_,k)=>'<i class="'+(k<counts.filter(Boolean).length?'won':'')+'"></i>').join('')+'</div></section>'+
+   main.innerHTML='<section><img src="./assets/player-hall/award-cup-v3.webp" alt=""><small>Турнирные серии</small><div class="title">Гранд-слэм<b>'+total+'</b></div><div class="bar">'+counts.map((n,k)=>'<i data-day="'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][k]+'" class="'+(n?'won':'')+'"></i>').join('')+'</div></section>'+
     names.map((name,i)=>{
      const n=counts[i], last=n%10;
      const word=n%100>=11&&n%100<=14?'побед':last===1?'победа':last>=2&&last<=4?'победы':'побед';
-     return `<div class="series ${n?'':'closed'}" style="--glow:${['#994dce88','#a4a92e66','#4873cd88','#36c3bc77','#dc493c77','#f3733077','#ebb75077'][i]}"><button type="button" class="row" aria-expanded="false"><span class="car" style="--width:${[92,54,76,89,68,84,92][i]}%"><img src="./villa-collections/car-${i}.webp" alt=""></span><strong>${name}${n?'<span class="state">'+cup+n+' '+word+'</span>':'<span class="state">'+lock+'Закрыто</span>'}</strong>${arrow}</button><div hidden></div></div>`;
+     return `<div class="series ${n?'':'closed'}" style="--glow:${['#994dce88','#a4a92e66','#4873cd88','#36c3bc77','#dc493c77','#f3733077','#ebb75077'][i]}"><button type="button" class="row" aria-expanded="false"><span class="car" style="--width:${[92,54,88,89,68,84,84][i]}%"><img src="./villa-collections/${carFile(i)}.webp" alt=""></span><strong>${name}${n?'<span class="state">'+cup+n+' '+word+'</span>':'<span class="state">'+lock+'Нужна победа</span>'}</strong>${arrow}</button><div hidden></div></div>`;
     }).join('');
    const more=document.createElement('button');
    more.type='button';
@@ -330,7 +407,7 @@
     const rect=btn.parentElement.getBoundingClientRect();
     const top=ui.querySelector('.head').getBoundingClientRect().bottom;
     if(rect.top<top)dialog.scrollTop+=rect.top-top-6;
-    else if(rect.bottom>innerHeight)dialog.scrollTop+=rect.bottom-innerHeight+8;
+    else if(rect.bottom>innerHeight)dialog.scrollTop+=Math.min(rect.top-top-6,rect.bottom-innerHeight+8);
    });
   }
   async function refresh(){
