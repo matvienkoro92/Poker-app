@@ -52,3 +52,109 @@
     if(retry&&shell.contains(retry)){shell.close();var entry=document.querySelector('.bottom-nav__item[data-view-target="player-hall"]');if(entry)entry.click();}
   });
 })();
+
+// Entry controller adapted from villa-repeat-3-5. Keep the heavy scene off the boot path.
+(function(){
+ 'use strict';
+ let session='',generation=0,job,active,busy=false,again=false,last=0,failures=0;
+ function identity(){
+  try{
+   const body=pokerApiAuthJsonBody({});
+   if(window.__pokerTelegramAuth?.status==='guest'&&!body.pwaSession&&!body.pwaVkSession)return '';
+   return body.pwaSession||body.pwaVkSession||body.initData||'';
+  }catch{return ''}
+ }
+ function blocked(){
+  return document.hidden||document.body.matches('.pwa-auth-gated,.pwa-auth-preinit,.cw-guiding')||
+   Array.from(document.querySelectorAll('dialog[open],.cw-guide,.modal--open,#pwaAuthScreen[aria-hidden="false"],[aria-modal="true"],[role="dialog"]'))
+    .some(el=>!el.hidden&&el.getAttribute('aria-hidden')!=='true'&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+ }
+ function schedule(delay=400){
+  clearTimeout(job);
+  job=setTimeout(check,delay);
+ }
+ function reset(key){
+  generation++;session=key;last=0;failures=0;again=false;busy=false;
+  active?.close();active=null;
+ }
+ function check(){
+  const key=identity();
+  if(key!==session)reset(key);
+  if(!key||document.hidden||active?.open)return;
+  if(busy){again=true;return}
+  if(blocked()){schedule(900);return}
+  const elapsed=Date.now()-last;
+  if(elapsed<1500){schedule(1550-elapsed);return}
+  const id=generation;
+  const valid=()=>id===generation&&identity()===key;
+  const request=payload=>window.pokerSocialRequest('player-hall',payload);
+  async function waitForClose(dialog){
+   active=dialog;
+   await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}));
+   if(active===dialog)active=null;
+   return dialog.returnValue;
+  }
+  async function run(){
+   const {pending,accountId,cups}=await request({action:'prizes-entry'});
+   if(!valid())return;
+   if(cups?.history?.length||cups?.wins?.length){
+    const {prepare}=await import('./app-cup-ceremony.mjs?v=1');
+    const queue=cups.wins.map(item=>({kind:'win',items:[item]}));
+    if(cups.history.length)queue.unshift({kind:'history',items:cups.history});
+    for(const [index,entry] of queue.entries()){
+     if(!valid())return;
+     if(blocked()){again=true;return}
+     const show=await prepare(entry,index+1,queue.length);
+     if(!valid())return;
+     if(blocked()){again=true;return}
+     const ids=entry.items.map(x=>x.history.tournamentId);
+     const attempt=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+     const receipt={action:'cups-seen',accountId,kind:entry.kind,ids,attempt};
+     let result;
+     try{result=await request(receipt)}
+     catch{
+      if(!valid())return;
+      result=await request({...receipt,retry:true});
+     }
+     if(!valid())return;
+     if(!result.claimed){again=true;return}
+     while(blocked()&&valid())await new Promise(r=>setTimeout(r,350));
+     if(!valid())return;
+     const action=await waitForClose(show());
+     if(!valid())return;
+     if(action==='collection'){
+      await window.pokerOpenMyCups(valid);
+      again=true;return;
+     }
+    }
+   }
+   if(!pending||!valid())return;
+   if(blocked()){again=true;return}
+   await window.pokerEnsureScriptDomains(['prize-presentation','reward-catalogs']);
+   if(!valid())return;
+   const {hall}=await request({action:'get'});
+   if(!valid()||hall?.accountId!==accountId)return;
+   if(blocked()){again=true;return}
+   if(window.pokerPresentNewPrizes?.(hall)){
+    const weekly=document.querySelector('.aces-celebrate[open]');
+    if(weekly)await waitForClose(weekly);
+   }
+  }
+  busy=true;last=Date.now();
+  run().then(()=>{if(valid())failures=0}).catch(()=>{if(valid()&&failures++<2)again=true}).finally(()=>{
+   if(id!==generation)return;
+   busy=false;
+   if(again){again=false;schedule(failures?2500:500)}
+  });
+ }
+ function auth(){
+  const key=identity();
+  if(key!==session)reset(key);
+  schedule(1200);
+ }
+ for(const name of ['poker-telegram-auth','poker-auth-changed','online','pageshow'])window.addEventListener(name,auth);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)auth()});
+ window.Telegram?.WebApp?.onEvent?.('activated',auth);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',auth,{once:true});
+ else auth();
+})();

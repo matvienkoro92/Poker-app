@@ -366,33 +366,14 @@
    const track=root.querySelector('.home-my-cups__track');root.onclick=e=>{if(e.target.closest('[data-cups-all]')){showAll(items);return;}const cup=e.target.closest('[data-cup-index]'),step=e.target.closest('[data-cups-step]');if(cup)show(items[Number(cup.dataset.cupIndex)]);if(step)track.scrollBy({left:Number(step.dataset.cupsStep)*track.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
   }catch(error){if(token!==revision)return;root.hidden=false;root.innerHTML='<p role="status">Не удалось загрузить кубки</p><button class="home-my-cups__retry" type="button">Повторить</button>';root.querySelector('button').onclick=load;console.warn('[home-cups]',error.message);}
  }
- // Defer the full hall and its artwork until there is something new to present.
- let checkTimer,login=0;
- function queuePresentation(){
-  const session=++login;
-  clearTimeout(checkTimer);
-  const ready=()=>document.visibilityState==='visible'&&document.body.dataset.view==='home'&&
-   !document.querySelector('dialog[open],#pwaAuthScreen[aria-hidden="false"]')&&
-   !Array.from(document.querySelectorAll('[aria-modal="true"],[role="dialog"],.modal--open')).some(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
-  async function check(){
-   if(session!==login)return;
-   const auth=window.pokerApiAuthJsonBody?.({});
-   if(!auth?.initData&&!auth?.pwaSession&&!auth?.pwaVkSession)return;
-   if(!ready()){checkTimer=setTimeout(check,4000);return}
-   try{
-    const status=await window.pokerSocialRequest('player-hall',{action:'prize-status'});
-    if(!status.pending||session!==login)return;
-    await window.pokerEnsureScriptDomains(['prize-presentation','reward-catalogs']);
-    const {hall}=await window.pokerSocialRequest('player-hall',{action:'get'});
-    if(session!==login)return;
-    if(!ready()){checkTimer=setTimeout(check,4000);return}
-    window.pokerPresentNewPrizes?.(hall);
-   }catch(error){console.warn('Prize presentation unavailable',error.message)}
+ window.pokerOpenMyCups=async valid=>{
+  if(document.body.dataset.view!=='profile')document.querySelector('.bottom-nav__item[data-view-target="profile"]')?.click();
+  for(let i=0;i<120&&valid();i++){
+   const all=document.querySelector('#homeMyCups [data-cups-all]');
+   if(all&&document.body.dataset.view==='profile'){all.click();return}
+   await new Promise(resolve=>setTimeout(resolve,100));
   }
-  checkTimer=setTimeout(check,4500);
- }
- for(const event of ['poker-auth-changed','poker-telegram-auth'])window.addEventListener(event,queuePresentation);
- queuePresentation();
+ };
  window.pokerMountProfileCups=function(anchor){
   if(!anchor)return;
   let root=document.getElementById('homeMyCups'),created=!root;

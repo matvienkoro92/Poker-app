@@ -21,7 +21,7 @@ try{
   if(u.hostname!=='localhost')return r.abort()
   if(u.pathname==='/api/player-hall'){
    const body=r.request().postDataJSON();console.log(body.action)
-   const result=body.action==='cups'?{items:require('../lib/home-cups').cups(await social.memberProfile(),require('../lib/player-hall-tournament-results.json')),linked:true,collections:(await h.read(id,true)).collections}:body.action==='prize-status'?await h.prizeStatus(id):body.action==='prizes-seen'?await h.acknowledge(id,body.snapshot):body.action==='showcase'?{showcase:await h.showcase(id,true)}:{hall:body.action==='save'?await h.save(id,body):await h.read(id,true)}
+   const result=body.action==='cups'?{items:require('../lib/home-cups').cups(await social.memberProfile(),require('../lib/player-hall-tournament-results.json')),linked:true,collections:(await h.read(id,true)).collections}:body.action==='prizes-entry'?{accountId:id,...await h.prizeStatus(id),cups:{history:[],wins:[]}}:body.action==='prizes-seen'?await h.acknowledge(id,body.snapshot):body.action==='showcase'?{showcase:await h.showcase(id,true)}:{hall:body.action==='save'?await h.save(id,body):await h.read(id,true)}
    console.log('done',body.action,result.hall?.version);return r.fulfill({json:{ok:true,...result}})
   }
   const f=path.resolve('public','.'+(u.pathname==='/'?'/index.html':u.pathname))

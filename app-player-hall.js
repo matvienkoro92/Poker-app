@@ -655,18 +655,15 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
   }
   function prizeEvents(now,old,source=data){
     const list=[]
-    let specials=0
     now.counts.forEach((count,i)=>{
       const added=count-old.counts[i]
       if(added<=0)return
-      specials+=added
       const first=!old.counts[i],gold=old.counts[i]<2&&count>=2
       list.push({i,title:prizeNames[i],cup:cupDays[i],caption:'Побед в серии · '+count,
         text:[first?'Открыты машина, образ, перстень и игровой комплект.':'',i===7&&first?'Также доступны часы, трон и оформление Royal.':'',gold?'Открыты золотая окраска и золотой перстень.':'',old.counts[i]<3&&count>=3?(i===7?'Открыто купе Royal.':'Открыт платиновый образ.'):'',old.counts[i]<5&&count>=5?(i===7?'Открыта яхта Royal.':'Открыт автомобиль серии V.'):'',!first&&!gold?'Победа добавлена в коллекцию.':''].filter(Boolean).join(' '),
         car:first||gold||count>=5,bracelets:added,previous:old.counts[i],count})
     })
-    const extra=now.wins-old.wins-specials
-    if(extra>0)list.push({title:'Победа в турнире',cup:'champion',caption:'Всего побед · '+now.wins,text:'Собери браслеты на запястьях или объедини их в гардеробе.',bracelets:extra})
+    // Ordinary wins have their own per-tournament entry receipts.
     for(const month of now.months)if(!old.months.includes(month))list.push({title:'Игрок месяца',caption:month.slice(6),ring:true,text:'Именной перстень доступен в гардеробе. Его можно носить вместе с турнирным.'})
     if(Array.isArray(old.milestones)){
       const prizes=(source.collections.milestones||[]).filter(x=>x.slot&&!old.milestones.includes(x.art))
@@ -718,7 +715,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     try{local=JSON.parse(localStorage.getItem(key)||'null')}catch{}
     const old=JSON.stringify(local)===JSON.stringify(now)?local:c.seen||local
     const returning=Array.isArray(old?.counts)&&old.counts.length===8&&Array.isArray(old.months)
-    const list=returning?prizeEvents(now,old,data):now.wins||now.months.length||now.counts.some(Boolean)?firstPresentation(now,data).slice(0,1):[]
+    const list=returning?prizeEvents(now,old,data):now.months.length||now.counts.some(Boolean)?firstPresentation(now,data).slice(0,1):[]
     const save=()=>{
       c.seen=now
       try{localStorage.setItem(key,JSON.stringify(now))}catch{}
