@@ -517,7 +517,7 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
   function categoryItems(kind){var list=data.items.filter(function(i){return i.kind===kind;});return kind==='cups'?list.sort(function(a,b){return prize(b)-prize(a)||String(b.history&&b.history.date||'').localeCompare(String(a.history&&a.history.date||''))||a.id.localeCompare(b.id);}):list;}
   function awardCard(i){return '<article'+(i.kind==='achievements'?' class="player-hall__achievement-card" data-achievement="'+esc(i.id)+'"':'')+'>'+trophy(i)+(i.history?'<strong class="player-hall__collection-title">'+esc(objectCaption(i))+'</strong>':'')+'<p>'+esc(i.kind==='achievements'&&i.condition?i.condition:i.origin)+'</p>'+ (i.kind==='achievements'&&achievementMetric(i)?'<strong class="player-hall__achievement-metric">'+esc(achievementMetric(i))+'</strong>':'')+(i.kind==='cups'?'<p class="player-hall__prize">'+money(prize(i))+'</p>':'')+(selection.featured.indexOf(i.id)>=0?'<span class="player-hall__kicker">В витрине</span>':'')+'</article>';}
   function lockedCard(i){return '<article class="player-hall__locked player-hall__achievement-card"><button class="player-hall__trophy" data-hall-locked="'+i.id+'">'+art(i)+'<span>'+esc(i.title)+'</span></button><p>'+esc(i.condition)+'</p><progress max="'+i.target+'" value="'+Math.min(i.value,i.target)+'"></progress><small>'+(i.metric&&i.metric.unit==='rub'?money(i.value):i.value.toLocaleString('ru-RU',{maximumFractionDigits:0}))+' / '+(i.metric&&i.metric.unit==='rub'?money(i.target):i.target.toLocaleString('ru-RU'))+'</small></article>';}
-    function showVillaCollection(openPath=false){
+    function showVillaCollection(openPath=false,series=null){
     if(!data?.collections)return;
     const d=document.createElement('dialog'),f=document.createElement('iframe'),close=document.createElement('button')
     const gen=generation,initial=data,owner=!!data.self&&!!data.linked
@@ -527,7 +527,7 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
     close.textContent='К вилле ×';close.onclick=()=>d.close()
     f.title='Коллекции Two Aces'
     function send(payload){if(d.open)f.contentWindow.postMessage(payload,location.origin)}
-    f.onload=()=>send({type:'aces-villa',openPath,motorLevel:initial.linked?initial.garage.stats.level:0,prestige:initial.collections.prestige,frequency:initial.collections.frequency,p:[initial.nick||initial.name,initial.collections.wins,...initial.collections.counts],owner,look:initial.garage.loadout,kit:initial.collections.kit,equipped:initial.collections.equipped})
+    f.onload=()=>send({type:'aces-villa',openPath,series,motorLevel:initial.linked?initial.garage.stats.level:0,prestige:initial.collections.prestige,frequency:initial.collections.frequency,p:[initial.nick||initial.name,initial.collections.wins,...initial.collections.counts],owner,look:initial.garage.loadout,kit:initial.collections.kit,equipped:initial.collections.equipped})
     let version=initial.version
     async function receive(e){
       if(e.origin===location.origin&&e.source===f.contentWindow&&owner&&d.open&&gen===generation&&e.data?.type==='aces-review'){
@@ -657,7 +657,8 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
       if(added<=0)return
       specials+=added
       const first=!old.counts[i],gold=old.counts[i]<2&&count>=2
-      list.push({i,title:prizeNames[i],cup:cupDays[i],caption:'Побед в серии · '+count,
+      const recent=data.collections.lastWeekly?.[i]
+      list.push({i,count,before:old.counts[i],reward:recent?.reward,title:prizeNames[i],cup:cupDays[i],caption:'Побед в серии · '+count,
         text:[first?'Открыты машина, образ, перстень и игровой комплект.':'',i===7&&first?'Также доступны часы, трон и оформление Royal.':'',gold?'Открыты золотая окраска и золотой перстень.':'',!first&&!gold?'Победа добавлена в коллекцию.':''].filter(Boolean).join(' '),
         car:first||gold,bracelets:added})
     })
@@ -721,7 +722,180 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     celebrate(list,save)
     return true
   }
+  // Weekly victory presentation. Never writes equipment or credits prizes.
+  function weeklyShow(root,a,finish,inspect,exit){
+    const i=a.i,count=a.count,from=a.before
+    const d=root.closest('dialog'),savedStyle=d.style.cssText
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+    const url=name=>'./villa-collections/'+name+'.webp'
+    const cup=window.PokerHallTrophies?.assets[a.cup]||'./assets/player-hall/trophy-champion-v3.webp'
+    const atlas=url('weekly-'+i),room=url('garage')
+    const body='./assets/player-hall/standing-monkey-underwear-v1.webp'
+    const cash=Number.isFinite(a.reward)&&a.reward>0?Math.round(a.reward).toLocaleString('ru-RU')+' ₽':''
+    const nick=esc(data.nick||data.name||'Победитель')
+    const names=['Транспорт','Образ','Перстень','Кий','Бильярдный стол','Нарды','Фишки','Шахматы','Рамка','Золотой перстень','Золотая окраска','Платиновый образ','Серия V']
+    const thresholds=[1,1,1,1,1,1,1,1,1,2,2,3,5]
+    const crossed=t=>from<t&&count>=t
+    const prizes=names.map((_,j)=>j).filter(j=>crossed(thresholds[j]))
+    const art=(j,cl='')=>`<div aria-hidden="true" class="art ${cl}" style="background-position:${j%4*100/3}% ${Math.floor(j/4)*100/3}%"></div>`
+    const trophy=`<img class="trophy" src="${cup}" alt="Кубок">`
+    const medal='<div class="band"></div>'
+    const intro=`<div class="laurel"><b>♠</b></div><strong class="name">${nick}</strong><div class="money">${cash}</div>`
+    const poses=[['win','Победа!',a.bracelets>1?'Последняя победа в серии':'Турнир недели',intro],['cup','Кубок победителя','На твоей витрине',trophy],
+     ['wrist','Браслет победителя','Получено · +'+a.bracelets,'<div class="hand">'+medal+medal+'<i class="flash"></i></div>']]
+    if(crossed(1)||crossed(2)){
+     const gem=['Аметист','Изумруд','Сапфир','Голубой топаз','Рубин','Янтарь','Жёлтый бриллиант'][i]
+     poses.push(['ring',count>=2?'Золотой перстень':'Перстень чемпиона',gem,art(count>=2?9:2,'jewel')+'<i class="flash"></i>'])
+    }
+    if(crossed(1)||crossed(3))poses.push(['suit',count>=3?'Платиновый образ':'Новый образ',a.title,
+     (count>=3?art(13,'before'):'<img class="before" src="'+body+'" alt="">')+art(count>=3?14:count>=2?13:15,'after')+'<i class="scan"></i>'])
+    if(crossed(1)||crossed(2)||crossed(5)){
+     const head=[[77,50],[70,49],[74,47],[85,53],[77,45],[71,53],[73,50]][i]
+     poses.push(['car',count>=5?'Серия V':count>=2?'Золотая окраска':'Ключи от машины',a.title,
+      '<div class="garage"></div><div class="shutter"></div><div class="ride">'+art(count>=5?12:count>=2?10:0)+'<i class="lamp" style="left:'+head[0]+'%;top:'+head[1]+'%"></i></div>'])
+    }
+    const items=[['Кубок',trophy],['Браслет × '+a.bracelets,medal],...prizes.map(j=>[names[j],art(j)])]
+    const seconds=poses.length===6?[1.9,2.1,2.15,2.1,2.15,2.6]:poses.map(()=>12/poses.length)
+    const color=['#ab79ef','#6bc078','#659cff','#4bd2cb','#eb6350','#ff942f','#ebbe61'][i]
+    d.scrollTop=0;d.style.cssText='position:fixed;inset:0;margin:auto;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#030b0b;color:#fff4d8;overflow:hidden'
+    root.className='victory'
+    root.style.cssText='padding:0;background:#030b0b'
+    const ui=document.createElement('div')
+    root.replaceChildren(ui)
+    const shadow=ui.attachShadow({mode:'open'})
+    shadow.innerHTML=`<style>
+    *{box-sizing:border-box}button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0;min-height:44px}
+    .show{--gold:#ffda8b;--tone:${color};position:relative;isolation:isolate;width:min(100%,600px);margin:auto;height:100dvh;display:flex;flex-direction:column;text-align:center;padding:calc(10px + env(safe-area-inset-top)) 16px calc(13px + env(safe-area-inset-bottom));overflow:hidden;background:radial-gradient(ellipse at 50% 49%,#254337 0%,#092522 38%,#03100f 73%);font:600 15px/1.26 system-ui;color:#fff7e2}
+    .show:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(from 6deg at 50% 54%,#ffe8a208 0deg,transparent 5deg,transparent 14deg);mask-image:linear-gradient(transparent,#000,transparent)}
+    header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:7px;z-index:3}
+    header{font-size:11px;letter-spacing:2px;color:var(--gold)}header button{letter-spacing:0;font-size:13px;color:#ece3cd;padding:0 6px}
+    .line{height:3px;margin:2px 0 5px;gap:4px}.line span{background:#ffffff23;flex:1;height:100%;border-radius:8px}.line .on{background:var(--gold)}
+    section{min-height:0;display:flex;flex:1;flex-direction:column;position:relative;justify-content:center}
+    .stage{flex:1;display:grid;place-items:center;position:relative;min-height:0;isolation:isolate;container-type:size}
+    .stage>*{position:absolute}
+    .stage:before,.stage:after{content:'';position:absolute;z-index:-1;width:90%;height:100%;top:-21%;left:-24%;transform:rotate(-26deg);background:linear-gradient(90deg,transparent 9%,#ffe8a222 32%,#ffdc8360, #ffe8a222 68%,transparent 91%);filter:blur(10px);opacity:.37;mask-image:linear-gradient(transparent,#000 24%,transparent)}
+    .stage:after{left:auto;right:-24%;transform:rotate(26deg)}
+    .wrist .stage{mask-image:linear-gradient(transparent,#000 17%,#000 85%,transparent)}.wrist .stand{display:none}.stand{bottom:8%;width:92%;height:8%;background:radial-gradient(ellipse,#d8bb73aa,#65523280 54%,#09201f 68%);border-radius:50%;border-bottom:3px solid #e8c67d;box-shadow:0 6px 0 #181d16,0 7px 0 #a48341,0 12px 25px #000b}
+    .head{margin-top:clamp(10px,4vh,42px);position:relative;z-index:2}
+    small{display:block;color:var(--gold);font:700 11px/1.5 system-ui;letter-spacing:2px;text-transform:uppercase}
+    h1{font:600 clamp(26px,7vw,39px)/1.12 Georgia,serif;margin:10px 0;text-wrap:balance}
+    .win h1{font-size:clamp(48px,14vw,76px);color:var(--gold);text-shadow:0 4px 28px #d6993866}
+    .sub{font-size:clamp(15px,4.4vw,21px);color:#e4d8b8}
+    .art{aspect-ratio:1;background:url("${atlas}") no-repeat;background-size:400% 400%;width:100%}
+    .laurel{width:min(54cqw,42cqh);aspect-ratio:1;border:1px solid #ecd077;border-radius:50%;top:9%;display:grid;place-items:center;box-shadow:inset 0 0 0 6px #091f1c,inset 0 0 0 7px #c0994a,0 0 44px #f4cb5826;background:radial-gradient(#655228,#0e1814 72%)}
+    .laurel b{font:normal min(35cqw,28cqh) Georgia;color:var(--gold);text-shadow:0 4px 0 #7f5424}
+    .name{top:56%;font-size:clamp(19px,6vw,32px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .money{top:68%;font-size:min(11cqw,14cqh);color:var(--gold);font-weight:850;font-variant-numeric:tabular-nums}
+    .stage .trophy{height:70%;width:80%;bottom:11%;object-fit:contain;filter:drop-shadow(0 10px 12px #0009)}
+    .hand{height:min(90cqh,124cqw);aspect-ratio:1/2;top:18%;background:url("${url('hands')}") right center/200% 100% no-repeat;transform:rotate(-18deg);filter:drop-shadow(0 16px 16px #0008)}
+    .band{background:url("${url('metal')}") center 8% /100% auto no-repeat;aspect-ratio:4;filter:sepia(.26) saturate(.88);width:93%}
+    .hand:before{content:'';position:absolute;left:19%;width:61%;height:55%;bottom:84%;background:repeating-linear-gradient(86deg,#142428,#102025 4px,#193134 6px);border-bottom:4px solid var(--tone);border-radius:0 0 9px 9px;box-shadow:0 4px 3px #0007;clip-path:polygon(0 0,100% 0,93% 100%,6% 100%)}
+    .hand .band{position:absolute;width:62%;left:21%;top:17%;transform:rotate(4deg);filter:drop-shadow(0 3px 4px #130b00)}
+    .hand .band:first-child{clip-path:inset(0 49% 0 0)}.hand .band:nth-child(2){clip-path:inset(0 0 0 50%)}
+    .flash,.lamp{position:absolute;width:26%;aspect-ratio:1;left:48%;top:17%;background:radial-gradient(closest-side,#fff,#ffdb8d88 20%,transparent),linear-gradient(90deg,transparent 49%,#fff 50%,transparent 51%),linear-gradient(transparent 49%,#fff 50%,transparent 51%);mix-blend-mode:screen;opacity:0}
+    .ring .flash{top:32%;left:51%}
+    .stage .jewel{width:min(99cqw,88cqh);filter:drop-shadow(0 16px 20px #0009)}
+    .stage .before,.stage .after{height:auto;width:min(125cqw,83cqh);bottom:10%}
+    img.before{height:79%!important;object-fit:contain}
+    .scan{height:2px;width:86%;opacity:0;background:linear-gradient(90deg,transparent,#fff8c7,transparent);box-shadow:0 0 18px var(--gold)}
+    .garage,.shutter{inset:0 -16px;background:url("${room}") center/cover;mask-image:linear-gradient(transparent,#000 16%,#000 85%,transparent);z-index:-1}
+    .shutter{background:repeating-linear-gradient(#36433e,#142323 10px,#08100f 12px,#9c8456 13px);border-bottom:3px solid var(--gold);transform:translateY(-105%)}
+    .car .stage{overflow:clip; margin:0 -16px}
+    .ride{width:min(99cqw,130cqh);filter:drop-shadow(0 12px 9px #000a)}
+    .lamp{width:28%;background:radial-gradient(closest-side,#fff 3%,#fff9c9ad 10%,#ffe29940 35%,transparent),linear-gradient(transparent 48%,#fff9 50%,transparent 52%);transform:translate(-50%,-50%);opacity:.72}
+    footer{margin-top:4px}footer button{padding:10px 14px;min-width:76px;color:#f5dc9e;font-size:14px}
+    .primary{border-radius:14px;background:linear-gradient(120deg,#f9c365,#fff0b0,#dca347);color:#271b08;flex:1;font-weight:780}
+    .summary{justify-content:flex-start;overflow:auto;overscroll-behavior:contain;padding:0 1px 14px}
+    .summary h1{margin-top:18px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:17px 0}
+    .tile{display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-size:12px;line-height:1.2;padding:6px 3px 10px;border:1px solid #e1b66162;border-radius:14px;background:radial-gradient(#25453c,#071512)}
+    .tile>div:first-child{width:100%;aspect-ratio:1;display:grid;place-items:center}
+    .tile img{width:85%;height:100%;object-fit:contain;max-height:105px}
+    .tile .art{max-width:120px}.tile .band{width:86%}
+    .dust{position:absolute;inset:0;z-index:-1;overflow:hidden}.dust i{position:absolute;width:3px;height:5px;background:var(--gold);box-shadow:0 0 7px #ffd475;border-radius:50%;opacity:.48}
+    @media(max-height:550px){.head{margin:2px 0}h1{font-size:22px;margin:3px}.win h1{font-size:31px}.show{padding-top:0;padding-bottom:3px}.sub{font-size:13px}header button,footer button{min-height:36px}}
+    </style><div class="show"><header>♠ TWO ACES<button class="skip">Пропустить</button></header><div class="line"></div><div class="dust"></div><section aria-live="polite"></section><footer><button class="pause">Пауза</button><button class="primary">Дальше</button></footer></div>`
+    const q=s=>shadow.querySelector(s),section=q('section'),go=q('.primary'),pause=q('.pause'),skip=q('.skip')
+    let index=-1,paused=false,stopped=false,clock=null,animations=[],hidden=false
+    const dust=q('.dust')
+    for(let k=0;k<33;k++){
+     const flake=document.createElement('i')
+     flake.style.cssText='left:'+(k*37%100)+'%;top:'+(k*53%100)+'%'
+     dust.append(flake)
+    }
+    function sync(){
+     for(const x of animations)if(paused||hidden)x.pause();else x.play()
+     pause.textContent=paused?'Продолжить':'Пауза'
+    }
+    function visibility(){hidden=document.hidden;sync()}
+    document.addEventListener('visibilitychange',visibility)
+    function reset(){
+     if(clock)clock.onfinish=null
+     for(const anim of animations)anim.cancel()
+     animations=[];clock=null
+    }
+    function dispose(){
+     if(stopped)return
+     stopped=true;reset();document.removeEventListener('visibilitychange',visibility)
+     root.className='';root.removeAttribute('style');root.replaceChildren();d.style.cssText=savedStyle
+    }
+    function play(n){
+     if(stopped)return
+     reset();index=n
+     const end=n>=poses.length
+     q('.line').innerHTML=poses.map((_,j)=>'<span class="'+(j<=n?'on':'')+'"></span>').join('')
+     section.scrollTop=0
+     pause.hidden=end||reduced
+     skip.textContent=end?'Закрыть':'Пропустить'
+     go.textContent=end?(a.more?'Дальше':'Примерить и применить'):n===poses.length-1?'Все награды':'Дальше'
+     if(end){
+      section.className='summary'
+      section.innerHTML=`<h1>${a.title}</h1><small>Побед в серии · ${count}</small><div class="grid">${items.map(([name,img])=>'<div class="tile"><div>'+img+'</div>'+name+'</div>').join('')}</div><button class="primary more" style="flex:none">Примерить и применить</button>`
+      if(!a.more)q('.more').remove()
+      else q('.more').onclick=()=>{dispose();inspect()}
+      return
+     }
+     const [kind,title,sub,content]=poses[n]
+     section.className=kind
+     section.innerHTML=`<div class="head"><small>${n?'TWO ACES':a.title} · ${count}-я победа</small><h1>${title}</h1><div class="sub">${sub}</div></div><div class="stage">${kind==='car'?'':'<div class="stand"></div>'}${content}</div>`
+     if(reduced){q('.before')?.remove();return}
+     const ms=seconds[n]*1000
+     const anim=(sel,frames,duration=ms,delay=0)=>{
+      const el=typeof sel==='string'?q(sel):sel
+      const x=el.animate(frames,{duration,delay,fill:'both',easing:'cubic-bezier(.2,.72,.24,1)'})
+      animations.push(x);return x
+     }
+     anim('.head',[{opacity:0,transform:'translateY(-12px)'},{opacity:1,transform:'none'}],390)
+     ;[...dust.children].forEach((el,k)=>anim(el,[{opacity:0,transform:'translateY(15px)'},{opacity:.66},{opacity:0,transform:'translateY(-100px)'}],ms*.84,k%6*50))
+     if(kind==='win')for(const [k,s] of ['.laurel','.name','.money'].entries())anim(s,[{opacity:0,transform:'scale(.76)'},{opacity:1,transform:'scale(1)'}],670,k*180)
+     if(kind==='cup')anim('.trophy',[{opacity:0,transform:'perspective(700px) rotateY(-80deg) translateY(36px) scale(.5)'},{opacity:1,transform:'perspective(700px) rotateY(18deg) translateY(-12px) scale(1.09)',offset:.62},{opacity:1,transform:'none'}],ms*.91)
+     if(kind==='wrist'){
+      anim('.hand',[{transform:'translateY(45%) rotate(9deg)',opacity:0},{transform:'rotate(-18deg)',opacity:1}],650)
+      ;[...shadow.querySelectorAll('.band')].forEach((el,k)=>anim(el,[{transform:'translateX('+(k?100:-100)+'%) rotate(22deg)',opacity:0},{transform:'rotate(4deg)',opacity:1}],670,440))
+     }
+     if(kind==='ring')anim('.jewel',[{transform:'scale(.55) rotate(-23deg)',opacity:0},{transform:'scale(1.18) rotate(5deg)',opacity:1,offset:.62},{transform:'scale(1)',opacity:1}],ms)
+     if(q('.flash'))anim('.flash',[{opacity:0},{opacity:1},{opacity:0}],610,1000)
+     if(kind==='suit'){
+      anim('.before',[{clipPath:'inset(0 0 0 0)'},{clipPath:'inset(100% 0 0 0)'}],940,520)
+      anim('.after',[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],940,520)
+      anim('.scan',[{top:'8%',opacity:0},{opacity:1},{top:'90%',opacity:0}],940,520)
+     }
+     if(kind==='car'){
+      anim('.shutter',[{transform:'translateY(0)'},{transform:'translateY(-105%)'}],1070,80)
+      anim('.ride',[{opacity:0,transform:'translate(-19%,-8%) scale(.44)'},{opacity:1,transform:'translate(-14%,-6%) scale(.61)',offset:.37},{opacity:1,transform:'translate(0,5%) scale(1)'}],ms-630,580)
+      anim('.lamp',[{opacity:0},{opacity:1},{opacity:.58}],760,1040)
+     }
+     clock=anim(section,[{opacity:1},{opacity:1}],ms)
+     clock.onfinish=()=>{if(index===n&&d.open)play(n+1)}
+     sync()
+    }
+    pause.onclick=()=>{paused=!paused;sync()}
+    skip.onclick=()=>{if(index<poses.length)play(poses.length);else{dispose();exit()}}
+    go.onclick=()=>{if(index<poses.length)play(index+1);else{dispose();finish()}}
+    play(0)
+    return dispose
+  }
   function celebrate(list,onSeen){
+    let stopShow=null
     const d=document.createElement('dialog'),owner=data.accountId
     d.className='aces-celebrate'
     d.style.cssText='padding:0;color:#ffefcf;border:1px solid #aa8749;border-radius:22px;width:min(410px,94vw);max-height:92dvh;background:#0a1716;text-align:center;overflow:auto'
@@ -749,9 +923,14 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     const leave=()=>d.close()
     d.addEventListener('cancel',mark)
     dialog.addEventListener('close',leave)
-    d.onclose=()=>{dialog.removeEventListener('close',leave);d.remove()}
+    d.onclose=()=>{stopShow?.();dialog.removeEventListener('close',leave);d.remove()}
     function page(n){
       const a=list[n],root=d.querySelector('article')
+      if(Number.isInteger(a.i)&&a.i>=0&&a.i<7){
+       const inspect=()=>{close();if(dialog.open&&owner===data.accountId)showVillaCollection(false,a.i)}
+       stopShow=weeklyShow(root,{...a,more:n+1<list.length},()=>n+1<list.length?page(n+1):inspect(),inspect,close)
+       return
+      }
       root.innerHTML='<small>TWO ACES　 /　 '+(n+1)+' из '+list.length+'</small><h2>'+esc(a.title)+'</h2><small>'+esc(a.caption)+'</small><figure></figure><p>'+esc(a.text)+'</p><button type="button">'+(a.intro?'Забрать награды':n+1<list.length?'Дальше':a.look?'В гардероб':a.level||a.ring?'К вилле':'К коллекциям')+'</button><button type="button">' +(list.length>1?'Пропустить':'Закрыть')+'</button>'
       const stage=root.querySelector('figure')
       if(a.level){

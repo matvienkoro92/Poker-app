@@ -397,7 +397,8 @@ if(profiles){profiles.forEach((p,i)=>$('profiles').add(new Option(p[0],i)));$('p
 else{$('profiles').hidden=true;window.addEventListener('message',e=>{
  if(e.origin!==location.origin||e.source!==parent)return
  const m=e.data
- if(m?.type==='aces-villa'){motorLevel=m.motorLevel||0;motorsFirst=m.openPath==='motors';rarity=m.frequency||null;prestige=m.prestige||null;actualLook=m.look||{};kit=m.kit||{};select(m.p,'live',m.owner,m.equipped);if(m.openPath)$('path').click()}
+ if(m?.type==='aces-villa'){motorLevel=m.motorLevel||0;motorsFirst=m.openPath==='motors';rarity=m.frequency||null;prestige=m.prestige||null;actualLook=m.look||{};kit=m.kit||{};select(m.p,'live',m.owner,m.equipped);if(m.openPath)$('path').click()
+ else if(Number.isInteger(m.series)&&m.series>=0&&m.series<7){tab=0;card=m.series;render();window.scrollTo(0,0)}}
  else if(m?.ok||m?.error){pending=false
  if(m.ok){
   kit=m.kit||kit
