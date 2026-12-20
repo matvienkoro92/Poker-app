@@ -415,8 +415,9 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
       grid-template-rows:auto auto auto;gap:0 1.4cqw!important;
     }
     [data-level-state="error"] #profilePublicLevelText {grid-area:1/1/2/3!important}
-    [data-level-state="ready"] #profilePublicLevelText {grid-area:1/1/3/2!important;width:100%!important;aspect-ratio:1.16;display:grid;place-items:center;background:url('./assets/player-hall/profile-crest-v2.webp') center/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #000)}
-    .chat-user-modal__level-num {font:700 5.6cqw/1 system-ui!important;color:#ffdc76!important;transform:translateY(.9cqw);text-shadow:0 2px 3px #000}
+    [data-level-state="ready"] #profilePublicLevelText {grid-area:1/1/3/2!important;width:100%!important;aspect-ratio:1.16;position:relative;display:block!important;padding:0!important;height:auto!important;align-self:center;background:url('./assets/player-hall/profile-level-ace.svg?v=chip2') center/100% 100% no-repeat;filter:drop-shadow(0 3px 4px #000)}
+    [data-level-state="ready"] #profilePublicLevelText .chat-user-modal__level-num {position:absolute;inset:0;display:grid;place-items:center;margin:0!important;padding:0!important;font:800 5.35cqw/1 system-ui!important;font-variant-numeric:tabular-nums;letter-spacing:0;color:#ffe490!important;transform:translateY(-1%);text-shadow:0 2px 3px #000}
+    #profilePublicLevelText .chat-user-modal__level-rest {display:none}
     #profilePublicStatusTitle {display:none!important}
     #profileStatusRefreshBtn:not([hidden]) {grid-area:1/3!important}
     #profileStatusXpRow {grid-area:1/2!important;align-self:end;padding-bottom:.9cqw}
@@ -463,14 +464,10 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
     #profileActivityRefresh:disabled::after {animation:profile-status-refresh-spin 1s linear infinite!important}
   }
   #homeMyCups {grid-row:3;margin:0 10px!important;position:relative;z-index:2;background:#030908;isolation:isolate}
-  #homeMyCups header {position:relative;justify-content:center;min-height:6cqw;margin:0}
-  #homeMyCups header div {position:absolute;right:0}
-  #homeMyCups header strong {font:700 4.3cqw/1.15 system-ui;color:#ffda87}
-  #homeMyCups header strong span {display:none}
-  #homeMyCups header strong::before,#homeMyCups header strong::after {content:"";display:inline-block;width:4cqw;height:4cqw;background:url("./assets/player-hall/profile-laurel.svg") center/contain no-repeat;margin:0 1.4cqw;vertical-align:middle}
-  #homeMyCups header strong::after {transform:scaleX(-1)}
+  #homeMyCups header {justify-content:flex-end;margin:0}
+  #homeMyCups [data-cups-all] {font:700 3.6cqw/1 system-ui;color:#ffda87;white-space:nowrap}
   #homeMyCups .home-my-cups__track {padding:0;scroll-padding:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;border-radius:0;margin-top:-1cqw;background:url("./assets/player-hall/profile-shelf.svg") center 96% / 96% 8cqw no-repeat}
-  #homeMyCups .home-my-cups__item {flex:0 0 25%;width:25%;min-width:0;background:url("./assets/player-hall/profile-lamp.svg") center/100% 100% no-repeat!important}
+  #homeMyCups .home-my-cups__item {flex:0 0 25%;width:25%;min-width:0;background:url("./assets/player-hall/profile-lamp.svg?v=2") center/100% 100% no-repeat!important}
   #homeMyCups .home-my-cups__item img {height:22cqw;padding-top:2.6cqw;filter:brightness(1.14) drop-shadow(0 .4cqw .5cqw #000b);-webkit-box-reflect:below -.6cqw linear-gradient(transparent 80%,#0006)}
   #homeMyCups .home-my-cups__item span {position:relative;width:fit-content;max-width:98%;box-sizing:border-box;margin:-1cqw auto 0;z-index:1;background:#0d0c05;border:1px solid #ba8e3f;border-radius:2cqw;padding:.6cqw 1cqw;font-size:2.95cqw}
   .garage-showcase--profile {grid-row:4;margin:.7cqw 10px 0!important;width:auto!important;min-width:0}

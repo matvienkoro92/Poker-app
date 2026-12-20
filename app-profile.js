@@ -1199,7 +1199,7 @@ function profileRenderLevelRewards(status) {
     categoriesHtml +
     '<p class="profile-level-rewards__note">Вещи открываются при достижении указанного уровня. Розыгрыши показаны из текущего списка. Участие требует выполнения условий на карточке розыгрыша.</p>';
   block.innerHTML = '<button type="button" class="profile-level-rewards__strip" data-level-rewards-open>' +
-    '<span>Уровень <strong>' + (level + 1) + '</strong></span><span>Награды и доступы <b aria-hidden="true">→</b></span></button>' +
+    '<span>Уровень <strong>' + (level + 1) + '</strong></span><span>Награды за<br>уровень&nbsp;<b aria-hidden="true">→</b></span></button>' +
     '<dialog class="profile-level-rewards__dialog" aria-label="Награды и доступы по уровням">' +
     '<button type="button" class="profile-level-rewards__close" data-level-rewards-close aria-label="Закрыть">×</button>' +
     detailsHtml + '</dialog>';
@@ -1734,7 +1734,7 @@ function profilePassportCanvas(root, bay) {
   const stats=[
     ["Уровень",text("#profilePublicLevelText .chat-user-modal__level-num")],
     ["Уважение",text("#profileRespectValue")],
-    ["Кубки",text(".profile-my-cups:not([hidden]) header strong span")]
+    ["Кубки",text(".profile-my-cups:not([hidden]) [data-cups-all] span")]
   ];
   stats.forEach(([title,value],i)=>{
     const x=240+300*i;
