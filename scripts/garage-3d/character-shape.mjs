@@ -5,7 +5,13 @@ export function characterShape(body='bodyNormal'){
  return (x,y,z,surface)=>{
   if(surface===1){const chest=bell(y,.25,.12),abdomen=bell(y,.405,.085);x*=1+(width-1)*(.55+.45*chest)+belly*abdomen;z*=depth;z+=belly*abdomen*(z>0?1:.15);}
   if(surface===2){const strength=(muscle-1)*bell(y,.29,.13);const center=Math.sign(x)*(.49+(y-.20)*1.05);x=center+(x-center)*(1+strength);z*=1+strength;}
-  if(surface===4){const center=y<.55?0:Math.sign(x)*(.27+(y-.55)*.48);const strength=y<.55?(width-1)*.5:(muscle-1)*.40*bell(y,.69,.16);x=center+(x-center)*(1+strength);z*=1+strength;}
+  if(surface===4){
+   // Fade from the waist to the thigh around the hip instead of stepping at y=.55.
+   const t=Math.max(0,Math.min(1,(y-.49)/.135)),leg=t*t*(3-2*t)
+   const center=Math.sign(x)*(.27+(y-.55)*.48)*leg
+   const strength=(width-1)*.5*(1-leg)+(muscle-1)*.40*bell(y,.69,.16)*leg
+   x=center+(x-center)*(1+strength);z*=1+strength
+  }
   return [x,y,z];
  };
 }

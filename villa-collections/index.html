@@ -1,0 +1,416 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Two Aces · Коллекции</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f8f2e5;background:radial-gradient(ellipse at 70% 0,#163731,transparent 600px),#091311;font:15px/1.45 system-ui}main{max-width:1020px;margin:auto;padding:22px 18px 60px}button,select{cursor:pointer;background:#172522;border:1px solid #ffffff24;color:inherit;font:inherit;border-radius:12px;padding:10px 14px}button:hover{border-color:#dab772}button:disabled{opacity:.42;cursor:default}select{max-width:51%;font-size:14px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}small,.muted{color:#aabbb5;font-size:13px}header b,.gold{color:#efcb84}header b{font: bold 15px Georgia;letter-spacing:3px}h1,h2,p{margin:0}h1{font:normal clamp(32px,5vw,49px) Georgia;letter-spacing:-1px;margin:21px 0 6px}h2{font-size:20px;margin:16px 0 8px}nav{justify-content:start;margin:21px 0 16px;border-bottom:1px solid #fff2}nav button{background:none;border:none;border-radius:0;padding:10px 4px;margin-right:14px;color:#aabbb5}nav .on{color:#f3d392;box-shadow:0 2px #eabe71}.panel{padding:18px;border:1px solid #e8d9ac29;border-radius:18px;background:linear-gradient(115deg,#203b34,#111e1b)}.track{display:flex;gap:6px;margin:12px 0}.track i{height:5px;border-radius:3px;background:#ffffff20;flex:1}.track .yes{background:#ecc77d}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}.card{background:#14211e;text-align:left;padding:0;overflow:hidden;border-radius:15px}.pic{aspect-ratio:1.5;background-size:cover;background-position:center top;position:relative}.locked .pic{filter:saturate(.68) brightness(.85)}.card .info{padding:10px 12px}.card strong{display:block;font-size:17px}.card:not(.locked){border-color:#d4a55499}.badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.6px;background:#091311db;color:#ffe1a0;padding:4px 8px;border-radius:8px;position:absolute;top:6px;right:6px}.poster{width:100%;display:block;border-radius:14px;margin:14px auto;max-height:62vh;object-fit:contain;background:#08100e}.subgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.chip{padding:11px;border:1px solid #fff1;background:#ffffff05;border-radius:10px}.btn{background:#e8c47e;color:#17221e;font-weight:650}.controls{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.bank{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bank button{text-align:left;padding:12px}.bank span{display:block;font-size:13px}.bank i,.band{display:inline-block;background:linear-gradient(110deg,#0004,transparent 20%,#fff9 39%,transparent 55%,#0004),var(--c);box-shadow:inset 0 0 0 2px #ffffff38,inset 0 -3px 4px #0006}.bank i{height:12px;width:25px;border-radius:8px;margin-right:6px}.wrist{display:flex;justify-content:center;align-items:center;border:1px solid #fff2;border-radius:15px;position:relative;width:calc(50% - 5px);height:130px;background:radial-gradient(ellipse,#34403a,#0c1615);overflow:hidden}.wrist.active{border-color:#e9bb62}.arm{position:absolute;background:linear-gradient(#392318,#95623e,#573629,#312018);height:57px;width:90%;border-radius:11px;top:31px;display:flex;align-items:center;justify-content:center;gap:3px}.band{height:67px;width:16%;border-radius:6px;display:grid;place-items:center;color:#fff;text-shadow:0 1px 3px #000;font-size:11px}.wrist small{position:absolute;bottom:7px}.wrist.active small{color:#efca81}#msg{min-height:27px;color:#f9d890;font-size:14px}.note{font-size:12px;color:#8da39a;margin-top:22px}.mini{padding:6px 10px;font-size:13px}button:focus-visible{outline:2px solid #ffe4a8}
+@media(max-width:760px){.cards{grid-template-columns:1fr 1fr;gap:10px}.pic{aspect-ratio:1.5}.card strong{font-size:15px}.card small{font-size:11px}.card .info{padding:9px}main{padding:16px 12px 36px}.bank button{font-size:13px}.panel{padding:13px}.subgrid{font-size:13px}.row{flex-wrap:wrap}header b{font-size:12px}.bank i{width:15px}.card:last-child:nth-child(odd){grid-column:span 2}.card:last-child:nth-child(odd) .pic{aspect-ratio:2.44}}
+.track{margin:11px 0 29px}.track i{font:normal 10px/29px system-ui;text-align:center;color:#abbbb3}.track .yes{color:#efcc8d}.card:last-child .badge{color:#fff3ac;border:1px solid #ecbd71aa}.card:last-child{background:linear-gradient(130deg,#47331a,#1e231e)}.card:last-child .info strong:after{content:" ♛";color:#e1bd73}button:disabled{opacity:.62}nav .on{background:transparent} @media(min-width:761px) and (max-width:900px){.card strong{font-size:14px}}
+#wear{display:grid;grid-template-columns:40% 1fr;align-items:center;margin:15px 0;gap:12px;padding:12px;background:linear-gradient(140deg,#254038,#101b18);border-radius:16px}#look{width:100%;display:block}#wear select{max-width:100%;width:100%;margin:8px 0}#wear button{width:100%}#wear p{font-size:13px;margin:6px 0}#wear>div{min-width:0}#wear canvas{max-height:300px;object-fit:contain}.poster{max-width:660px}.card .badge{font-size:9px}.bank button:disabled{opacity:.76}
+.wrist{height:168px;background:#132421}.wrist canvas{height:130px;margin-bottom:22px;max-width:100%;object-fit:contain}.wrist small{font-size:12px}
+.path{margin-top:16px;padding:14px;border:1px solid #efcf8329;border-radius:20px;background:#101f1d}
+.path h2{font:24px Georgia;margin:5px 0 8px}
+.path progress{display:block;width:100%;height:6px;accent-color:#e3ba69;margin:10px 0 18px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:9px}
+.steps button{display:flex;flex-direction:column;align-items:start;text-align:left;background:radial-gradient(ellipse at 50% 30%,#384139,#14201f 80%);padding:10px;font-size:14px}
+.steps small{margin-top:auto;color:#e3c484}
+.steps canvas,.fit canvas{width:100%;margin-bottom:9px}
+.fit{text-align:center}.fit canvas{border-radius:14px;background:radial-gradient(ellipse,#655647,#19231e)}
+.fit p{margin:10px 0}.fit h2{font-size:30px}
+#kitStatus:not(:empty){padding:9px;color:#ebcc91}
+@media(max-width:540px){.path{padding:10px}.steps{grid-template-columns:1fr 1fr}.steps button{font-size:13px;padding:8px}nav button{margin-right:5px;font-size:14px}}
+.goals{padding:18px;border:1px solid #cfa86a55;border-radius:20px;margin:12px 0;background:linear-gradient(130deg,#28362e,#101917)}
+.goals small,.goal b{color:#efcc8d}.goals h2{margin:4px 0 12px;font:26px Georgia}.goal{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff16;padding:10px 0;gap:8px;font-size:14px}.goal b{white-space:nowrap;font-size:13px}.goals p{font-size:13px;color:#c6cec8;margin:13px 0 5px}.goals button{font-size:13px;margin:3px 4px 0 0;padding:7px 10px}.rare{display:block;color:#abc0b8;font-size:12px;margin:4px 0 0}.archive{color:#b4c6bf;font-size:12px;padding:8px 0}.steps button .rare{font-size:11px;color:#b4c6bf;margin-top:3px}</style>
+<main><header><b>♠ TWO ACES</b><select id=profiles aria-label="Архивный профиль"></select></header>
+<h1>Коллекции</h1><p class=muted id=caption></p>
+<nav><button id=cups>Турниры</button><button id=path>Награды</button><button id=hands>Браслеты</button></nav>
+<section id=out></section><div class=note id=note></div></main>
+<script src="./milestones.js"></script><script>
+const profiles=null,images=["1.webp", "2.webp", "3.webp", "4.webp", "5.webp", "6.webp", "7.webp", "8.webp"]
+const $=s=>document.getElementById(s)
+const titles=['Mystery','Тракторист','Боевой Касарь','Magic','Нокаут','Фаст-трек','Боевой Пятак','Турнир месяца']
+const days=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье','Royal']
+const themes=['Гиперкар-хамелеон|Маска и плащ|Аметист|Кристалл|Чёрное стекло|Фигуры в капюшонах','Спортивный трактор|Комбинезон и кепка|Изумруд|Гаечный ключ|Шестерёнки|Фермеры','Бронемаслкар|Бронежилет|Сапфир|Карбон|Стальной кейс|Роботы','Парящий родстер|Мантия мага|Голубой топаз|Посох|Книга заклинаний|Драконы','Пикап 6×6|Халат и пояс|Рубин|Красная кожа|Боксёрский ринг|Боксёры','Болид № 21|Комбинезон и шлем|Янтарь|Тахометр|Гоночные колёса|Пилоты','Золотой гиперкар|Шуба и костюм|Жёлтый бриллиант|Красное дерево|Сейф|Банкиры','Купе Royal|Корона и смокинг|Чёрный бриллиант|Чёрное дерево|Оникс|Королевская армия']
+const values=[1,5,10,25,50,100,250,500],names=['Бронза','Серебро','Золото','Бриллиант','Аметист','Чёрный бриллиант','Королевский','Легендарный'],colors=['#ba7141','#b6c4ce','#eab436','#83d5fe','#9656e3','#394352','#fa5355','#15c9b1']
+let kit={},pending=false,savingKit=false
+const repeatSlots=(i,n)=>[...(n>=(i===7?3:1)?[i===7?'royalCoupe':'platinum']:[]),...(n>=(i===7?5:1)?[i===7?'royalYacht':'edition']:[])]
+function repeats(i,n){
+ const api=parent.PokerGarage
+ const box=document.createElement('section')
+ box.className='panel'
+ box.innerHTML='<h2>Победы в серии · '+n+'</h2>'
+ for(const target of [3,5]){
+  const slot=repeatSlots(i,5)[target===3?0:1]
+  const title={platinum:'Платиновый образ',edition:'Серия V',royalCoupe:'Купе Imperial',royalYacht:'Яхта Royal'}[slot]
+  const btn=document.createElement('button')
+  btn.className='chip';btn.dataset.slot=slot
+  btn.disabled=!owner||pending||n<(i===7?target:1)
+  btn.style.cssText='width:100%;margin-bottom:10px;color:inherit;opacity:1'
+  btn.textContent=title+' · '+(n<(i===7?target:1)?n+' / '+(i===7?target:1):kit[slot]===i?owner?'Снять':'Выбрано':owner?'Применить':'Открыто')
+  box.append(btn)
+  if(slot==='edition'&&parent.pokerInspectRoyal){
+   const inspect=document.createElement('button')
+   inspect.className='mini';inspect.textContent='3D-гараж · Осмотреть серию V'
+   inspect.onclick=()=>parent.pokerInspectRoyal(motorLevel,i)
+   box.append(inspect)
+  }
+  api?.repeatArt?.(i,target,n).then(cv=>{
+   cv.style.cssText='display:block;width:100%;height:230px;object-fit:contain;pointer-events:none'
+   btn.prepend(cv)
+  }).catch(()=>{btn.title='Примерка недоступна'})
+ }
+ document.querySelector('#out .poster')?.after(box)
+}
+function cleanKit(next){
+ if(next.platinum!==next.outfit)delete next.platinum
+ for(const slot of ['edition','royalCoupe'])if(next[slot]!==next.vehicle||next.paint!=null)delete next[slot]
+ if(next.water!=null)delete next.royalYacht
+}
+const rewards={vehicle:'Транспорт',paint:'Золотая окраска',outfit:'Образ',ring:'Перстень',cue:'Кий',table:'Бильярдный стол',backgammon:'Нарды',checkers:'Фишки',chess:'Шахматы',frame:'Рамка профиля',watch:'Часы Royal',villa:'Оформление виллы',throne:'Трон в гостиной'}
+function slots(i,n){return Object.keys(rewards).filter(k=>!['watch','villa','throne'].includes(k)||i===7).filter(k=>k!=='paint'||n>=(i===7?2:1))}
+function prizePreview(i){
+ const api=parent.PokerLivingBoardPreview
+ if(!api?.pieceSVG)return ''
+ const row=side=>Array.from('prnbqk',t=>api.pieceSVG(t,side,'aces-'+i)).join('').replaceAll('href="./villa-collections/','href="./').replaceAll('href="./assets/','href="../assets/')
+ const chess='<div style="background:#576165;border-radius:12px;display:grid;grid-template-columns:repeat(6,1fr);max-width:420px;margin:12px auto;padding:6px" aria-label="Шахматы">'+row('w')+row('b')+'</div>'
+ if(!api.boardSeries||!api.cueFor)return chess
+ const {pieces,inside}=api.boardSeries({checkers:i,backgammon:i},'long')
+ const cue=api.cueFor(i)
+ return '<section class="panel"><b>Кий · '+themes[i].split('|')[3]+'</b><svg style="width:100%;display:block;margin:15px auto" viewBox="0 0 1000 48"><image width="40" height="1000" transform="translate(1000 4) rotate(90)" href="'+cue.art+'"/></svg><div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;border-radius:10px;background:center/50% auto url(&quot;'+inside.surface+'&quot;)"><img height="50" alt="Белые шашки" src="'+pieces.whiteArt+'"><img height="50" alt="Чёрные шашки" src="'+pieces.blackArt+'"></div>'+chess+'</section>'
+}
+function kitView(i,n){
+ const row=(k,label,on)=>'<button class="chip" data-slot="'+k+'" '+(!owner||!n||pending?'disabled':'')+' style="color:inherit;text-align:left;'+(on?'border-color:#e6bc68;background:#49351e':'')+'"><b>'+label+'</b><br><small class="gold">'+(!n?'Закрыто':on?'✓ '+(owner?'Снять':'Выбрано'):owner?'Применить':'—')+'</small></button>'
+ return (owner&&n&&!profiles?'<button class="mini" id="replayPrize" type="button">▶ Церемония награждения</button>':'')+prizePreview(i)+'<h2>Состав коллекции</h2><p class=rare>Базовый комплект · '+reach('set'+i)+'<br>Золотые улучшения · '+reach('gold'+i)+'</p><p role="status" id="kitStatus" class="muted">'+(pending?'Сохраняю…':'Можно сочетать вещи разных турниров.')+'</p><div class=subgrid>'+slots(i,n).map(k=>row(k,k==='vehicle'?themes[i].split('|')[0]:rewards[k],(k==='ring'?ring:kit[k])===i)).join('')+'</div>'+(n&&owner?'<div class=row><button class=btn data-slot="all">Применить всё</button><button class=mini data-slot="clear">Снять серию</button></div>':'')
+}
+function toggle(k){
+ if(!owner||pending||card<0||!profile[card+2])return
+ const i=card,next={...kit,ring:JSON.parse(saved).ring}
+ for(const slot of [...slots(i,profile[i+2]),...repeatSlots(i,profile[i+2])]){
+ if(k==='clear'){if(next[slot]===i)delete next[slot]}
+ else if(k==='all'||slot===k){
+ if(k!=='all'&&next[slot]===i)delete next[slot]
+ else{next[slot]=i;if(slot==='paint')next.vehicle=i
+ if(slot==='platinum')next.outfit=i
+ if(slot==='edition'||slot==='royalCoupe'){next.vehicle=i;delete next.paint}
+ if(slot==='royalYacht')delete next.water}
+ }
+ }
+ if(next.paint!==next.vehicle)delete next.paint
+ cleanKit(next)
+ const jewels={arms:JSON.parse(saved).arms,ring:next.ring??null};delete next.ring
+ savingKit=true;pending=true;render()
+ parent.postMessage({type:'aces-save',kit:next,jewels},location.origin)
+}
+let baseRing=null
+function ringStyle(r){return r!=null&&(r===7?profile[9]>=2:r!==baseRing)}
+let ring=null,saved=null;let profile,arms,side=0,tab=0,card=-1,key,owner=true
+const total=a=>a.flat().reduce((s,n)=>s+n,0)
+function validate(a){return Array.isArray(a)&&a.length===2&&a.every(b=>Array.isArray(b)&&b.length<=5&&b.every(n=>values.includes(n)))&&total(a)<=profile[1]}
+function best(){let a=[[],[]],left=profile[1];for(let n of values.slice().reverse())while(left>=n&&a.flat().length<10){a[a[0].length>a[1].length?1:0].push(n);left-=n}return a}
+function select(p,id,can=true,eq=null){ring=null;profile=p;owner=can;key='aces-bracelets-v1:'+id;arms=best();side=0;card=-1
+if(profiles)try{eq=JSON.parse(localStorage.getItem(key))}catch{}
+ baseRing=eq?.gold===false?eq.ring:null
+ if(eq&&validate(eq.arms)){arms=eq.arms;ring=eq.ring??null}
+ saved=JSON.stringify({arms,ring})
+$('caption').textContent=p[0]+'  ·  Побед: '+p[1]+(profiles?'  ·  Архив':'')
+$('note').textContent=(profiles?'Архив до 15.12.2026 по никам. Примерка сохраняется только в этом браузере.':'Награды рассчитываются по истории клуба.')+' Royal учитывается отдельно от семи дней недели. Примерка не меняет сохранённые вещи.'
+if(rarity)$('note').textContent='Редкость рассчитана по никам, достигшим порога к '+rarity.date+'. Реальные привязки и выбранные предметы не учитываются.'
+render()}
+function drawCard(i){let n=profile[i+2];return '<button class="card '+(n?'':'locked')+'" data-id="'+i+'"><div class=pic style="background-image:url('+(i===2||i===6?'series-'+i+'-0':'car-'+i)+'.webp),radial-gradient(#655647,#151e1c);background-size:95% auto,cover;background-position:center 72%,center;background-repeat:no-repeat"><span class=badge>'+days[i].toUpperCase()+'</span></div><div class=info><strong>'+titles[i]+'</strong><small class="'+(n?'gold':'')+'">'+(n?'✓ Открыто · ×'+n:'Нужна победа')+'</small><small class=rare>'+reach('set'+i)+'</small></div></button>'}
+async function previewOutfit(i,n){
+ const poster=document.querySelector('#out .poster'),studio=parent.PokerGarage
+ if(!poster||!studio?.royalPortrait)return
+ const v={outfitCups:n,villaKit:{platinum:kit.platinum,outfit:i,watch:i===7?7:null},villaJewels:{arms,ring:i,gold:i<7||n>=2}}
+ await studio.loadWardrobe(v)
+ if(!poster.isConnected)return
+ const art=studio.royalPortrait({...v,watch:i===7?'diamondRoyal':'none'},2)
+ if(!art)return
+ const box=document.createElement('section')
+ box.className='panel'
+ box.innerHTML='<div class="row"><b>Примерка · '+titles[i]+'</b><button class="mini">Лицо и руки</button></div><canvas style="display:block;margin:10px auto 0;max-height:54vh;max-width:100%;background:radial-gradient(#574940,#18171a);border-radius:14px"></canvas>'
+ const cv=box.querySelector('canvas'),btn=box.querySelector('button')
+ function draw(close){
+  cv.width=close?960:1024;cv.height=close?1152:1536
+  const c=cv.getContext('2d')
+  if(close){
+   c.drawImage(art,530,0,990,620,0,0,960,601)
+   for(let i=0;i<2;i++)c.drawImage(art,i?1400:168,1350,480,551,480*i,601,480,551)
+  }else c.drawImage(art,0,0,1024,1536)
+  btn.textContent=close?'Весь образ':'Лицо и руки'
+  btn.onclick=e=>{e.stopPropagation();draw(!close)}
+ }
+ draw(false);poster.before(box)
+ if(!studio.prizeGarage)return
+ const scene=document.createElement('section')
+ scene.className='panel'
+ scene.innerHTML='<div class="row"><b>Гараж</b><button class="mini">Сменить машину</button></div><canvas style="width:100%;margin-top:10px;border-radius:12px;display:block"></canvas><small></small>'
+ const surface=scene.querySelector('canvas'),change=scene.querySelector('button')
+ surface.width=1600;surface.height=900
+ let car=i
+ async function swap(){
+  change.disabled=true
+  try{
+   const shot=await studio.prizeGarage(car,art,kit.interior===8,motorLevel,kit)
+   if(!box.isConnected)return
+   surface.getContext('2d').drawImage(shot,0,0)
+   scene.querySelector('small').textContent=titles[car]+' · '+themes[car].split('|')[0]
+   box.before(scene)
+  }catch{scene.remove()}finally{change.disabled=false}
+ }
+ change.onclick=e=>{e.stopPropagation();car=(car+1)%8;swap()}
+ swap()
+}
+let rarity=null,prestige=null
+function reach(key){
+ if(!rarity)return ''
+ const n=Number(rarity.totals[key])||0
+ return n?'По архиву · '+n+' '+plural(n,['ник','ника','ников']):'Пока никто не открыл'
+}
+function plural(n,words){return words[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]}
+function goalsView(){
+ if(!owner||!prestige)return ''
+ const buttons=prestige.missing.map(t=>{
+   const i=t==='Royal'?7:titles.indexOf(t)
+   return '<button data-id="'+i+'">'+(i===7?'Турнир месяца':titles[i])+' ↗</button>'
+ }).join('')
+ return '<article class="goals"><small>TWO ACES　 /　 ЛИЧНЫЕ ЦЕЛИ</small><h2>'+ (prestige.goals.length?'Следующие награды':'Все цели достигнуты')+'</h2>'+
+ prestige.goals.map(g=>{
+   const n=Number(g.remaining),words=g.unit==='sets'?['коллекция','коллекции','коллекций']:['победа','победы','побед']
+   const name=names.includes(g.title)?'Браслет «'+g.title+'»':g.title
+   return '<div class="goal"><span>'+name+'</span><b>'+n+' '+plural(n,words)+'</b></div>'
+ }).join('')+(buttons?'<p>Новые серии можно открыть здесь</p>'+buttons:'')+'</article>'
+}
+let focusReward=null,actualLook={}
+let motorLevel=0,motorsFirst=false
+const achievements=()=>acesProgress(profile[1],profile.slice(2,10)).concat((parent.PokerGarage?.levelVehicles||[]).map(v=>({...v,metric:'level',current:motorLevel,target:v.level,art:'level-'+v.id,slot:'vehicle',open:motorLevel>=v.level})))
+const fleet={air:[0,0,1254,395],boat:[0,413,1254,326],yacht:[0,744,1254,510]}
+const pieces={shades:[0,165,625,267],chain:[15,626,594,622],time:[628,726,626,386],crown:[630,58,624,430]}
+const cache=new Map()
+function loadArt(name){
+ if(!cache.has(name)){
+  const img=new Image()
+  img.src='./'+name+'.webp'
+  cache.set(name,img.decode().then(()=>img).catch(err=>{cache.delete(name);throw err}))
+ }
+ return cache.get(name)
+}
+async function tile(cv,x){
+ const rect=pieces[x.art]||fleet[x.art]||(x.art==='look-8'?[117,245,785,542]:null)
+ const src=x.art==='look-8'?await loadArt('look-8'):rect?await loadArt(pieces[x.art]?'insignia':'fleet'):x.slot==='vehicle'?await parent.PokerGarage.prizeCar(x.id,motorLevel):await loadArt(x.art==='absolute'?'royal':x.art)
+ const [sx,sy,w,h]=rect||[0,0,src.width,src.height]
+ const scale=Math.min(cv.width/w,cv.height/h)*.93
+ cv.getContext('2d').drawImage(src,sx,sy,w,h,(cv.width-w*scale)/2,(cv.height-h*scale)/2,w*scale,h*scale)
+}
+function progressPage(){
+ const list=achievements(),sets=list.find(x=>x.metric==='sets').current
+ const group=(metric,title,value)=>{
+  const items=list.filter(x=>x.metric===metric)
+  const next=items.find(x=>!x.open)
+  return '<section class="path"><div class=row><h2>'+title+'</h2><strong class=gold>'+value+'</strong></div><p class=muted>'+(next?'Дальше · '+next.title+'　'+next.current+' / '+next.target:'Все награды открыты')+'</p><progress max="'+(next?.target||1)+'" value="'+(next?.current||1)+'"></progress><div class=steps>'+items.map(x=>'<button data-try="'+x.art+'"><canvas width="380" height="180"></canvas><b>'+x.title+'</b><small>'+(x.open?(x.slot&&kit[x.slot]===x.id?'✓ Выбрано':'✓ Открыто'):(metric==='level'?'Уровень · ':metric==='wins'?'За победы · ':'Коллекции · ')+x.target)+'</small><small class=rare>'+(x.detail||reach(x.art))+'</small></button>').join('')+'</div></section>'
+ }
+ const motors=list.some(x=>x.metric==='level')?group('level','Транспорт',motorLevel+' ур.'):''
+ $('out').innerHTML='<div id=kitStatus role=status></div>'+(motorsFirst?motors:'')+goalsView()+group('wins','Победы',profile[1])+group('sets','Разные коллекции',sets+' / 8')+(motorsFirst?'':motors)
+ for(const el of document.querySelectorAll('[data-try]')){
+  const x=list.find(z=>z.art===el.dataset.try)
+  tile(el.querySelector('canvas'),x).catch(()=>el.querySelector('canvas').hidden=true)
+ }
+}
+function tryReward(x){
+ focusReward=x.art
+ const picked=x.slot&&kit[x.slot]===x.id
+ $('out').innerHTML='<button data-path class=mini>‹ К наградам</button><section class="path fit"><small class=gold>'+(x.metric==='level'?'УРОВЕНЬ':x.metric==='wins'?'ПОБЕДЫ':'КОЛЛЕКЦИИ')+'　'+(x.open?'ОТКРЫТО · '+x.target:x.current+' / '+x.target)+'</small><h2>'+x.title+'</h2><p class=rare>'+(x.detail||reach(x.art))+'</p><canvas id=tryStage width="1200" height="690"></canvas><p id=kitStatus role=status>'+(pending?'Сохраняю…':!x.open?'Предпросмотр · осталось '+(x.target-x.current):!x.slot?'Включается автоматически':fleet[x.art]?'Выставочный транспорт · виден гостям в коллекциях':picked?'Выбрано на вилле':'Награда доступна')+'</p>'+(owner&&x.open&&x.slot?'<button class=btn data-equip '+(pending?'disabled':'')+'>'+(picked?'Снять':'Применить')+'</button>':'')+'</section>'
+ const cv=$('tryStage')
+ previewReward(cv,x).catch(()=>{if(cv.isConnected)$('kitStatus').textContent='Не удалось загрузить примерку. Открой награду ещё раз.'})
+}
+async function previewReward(cv,x){
+ const G=parent.PokerGarage,c=cv.getContext('2d'),k={...kit}
+ if(x.slot)k[x.slot]=x.id
+ if(fleet[x.art]){
+  cv.style.background='linear-gradient(#303e51,#f0bf8b 67%,#315361 68%,#162d39)'
+  return tile(cv,x)
+ }
+ const player={...actualLook,outfitCups:profile[k.outfit+2],villaKit:k,villaJewels:{arms,ring,gold:ringStyle(ring)}}
+ let portrait,demo=false
+ if(k.outfit==null&&actualLook.body&&x.art!=='absolute'){
+  try{
+   const base=new Image();base.src='../assets/player-hall/standing-monkey-underwear-v1.webp'
+   const fitted=player
+   await Promise.all([base.decode(),G.loadWardrobe(fitted)])
+   portrait=G.renderCharacter(base,fitted)
+  }catch{}
+ }
+ if(!portrait){
+  if(k.outfit==null){demo=true;player.villaKit={...k,outfit:x.art==='absolute'?7:8}}
+  await G.loadWardrobe(player)
+  portrait=G.royalPortrait(player,1)
+ }
+ if(!portrait)throw Error('portrait')
+ if(x.slot==='vehicle'||x.slot==='interior'){
+  const scene=await G.prizeGarage(k.vehicle??8,portrait,k.interior===8,motorLevel,kit)
+  c.drawImage(scene,0,0,1200,690)
+  if(demo||k.vehicle==null)cv.insertAdjacentHTML('afterend','<small>Демонстрационный комплект для примерки</small>')
+ }else if(x.art==='absolute'){
+  c.drawImage(await loadArt('sunset'),0,0,1200,690)
+  c.drawImage(portrait,393,40,414,621)
+  c.fillStyle='#ffe0a2';c.font='34px Georgia';c.fillText('ABSOLUTE   /   8 · 8',44,640)
+  cv.insertAdjacentHTML('afterend','<small>Образ Royal · оформление виллы включается при 8/8</small>')
+ }else{
+  cv.height=1000;const zoom=portrait.width/1024
+  c.drawImage(portrait,25,15,645,967)
+  const [sx,sy,w,h]=x.art==='time'?[641,640,375,420]:x.art==='chain'?[300,130,440,494]:x.art==='look-8'?[183,125,665,748]:[324,0,375,421]
+  c.drawImage(portrait,sx*zoom,sy*zoom,w*zoom,h*zoom,628,175,555,624)
+  if(demo&&x.slot!=='outfit')cv.insertAdjacentHTML('afterend','<small>Примерка на демонстрационной куртке</small>')
+ }
+}
+function equipPrize(){
+ const x=achievements().find(t=>t.art===focusReward)
+ if(!owner||pending||!x?.open||!x.slot)return
+ const next={...kit}
+ if(next[x.slot]===x.id)delete next[x.slot]
+ else next[x.slot]=x.id
+ if(next.paint!==next.vehicle)delete next.paint
+ cleanKit(next)
+ savingKit=true;pending=true;render()
+ parent.postMessage({type:'aces-save',kit:next,jewels:JSON.parse(saved)},location.origin)
+}
+$('path').onclick=()=>{tab=2;focusReward=null;card=-1;render()}
+function render(){
+ $('cups').className=tab?'':'on';$('hands').className=tab===1?'on':''; $('path').className=tab===2?'on':''; if(tab===2)return focusReward?tryReward(achievements().find(t=>t.art===focusReward)):progressPage()
+ if(tab){wrists();return wear()}
+ if(card>=0){let i=card,n=profile[i+2]
+ $('out').innerHTML='<div class=row><button data-a="back" class=mini>‹ Все коллекции</button><b class=gold>'+days[i]+'</b></div><img class=poster alt="'+titles[i]+'" src="'+images[i]+'"><div class=panel><b>'+titles[i]+' · '+(n?'Побед: '+n:'Закрыто')+'</b><p class=muted>'+(n?(i<7?'Открыты все 13 наград':n>=2?'Повторная победа · золотой перстень и вторая окраска':'Коллекция открыта первой победой'):(i===7?'Выиграй Турнир месяца. Звание «Игрок месяца» учитывается отдельно.':'Нужна победа в главном турнире этого дня недели.'))+'</p></div>'+kitView(i,n);repeats(i,n);previewOutfit(i,n);return}
+ let week=profile.slice(2,9),n=week.filter(Boolean).length
+ $('out').innerHTML='<div class=panel><div class=row><b>Гранд-слэм</b><b class=gold>'+n+' / 7</b></div><div class=track>'+week.map((n,i)=>'<i class="'+(n?'yes':'')+'">'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i]+'</i>').join('')+'</div><p class=muted>'+(n===7&&profile[9]?'Абсолютный чемпион · 8/8 · Вилла Absolute открыта':'Вилла Absolute · '+(n+Number(!!profile[9]))+'/8 · Нужны семь разных недельных кубков и Royal')+'</p></div><div class=cards>'+week.map((_,i)=>drawCard(i)).join('')+drawCard(7)+'</div>'+(owner&&profile[1]?'<button class=mini id=reviewAll>▶ Посмотреть все награды</button>':'');showFleet()
+}
+function showFleet(){
+ const items=achievements().filter(x=>fleet[x.art]&&x.open&&kit[x.slot]===x.id)
+ if(!items.length&&kit.royalYacht!==7)return
+ const section=document.createElement('section');section.className='path';section.innerHTML='<h2>Транспорт на вилле</h2>'
+ if(kit.royalYacht===7)parent.PokerGarage?.repeatArt?.(7,5).then(cv=>{cv.style.width='100%';section.append(cv)}).catch(()=>{})
+ for(const x of items){const cv=document.createElement('canvas');cv.width=950;cv.height=370;cv.style.width='100%';section.append(cv);tile(cv,x).catch(()=>cv.hidden=true)}
+ $('out').append(section)
+}
+function wrists(){
+ let free=profile[1]-total(arms)
+ $('out').innerHTML='<div class=panel><div class=row><b>Побед · '+profile[1]+'</b><span class=gold>В резерве · '+free+'</span></div><div class=row style="margin-top:14px">'+arms.map((a,i)=>'<button class="wrist '+(side===i?'active':'')+'" data-side="'+i+'"><span class=arm>'+a.map(n=>'<span class=band style="--c:'+colors[values.indexOf(n)]+'">'+n+'</span>').join('')+'</span><small>'+(i?'Правая':'Левая')+' · '+a.length+'/5</small></button>').join('')+'</div><div class=controls><button class=mini data-a="best">Автосборка</button><button class=mini data-a="undo">Снять последний</button><button class=mini data-a="empty">Снять все</button></div><p class=muted>Выбери руку и номинал. Снятые браслеты возвращают всю стоимость в резерв.</p></div><h2>Мастерская</h2><div id=msg role=status></div><div class=bank>'+values.map((n,i)=>'<button data-value="'+n+'" '+(n>free||arms[side].length===5?'disabled':'')+'><i style="--c:'+colors[i]+'"></i>'+names[i]+'<span class=gold>'+n+' · '+(n>profile[1]?'не хватает '+(n-profile[1]):'номинал')+'</span></button>').join('')+'</div>'
+ if(rarity)$('out').insertAdjacentHTML('beforeend','<section class=path><h2>Доступность браслетов</h2>'+values.map((v,i)=>'<div class=goal><span>'+names[i]+' · '+v+'</span><b>'+reach('band'+v)+'</b></div>').join('')+'</section>')
+ $('msg').textContent=arms[side].length===5?'Рука заполнена. Выбери другую или сними браслет.':free?'Доступно для сборки: '+free:'Сними браслет, чтобы собрать другую комбинацию.'
+}
+$('out').onclick=e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset
+ if(b.id==='reviewAll'){parent.postMessage({type:'aces-review'},location.origin);return}
+ if(b.id==='replayPrize')return
+ if(d.try){tryReward(achievements().find(x=>x.art===d.try));window.scrollTo(0,0);return}
+ if(b.hasAttribute('data-path')){focusReward=null;return progressPage()}
+ if(b.hasAttribute('data-equip'))return equipPrize()
+ if(d.slot)return toggle(d.slot)
+ if(d.id!=null||d.a==='back'){tab=0;card=d.id!=null?+d.id:-1;render();window.scrollTo(0,0);return}
+ if(d.side!=null)side=+d.side
+ if(d.a==='best')arms=best()
+ if(d.a==='undo')arms[side].pop()
+ if(d.a==='empty')arms=[[],[]]
+ if(d.value&&arms[side].length<5&&total(arms)+Number(d.value)<=profile[1])arms[side].push(+d.value)
+
+ render()}
+$('hands').onclick=()=>{tab=1;render()};$('cups').onclick=()=>{tab=0;card=-1;render()}
+const model=new Image()
+model.onload=()=>{if(tab)paint()}
+model.src='../assets/player-hall/standing-monkey-underwear-v1.webp'
+function characterHandFit(body,side=1){
+ const fit={bodySlim:{x:728,y:660,width:180},bodyNormal:{x:721,y:655,width:190},bodyBelly:{x:734,y:646,width:210}}[body]||{x:721,y:655,width:190};
+ return {...fit,x:side?fit.x:1024-fit.x-fit.width,height:fit.width*1562/1007,mirrored:!side};
+}
+const handContourCache=new WeakMap();
+function characterJewelryFit(body,side=1,kind='watch'){
+ const fit=characterHandFit(body,side),hand=null;
+ if(kind==='ring')return {x:fit.x+fit.width*(side?.48:.52),y:fit.y+fit.height*.70,width:fit.width*.165,angle:side?.18:-.18};
+ let left=.29,right=.82;
+ if(hand?.naturalWidth){let pixels=handContourCache.get(hand);if(!pixels){const cv=document.createElement('canvas');cv.width=hand.width;cv.height=hand.height;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(hand,0,0);pixels=cx.getImageData(0,0,cv.width,cv.height).data;handContourCache.set(hand,pixels);}const y=Math.round(hand.height*.37);let l=hand.width,r=0;for(let x=0;x<hand.width;x++)if(pixels[(y*hand.width+x)*4+3]>210){l=Math.min(l,x);r=Math.max(r,x);}if(r>l){left=l/hand.width;right=r/hand.width;}}
+ const center=(left+right)/2;
+ return {x:fit.x+fit.width*(side?center:1-center)+(kind==='watch'?3:0),y:fit.y+fit.height*.37-(kind==='watch'?15:0),width:fit.width*(right-left),angle:side?-.22:.22};
+}
+function paintVillaJewels(c,look,standing=true){
+ const set=look.villaJewels;if(!set)return
+ const palette={1:'#bc7848',5:'#c8d3df',10:'#f9ba35',25:'#75d8ff',50:'#b472ed',100:'#455064',250:'#f04463',500:'#16e9bc'}
+ c.save();c.scale(c.canvas.width/(standing?1024:1179),c.canvas.height/(standing?1536:1334))
+ for(const [side,a] of set.arms.entries()){
+  const pos=standing?characterJewelryFit(look.body,side,'bracelet'):(side?{x:978,y:434,angle:-.35,width:68}:{x:320,y:700,angle:.28,width:68})
+  c.save();c.translate(pos.x,pos.y);c.rotate(pos.angle)
+  a.forEach((v,i)=>{
+   c.save();const w=pos.width*1.04,h=standing?17:13
+   c.translate(0,-i*(h+2)-(side&&look.watch&&look.watch!=='none'?59:4))
+   let g=c.createLinearGradient(-w/2,0,w/2,0);['#281c16',palette[v],'#fff4d4',palette[v],'#34241f'].forEach((col,j)=>g.addColorStop([0,.22,.33,.54,1][j],col))
+   c.fillStyle=g;c.strokeStyle='#38291f';c.lineWidth=1.6;c.beginPath();c.roundRect(-w/2,-h/2,w,h,h*.35);c.fill();c.stroke()
+   c.fillStyle='#ffedbb';for(let j=-3;j<=3;j++){c.beginPath();c.arc(w*j*.119,0,1.8,0,Math.PI*2);c.fill()}
+   c.restore()
+  });c.restore()
+ }
+ if(set.ring!=null){
+  const pos=standing?characterJewelryFit(look.body,1,'ring'):{x:1027,y:474,angle:-.45,width:38}
+  c.translate(pos.x,pos.y);c.rotate(pos.angle);let r=pos.width*.54
+  const jewel=parent.PokerGarage?.weeklyRing?.(set.ring,set.gold)
+  if(jewel){c.drawImage(jewel,-r*1.35,-r*1.35,r*2.7,r*2.7);c.restore();return}
+  c.fillStyle=set.gold?'#ffcd52':'#cbd7df';c.strokeStyle='#3d2818';c.lineWidth=2;c.beginPath();c.ellipse(0,0,r,r*.89,0,0,Math.PI*2);c.fill();c.stroke()
+  c.fillStyle=['#a745db','#12925d','#155fc4','#1bd5ea','#e4273a','#fa8510','#f4bd21','#171e29'][set.ring];c.beginPath()
+  for(let i=0;i<8;i++)c.lineTo(r*.72*Math.cos(i*Math.PI/4),r*.69*Math.sin(i*Math.PI/4));c.closePath();c.fill()
+  c.fillStyle='#fffa';c.beginPath();c.arc(-r*.24,-r*.31,r*.15,0,Math.PI*2);c.fill()
+ }
+ c.restore()
+}
+
+let atlasReady=false
+let drawId=0
+function paint(){
+ const cv=$('look');if(!cv||!model.naturalWidth)return
+ const c=cv.getContext('2d');c.clearRect(0,0,1024,1536);c.drawImage(model,0,0,1024,1536)
+ const studio=parent.PokerGarage,revision=++drawId
+ if(!atlasReady&&ring!=null&&ring<7&&studio?.loadWeeklyAtlas){
+  studio.loadWeeklyAtlas().then(()=>{atlasReady=true;if(drawId===revision)paint()}).catch(()=>{})
+ }
+ if(Number.isInteger(kit.outfit)&&studio?.royalPortrait){
+  const v={outfitCups:profile[kit.outfit+2],villaKit:kit,villaJewels:{arms,ring,gold:ringStyle(ring)}}
+  studio.loadWardrobe(v).then(()=>{
+   if(drawId!==revision||!cv.isConnected)return
+   const art=studio.renderCharacter(model,v,2);if(!art)return
+   c.clearRect(0,0,1024,1536);c.drawImage(art,0,0,1024,1536)
+   document.querySelectorAll('.wrist canvas').forEach((zoom,k)=>{
+    zoom.getContext('2d').clearRect(0,0,252,315)
+    zoom.getContext('2d').drawImage(cv,k?695:77,650,252,315,0,0,252,315)
+   })
+  })
+ }else studio?.paintPrizeVest?.(c,kit.outfit)
+ paintVillaJewels(c,{body:'bodySlim',watch:'none',villaJewels:{arms,ring,gold:ringStyle(ring)}})
+ document.querySelectorAll('.wrist').forEach((el,k)=>{
+ const zoom=document.createElement('canvas');zoom.width=252;zoom.height=315
+ zoom.getContext('2d').drawImage(cv,k?695:77,650,252,315,0,0,252,315)
+ el.firstElementChild.replaceWith(zoom)
+ el.querySelector('small').textContent=(k?'Правая':'Левая')+' · '+(arms[k].join(' + ')||'свободна')
+ })
+}
+function wear(){
+ $('out').insertAdjacentHTML('afterbegin','<section id="wear"><canvas id="look" width="1024" height="1536"></canvas><div><b>Перстень турнира</b><select aria-label="Перстень" id="ring"><option value="">Без перстня</option>'+titles.map((t,i)=>'<option value="'+i+'" '+(profile[i+2]?'':'disabled')+'>'+t+(profile[i+2]>1?' · золото':'')+'</option>').join('')+'</select><button class="btn" id="save">Надеть</button><p class="muted" id="result" role="status"></p></div></section>')
+ $('ring').value=ring??''
+ $('ring').onchange=()=>{ring=$('ring').value===''?null:Number($('ring').value);update()}
+ function update(){paint();$('save').disabled=!owner||saved===JSON.stringify({arms,ring});$('result').textContent=!owner?'Только примерка':$('save').disabled?'Текущий комплект':'Примерка · базовый образ'}
+ update()
+ $('save').onclick=()=>{
+ const jewels={arms,ring};if(!owner||pending||!validate(arms))return
+ if(profiles){try{localStorage.setItem(key,JSON.stringify(jewels));saved=JSON.stringify(jewels);update();$('result').textContent='Сохранено в браузере'}catch{$('result').textContent='Хранилище недоступно'}}
+ else{pending=true;$('save').disabled=true;$('result').textContent='Сохранение…';parent.postMessage({type:'aces-save',jewels},location.origin)}
+ }
+}
+document.addEventListener('click',e=>{if(e.target.id==='replayPrize')parent.postMessage({type:'aces-replay',i:card},location.origin)})
+if(profiles){profiles.forEach((p,i)=>$('profiles').add(new Option(p[0],i)));$('profiles').onchange=()=>select(profiles[+$('profiles').value],'archive:'+ $('profiles').value);select(profiles[0],'archive:0')}
+else{$('profiles').hidden=true;window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||e.source!==parent)return
+ const m=e.data
+ if(m?.type==='aces-villa'){motorLevel=m.motorLevel||0;motorsFirst=m.openPath==='motors';rarity=m.frequency||null;prestige=m.prestige||null;actualLook=m.look||{};kit=m.kit||{};select(m.p,'live',m.owner,m.equipped);if(m.openPath)$('path').click()}
+ else if(m?.ok||m?.error){pending=false
+ if(m.ok){
+  baseRing=m.equipped.gold===false?m.equipped.ring:null
+  kit=m.kit||kit
+  const previous=JSON.parse(saved)
+  if(!savingKit||previous.ring!==m.equipped.ring)ring=m.equipped.ring
+  if(!savingKit)arms=m.equipped.arms
+  saved=JSON.stringify({arms:m.equipped.arms,ring:m.equipped.ring})
+ }
+ savingKit=false
+ render();const info=$(tab===1?'result':'kitStatus');if(info)info.textContent=m.error||'Сохранено на вилле'}
+})}
+</script></html>

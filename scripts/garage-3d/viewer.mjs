@@ -1,7 +1,10 @@
+import {clubEdition} from './club-edition.mjs'
+import {prizeVehicle} from './prize-vehicles.mjs';
 import {prepareMicroTransport,createMicroTransport} from './micro-transport-asset.mjs';
 import {prepareBicycle,createBicycle} from './bicycle-asset.mjs';
 import {prepareImportedCar,createImportedCar,applyBodyLacquer} from './imported-car-asset.mjs';
-window.pokerPrepareGarageVehicle=look=>window.PokerGarage.adminTransport(look?.transport)?prepareImportedCar(look.transport):look?.transport==='bicycle'?prepareBicycle():['scooter','hoverboard'].includes(look?.transport)?prepareMicroTransport(look.transport):Promise.resolve();
+export const sundayMustang=look=>look?.villaKit?.vehicle===6&&(!look.transport||look.transport==='kart');
+window.pokerPrepareGarageVehicle=look=>sundayMustang(look)?prepareImportedCar('mustang-gt500'):window.PokerGarage.adminTransport(look?.transport)?prepareImportedCar(look.transport):look?.transport==='bicycle'?prepareBicycle():['scooter','hoverboard'].includes(look?.transport)?prepareMicroTransport(look.transport):Promise.resolve();
 import {createRenderScheduler} from '../shared/render-scheduler.mjs';
 import {disposeSceneResources} from './scene-resources.mjs';
 import {windshieldForwardOffset} from './windshield-fit.mjs';
@@ -21,7 +24,172 @@ import {sportSeat,paintSeatPreview} from './sport-seat.mjs';
 window.pokerPaintSeatPreview=paintSeatPreview;
 import * as T from '../../vendor/three/three.module.min.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function makeModel(scene,look,options={}){
+// Additional prize vehicles use the garage's +X forward axis and spinning wheel groups.
+function rewardBody(scene,id,T){
+ const car=new T.Group();scene.add(car)
+ const bike=id>=12&&id<=14,formula=id===16,limo=id===11
+ const paint=mat([0xa61713,0x1745af,0x24252a,0xf5ebd2,0x96bf95,0x801122,0xff5609,0xeee2cb,0x07503a][id-8])
+ function mat(color,metalness=.5,roughness=.26){return new T.MeshStandardMaterial({color,metalness,roughness})}
+ const tyre=mat(0x151518,.02,.78),dark=mat(0x24242b),glass=mat(0x12212c,.22,.13),metal=mat(formula?0xe9b554:0xcad3dc,.82),seat=mat(id===15?0x822a1c:id===12?0x954926:0x211d20,.05,.6)
+ const lamp=mat(0xf7eed4),red=mat(0xab1611);lamp.emissive.setHex(0x655638)
+ function mesh(parent,g,m,x,y,z){const obj=new T.Mesh(g,m);obj.position.set(x,y,z);parent.add(obj);return obj}
+ function box(m,x,y,z,a,b,c){return mesh(car,new T.BoxGeometry(a,b,c),m,x,y,z)}
+ function oval(m,x,y,z,a,b,c){const o=mesh(car,new T.SphereGeometry(1,28,16),m,x,y,z);o.scale.set(a,b,c);return o}
+ function rod(m,x,y,z,u,v,w,r){const d=new T.Vector3(u-x,v-y,w-z),o=mesh(car,new T.CylinderGeometry(r,r,d.length(),12),m,(u+x)/2,(y+v)/2,(z+w)/2);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o}
+ const radius=bike?(id===12?.345:.455):formula?.55:.49,axle=bike?1.04:limo?2.45:1.93
+ for(const x of [-axle,axle])for(const z of bike?[0]:[-1.07,1.07]){
+  const wheel=new T.Group();car.add(wheel);wheel.position.set(x,radius,z);wheel.userData.groundWheel=true
+  const w=bike?.23:formula?.68:.39
+  function disk(m,r,h,off){const part=mesh(wheel,new T.CylinderGeometry(r,r,h,40),m,0,0,off);part.rotation.x=Math.PI/2}
+  disk(tyre,radius,w,0);disk(dark,radius*.76,w+.012,0);disk(metal,radius*.21,w+.055,0)
+  for(const sign of [-1,1]){
+   mesh(wheel,new T.TorusGeometry(radius*.71,.022,6,40),metal,0,0,sign*(w/2+.01))
+   for(let j=0;j<7;j++)mesh(wheel,new T.BoxGeometry(radius*1.41,.03,.025),metal,0,0,sign*(w/2+.012)).rotation.z=j*Math.PI/7
+  }
+ }
+ if(bike){
+  const m=id===12,s=id===14
+ if(s){
+  // Ring sections form an angular fairing, a tapered tail and a separate smoked screen.
+  function shell(m,sections){
+   const g=new T.SphereGeometry(1,12,sections.length-1),p=g.attributes.position
+   for(let j=0;j<sections.length;j++){
+    const [x,y,h,w]=sections[j]
+    for(let i=0;i<=12;i++){const a=i*Math.PI/6;p.setXYZ(j*13+i,x,y+h*Math.cos(a),w*Math.sin(a))}
+   }
+   g.computeVertexNormals();m.side=2;return mesh(car,g,m,0,0,0)
+  }
+  shell(paint,[[-1.42,1.31,0,0],[-1.1,1.23,.085,.15],[-.65,1.05,.105,.23],[-.17,.92,.16,.27],[.22,.85,0,0]])
+  shell(seat,[[-1.22,1.31,0,0],[-.93,1.28,.05,.16],[-.6,1.15,.068,.2],[-.24,1.12,.055,.22],[.04,1.14,0,0]])
+  shell(paint,[[-.38,1.14,0,0],[-.03,1.22,.21,.33],[.27,1.22,.24,.34],[.5,1.13,.14,.25],[.64,1.14,0,0]])
+  shell(paint,[[-.53,.39,0,0],[-.17,.48,.21,.34],[.22,.77,.49,.38],[.52,.94,.39,.33],[.84,1.23,.18,.32],[1.3,1.11,0,0]])
+  shell(glass,[[.34,1.62,0,0],[.55,1.49,.082,.23],[.88,1.32,.08,.23],[1.19,1.16,0,0]])
+  shell(paint,[[.62,.78,0,0],[.86,.94,.045,.18],[1.14,.962,.042,.17],[1.48,.81,0,0]])
+  for(const k of [-1,1]){
+   rod(metal,1.04,.45,k*.15,.54,1.4,k*.15,.041)
+   rod(dark,-1.04,.45,k*.16,-.1,.64,k*.16,.071)
+   rod(dark,.38,1.44,k*.18,.18,1.38,k*.45,.036)
+   rod(metal,-1.23,.85,k*.23,-.27,.41,k*.34,.078)
+   rod(dark,-1.18,.83,k*.23,-.59,.56,k*.31,.09)
+   rod(lamp,1.22,1.15,k*.07,.87,1.29,k*.31,.027)
+   for(let n=0;n<3;n++)rod(dark,-.12+n*.096,.65,k*.356,.14+n*.096,.99,k*.356,.022)
+   rod(dark,-.55,1.02,k*.21,-.19,.55,k*.315,.04)
+   oval(dark,-.22,.7,k*.235,.225,.22,.076)
+  }
+  oval(red,-1.32,1.29,0,.06,.035,.15)
+ }else{
+  oval(paint,-.72,.8,0,.62,.31,.32);oval(seat,-.52,1.14,0,.54,.11,.29)
+  box(dark,-.1,.42,0,1.72,.12,.43)
+  if(!m){oval(paint,.07,1.14,0,.53,.27,.32);oval(dark,0,.72,0,.46,.37,.31)}
+  oval(paint,.73,1.23,0,m?.16:s?.41:.17,m?.59:.26,.31).rotation.z=.28
+  oval(lamp,m?.86:s?1.09:.9,m?1.61:1.27,0,.11,.115,.16)
+  if(s)oval(glass,.65,1.45,0,.3,.16,.25).rotation.z=-.43
+  rod(metal,.55,1.49,-.47,.55,1.49,.47,.04)
+  for(const k of [-1,1]){
+   rod(metal,1.04,radius,k*.155,.54,1.52,k*.155,.045)
+   rod(dark,-1.04,radius,k*.155,-.1,.55,k*.155,.057)
+   rod(metal,.58,1.48,k*.31,.53,1.73,k*.48,.016)
+   oval(dark,.53,1.74,k*.48,.1,.06,.045)
+   if(!m){rod(metal,-1.25,.56,k*.34,.28,.46,k*.34,.075);for(let n=0;n<6;n++)box(metal,.02,.61+n*.057,k*.31,.42,.019,.04)}
+   if(s)oval(paint,.36,.78,k*.3,.4,.45,.075).rotation.z=-.48
+  }
+  oval(red,-1.29,.89,0,.05,.07,.15)
+ }
+ }else if(formula){
+  box(dark,0,.29,0,5.9,.13,1.88);oval(paint,.06,.63,0,3.05,.43,.54)
+  oval(paint,-1.14,.91,0,1.42,.66,.36);oval(seat,.12,1.05,0,.58,.21,.38)
+  for(const k of [-1,1]){
+   oval(paint,-.33,.61,k*.61,1.32,.37,.46)
+   box(metal,-.32,.65,k*1.06,1.9,.055,.03)
+   box(paint,-2.62,1.1,k*1.04,.68,.55,.055)
+   rod(dark,-2.64,.35,k*.4,-2.67,1.22,k*.4,.045)
+   rod(metal,.82,.97,0,.36,1.35,k*.37,.04);rod(metal,.36,1.35,k*.37,-.43,1.18,k*.37,.04)
+  }
+  box(metal,2.77,.27,0,.65,.1,2.75);box(metal,-2.65,1.28,0,.61,.09,2.08)
+ }else{
+  const open=id===15,classic=id===8||open,len=limo?3.5:2.99
+  oval(paint,0,.76,0,len,.57,1.24);box(paint,0,.62,0,len*1.74,.56,2.18)
+  for(const k of [-1,1]){
+   oval(paint,-axle,.91,k*.95,.94,.33,.31);oval(paint,axle,.91,k*.95,.98,.31,.31)
+   oval(lamp,len-.34,.89,k*.81,.18,.107,classic?.19:.32)
+   oval(red,-len+.3,.89,k*.76,.12,.095,.34)
+   rod(metal,-axle+.53,.46,k*1.11,axle-.53,.46,k*1.11,.03)
+   if(open){oval(seat,-.73,1.36,k*.46,.21,.39,.33);rod(metal,.64,1.1,k*.92,.29,1.66,k*.8,.026)}
+  }
+  if(open){oval(seat,-.38,1.24,0,.85,.14,.84);for(const k of [-1,1]){rod(metal,.35,1.19,k*.79,.42,1.32,k*1.17,.033);oval(metal,.42,1.32,k*1.17,.1,.064,.057);rod(metal,-2.36,.81,k*1.185,2.38,.81,k*1.185,.018);rod(metal,-.91,1.02,k*1.106,-.67,1.02,k*1.106,.037);oval(lamp,2.64,.95,k*.898,.147,.152,.172);rod(metal,2.87,.5,k*.91,3.01,.5,0,.045)}box(glass,.48,1.42,0,.045,.58,1.63).rotation.z=.54;rod(metal,.31,1.66,-.83,.31,1.66,.83,.03)}
+  else{oval(glass,-.39,1.13,0,limo?2.45:1.62,limo?.84:.68,1.04);oval(paint,-.48,limo?1.89:1.72,0,limo?1.92:1,.12,.83)}
+  oval(dark,len-.09,.67,0,.12,.18,.61)
+  if(id===9||id===10){box(dark,-2.49,1.33,0,.38,.07,2.36);for(const k of [-1,1])box(metal,-2.46,1.14,k*.67,.13,.43,.04)}
+ }
+ return {car,update(){},measureClearance(){return 0}}
+}
+function tunedModel(scene,look,options,original,T){
+ const id=(!look.transport||look.transport==='kart')?look.villaKit?.vehicle:null
+ if([16,14,7].includes(id))return clubEdition(scene,id,id===16?5:window.PokerGarage.roadSetup?.(look,look.roadLevel||0)?.stage||0,T)
+ const model=id>=8&&id<=16?rewardBody(scene,id,T):original(scene,look,options)
+ const stage=id===16?5:window.PokerGarage.roadSetup?.(look,look.roadLevel||0)?.stage||0
+ if(!stage||!model.car)return model
+ const gold=0xf5bd61,ice=0x9beaff,color=stage===5?gold:stage>=3?ice:0xced8e2
+ const wheels=[],surfaces=[]
+ model.car.traverse(o=>{if(o.userData.groundWheel)wheels.push(o);if(o.isMesh&&o.material)surfaces.push(o)})
+ const cloned=new Map()
+ function finish(m){
+  if(!m?.isMeshStandardMaterial||m.transparent)return m
+  if(cloned.has(m))return cloned.get(m)
+  if(Object.keys(m.userData||{}).length)return m;const a=m.clone();cloned.set(m,a)
+  a.roughness=Math.max(.12,m.roughness*(1-.09*stage))
+  if(stage>=2&&a.metalness>.38)a.metalness=Math.min(.94,a.metalness+.13)
+  if(stage>=3&&a.emissive.getHex())a.emissiveIntensity*=1.6
+  if(!wheels.length&&a.color&&a.metalness>.25)a.color.lerp(new T.Color(color),stage===5?.5:.08*stage)
+  if(!wheels.length&&stage>=4&&a.metalness>.25)a.emissive.setHex(color).multiplyScalar(.12)
+  return a
+ }
+ for(const o of surfaces)o.material=Array.isArray(o.material)?o.material.map(finish):finish(o.material)
+ for(const w of wheels){
+  const b=new T.Box3()
+  for(const part of w.children)if(part.geometry){part.updateMatrix();part.geometry.computeBoundingBox();b.union(part.geometry.boundingBox.clone().applyMatrix4(part.matrix))}
+  if(b.isEmpty())continue
+  const r=(b.max.y-b.min.y)/2
+  if(r<=0||r>2)continue
+  for(const sign of (id>=12&&id<=14?[-1,1]:[Math.sign(w.position.z)||1])){
+   const z=(sign>0?b.max.z:b.min.z)+sign*.005
+   const metal=new T.MeshStandardMaterial({color,metalness:.67,roughness:.22,emissive:color,emissiveIntensity:stage>=4?.44:.09})
+   const ring=new T.Mesh(new T.TorusGeometry(r*.71,r*.035,6,40),metal)
+   ring.position.z=z;w.add(ring)
+   if(stage>=2)for(let i=0;i<5;i++){
+    const bar=new T.Mesh(new T.BoxGeometry(r*1.41,r*.053,r*.02),metal)
+    bar.rotation.z=i*Math.PI/5;bar.position.z=z;w.add(bar)
+   }
+   if(stage>=3){const hub=new T.Mesh(new T.CylinderGeometry(r*.17,r*.17,r*.05,20),metal);hub.rotation.x=Math.PI/2;hub.position.z=z+sign*r*.025;w.add(hub)}
+   if(stage>=4){const edge=new T.Mesh(new T.TorusGeometry(r*.84,r*.016,5,40),metal);edge.position.z=z;w.add(edge)}
+  }
+ }
+ // Distinct trim packages follow the wheelbase, including long and six-wheel chassis.
+ if(wheels.length>=4&&id!==1){
+  const front=Math.max(...wheels.map(w=>w.position.x)),rear=Math.min(...wheels.map(w=>w.position.x))
+  const track=Math.max(...wheels.map(w=>Math.abs(w.position.z)))
+  const y=Math.min(...wheels.map(w=>w.position.y))
+  const metallic=new T.MeshStandardMaterial({color,metalness:.68,roughness:.22,emissive:color,emissiveIntensity:stage===5?.18:.04})
+  const carbon=new T.MeshStandardMaterial({color:0x15181e,roughness:.34,metalness:.28})
+  const led=new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.75})
+  const start=Math.max(...wheels.filter(w=>w.position.x<front-.1).map(w=>w.position.x))+y*1.14,end=front-y*1.14
+  if(end>start&&Number.isFinite(start))for(const side of [-1,1]){
+   const z=side*(track+.115)
+   function part(mat,x,h,d,l,b,w){const o=new T.Mesh(new T.BoxGeometry(l,b,w),mat);o.position.set(x,h,d);model.car.add(o);return o}
+   if(stage>=2)part(carbon,(start+end)/2,y*.64,z,end-start,.14,.245)
+   if(stage>=3)part(metallic,(start+end)/2,y*.76,z+side*.121,end-start,.043,.028)
+   if(stage>=4)part(led,(start+end)/2,y*.52,z+side*.087,end-start,.021,.036)
+   if(stage===5)for(const x of [start,end])part(metallic,x,y*.79,z,.085,.29,.26).rotation.z=x===start?-.38:.38
+  }
+ }
+ model.car.userData.roadStage=stage
+ return model
+}
+
+export function makeModel(scene,look,options={}){return tunedModel(scene,look,options,baseModel,T)}
+function baseModel(scene,look,options={}){
+ if(sundayMustang(look))return createImportedCar(scene,{...look,transport:'mustang-gt500',wheels:'classic',glassTint:'original'},look.villaKit.paint===6?'#ffcf53':look.villaKit.edition===6?'#e79b24':'#d99b37');
+ if(look.villaKit?.vehicle!=null&&(!look.transport||look.transport==='kart'))return prizeVehicle(scene,look);
  if(['scooter','hoverboard'].includes(look.transport))return createMicroTransport(scene,look);
  if(look.transport==='bicycle')return createBicycle(scene,look);
  if(window.PokerGarage.adminTransport(look.transport))return createImportedCar(scene,look);
@@ -596,9 +764,23 @@ export function makeModel(scene,look,options={}){
  const bodyShape=chassisShape(car,[formulaFloor,...Object.values(hardware.windshield),...Object.values(hardware.mirrors),...carBadges.map(b=>b.group),underRailGroup,...Object.values(hardware.pedals),prototypeCanopy,steeringMount,turbineGroup,secondTurbine,springs,...Object.values(hardware.seat)]);const oldUpdate=update;function updateLit(v){oldUpdate(v);clubBodyKit.visible=v.chassis==='club';clubBodyKit.position.y=sprungBody.position.y;prototypeCanopy.visible=v.chassis==='aeroPrototype';prototypeCanopy.position.y=sprungBody.position.y;const monocoque=['formula','aeroPrototype'].includes(v.chassis),length=monocoque?1.13:1;bodyShape.set(monocoque);const wheelBounds=boundsInFrame([steeringMount],car);for(const glass of Object.values(hardware.windshield)){glass.scale.z=monocoque?.72:1;glass.position.x=windshieldForwardOffset(wheelBounds.max.x,glass.userData.mountRearX);glass.position.y=monocoque?-.135:0;}for(const {group,sign}of mirrorMounts){group.position.z=monocoque?sign*1.19*(chassisWidth(.64)-1):0;group.position.y=monocoque?-.122:0;}classicUndertray.visible=!monocoque;formulaFloor.visible=monocoque;formulaFloor.position.y=sprungBody.position.y;for(const {group}of carBadges)group.position.z=group.userData.side*(monocoque?1.365*chassisWidth(group.position.x)+.045:v.chassis==='club'?1.44:1.39);underRailGroup.scale.z=monocoque?.65:1;underRailMaterial.color.copy(light.color);underRailMaterial.emissive.copy(light.color);for(const part of [...looseChips,...looseCards])part.visible=!monocoque;for(const pedals of Object.values(hardware.pedals)){pedals.position.x=monocoque?-.65:0;pedals.position.y=sprungBody.position.y-.06;}car.scale.x=1.24*length;for(const {wheelGroup}of wheelSpecs)wheelGroup.scale.x/=length;fanGlow.color.copy(light.color);}
  updateLit(look);return {car,update:updateLit,measureClearance(){const wheel=boundsInFrame([steeringMount],car),glass=Object.values(hardware.windshield).find(g=>g.visible);return glass?boundsInFrame([glass],car).min.x-wheel.max.x:null;}};
 }
+function royalCamera(camera,view){
+ const shots={
+  lights:[4.87,1.24,1.528,3.126,.905,.765,27],
+  cabin:[-.086,1.492,-.112,.627,1.09,.212,68],
+  seats:[.709,1.535,-.632,-.551,1.126,.428,56],
+  rear:[-5.893,1.86,4.28,-.533,.916,0,34],
+  front:[6.115,2.073,4.52,.554,.891,0,32]
+ }
+ const a=shots[view]
+ if(!Array.isArray(a))return false
+ camera.fov=a[6];camera.near=.025;camera.zoom=Math.min(1,camera.aspect/1.76)
+ camera.position.set(a[0],a[1],a[2]);camera.lookAt(a[3],a[4],a[5]);camera.updateProjectionMatrix()
+ return true
+}
 window.pokerCreateGarage3D=function(host,look,state={}){
  const parkedRoadCar=state.parking && window.PokerGarage.adminTransport(look.transport);
- const mobileCar=window.PokerGarage.adminTransport(look.transport)&&matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+ const mobileCar=(sundayMustang(look)||window.PokerGarage.adminTransport(look.transport))&&matchMedia("(max-width: 768px), (pointer: coarse)").matches;
  // Telegram snapshots run on software WebGL and only display a 350px tall vehicle.
  const notification=state.snapshotOnly && state.notification;
  const shadowSize=notification?512:mobileCar?1024:2048;
@@ -635,7 +817,7 @@ window.pokerCreateGarage3D=function(host,look,state={}){
  const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromScene(studio,.05,.1,100,{size:notification?64:mobileCar?(state.parking?128:64):256});scene.environment=env.texture;scene.environmentIntensity=1.5;studio.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});pmrem.dispose();
  const ground=new T.Mesh(new T.PlaneGeometry(30,30),new T.ShadowMaterial({opacity:state.parking?.56:.34}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const model=makeModel(scene,look);
  const glowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{color:{value:new T.Color(window.PokerGarage.item('light',look.light).color)},strength:{value:1}},vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;uniform vec3 color;uniform float strength;void main(){float d=p.x*p.x+p.y*p.y;float halo=exp(-d*3.5);float core=exp(-d*11.);float a=(halo*.42+core*.20)*strength;gl_FragColor=vec4(color,a);}' });
- const floorGlow=new T.Mesh(new T.PlaneGeometry(7.2,3.8),glowMat);floorGlow.rotation.x=-Math.PI/2;floorGlow.position.y=.014;floorGlow.renderOrder=1;scene.add(floorGlow);
+ const floorGlow=new T.Mesh(new T.PlaneGeometry(7.2,3.8),glowMat);floorGlow.rotation.x=-Math.PI/2;floorGlow.position.y=.014;floorGlow.renderOrder=1;scene.add(floorGlow);if(look.villaKit?.vehicle===7&&(!look.transport||look.transport==='kart'))glowMat.fragmentShader='varying vec2 p;void main(){vec2 q=abs(p);vec2 tire=(q-vec2(.552,.56))*vec2(8.,6.);float contact=.75*exp(-dot(tire,tire));float base=.72*(1.-smoothstep(.24,1.,pow(q.x,4.)+pow(q.y*1.25,4.)));gl_FragColor=vec4(.008,.005,.004,min(.94,base+contact));}';
  const underLights=[];for(const x of [-1.15,1.15])for(const z of [-.68,.68]){const lamp=new T.SpotLight(glowMat.uniforms.color.value,3.5,3.4,Math.PI*.42,.9,1.5);lamp.position.set(x,.36,z);lamp.target.position.set(x,0,z);scene.add(lamp,lamp.target);underLights.push(lamp);}
 
  if(['bicycle','scooter','hoverboard'].includes(look.transport)){floorGlow.visible=false;underLights.forEach(l=>l.visible=false);}
@@ -645,6 +827,8 @@ window.pokerCreateGarage3D=function(host,look,state={}){
  const onRoomLight=event=>{if(room){state.neon=window.pokerGarageNeonBrightness?.()??1.5;setNight(room.dataset.theme==='midnight');}};window.addEventListener('poker-garage-lighting',onRoomLight);
  let viewBounds=null;
  function frameModel(){
+  if(state.royalView&&royalCamera(camera,state.royalView))return
+  if(state.royalView===''){camera.fov=35;camera.near=.1;camera.updateProjectionMatrix()}
   if(!viewBounds){viewBounds=new T.Box3();model.car.updateWorldMatrix(true,true);const walk=o=>{if(!o.visible)return;if(o.geometry){o.geometry.computeBoundingBox();viewBounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}for(const child of o.children)walk(child);};walk(model.car);}
   const center=viewBounds.getCenter(new T.Vector3()),direction=new T.Vector3(Math.sin(state.yaw)*Math.cos(state.pitch),Math.sin(state.pitch),Math.cos(state.yaw)*Math.cos(state.pitch)),right=new T.Vector3(Math.cos(state.yaw),0,-Math.sin(state.yaw)),up=new T.Vector3().crossVectors(direction,right),tan=Math.tan(camera.fov*Math.PI/360);let distance=0;
   for(const x of [viewBounds.min.x,viewBounds.max.x])for(const y of [viewBounds.min.y,viewBounds.max.y])for(const z of [viewBounds.min.z,viewBounds.max.z]){const p=new T.Vector3(x,y,z).sub(center);distance=Math.max(distance,Math.abs(p.dot(right))/(tan*camera.aspect)+p.dot(direction),Math.abs(p.dot(up))/tan+p.dot(direction));}
@@ -652,7 +836,7 @@ window.pokerCreateGarage3D=function(host,look,state={}){
    // Use the same perspective and world scale for the parked fleet.
    const lengths={'bmw-e60':4.81,'mustang-gt500':4.85,bicycle:1.85,scooter:1.52,hoverboard:1.24};
    const size=viewBounds.getSize(new T.Vector3());
-   const units=Math.max(size.x,size.z)/(lengths[look.transport]||3.1);
+   const units=Math.max(size.x,size.z)/(sundayMustang(look)?4.85:lengths[look.transport]||3.1);
    center.y=viewBounds.min.y+.7*units;
    camera.position.copy(center).addScaledVector(direction,10.5*units);
    camera.lookAt(center);

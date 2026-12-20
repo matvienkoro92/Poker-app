@@ -3,3 +3,4 @@ https://www.youtube.com/watch?v=GMtRzIc0tP4
 https://commons.wikimedia.org/wiki/File:BMW_M5_F90_-_engine_and_exhaust_sound_(YouTube_GMtRzIc0tP4).opus
 Creative Commons Attribution 3.0 Unported https://creativecommons.org/licenses/by/3.0/
 Excerpt 4.52–8.97 s, mixed to mono, attenuated, faded and encoded as MP3.
+profile-motor.mp3 uses 4.52–12.82 s of the same recording, mono, attenuated, with a crossfaded idle loop during playback.

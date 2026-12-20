@@ -15,23 +15,24 @@ if(distance(s.player,VILLA_ENTRY)<3){s.openVilla=true;return true;}if(!s.mission
 export function notice(s,t,seconds=3){s.notice=t;s.noticeTime=seconds;}
 export function rescue(s){if(s.rescueCooldown>0)return;const p=nearestRoad(s.car);if(blocked(p.x,p.z,1.6))return;s.car.x=p.x;s.car.z=p.z;s.car.speed=0;s.car.yaw=[-64,0,72].includes(p.x)?Math.PI:Math.PI/2;s.rescueCooldown=8;notice(s,'Машина возвращена на дорогу.',3);}
 function hit(s,amount){if(s.crashCooldown>0)return;s.health=Math.max(0,s.health-amount);s.crashCooldown=1.2;if(!s.health){s.failed=true;notice(s,'Машина повреждена. Рома пришлёт другую.',5);}}
-export function step(s,a,dt=1/60){if(s.failed||s.win)return;s.time+=dt;if(s.missionActive)s.elapsed+=dt;s.crashCooldown=Math.max(0,s.crashCooldown-dt);s.rescueCooldown=Math.max(0,s.rescueCooldown-dt);s.noticeTime=Math.max(0,s.noticeTime-dt);
+export function step(s,a,dt=1/60,drive){if(s.failed||s.win)return;s.time+=dt;if(s.missionActive)s.elapsed+=dt;s.crashCooldown=Math.max(0,s.crashCooldown-dt);s.rescueCooldown=Math.max(0,s.rescueCooldown-dt);s.noticeTime=Math.max(0,s.noticeTime-dt);
 if(s.driving){
  const c=s.car,throttle=a.pedalBrake?0:clamp(a.forward||0,-1,1);
  const targetSteer=clamp(a.turn||0,-1,1);
  c.steer=(c.steer||0)+(targetSteer-(c.steer||0))*Math.min(1,dt*16);
- const accel=throttle>0?10:throttle<0?(c.speed>1?-20:-6):0;
+ const braking=drive?.braking??1
+ const accel=throttle>0?(drive?.accel??10):throttle<0?(c.speed>1?-20*braking:-6):0;
  c.speed+=accel*Math.abs(throttle)*dt;
  if(a.pedalBrake){
   c.reverseHold=(c.reverseHold||0)+dt;
-  if(c.speed>.35||c.reverseHold<.35)c.speed*=Math.exp(-7*dt);
+  if(c.speed>.35||c.reverseHold<.35)c.speed*=Math.exp(-7*braking*dt);
   else c.speed=Math.max(-5,c.speed-5*dt);
  }else c.reverseHold=0;
- if(a.brake)c.speed*=Math.exp(-6*dt);
+ if(a.brake)c.speed*=Math.exp(-6*braking*dt);
  c.speed*=Math.exp(-(throttle?.36:.61)*dt);
- c.speed=clamp(c.speed,-7,24);
- if(Math.abs(c.speed)<.06)c.speed=0;
- c.yaw-=c.steer*dt*Math.min(1.7,Math.abs(c.speed)*.17)*Math.sign(c.speed||1)*(a.brake?1.3:1);
+ c.speed=clamp(c.speed,drive?-Math.min(7,drive.limit*.45):-7,drive?.limit??24);
+ if(Math.abs(c.speed)<.06&&(!drive||!throttle))c.speed=0;
+ c.yaw-=(drive?.steering??1)*c.steer*dt*Math.min(1.7,Math.abs(c.speed)*.17)*Math.sign(c.speed||1)*(a.brake?1.3:1);
  const previousRise=quayWheelRise(c.x,c.z,c.yaw);
  const crashed=move(c,Math.sin(c.yaw)*c.speed*dt,Math.cos(c.yaw)*c.speed*dt,1.6);
  const rise=quayWheelRise(c.x,c.z,c.yaw);

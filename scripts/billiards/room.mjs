@@ -60,6 +60,22 @@ export function createRoom(canvas){
  const tableMetal=m.gold.clone(),tableBody=m.dark.clone();let selectedTableSkin=null;
  function setTableSkin(s){dirty=true;renderer.shadowMap.needsUpdate=true;
   selectedTableSkin=s;const level=s.level||0,ornament=s.ornament||0;
+  applyPrizeRail(s)
+  brandPaint.clearRect(0,0,1024,256)
+  brandPaint.save()
+  if(s.crestPath){
+   clothBrand.rotation.z=0;clothBrand.position.z=-1.42;brandMaterial.opacity=.24
+   brandPaint.fillStyle=s.metal
+   brandPaint.save();brandPaint.translate(174,128);brandPaint.scale(2.1,2.1)
+   brandPaint.fill(new Path2D(s.crestPath),'evenodd');brandPaint.restore()
+   brandPaint.font='bold 92px Arial, sans-serif'
+   brandPaint.fillText(s.name.toUpperCase(),607,133,630)
+   brandPaint.fillRect(295,55,624,4);brandPaint.fillRect(295,201,624,4)
+  }else{
+   clothBrand.rotation.z=-Math.PI/2;clothBrand.position.z=0;brandMaterial.opacity=.13
+   brandPaint.fillText('Two Aces',512,132,970)
+  }
+  brandPaint.restore();brandTexture.needsUpdate=true
   m.felt.color.set(s.felt);m.felt.map=cloth;m.felt.needsUpdate=true;
   m.wood.map=walnut;m.wood.color.set(s.wood);m.wood.roughness=level<10?.72:level<25?.4:level<50?.26:.16;m.wood.clearcoat=level<10?.06:level<25?.3:level<50?.65:1;m.wood.needsUpdate=true;
   tableMetal.color.set(s.metal);tableMetal.metalness=level<10?0:.86;tableMetal.roughness=level<10?.8:level<30?.4:.2;
@@ -89,6 +105,33 @@ export function createRoom(canvas){
  rebuildTable({discipline:'pool8'});
  for(const x of [-4.2,4.2])for(const z of [-1.9,1.9]){box(.5,1.7,.5,tableBody,x,.85,z);box(.54,.12,.54,tableMetal,x,.15,z);}for(const z of [-2.69,2.69])for(const x of [-3.75,-2.5,-1.25,1.25,2.5,3.75]){const sight=mesh(new T.OctahedronGeometry(.035),m.cream,x,2.252,z);sight.scale.y=.18;}for(const x of [-5.2,5.2])for(const z of [-1.25,1.25]){const sight=mesh(new T.OctahedronGeometry(.035),m.cream,x,2.252,z);sight.scale.y=.18;}
  const skinInlays=new T.Group();scene.add(skinInlays);skinInlays.visible=false;
+ // Six independent inlaid strips sit outside the cushions and stop before the pockets.
+ const railSurface=document.createElement('canvas');railSurface.width=1600;railSurface.height=80
+ const railMap=new T.CanvasTexture(railSurface);railMap.colorSpace=T.SRGBColorSpace;textures.push(railMap)
+ const surround=new T.Group();scene.add(surround);surround.visible=false
+ const railFinish=new T.MeshBasicMaterial({map:railMap,toneMapped:false})
+ function prizeStrip(length,x,z,rotation){
+  const strip=new T.Mesh(new T.PlaneGeometry(length,.208),railFinish)
+  strip.rotation.x=-Math.PI/2;strip.rotation.z=rotation;strip.position.set(x,2.273,z)
+  surround.add(strip)
+ }
+ for(const z of [-2.782,2.782])for(const x of [-2.63,2.63])prizeStrip(4.62,x,z,z>0?Math.PI:0)
+ for(const x of [-5.282,5.282])prizeStrip(4.43,x,0,x<0?Math.PI/2:-Math.PI/2)
+ function applyPrizeRail(s){
+  surround.visible=false
+  if(!s.rail)return
+  const image=new Image()
+  image.onload=()=>{
+   if(disposed||selectedTableSkin!==s)return
+   const g=railSurface.getContext('2d')
+   g.drawImage(image,0,0);g.drawImage(image,800,0)
+   const sheen=g.createLinearGradient(0,0,0,80)
+   sheen.addColorStop(0,'#0009');sheen.addColorStop(.21,'#ffffff30');sheen.addColorStop(.6,'#0002');sheen.addColorStop(1,'#000a')
+   g.fillStyle=sheen;g.fillRect(0,0,1600,80)
+   railMap.needsUpdate=true;surround.visible=true;dirty=true
+  }
+  image.src=s.rail
+ }
  function ornamentBox(w,d,x,z,tier){const strip=new T.Mesh(new T.BoxGeometry(w,.008,d),tableMetal);strip.position.set(x,2.25,z);strip.userData.tier=tier;skinInlays.add(strip);}
  // Each new tier adds detail outside the playing cloth without touching collision geometry.
  for(const z of [-2.76,2.76])for(const x of [-2.65,2.65])ornamentBox(4.65,.018,x,z,1);

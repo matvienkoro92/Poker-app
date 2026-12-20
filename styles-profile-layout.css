@@ -429,7 +429,7 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
     #profileStatusRefreshFeedback {grid-area:3/1/4/-1!important}
     .chat-user-modal__level:has(#profilePokerPlusRefreshAction:not([hidden])) {width:100%}
   }
-  #profilePublicHero::after {content:"P21"!important;display:block!important;position:absolute;inset:23% 4% auto auto!important;width:auto;height:auto;background:none!important;font:bold 4cqw system-ui;color:#d89b52a6;transform:skewY(-7deg);pointer-events:none}
+  #profilePublicHero::after {content:"P21"!important;display:block!important;position:absolute;inset:22cqw 4% auto auto!important;width:auto;height:auto;background:none!important;font:bold 4cqw system-ui;color:#d89b52a6;transform:skewY(-7deg);pointer-events:none}
   #profileLevelRewards,#profileActivity:not([hidden]) {box-sizing:border-box;grid-row:2;width:auto!important;min-width:0;margin:0!important;align-self:stretch;min-height:21cqw}
   #profileLevelRewards {grid-column:1;margin-left:10px!important}
   #profileActivity:not([hidden]) {margin-right:10px!important}
@@ -492,16 +492,18 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
       radial-gradient(ellipse 28% 10% at 53% 83%,#fc180839,transparent);
     mix-blend-mode:screen;opacity:.8;transition:opacity .42s .44s ease-out;
   }
-  .club-vehicle.ignition-wait .profile-tail-reflection {opacity:0;transition:none}
-  .club-vehicle.ignition-wait::after {opacity:0;transition:none}
-  @media (prefers-reduced-motion:no-preference) {
     .profile-lamp-dimmer {
       position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .55s .44s ease;
-      background:radial-gradient(ellipse 9% 5% at 76% 68%,#13121ae0 25%,transparent),
+      background:radial-gradient(ellipse 8% 5% at 75% 70%,#151420f0 45%,transparent),
         radial-gradient(ellipse 3.5% 5% at 94% 67%,#13121aca,transparent);
     }
-    .ignition-wait .profile-lamp-dimmer {opacity:1;transition:none}
-  }
+    [data-model="kart"] .profile-lamp-dimmer {
+      background:linear-gradient(#030709e6,#030709e6) 79% 70% / 8.6% 10% no-repeat,
+        linear-gradient(#030709e6,#030709e6) 94% 67% / 2.6% 10% no-repeat;
+      mask-image:radial-gradient(ellipse 5% 7% at 77.3% 70%,black 76%,transparent),
+        radial-gradient(ellipse 1.7% 6.5% at 91.7% 67%,black 70%,transparent);
+    }
+    .ignition-wait .profile-lamp-dimmer {opacity:1;transition:opacity 1.05s ease-in-out}
   #profilePublicRatingArt.garage-profile-character-ready > .profile-glint {
     display:block!important;position:absolute;z-index:2;pointer-events:none;
     width:3.6cqw;aspect-ratio:1;opacity:0;
@@ -521,4 +523,18 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
 @media (prefers-reduced-motion:reduce) {
   #app #profileView #profilePublicHero .profile-glint {animation:none!important}
   #app #profileView #profilePublicHero .club-vehicle::after {transition:none!important;opacity:1!important}
+}
+
+#app #profileView #profilePublicHero {
+  #profilePublicLevelText[role="button"] {cursor:pointer;touch-action:manipulation;transform-origin:center;border-radius:50%;-webkit-tap-highlight-color:transparent}
+  .profile-header-tools .profile-motor-off {
+    position:absolute;right:0;top:calc(100% + 1.5cqw);display:block;
+    height:clamp(28px,7.6cqw,38px);width:clamp(97px,27cqw,134px);box-sizing:border-box;padding:0 2.5cqw;
+    font:600 clamp(11px,3cqw,15px)/1 system-ui;white-space:pre;color:#efd29edb;
+    background:#060807ad;border:1px solid #c99f565c;border-radius:30px;
+    backdrop-filter:blur(6px);cursor:pointer;
+  }
+  .profile-header-tools .profile-motor-off[hidden],.profile-header-tools:has(details[open]) .profile-motor-off {display:none!important}
+  .profile-motor-off:active {background:#332414}
+  .club-vehicle.ignition-wait::after,.club-vehicle.ignition-wait .profile-tail-reflection {opacity:0!important;transition:opacity 1.05s ease-in-out}
 }

@@ -296,6 +296,9 @@ function copyReferencedAssets() {
   addWardrobeAssets('player-hall/helmets');
   // Named honor rings are selected by winner/month at runtime.
   addWardrobeAssets('player-hall/honors');
+  for (const id of Object.keys(require('../app-hall-trophies').assets)) {
+    refs.add('player-hall/cup-music/' + id + '.mp3');
+  }
   // Trophy thumbnail URLs are derived at runtime, so the literal-URL scanner
   // cannot discover them in app-hall-trophies.js.
   for (const image of Object.values(require('../app-hall-trophies').assets)) {
@@ -407,3 +410,4 @@ for (const gamePage of ['board-games-play.html', 'billiards-play.html', 'nards-t
 fs.writeFileSync(path.join(publicDir, 'app-release.json'), JSON.stringify({ releaseId, whatsNew: releaseWhatsNew }));
 const releaseWorker = path.join(publicDir, 'sw.js');
 fs.appendFileSync(releaseWorker, '\n// Release: ' + releaseId + '\n');
+fs.cpSync(path.join(root,'villa-collections'),path.join(publicDir,'villa-collections'),{recursive:true});
