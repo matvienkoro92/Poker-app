@@ -10,8 +10,9 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
    await page.route('http://localhost/**',r=>new URL(r.request().url()).pathname.endsWith('.mp3')
     ?r.fulfill({path:new URL(r.request().url()).pathname.endsWith('profile-v8-pops.mp3')?'assets/player-hall/profile-v8-pops.mp3':'assets/player-hall/profile-motor.mp3',contentType:'audio/mpeg'})
     :r.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width">
+    <div id="pokerSectionLoadingOverlay" style="position:fixed;inset:0;pointer-events:none;transition:opacity .35s"></div>
     <div id="profileView" class="view--active"><div id="profilePublicShowcase"><div class="profile-header-tools"></div>
-    <div id="profilePublicHero"><div class="club-vehicle" data-model="${model==="fallback"?"kart":model}"></div>
+    <div id="profilePublicHero"><div class="club-vehicle" style="height:100px" data-model="${model==="fallback"?"kart":model}"></div>
     <div data-level-state="ready"><p role="button" id="profilePublicLevelText">81</p></div></div></div></div>`}));
    if(model==='fallback')await page.route('**/profile-v8-pops.mp3*',r=>r.abort());
    await page.goto('http://localhost/');
@@ -28,6 +29,26 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
    });
    await page.addScriptTag({content:src.slice(src.indexOf('let profileVisit;'),src.indexOf('function profileJewelry'))+
     'prepareProfileIgnition(document.querySelector(".club-vehicle"));'});
+   const stage=page.locator('.club-vehicle');
+   const uncover=async(offscreen=false)=>{
+    await page.waitForTimeout(150);
+    const before=await page.evaluate(()=>engines.length);
+    assert.ok(await stage.evaluate(el=>el.classList.contains('ignition-wait')));
+    await page.evaluate(()=>document.querySelector('#pokerSectionLoadingOverlay').style.opacity='0');
+    await page.waitForTimeout(120);
+    assert.equal(await page.evaluate(()=>engines.length),before);
+    assert.ok(await stage.evaluate(el=>el.classList.contains('ignition-wait')));
+    if(offscreen){
+     await page.waitForTimeout(420);
+     assert.equal(await page.evaluate(()=>engines.length),before);
+     await stage.evaluate(el=>el.style.transform='none');
+    }
+    await page.waitForFunction(()=>!document.querySelector('.club-vehicle').classList.contains('ignition-wait'));
+   };
+   await page.waitForTimeout(150);
+   assert.equal(await page.evaluate(()=>engines.length),0);
+   await uncover();
+
    const chip=page.locator('#profilePublicLevelText'),off=page.locator('.profile-motor-off');
    if(model==='kart'||model==='fallback'){
     await chip.tap();
@@ -40,7 +61,7 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
     continue;
    }
    await chip.tap();
-   await page.waitForFunction(()=>!engines.at(-1).loop&&engines.at(-1).buffer.duration>3&&engines.at(-1).buffer.duration<3.4&&engines.at(-2).loop);
+   await page.waitForFunction(()=>engines.length>=2&&!engines.at(-1).loop&&engines.at(-1).buffer.duration>3&&engines.at(-1).buffer.duration<3.4&&engines.at(-2).loop);
    await chip.tap();
    await page.waitForFunction(()=>engines.slice(-2).every(e=>!e.loop&&e.buffer.duration<3.4));
    await page.waitForTimeout(1250);
@@ -51,6 +72,15 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
    await chip.tap();
    await page.waitForFunction(()=>engines.filter(e=>e.loop).length===2&&engines.at(-1).buffer.duration<3.4);
    assert.match(await off.innerText(),/Заглушить/);
+   await page.evaluate(()=>{
+    document.querySelector('.club-vehicle').style.transform='translateY(1200px)';
+    document.querySelector('#profileView').classList.remove('view--active');
+    document.querySelector('#pokerSectionLoadingOverlay').style.opacity='1';
+   });
+   await page.waitForTimeout(380);
+   await page.evaluate(()=>document.querySelector('#profileView').classList.add('view--active'));
+   await uncover(true);
+   await page.waitForFunction(()=>engines.filter(e=>e.loop).length===3);
    await page.close();
    console.log(engine,model,'PASS');
    }

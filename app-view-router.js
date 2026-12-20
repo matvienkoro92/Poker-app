@@ -903,8 +903,8 @@ function profileClubSceneReady(root) {
   var cups = root.querySelector("#homeMyCups");
   if (!level || level === "loading" || !cups || cups.hidden || cups.querySelector('[role="status"]')) return false;
   if (level === "ready" && !root.querySelector("#profileActivity:not([hidden]) #profileActivityValue")?.textContent.trim()) return false;
-  if (!root.querySelector("#profilePublicRatingArt.garage-profile-character-ready") ||
-      !root.querySelector("#profilePublicHero .club-vehicle canvas")) return false;
+  // Vehicle rendering starts only once the profile overlay has faded out.
+  if (!root.querySelector("#profilePublicRatingArt.garage-profile-character-ready")) return false;
   return Array.from(cups.querySelectorAll("img")).slice(0, 4).every(function (img) { return img.complete; });
 }
 

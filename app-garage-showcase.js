@@ -67,10 +67,53 @@ async function characterCanvas(c,look){const art=await characterArt(look);if(!c.
 
 function restoreProfileActions(node){const actions=node.querySelector('.chat-user-modal__profile-actions');if(actions)node.insertAdjacentElement('beforebegin',actions);}
 let profileVisit;
+function profileUncovered(){
+ return !document.hidden && !['appBootOverlay','pokerSectionLoadingOverlay'].some(id=>{
+  const el=document.getElementById(id);
+  if(!el||!el.getClientRects().length)return false;
+  const css=getComputedStyle(el);
+  return css.visibility!=='hidden'&&Number(css.opacity)>0;
+ });
+}
+// Wait through the loader fade, then give the browser a frame to paint the profile.
+function afterProfilePaint(anchor,callback){
+ const view=anchor.closest('#profileView');
+ let frame,timer;
+ const inView=anchor.classList.contains('club-vehicle')&&window.IntersectionObserver
+  ?new IntersectionObserver(([entry])=>{onScreen=entry.intersectionRatio>=.5;check()},{threshold:.5}):null;
+ let onScreen=!inView;
+ if(inView)inView.observe(anchor);
+ function cancel(){
+  cancelAnimationFrame(frame);
+  clearTimeout(timer);
+  observer.disconnect();
+  inView?.disconnect();
+  document.removeEventListener('visibilitychange',check);
+ }
+ function check(){
+  cancelAnimationFrame(frame);
+  clearTimeout(timer);
+  if(!anchor.isConnected)return cancel();
+  if(!view.classList.contains('view--active')||document.hidden||!anchor.getClientRects().length||!onScreen)return;
+  if(!profileUncovered()){timer=setTimeout(check,50);return}
+  frame=requestAnimationFrame(()=>frame=requestAnimationFrame(()=>{
+   if(!anchor.isConnected||!view.classList.contains('view--active')||!anchor.getClientRects().length||!onScreen||!profileUncovered())return check();
+   cancel();
+   callback();
+  }));
+ }
+ const observer=new MutationObserver(check);
+ observer.observe(view,{attributes:true,attributeFilter:['class']});
+ observer.observe(anchor.closest('#profilePublicShowcase'),{attributes:true,attributeFilter:['hidden','class'],childList:true});
+ document.addEventListener('visibilitychange',check);
+ check();
+ return cancel;
+}
 function prepareProfileIgnition(stage){
  const view=stage.closest('#profileView');
  const motorized=car=>['kart','bmw-e60','mustang-gt500'].includes(car?.dataset.model);
  if(!view||!motorized(stage))return;
+ stage.classList.add('ignition-wait');
  const rearLight=document.createElement('i');
  rearLight.className='profile-tail-reflection';
  stage.prepend(rearLight);
@@ -226,14 +269,21 @@ function prepareProfileIgnition(stage){
     if(revPending)rev();
    }catch{loading=null;source=null;revPending=false}
   }
+  let paintedCar,cancelPaint;
   function sync(){
    const current=car();
    const available=motorized(current);
-   visible=available&&view.classList.contains('view--active')&&!document.hidden&&!!current.getClientRects().length;
+   const shown=available&&view.classList.contains('view--active')&&!document.hidden&&!!current.getClientRects().length;
+   if(!shown||current!==paintedCar||!profileUncovered()){
+    cancelPaint?.();
+    paintedCar=null;
+    if(shown)cancelPaint=afterProfilePaint(current,()=>{paintedCar=current;sync()});
+   }
+   visible=shown&&paintedCar===current;
    off.hidden=!available;
    off.textContent=running?'⏻  Заглушить':'⏻  Завести';
    if(!visible||running)cancelTail();
-   if(available)current.classList.toggle('ignition-wait',!running);
+   if(available)current.classList.toggle('ignition-wait',!visible||!running);
    const ready=chip.closest('[data-level-state="ready"]');
    if(available&&ready){
     chip.setAttribute('aria-label','Уровень '+chip.textContent.trim()+(running?' · Крутить фишку':' · Завести машину'));
@@ -265,7 +315,7 @@ function prepareProfileIgnition(stage){
   document.addEventListener('visibilitychange',sync);
   document.addEventListener('click',unlock);
   profileVisit={chip,sync,dispose(){
-   visible=false;cancelTail();stop();ctx?.close().catch(()=>{});
+   cancelPaint?.();visible=false;cancelTail();stop();ctx?.close().catch(()=>{});
    observer.disconnect();off.remove();
    chip.removeEventListener('click',start);
    document.removeEventListener('click',unlock);
@@ -312,7 +362,13 @@ function compactProfile(node,d){
   car.innerHTML='<strong>Гараж ›</strong><small>'+esc(transportName(d))+'</small><canvas aria-hidden="true"></canvas>';
   wardrobe.innerHTML='<strong>Гардероб ›</strong>';
   const preview=car.querySelector('canvas'),scene=holder.parentElement;
-  scene.querySelectorAll(':scope > .club-vehicle').forEach(el=>el.remove());
+  scene.querySelectorAll(':scope > .club-vehicle,:scope > .profile-vehicle-loading').forEach(el=>el.remove());
+  const loading=document.createElement('span');
+  loading.className='profile-vehicle-loading';
+  loading.setAttribute('role','status');
+  loading.style.cssText='position:absolute;right:9%;top:48%;color:#ffe6ab;font:600 13px system-ui;pointer-events:none';
+  loading.textContent='Загружаем транспорт…';
+  scene.append(loading);
   preview.addEventListener('roster-vehicle-ready',()=>{
    if(!preview.isConnected||node._showcase!==d)return;
    const vehicle=document.createElement('canvas');
@@ -323,10 +379,17 @@ function compactProfile(node,d){
    stage.append(vehicle);
    vehicle.width=preview.width;vehicle.height=preview.height;
    vehicle.getContext('2d').drawImage(preview,0,0);
+   loading.remove();
    scene.prepend(stage);
    prepareProfileIgnition(stage);
   },{once:true});
-  carCanvas(preview,look).catch(()=>preview.remove());
+  node._cancelVehiclePaint?.();
+  node._cancelVehiclePaint=afterProfilePaint(scene,()=>{
+   if(preview.isConnected&&node._showcase===d)carCanvas(preview,look).catch(()=>{
+    preview.remove();
+    loading.textContent='Транспорт не загрузился';
+   });
+  });
  }
  if(d.monthSignets>0||d.absolute||d.grandSlam){
   const honors=document.createElement('div')
@@ -491,7 +554,7 @@ window.addEventListener('weekly-kit-saved',e=>{
   compactProfile(node,{...old,garage:{...old.garage,...e.detail.garage},selectedTransport:e.detail.selectedTransport})
  }
 })
-function clear(){document.querySelectorAll('.weekly-frame').forEach(x=>x.remove());document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle').forEach(n=>n.remove());epoch++;cache.clear();newsIdentities.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n.dataset.portraitRetried;n.removeAttribute('aria-busy');delete n._showcase;});}
+function clear(){document.querySelectorAll('.weekly-frame').forEach(x=>x.remove());document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle, .profile-vehicle-loading').forEach(n=>n.remove());epoch++;cache.clear();newsIdentities.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n.dataset.portraitRetried;n.removeAttribute('aria-busy');delete n._showcase;});}
 function refreshNewsAccess(){
  clear();
  const list=document.getElementById('homeFriendNewsList');
