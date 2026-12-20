@@ -278,9 +278,16 @@ export async function prepare({kind,items},index,total){
   const cup=Object.keys(window.PokerHallTrophies.assets||{}).find(key=>window.PokerHallTrophies.assets[key]===art)
   const stop=audioControl(q('.sound'),d,cup)
   const amount=q('.amount'),done=q('.done'),start=performance.now()
-  let closing=false,frame
+  let closing=false,frame,reported=false
+  function reportVisible(){
+   if(reported||!d.open||!host.isConnected||document.hidden||!d.getClientRects().length)return
+   reported=true
+   d.dispatchEvent(new Event('cup-visible'))
+  }
   function animate(now){
    const elapsed=reduced?4500:now-start
+   // The veil has lifted and the trophy has risen. Allow a painted frame first.
+   if(!reported&&elapsed>=2400)requestAnimationFrame(reportVisible)
    if(elapsed>=2520){
     const t=Math.min(1,(elapsed-2520)/1810)
     amount.textContent=fmt.format(t===1?sum:Math.floor(sum*(1-(1-t)**3)))+' ₽'
@@ -291,6 +298,7 @@ export async function prepare({kind,items},index,total){
   animate(start)
   async function finish(action){
    if(closing)return
+   reportVisible() // Explicit Skip also acknowledges this cup only.
    closing=true;stop();cancelAnimationFrame(frame)
    if(index<total){
     done.disabled=true

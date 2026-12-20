@@ -2,7 +2,7 @@ const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 
 async function check(browser,delay,count=3){
- const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true, reducedMotion:delay==='cups-seen'?'reduce':'no-preference'});
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true, reducedMotion:count===4?'reduce':'no-preference'});
  page.setDefaultTimeout(10000);
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
@@ -20,7 +20,11 @@ async function check(browser,delay,count=3){
   window.pokerEnsureScriptDomains=async()=>{};
   window.pokerSocialRequest=async(_,payload)=>{
    if(payload.action==='get')throw Error('villa unavailable');
-   if(payload.action==='cups-seen')window.claims++;
+   if(payload.action==='cups-seen'){
+    const scene=document.querySelector('.aces-entry-cups[open] [data-cup-scene]')?.shadowRoot;
+    if(scene?.querySelector('h2')?.textContent!=='Test '+payload.ids[0])window.wrongScene=true;
+    window.claims++;
+   }
    if(payload.action===delay&&!window.release)await new Promise(r=>window.release=r);
    if(payload.action==='cups-seen'){
     if(count===3&&window.claims===2)await new Promise(r=>window.nextReady=r);
@@ -34,11 +38,11 @@ async function check(browser,delay,count=3){
   const dialog=page.locator('.aces-entry-cups[open]');
   for(let i=1;i<=4;i++){
    await dialog.locator('h2',{hasText:'Test '+i}).waitFor();
-   assert.equal(await page.evaluate(()=>claims),i);
+   await page.waitForFunction(n=>claims===n,i);
    await dialog.locator('.skip').tap();
   }
   await dialog.waitFor({state:'hidden'});
-  assert.deepEqual(errors,[]);
+  assert.deepEqual(errors,[]);assert.ok(!await page.evaluate(()=>window.wrongScene));
   await page.close();
   return;
  }
@@ -51,23 +55,26 @@ async function check(browser,delay,count=3){
   await dialog.locator('.done').tap();
   await dialog.locator('h2').waitFor();
   assert.match(await dialog.locator('.info').textContent(),new RegExp('1 из '+count));
-  assert.equal(await page.evaluate(()=>claims),1);
-  assert.deepEqual(errors,[]);
+  await page.waitForFunction(()=>claims===1);
+  assert.deepEqual(errors,[]);assert.ok(!await page.evaluate(()=>window.wrongScene));
   await page.close();
   return;
  }
- await page.waitForFunction(()=>!!window.release);
+ if(delay==='early-close'){
+  await page.locator('.aces-entry-cups[open]').waitFor();
+  await page.evaluate(()=>{window.release=()=>{};document.querySelector('.aces-entry-cups').close()});
+ }else await page.waitForFunction(()=>!!window.release);
  await page.evaluate(()=>{document.body.dataset.view='profile';window.release()});
  await page.waitForTimeout(1700);
  const cup=page.locator('.aces-entry-cups[open]');
  assert.equal(await cup.count(),0);
- assert.equal(await page.evaluate(()=>claims),Number(delay==='cups-seen'));
+ assert.equal(await page.evaluate(()=>claims),0);
  await page.evaluate(()=>{document.body.dataset.view='home';document.body.dataset.pokerLoadingView='home'});
  await page.waitForTimeout(450);
  assert.equal(await cup.count(),0);
  await page.evaluate(()=>delete document.body.dataset.pokerLoadingView);
  await cup.waitFor();
- assert.equal(await page.evaluate(()=>claims),1);
+ await page.waitForFunction(()=>claims===1);
  await cup.evaluate(d=>{
   window.firstDialog=d;
   window.openChanges=0;
@@ -76,24 +83,24 @@ async function check(browser,delay,count=3){
  await cup.locator('.done').tap();
  await page.waitForFunction(()=>!!window.nextReady);
  await page.waitForTimeout(500);
- assert.equal(await cup.locator('h2').textContent(),'Test 1');
+ assert.equal(await cup.locator('h2').textContent(),'Test 2');
  await page.evaluate(()=>window.nextReady());
  await cup.locator('h2',{hasText:'Test 2'}).waitFor();
  assert.equal(await cup.locator('.veil').count(),0);
  await cup.locator('.skip').tap();
  await cup.locator('h2',{hasText:'Test 3'}).waitFor();
  assert.equal(await cup.evaluate(d=>d===window.firstDialog&&window.openChanges===0),true);
- assert.equal(await page.evaluate(()=>claims),3);
+ await page.waitForFunction(()=>claims===3);
  await cup.locator('.done').tap();
  await cup.waitFor({state:'hidden'});
- assert.deepEqual(errors,[]);
+ assert.deepEqual(errors,[]);assert.ok(!await page.evaluate(()=>window.wrongScene));
  await page.close();
 }
 (async()=>{
  for(const engine of [chromium,webkit]){
   const browser=await engine.launch();
   try{for(const count of [4,5,6])await check(browser,'preview',count);
-  for(const delay of ['prizes-entry','cups-seen'])await check(browser,delay)}
+  for(const delay of ['prizes-entry','early-close'])await check(browser,delay)}
   finally{await browser.close()}
   console.log(engine.name(),'PASS');
  }

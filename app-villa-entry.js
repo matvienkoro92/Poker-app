@@ -155,15 +155,15 @@
     }
    }
    if(cups?.history?.length||cups?.wins?.length){
-    const {prepare}=await import('./app-cup-ceremony.mjs?v=9');
+    const {prepare}=await import('./app-cup-ceremony.mjs?v=10');
     const queue=cups.wins.map(item=>({kind:'win',items:[item]}));
     for(const item of cups.history)queue.push({kind:'archive-win',items:[item]});
     let dialog;
-    async function present(show,next){
+    function present(show,next){
      dialog=show(dialog);
      active=dialog;
      warmCup(next);
-     await new Promise(resolve=>{
+     return new Promise(resolve=>{
       function resume(){
        dialog.removeEventListener('cup-next',resume);
        dialog.removeEventListener('close',resume);
@@ -193,6 +193,19 @@
       const ids=entry.items.map(x=>x.history.tournamentId);
       const attempt=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
       const receipt={action:'cups-seen',accountId,kind:entry.kind,ids,attempt};
+      // Attach navigation handlers immediately, even for a fast tap on Skip.
+      const advance=present(show,queue[index+1]?.items[0]);
+      const visible=await new Promise(resolve=>{
+       function finish(event){
+        dialog.removeEventListener('cup-visible',finish);
+        dialog.removeEventListener('close',finish);
+        resolve(event.type==='cup-visible');
+       }
+       dialog.addEventListener('cup-visible',finish);
+       dialog.addEventListener('close',finish);
+      });
+      if(!valid())return;
+      if(!visible||!dialog.open||blocked(dialog)){again=true;return}
       let result;
       try{result=await request(receipt)}
       catch{
@@ -201,9 +214,7 @@
       }
       if(!valid())return;
       if(!result.claimed){again=true;return}
-      while(blocked(dialog)&&valid())await new Promise(r=>setTimeout(r,350));
-      if(!valid())return;
-      await present(show,queue[index+1]?.items[0]);
+      await advance;
       if(!valid()||!dialog.open)return;
      }
     }finally{
