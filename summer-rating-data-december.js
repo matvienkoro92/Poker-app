@@ -4058,4 +4058,316 @@ var SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE = {
       ]
     }
   ]
+,
+  "19.12.2026": [
+    {
+      "time": "08:00",
+      "name": "Турбина 200с ПКО 2/3",
+      "blue": false,
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Ksuha🐉",
+          "place": 1,
+          "reward": 6620.23,
+          "points": 135
+        },
+        {
+          "nick": "Hakas",
+          "place": 2,
+          "reward": 1944.37,
+          "points": 110
+        },
+        {
+          "nick": "kriak",
+          "place": 9,
+          "reward": 210.84,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "blue": false,
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Luck_is_Suck",
+          "place": 1,
+          "reward": 8775.64,
+          "points": 135
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 3,
+          "reward": 1822.5,
+          "points": 90
+        },
+        {
+          "nick": "Spartak",
+          "place": 6,
+          "reward": 955.62,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "blue": false,
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "ПокерМанки",
+          "place": 3,
+          "reward": 4900,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "15:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "😈777😈",
+          "place": 1,
+          "reward": 15855.43,
+          "points": 135
+        },
+        {
+          "nick": "AlenaSt",
+          "place": 3,
+          "reward": 2366.23,
+          "points": 90
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 5,
+          "reward": 1104.15,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "blue": false,
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Luck_is_Suck",
+          "place": 1,
+          "reward": 15600,
+          "points": 135
+        },
+        {
+          "nick": "Палач",
+          "place": 3,
+          "reward": 2580,
+          "points": 90
+        },
+        {
+          "nick": "Ksuha🐉",
+          "place": 5,
+          "reward": 1950,
+          "points": 60
+        },
+        {
+          "nick": "Евгений.А",
+          "place": 6,
+          "reward": 630,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Фаст-Трек",
+      "blue": false,
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaar",
+          "place": 4,
+          "reward": 6989.06,
+          "points": 70
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 6,
+          "reward": 5439.06,
+          "points": 50
+        },
+        {
+          "nick": "AlenaSt",
+          "place": 8,
+          "reward": 4215.62,
+          "points": 30
+        },
+        {
+          "nick": "MORPEH",
+          "place": 15,
+          "reward": 3090.62,
+          "points": 0
+        },
+        {
+          "nick": "Zeus",
+          "place": 22,
+          "reward": 1443.75,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "19:00",
+      "name": "Трын-трава 250K",
+      "blue": true,
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "XP4562075",
+          "place": 5,
+          "reward": 11698,
+          "points": 60
+        },
+        {
+          "nick": "Em13!!",
+          "place": 7,
+          "reward": 6055,
+          "points": 40
+        },
+        {
+          "nick": "Luck_is_Suck",
+          "place": 13,
+          "reward": 2386,
+          "points": 0
+        },
+        {
+          "nick": "Waaarr",
+          "place": 15,
+          "reward": 2386,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "Tournament PLO6",
+      "blue": false,
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "MaxVerstappen",
+          "place": 1,
+          "reward": 8235,
+          "points": 135
+        },
+        {
+          "nick": "LuckyBoom",
+          "place": 4,
+          "reward": 375,
+          "points": 70
+        },
+        {
+          "nick": "Joker2778",
+          "place": 6,
+          "reward": 160,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "20:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "CD_u_Dymau",
+          "place": 1,
+          "reward": 21727.5,
+          "points": 135
+        },
+        {
+          "nick": "Coo1er91",
+          "place": 4,
+          "reward": 3867.5,
+          "points": 70
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 6,
+          "reward": 2700,
+          "points": 50
+        },
+        {
+          "nick": "Waaar",
+          "place": 3,
+          "reward": 2050,
+          "points": 90
+        },
+        {
+          "nick": "Tanechka",
+          "place": 7,
+          "reward": 750,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "EnergetikTournament",
+      "blue": false,
+      "buyin": 100,
+      "league": 2,
+      "players": [
+        {
+          "nick": "cadillac",
+          "place": 4,
+          "reward": 750,
+          "points": 70
+        },
+        {
+          "nick": "trjapka",
+          "place": 6,
+          "reward": 700,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "cadillac",
+          "place": 5,
+          "reward": 1870,
+          "points": 60
+        },
+        {
+          "nick": "Luck_is_Suck",
+          "place": 3,
+          "reward": 845.41,
+          "points": 90
+        }
+      ]
+    }
+  ]
 };
