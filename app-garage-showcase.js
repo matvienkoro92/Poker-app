@@ -95,7 +95,7 @@ function prepareProfileIgnition(stage){
   let v8Buffer,v8Loading;
   function preloadV8(){
    if(v8Buffer||v8Loading)return;
-   v8Loading=fetch('./assets/player-hall/profile-v8-pops.mp3')
+   v8Loading=fetch('./assets/player-hall/profile-v8-pops.mp3?v=5')
     .then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw))
     .then(clip=>{
      v8Buffer=clip;
@@ -122,7 +122,8 @@ function prepareProfileIgnition(stage){
    if(bmw&&v8Buffer){
     const tone=ctx.createBufferSource(),level=ctx.createGain();
     tone.buffer=v8Buffer;
-    level.gain.value=.78;
+    // Undo the fixed headroom used to mix in pops without ducking the rev.
+    level.gain.value=.78/.75;
     tone.connect(level).connect(ctx.destination);
     exhaust={tone,level};
     tone.onended=()=>{if(exhaust?.tone===tone)exhaust=null};
