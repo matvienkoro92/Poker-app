@@ -37,7 +37,7 @@ jobs:
             exit 1
           fi
           echo "Waiting for ${BASE} to serve app version ${EXPECTED_VERSION}"
-          deadline=$((SECONDS + 240))
+          deadline=$((SECONDS + 600))
           while [ "$SECONDS" -lt "$deadline" ]; do
             html=$(curl -fsSL -H "Cache-Control: no-cache" "${BASE}/index.html?_deployWait=${GITHUB_SHA}-${SECONDS}" || true)
             live=$(printf '%s' "$html" | sed -n 's/.*data-app-version="\([^"]*\)".*/\1/p' | head -n1)

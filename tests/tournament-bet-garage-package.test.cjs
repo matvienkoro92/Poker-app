@@ -21,3 +21,14 @@ test('club Telegram photo includes every evening cup and monthly ring', () => {
     'assets/player-hall/level-bay-graphite.webp', 'assets/tournament-bet-start.jpg',
     'html-fragments/schedule.html']) assert.ok(packed.has(file), 'Missing: ' + file);
 });
+
+test('API includes current billiards artwork without obsolete full-size table renders', () => {
+  const packed = new Set(fs.globSync(includeFiles, { cwd: require('node:path').resolve(__dirname, '..') }));
+  const files = [
+    ...require('../app-billiards-tables').skins.map(s => s.image),
+    ...require('../app-billiards-cues').cues.map(c => c.art),
+    './assets/player-hall/billiards-club-slippers-v3.webp',
+  ];
+  for (const file of files) assert.ok(packed.has(file.slice(2)), file);
+  assert.ok(![...packed].some(file => /billiards-table-.*-v[23]\.webp$/.test(file)));
+});
