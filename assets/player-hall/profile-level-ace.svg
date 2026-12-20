@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-54 -54 108 108">
+ <defs>
+  <linearGradient id="red" x2="0" y2="1">
+   <stop stop-color="#ff3938"/><stop offset=".23" stop-color="#d41d1a"/><stop offset=".8" stop-color="#ad100e"/><stop offset="1" stop-color="#e4261b"/>
+  </linearGradient>
+  <linearGradient id="edge" x2="0" y2="1">
+   <stop stop-color="#ffc0a1"/><stop offset=".32" stop-color="#9d3026"/><stop offset=".74" stop-color="#360606"/><stop offset="1" stop-color="#730e09"/>
+  </linearGradient>
+  <linearGradient id="gold" x2=".35" y2="1">
+   <stop stop-color="#fff3ba"/><stop offset=".48" stop-color="#e7ae56"/><stop offset=".78" stop-color="#ffec96"/><stop offset="1" stop-color="#b97522"/>
+  </linearGradient>
+  <radialGradient id="felt" cx=".35" cy=".12" r=".92">
+   <stop stop-color="#20674f"/><stop offset=".7" stop-color="#05372c"/><stop offset="1" stop-color="#011d19"/>
+  </radialGradient>
+  <radialGradient id="bevel">
+   <stop offset=".75" stop-color="#120304"/><stop offset=".79" stop-color="#000" stop-opacity=".4"/><stop offset=".84" stop-color="#000" stop-opacity="0"/><stop offset=".96" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/>
+  </radialGradient>
+ </defs>
+ <circle r="52" fill="#100e10"/>
+ <circle r="45" fill="none" stroke="url(#red)" stroke-width="14" stroke-dasharray="26.7 20.424" transform="rotate(-107)"/>
+ <circle r="52" fill="url(#bevel)" stroke="url(#edge)" stroke-width="1.1"/>
+ <circle r="36.5" fill="url(#felt)" stroke="url(#gold)" stroke-width="1.6"/>
+</svg>
