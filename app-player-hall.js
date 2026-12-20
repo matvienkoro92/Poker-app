@@ -649,7 +649,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     const c=h.collections
     return {milestones:(c.milestones||[]).map(x=>x.art),wins:c.wins,counts:c.counts,absolute:c.absolute===true,months:(h.garage?.stats?.earnedHonors||[]).filter(s=>/^month:\d\d\.\d{4}$/.test(s)).sort(),level:h.garage?.stats?.level||1}
   }
-  function prizeEvents(now,old){
+  function prizeEvents(now,old,data=windowData()){
     const list=[]
     let specials=0
     now.counts.forEach((count,i)=>{
@@ -680,7 +680,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
       const look=looks.at(-1)
       const equipment=(data.collections.levelInventory||[]).filter(row=>row.level>old.level&&row.level<=now.level)
       for(const v of window.PokerGarage?.roadVehicles||[]){
-        if(v.level==null&&!data.collections.grants?.includes(v.id+':vehicle')&&!(adminGarage()&&window.PokerGarage.adminTransport(v.id)))continue
+        if(v.level==null&&!data.collections.grants?.includes(v.id+':vehicle')&&!(data.adminGameAccess===true&&window.PokerGarage.adminTransport(v.id)))continue
         const n=v.steps.filter(n=>old.level<n&&n<=now.level).at(-1)
         if(n)equipment.push({title:v.title,names:['До '+window.PokerGarage.roadStats(v.id,n).speed+' км/ч']})
       }
@@ -694,36 +694,45 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     }
     return list
   }
-  function firstPresentation(now){
+  function firstPresentation(now,data=windowData()){
     const c=data.collections
     const sets=now.counts.filter(Boolean).length
     const cars=sets+(c.milestones||[]).filter(x=>x.slot==='vehicle').length
     const list=[{intro:true,title:(data.nick||data.name)+', награды готовы!',caption:'Твоя история в Two Aces',cup:'champion',
       text:'Победы · '+now.wins+'　 Коллекции · '+sets+'/8\nМашины · '+cars+'　 Royal · '+now.counts[7]+(now.months.length?'\nИгрок месяца × '+now.months.length:'')}]
     const before={...now,wins:0,counts:Array(8).fill(0),months:now.months,absolute:false,milestones:[]}
-    list.push(...prizeEvents(now,before))
+    list.push(...prizeEvents(now,before,data))
     if(now.months.length)list.push({title:'Игрок месяца',caption:'Перстни · '+now.months.length,ring:true,text:now.months.map(x=>x.slice(6)).join(' · ')})
     return list
   }
-  function checkPrizes(){
+  function windowData(){return data}
+  window.pokerPresentEntryPrizes=function(data,valid){
+    if(!data||!valid())return false
     if(!data.self||data.guest||!data.accountId||!data.collections||!data.linked)return false
     const c=data.collections,key='aces:prizes:v2:'+JSON.stringify([data.accountId,data.nick]),now=prizeSnapshot(data)
     let local
     try{local=JSON.parse(localStorage.getItem(key)||'null')}catch{}
     const old=JSON.stringify(local)===JSON.stringify(now)?local:c.seen||local
     const returning=Array.isArray(old?.counts)&&old.counts.length===8&&Array.isArray(old.months)
-    const list=returning?prizeEvents(now,old):now.wins||now.months.length||now.counts.some(Boolean)?firstPresentation(now):[]
+    let list=[]
+    if(returning)list=prizeEvents(now,old,data)
+    else if(now.wins||now.months.length||now.counts.some(Boolean)){
+      const initial=firstPresentation(now,data)
+      const weekly=initial.filter(x=>x.i>=0&&x.i<7)
+      list=weekly.length===1&&weekly[0].count===1&&now.wins<=1&&!now.months.length&&!now.counts[7]?
+        weekly:[initial[0]]
+    }
     const save=()=>{
+      if(!valid())return
       c.seen=now
       try{localStorage.setItem(key,JSON.stringify(now))}catch{}
       if(typeof pokerSocialRequest==='function')pokerSocialRequest('player-hall',{action:'prizes-seen',snapshot:now}).catch(()=>{})
     }
     if(!list.length){if(JSON.stringify(c.seen)!==JSON.stringify(now))save();return false}
-    celebrate(list,save)
-    return true
+    return celebrate(list,save,{data,valid})
   }
   // Weekly victory presentation. Never writes equipment or credits prizes.
-  function weeklyShow(root,a,finish,inspect,exit){
+  function weeklyShow(root,a,finish,inspect,exit,data){
     const i=a.i,count=a.count,from=a.before
     const d=root.closest('dialog'),savedStyle=d.style.cssText
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -894,7 +903,22 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     play(0)
     return dispose
   }
-  function celebrate(list,onSeen){
+  function celebrate(list,onSeen,entry=null){
+    const data=entry?.data||windowData()
+    const host=entry?null:dialog
+    async function visit(series,path=false,look=null){
+      if(entry){
+        if(!entry.valid())return
+        await window.pokerEnsureLazyDomains?.(['villa','garage'])
+        if(!entry.valid())return
+        await open(undefined,'hall',look?'outfits':null)
+        if(!entry.valid()||!dialog?.open||windowData()?.accountId!==owner)return
+      }else if(!dialog?.open||windowData()?.accountId!==owner)return
+      if(look){
+        space='hall';camera='wide';garageFocus='outfits';syncRoom()
+        requestAnimationFrame(()=>dialog?.querySelector('[data-choice="outfits:'+look+'"]')?.click())
+      }else showVillaCollection(path,series)
+    }
     let stopShow=null
     const d=document.createElement('dialog'),owner=data.accountId
     d.className='aces-celebrate'
@@ -922,16 +946,16 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     const close=()=>{mark();d.close()}
     const leave=()=>d.close()
     d.addEventListener('cancel',mark)
-    dialog.addEventListener('close',leave)
-    d.onclose=()=>{stopShow?.();dialog.removeEventListener('close',leave);d.remove()}
+    host?.addEventListener('close',leave)
+    d.onclose=()=>{stopShow?.();host?.removeEventListener('close',leave);d.remove()}
     function page(n){
       const a=list[n],root=d.querySelector('article')
       if(Number.isInteger(a.i)&&a.i>=0&&a.i<7){
-       const inspect=()=>{close();if(dialog.open&&owner===data.accountId)showVillaCollection(false,a.i)}
-       stopShow=weeklyShow(root,{...a,more:n+1<list.length},()=>n+1<list.length?page(n+1):inspect(),inspect,close)
+       const inspect=()=>{close();visit(a.i)}
+       stopShow=weeklyShow(root,{...a,more:n+1<list.length},()=>n+1<list.length?page(n+1):inspect(),inspect,close,data)
        return
       }
-      root.innerHTML='<small>TWO ACES　 /　 '+(n+1)+' из '+list.length+'</small><h2>'+esc(a.title)+'</h2><small>'+esc(a.caption)+'</small><figure></figure><p>'+esc(a.text)+'</p><button type="button">'+(a.intro?'Забрать награды':n+1<list.length?'Дальше':a.look?'В гардероб':a.level||a.ring?'К вилле':'К коллекциям')+'</button><button type="button">' +(list.length>1?'Пропустить':'Закрыть')+'</button>'
+      root.innerHTML='<small>TWO ACES　 /　 '+(n+1)+' из '+list.length+'</small><h2>'+esc(a.title)+'</h2><small>'+esc(a.caption)+'</small><figure></figure><p>'+esc(a.text)+'</p><button type="button">'+(a.intro?'Забрать награды':n+1<list.length?'Дальше':a.look?'В гардероб':a.level||a.ring?(entry?'Готово':'К вилле'):'К коллекциям')+'</button><button type="button">' +(list.length>1?'Пропустить':'Закрыть')+'</button>'
       const stage=root.querySelector('figure')
       if(a.level){
         if(!a.look||!window.pokerPrepareHallCharacter)stage.remove()
@@ -1004,28 +1028,20 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
         }
       }
       root.querySelector('button').onclick=()=>{
-        if(a.intro)mark()
+        if(a.intro&&!entry)mark()
         if(n+1<list.length)return page(n+1)
         close()
-        if(a.look&&dialog.open&&owner===data.accountId){
-          space='hall';camera='wide';garageFocus='outfits';syncRoom()
-          requestAnimationFrame(()=>{
-          if(!dialog?.open||data?.accountId!==owner||garageFocus!=='outfits')return
-          const button=dialog.querySelector('[data-choice="outfits:'+a.look+'"]')
-          button?.click()
-          dialog.querySelector('[data-choice="outfits:'+a.look+'"]')?.scrollIntoView({block:'nearest',inline:'center'})
-          })
-        }
-        if(!a.level&&!a.ring&&dialog.open&&owner===data.accountId)showVillaCollection(!!a.path)
+        if(a.look)visit(null,false,a.look)
+        else if(!a.level&&!a.ring)visit(null,!!a.path)
       }
       root.lastElementChild.onclick=close
       d.scrollTop=0;root.querySelector('button').focus()
     }
-    page(0);d.showModal()
+    page(0);d.showModal();return d
   }
   function welcomeToVilla() {
     if (!data.self || data.guest || !data.accountId || tab !== 'room') return;
-    if(checkPrizes())return;
+
     const key = 'twoaces:villa:key:v1:' + data.accountId;
     if (shownHallHints.has(key)) return showRoomHint();
     try { if (localStorage.getItem(key)) return showRoomHint(); } catch {}

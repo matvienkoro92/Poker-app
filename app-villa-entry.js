@@ -52,3 +52,71 @@
     if(retry&&shell.contains(retry)){shell.close();var entry=document.querySelector('.bottom-nav__item[data-view-target="player-hall"]');if(entry)entry.click();}
   });
 })();
+
+// Auth may finish before or after this deferred script, including on Telegram resume.
+(function(){
+ 'use strict';
+ let session='',generation=0,job=0,active=null,busy=false,again=false,last=0,failures=0;
+ function identity(){
+  try{
+   const body=pokerApiAuthJsonBody({});
+   return body.pwaSession||body.pwaVkSession||body.initData||'';
+  }catch{return ''}
+ }
+ function blocked(){
+  return document.hidden||document.body.matches('.pwa-auth-gated,.pwa-auth-preinit')||
+    Array.from(document.querySelectorAll('dialog[open],[aria-modal="true"]:not([hidden]):not([aria-hidden="true"])')).some(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+ }
+ function schedule(delay=160){
+  clearTimeout(job);
+  job=setTimeout(check,delay);
+ }
+ function reset(key){
+  generation++;session=key;last=0;failures=0;again=false;busy=false;
+  if(active){active.close();active=null}
+ }
+ function check(){
+  const key=identity();
+  if(key!==session)reset(key);
+  if(!key||document.hidden||active?.open)return;
+  if(busy){again=true;return}
+  if(blocked()){schedule(450);return}
+  const elapsed=Date.now()-last;
+  if(elapsed<1200){schedule(1250-elapsed);return}
+  const id=generation;
+  const valid=()=>id===generation&&identity()===key;
+  async function run(){
+   if(!valid()||blocked()||active?.open)return;
+   const {pending,accountId}=await window.pokerSocialRequest('player-hall',{action:'prizes-entry'});
+   if(!valid()||!pending){failures=0;return}
+   const [result]=await Promise.all([
+    window.pokerSocialRequest('player-hall',{action:'get'}),
+    window.pokerEnsureScriptDomains(['reward-catalogs','villa','garage'])
+   ]);
+   if(!valid()||result.hall?.accountId!==accountId)return;
+   if(blocked()){again=true;return}
+   active=window.pokerPresentEntryPrizes(result.hall,valid)||null;
+   const shown=active;
+   if(shown)await new Promise(resolve=>shown.addEventListener('close',()=>{if(active===shown)active=null;resolve()},{once:true}));
+   failures=0;
+  }
+  busy=true;last=Date.now();
+  const locks=navigator.locks;
+  const task=locks?locks.request('two-aces-prize-entry',{ifAvailable:true},lock=>lock?run():null):run();
+  task.catch(()=>{if(valid()&&failures++<2)again=true}).finally(()=>{
+   if(id!==generation)return;
+   busy=false;
+   if(again){again=false;schedule(failures?2500:500)}
+  });
+ }
+ function auth(){
+  const key=identity();
+  if(key!==session)reset(key);
+  schedule();
+ }
+ for(const name of ['poker-telegram-auth','poker-auth-changed','online','pageshow'])window.addEventListener(name,auth);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)auth()});
+ window.Telegram?.WebApp?.onEvent?.('activated',auth);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',auth,{once:true});
+ else auth();
+})();
