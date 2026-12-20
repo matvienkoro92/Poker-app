@@ -89,14 +89,53 @@ function prepareProfileIgnition(stage){
   off.textContent='⏻  Заглушить';
   off.hidden=true;
   view.querySelector('.profile-header-tools').append(off);
-  let ctx,buffer,source,gain,loading,tail;
+  let ctx,buffer,source,gain,loading,tail,exhaust;
   let running=true,visible=false,revPending=false;
   const car=()=>view.querySelector('#profilePublicHero .club-vehicle');
+  let v8Buffer,v8Loading;
+  function preloadV8(){
+   if(v8Buffer||v8Loading)return;
+   v8Loading=fetch('./assets/player-hall/profile-v8-pops.mp3')
+    .then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw))
+    .then(clip=>{
+     v8Buffer=clip;
+     if(revPending&&source)rev();
+    }).catch(()=>{
+     v8Loading=null;
+     if(revPending&&source)rev();
+    });
+  }
+  function fadeExhaust(){
+   if(!exhaust)return;
+   const now=ctx.currentTime;
+   exhaust.level.gain.setTargetAtTime(0,now,.009);
+   exhaust.tone.stop(now+.05);
+   exhaust=null;
+  }
   function rev(){
    if(!source)return;
+   const bmw=car()?.dataset.model==='bmw-e60';
+   if(bmw&&!v8Buffer&&v8Loading)return;
    revPending=false;
+   fadeExhaust();
    const now=ctx.currentTime;
-   // Retrigger from the current RPM without stacking engine sounds.
+   if(bmw&&v8Buffer){
+    const tone=ctx.createBufferSource(),level=ctx.createGain();
+    tone.buffer=v8Buffer;
+    level.gain.value=.78;
+    tone.connect(level).connect(ctx.destination);
+    exhaust={tone,level};
+    tone.onended=()=>{if(exhaust?.tone===tone)exhaust=null};
+    // The sample includes its own idle. Crossfade back to the running engine.
+    const volume=gain.gain,current=volume.value;
+    volume.cancelScheduledValues(now);
+    volume.setValueAtTime(current,now);
+    volume.linearRampToValueAtTime(.08,now+.09);
+    volume.setValueAtTime(.08,now+2.1);
+    volume.linearRampToValueAtTime(.58,now+v8Buffer.duration);
+    tone.start(now);
+    return;
+   }
    for(const [param,peak,idle] of [[source.playbackRate,1.88,1],[gain.gain,.94,.58]]){
     const current=param.value;
     param.cancelScheduledValues(now);
@@ -107,6 +146,7 @@ function prepareProfileIgnition(stage){
   }
   function stop(){
    revPending=false;
+   fadeExhaust();
    if(!source)return;
    gain.gain.cancelScheduledValues(ctx.currentTime);
    gain.gain.setTargetAtTime(0,ctx.currentTime,.045);
@@ -158,6 +198,7 @@ function prepareProfileIgnition(stage){
    try{
     ctx??=new (window.AudioContext||window.webkitAudioContext)();
     if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    if(car()?.dataset.model==='bmw-e60')preloadV8();
     if(source)return;
     if(!buffer){
      loading??=fetch('./assets/player-hall/profile-motor.mp3').then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw)).then(b=>{

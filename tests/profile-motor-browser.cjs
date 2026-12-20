@@ -7,7 +7,7 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
    const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:375,height:812}});
    page.setDefaultTimeout(5000);
    await page.route('http://localhost/**',r=>r.request().url().endsWith('.mp3')
-    ?r.fulfill({path:'assets/player-hall/profile-motor.mp3',contentType:'audio/mpeg'})
+    ?r.fulfill({path:r.request().url().endsWith('profile-v8-pops.mp3')?'assets/player-hall/profile-v8-pops.mp3':'assets/player-hall/profile-motor.mp3',contentType:'audio/mpeg'})
     :r.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width">
     <div id="profileView" class="view--active"><div id="profilePublicShowcase"><div class="profile-header-tools"></div>
     <div id="profilePublicHero"><div class="club-vehicle" data-model="kart"></div>
@@ -38,6 +38,15 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
    await chip.tap();
    await page.waitForFunction(()=>engines.filter(e=>e.loop).length===2&&engines.at(-1).playbackRate.value>1.4);
    assert.match(await off.innerText(),/Заглушить/);
+   await off.tap();
+   await page.locator('.club-vehicle').evaluate(el=>el.dataset.model='bmw-e60');
+   await off.tap();
+   await chip.tap();
+   await page.waitForFunction(()=>!engines.at(-1).loop&&engines.at(-1).buffer.duration>3&&engines.at(-1).buffer.duration<3.4&&engines.at(-2).loop);
+   await chip.tap();
+   await page.waitForFunction(()=>engines.slice(-2).every(e=>!e.loop&&e.buffer.duration<3.4));
+   assert.equal(await page.evaluate(()=>engines.filter(e=>e.loop).at(-1).playbackRate.value),1);
+   await off.tap();
    console.log(engine,'PASS');
   }finally{await browser.close()}
  }
