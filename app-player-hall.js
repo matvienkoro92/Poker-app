@@ -557,7 +557,7 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
         send(response)
       }catch(err){send({error:err.message||'Ошибка сохранения'})}finally{busy=false}
     }
-    f.src='./villa-collections/index.html'
+    f.src='./villa-collections/index.html?v=one-win-1'
     d.append(f,close);document.body.append(d);window.addEventListener('message',receive)
     d.addEventListener('close',()=>{window.removeEventListener('message',receive);d.remove()},{once:true});d.showModal()
   }
@@ -656,7 +656,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
       const added=count-old.counts[i]
       if(added<=0)return
       specials+=added
-      const first=!old.counts[i],gold=old.counts[i]<2&&count>=2
+      const first=!old.counts[i],gold=i===7&&old.counts[i]<2&&count>=2
       const recent=data.collections.lastWeekly?.[i]
       list.push({i,count,before:old.counts[i],reward:recent?.reward,title:prizeNames[i],cup:cupDays[i],caption:'Побед в серии · '+count,
         text:[first?'Открыты машина, образ, перстень и игровой комплект.':'',i===7&&first?'Также доступны часы, трон и оформление Royal.':'',gold?'Открыты золотая окраска и золотой перстень.':'',!first&&!gold?'Победа добавлена в коллекцию.':''].filter(Boolean).join(' '),
@@ -739,12 +739,12 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
     const url=name=>'./villa-collections/'+name+'.webp'
     const cup=window.PokerHallTrophies?.assets[a.cup]||'./assets/player-hall/trophy-champion-v3.webp'
-    const atlas=url('weekly-'+i),room=url('garage')
+    const atlas=url('victory/'+i),room=url('garage')
     const body='./assets/player-hall/standing-monkey-underwear-v1.webp'
     const cash=Number.isFinite(a.reward)&&a.reward>0?Math.round(a.reward).toLocaleString('ru-RU')+' ₽':''
     const nick=esc(data.nick||data.name||'Победитель')
-    const names=['Транспорт','Образ','Перстень','Кий','Бильярдный стол','Нарды','Фишки','Шахматы','Рамка','Золотой перстень','Золотая окраска','Платиновый образ','Серия V']
-    const thresholds=[1,1,1,1,1,1,1,1,1,2,2,3,5]
+    const names=['Транспорт','Образ','Перстень','Кий','Бильярдный стол','Нарды','Фишки','Шахматы','Рамка','Золотой перстень','Золотая окраска','Платиновый образ','Эксклюзивный транспорт','Браслет серии']
+    const thresholds=names.map(()=>1)
     const crossed=t=>from<t&&count>=t
     const prizes=names.map((_,j)=>j).filter(j=>crossed(thresholds[j]))
     const art=(j,cl='')=>`<div aria-hidden="true" class="art ${cl}" style="background-position:${j%4*100/3}% ${Math.floor(j/4)*100/3}%"></div>`
@@ -753,19 +753,15 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     const intro=`<div class="laurel"><b>♠</b></div><strong class="name">${nick}</strong><div class="money">${cash}</div>`
     const poses=[['win','Победа!',a.bracelets>1?'Последняя победа в серии':'Турнир недели',intro],['cup','Кубок победителя','На твоей витрине',trophy],
      ['wrist','Браслет победителя','Получено · +'+a.bracelets,'<div class="hand">'+medal+medal+'<i class="flash"></i></div>']]
-    if(crossed(1)||crossed(2)){
+    if(crossed(1)){
      const gem=['Аметист','Изумруд','Сапфир','Голубой топаз','Рубин','Янтарь','Жёлтый бриллиант'][i]
-     poses.push(['ring',count>=2?'Золотой перстень':'Перстень чемпиона',gem,art(count>=2?9:2,'jewel')+'<i class="flash"></i>'])
-    }
-    if(crossed(1)||crossed(3))poses.push(['suit',count>=3?'Платиновый образ':'Новый образ',a.title,
-     (count>=3?art(13,'before'):'<img class="before" src="'+body+'" alt="">')+art(count>=3?14:count>=2?13:15,'after')+'<i class="scan"></i>'])
-    if(crossed(1)||crossed(2)||crossed(5)){
-     const head=[[77,50],[70,49],[74,47],[85,53],[77,45],[71,53],[73,50]][i]
-     poses.push(['car',count>=5?'Серия V':count>=2?'Золотая окраска':'Ключи от машины',a.title,
-      '<div class="garage"></div><div class="shutter"></div><div class="ride">'+art(count>=5?12:count>=2?10:0)+'<i class="lamp" style="left:'+head[0]+'%;top:'+head[1]+'%"></i></div>'])
+     poses.push(['ring','Браслет серии',a.title,art(13,'jewel')+'<i class="flash"></i>'])
+     poses.push(['ring','Золотой перстень',gem,art(9,'jewel')+'<i class="flash"></i>'])
+     poses.push(['suit','Платиновый образ',a.title,art(1,'before')+art(11,'after')+'<i class="scan"></i>'])
+     poses.push(['car','Эксклюзивный транспорт',a.title,'<div class="garage"></div><div class="shutter"></div><div class="ride">'+art(12)+'</div>'])
     }
     const items=[['Кубок',trophy],['Браслет × '+a.bracelets,medal],...prizes.map(j=>[names[j],art(j)])]
-    const seconds=poses.length===6?[1.9,2.1,2.15,2.1,2.15,2.6]:poses.map(()=>12/poses.length)
+    const seconds=poses.length===7?[1.8,2,1.6,1.8,1.8,2.1,2.5]:poses.map(()=>12/poses.length)
     const color=['#ab79ef','#6bc078','#659cff','#4bd2cb','#eb6350','#ff942f','#ebbe61'][i]
     d.scrollTop=0;d.style.cssText='position:fixed;inset:0;margin:auto;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#030b0b;color:#fff4d8;overflow:hidden'
     root.className='victory'

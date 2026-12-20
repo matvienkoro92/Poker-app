@@ -21,7 +21,7 @@ function prizeVehicle(look){
 }
 async function carCanvas(c,look){
  if(prizeVehicle(look)){
-  await ensurePortraitRenderer()
+  await ensurePortraitRenderer(look)
   if(garage()?.prizeCar){
    const art=await garage().prizeCar(look.villaKit.vehicle,look.roadLevel,look.villaKit.edition===look.villaKit.vehicle,look.villaKit.paint===look.villaKit.vehicle)
    if(!c.isConnected)return
@@ -36,13 +36,17 @@ async function carCanvas(c,look){
  const d=c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
  await window.pokerPaintSavedGarageVehicle(c,vehicleLook(d,look),{transport:d?.selectedTransport,bicycle:d?.garage?.bicycle?.loadout,scooter:d?.garage?.scooter?.loadout,trim:!!c.closest('.garage-showcase--inline,[data-hall-showcase],#profilePublicShowcase')});
 }
-async function ensurePortraitRenderer(){
+async function ensurePortraitRenderer(look){
+ if(look?.villaKit&&Object.keys(look.villaKit).length&&!window.PokerGarage){
+  await window.pokerEnsureScriptDomains(['reward-catalogs'])
+ }
+
  if(!garage())await window.pokerEnsureScriptDomains(['portrait-renderer']);
 }
 window.pokerWeeklyPortrait=characterArt;
 async function characterArt(look){
- await ensurePortraitRenderer();
- const fields=garage().characterFields;const key='character-fit-villa-weekly-v4:'+JSON.stringify([look.villaJewels,look.villaKit])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ await ensurePortraitRenderer(look);
+ const fields=garage().characterFields;const key='character-fit-villa-weekly-v5:'+JSON.stringify([look.villaJewels,look.villaKit])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});
@@ -89,6 +93,7 @@ function compactProfile(node,d){
   img.src=src;img.alt='';img.className='weekly-frame'
   img.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;object-fit:fill'
   holder.append(img)
+  garage().victoryFrame?.(look.villaKit?.frame).then(url=>{if(url&&img.isConnected)img.src=url}).catch(()=>{})
  }
  const accent=['#be78fa' ,'#59ce8d','#579eff','#2adbc9','#ff5860','#ff8734','#ffcb47','#efd9ac'][look.villaKit?.frame];
  holder.style.boxShadow=accent&&!src?'inset 0 0 0 3px '+accent+',inset 0 0 24px '+accent+'55':'';
