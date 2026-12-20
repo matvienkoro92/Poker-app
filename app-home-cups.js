@@ -179,6 +179,9 @@
    .stage.dressed{aspect-ratio:1}
    .stage canvas+.art,.stage .art+.art{position:absolute;inset:0}
    .fitting h2{margin:8px 0}
+   .remove-weekly{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 12px;border:1px solid #aa874c;border-radius:14px;background:linear-gradient(#14362c,#071813);color:#ffe2a1}
+   .remove-weekly:disabled{opacity:.55}
+   .remove-weekly[hidden]{display:none}
    .apply,.try{display:block;margin:10px auto;min-height:44px;width:86%;border-radius:12px;padding:10px;border:1px solid #997840}
    .apply{color:#211709;background:linear-gradient(#ffebaf,#edb853)}
    .fitting button:disabled{opacity:.6}
@@ -306,6 +309,7 @@
      if(token!==revision)return;
      if(!hall?.self||hall.accountId!==account.accountId||!hall.collections)throw Error();
      account=hall;
+     syncRemove();
      if(current(i,j)===worn)throw Error();
      status.textContent=worn?'Предмет снят':'Выбор сохранён';
      action.remove();
@@ -365,6 +369,32 @@
    const btn=event.target.closest('[data-piece]');
    if(btn)preview([...main.querySelectorAll('.series')].indexOf(btn.closest('.series')),Number(btn.dataset.piece),btn);
   });
+  function syncRemove(){
+   const remove=main.querySelector('.remove-weekly');
+   if(remove)remove.hidden=!account.self||!names.some((_,i)=>slots.some((_,j)=>current(i,j)));
+  }
+  async function removeWeekly(){
+   if(saving||token!==revision)return;
+   saving=true;
+   const remove=main.querySelector('.remove-weekly');
+   remove.disabled=true;
+   remove.textContent='Возвращаем прежний выбор…';
+   main.inert=true;
+   try{
+    const {version,featured,theme,goal,shelves,accountId}=account;
+    const {hall}=await window.pokerSocialRequest('player-hall',{action:'save',removeWeekly:true,version,featured,theme,goal,shelves});
+    if(token!==revision)return;
+    if(!hall?.self||hall.accountId!==accountId||!hall.collections)throw Error();
+    account=hall;
+    draw(hall.collections.counts.slice(0,7));
+    window.dispatchEvent(new CustomEvent('weekly-kit-saved',{detail:hall}));
+    window.pokerCaptureCityGarage?.(hall);
+   }catch{
+    remove.disabled=false;
+    remove.textContent='Не удалось снять. Обновить коллекции';
+    remove.onclick=refresh;
+   }finally{saving=false;main.inert=false}
+  }
   function draw(counts){
    const total=counts.filter(Boolean).length+' / 7';
    badge.textContent=total;
@@ -374,6 +404,13 @@
      const word=n%100>=11&&n%100<=14?'побед':last===1?'победа':last>=2&&last<=4?'победы':'побед';
      return `<div class="series ${n?'':'closed'}" style="--glow:${['#994dce88','#a4a92e66','#4873cd88','#36c3bc77','#dc493c77','#f3733077','#ebb75077'][i]}"><button type="button" class="row" aria-expanded="false"><span class="car" style="--width:${[92,54,88,89,68,84,84][i]}%"><img src="./villa-collections/${carFile(i)}.webp" alt=""></span><strong>${name}${n?'<span class="state">'+cup+n+' '+word+'</span>':'<span class="state">'+lock+'Нужна победа</span>'}</strong>${arrow}</button><div hidden></div></div>`;
     }).join('');
+   const remove=document.createElement('button');
+   remove.type='button';
+   remove.className='remove-weekly';
+   remove.innerHTML=icon('<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>')+'Снять коллекцию';
+   remove.onclick=removeWeekly;
+   main.querySelector('section').after(remove);
+   syncRemove();
    const more=document.createElement('button');
    more.type='button';
    more.className='entry';
