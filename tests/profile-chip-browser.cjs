@@ -14,7 +14,20 @@ const src=fs.readFileSync('app-profile.js','utf8');
     await chip.tap();
     await page.waitForTimeout(70);
     assert.equal(await chip.evaluate(el=>el.getAnimations().length),1);
-    assert.notEqual(await chip.evaluate(el=>getComputedStyle(el).transform),'none');
+    const angles=await chip.evaluate(el=>{
+     const spin=el.getAnimations()[0];
+     spin.pause();
+     const timing=spin.effect.getTiming();
+     const end=spin.effect.getKeyframes().at(-1).transform;
+     spin.currentTime=timing.duration/2;
+     const mid=new DOMMatrix(getComputedStyle(el).transform);
+     spin.finish();
+     return {end,mid:mid.a};
+    });
+    assert.equal(angles.end,motion==='reduce'?'rotate(360deg)':'rotate(720deg)');
+    if(motion==='reduce')assert.ok(angles.mid<-.99);
+    await chip.tap();
+    assert.equal(await chip.evaluate(el=>el.getAnimations().length),1);
    }
    console.log(engine,'PASS');
   }finally{await browser.close()}

@@ -92,6 +92,7 @@ function prepareProfileIgnition(stage){
   let ctx,buffer,source,gain,loading,tail,exhaust;
   let running=true,visible=false,revPending=false;
   const car=()=>view.querySelector('#profilePublicHero .club-vehicle');
+  const usesV8=()=>['bmw-e60','mustang-gt500'].includes(car()?.dataset.model);
   let v8Buffer,v8Loading;
   function preloadV8(){
    if(v8Buffer||v8Loading)return;
@@ -114,12 +115,11 @@ function prepareProfileIgnition(stage){
   }
   function rev(){
    if(!source)return;
-   const bmw=car()?.dataset.model==='bmw-e60';
-   if(bmw&&!v8Buffer&&v8Loading)return;
+   if(usesV8()&&!v8Buffer&&v8Loading)return;
    revPending=false;
    fadeExhaust();
    const now=ctx.currentTime;
-   if(bmw&&v8Buffer){
+   if(usesV8()&&v8Buffer){
     const tone=ctx.createBufferSource(),level=ctx.createGain();
     tone.buffer=v8Buffer;
     // Undo the fixed headroom used to mix in pops without ducking the rev.
@@ -199,7 +199,7 @@ function prepareProfileIgnition(stage){
    try{
     ctx??=new (window.AudioContext||window.webkitAudioContext)();
     if(ctx.state!=='running')ctx.resume().catch(()=>{});
-    if(car()?.dataset.model==='bmw-e60')preloadV8();
+    if(usesV8())preloadV8();
     if(source)return;
     if(!buffer){
      loading??=fetch('./assets/player-hall/profile-motor.mp3').then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw)).then(b=>{

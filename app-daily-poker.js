@@ -1167,7 +1167,7 @@
       clearHandEffect = null;
     };
     chosen.forEach(function (el) { el.classList.add("deal-lit"); });
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     canvas = document.createElement("canvas");
     canvas.className = "deal-victory";
@@ -1188,7 +1188,7 @@
     var art = new Image();
     if (dragon || royal) art.src = "./assets/home-ace-dragons.webp";
     var gold = "#ffe096", white = "#fffbe6", red = "#c4081b";
-    var start = performance.now();
+    var previousPaint, elapsed = 0;
     var cx = 280, cy = 273;
     var ticketAt = {three_of_a_kind:1.88,straight:2.24,flush:2.25,full_house:2.22,
       four_of_a_kind:2.19,straight_flush:2.55,royal_flush:3.06}[kind];
@@ -1441,7 +1441,10 @@
     function paint(now) {
       if (!hero.contains(hole) || !canvas.isConnected) return clearHandEffect();
       // Freeze the final frame until the next deal or an account switch.
-      var t=Math.min((now-start)/1000,ticketAt+.85);
+      // Never skip the whole celebration after a long WebView frame.
+      if (previousPaint != null) elapsed += Math.max(0, Math.min(100, now-previousPaint));
+      previousPaint = now;
+      var t=reduced ? ticketAt+.85 : Math.min(elapsed/1000,ticketAt+.85);
       if (t < ticketAt + .85) frame=requestAnimationFrame(paint);
       ctx.clearRect(0,0,1200,600);
       var rise=ease((t-ticketAt+.2)/.25);
@@ -1451,7 +1454,7 @@
       combination(t);
       if (t>ticketAt) ticket(t-ticketAt);
     }
-    paint(start);
+    paint(performance.now());
   }
 
   function setDealReaction(result) {
@@ -1489,7 +1492,7 @@
     if (dailyPokerState.dealStage === "hole") {
       removeOutgoingReady();
       if (board) board.classList.remove("deal-slide");
-      if (stopDealFire) stopDealFire();
+      // The dragons can finish above the hand while the flop opens.
       if (board) board.innerHTML = boardHtml(result.boardCards || [], 3, [0, 1, 2]);
       dailyPokerState.dealStage = "flop";
       setResultText(streetLine(result.holeCards, result.boardCards.slice(0, 3)), false);
@@ -2137,7 +2140,8 @@
   function startDealFire(hand) {
     if (stopDealFire) stopDealFire();
     var hero = hand && hand.closest(".home-daily-poker");
-    if (!hero || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!hero) return;
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var canvas = document.createElement("canvas");
     canvas.className = "deal-fire";
     canvas.width = 600;
@@ -2178,6 +2182,22 @@
       ctx.setTransform(1,0,0,1,-540,0);
       ctx.clearRect(540,0,600,508);
       ctx.globalCompositeOperation = "lighter";
+      if (reduced) {
+        // Fade in two stationary dragons beside the cards, without orbit or flashes.
+        if (art.naturalWidth) {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = Math.min(1,age/200,(1220-age)/320);
+          for (var n=0;n<2;n++) {
+            ctx.save();
+            ctx.translate(n ? 928 : 606,248);
+            ctx.scale(n ? .44 : -.44,.44);
+            drawDragon(ctx,art,n,-128,-160,320);
+            ctx.restore();
+          }
+        }
+        frame=requestAnimationFrame(draw);
+        return;
+      }
       var heat = Math.min(1,age/160,(1220-age)/470);
       var flash = Math.exp(-Math.pow((age-425)/130,2));
       if (aces && age < 370) {
@@ -2459,7 +2479,7 @@
       updateTimer();return;
     }
     dailyPokerState.initialized=true;
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) prepareDealDragons();
+    prepareDealDragons();
     dailyPokerState.identity=dailyPokerIdentity();
     resetManualDeal();
     bind();

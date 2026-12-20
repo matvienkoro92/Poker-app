@@ -105,7 +105,14 @@ async function check(browser,width,win){
     });
     const play=hero.locator('#dailyPokerPlayBtn');
     if(win[0]==='straight') await page.evaluate(()=>{CanvasRenderingContext2D.prototype.roundRect=undefined;});
-    for(let i=0;i<4;i++) await play.tap();
+    await play.tap();
+    await hero.locator('#dailyPokerHoleCards .daily-poker-card__rank').first().waitFor();
+    await play.tap();
+    await page.clock.runFor(360);
+    const fire=hero.locator('.deal-fire');
+    assert.ok(await fire.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v)));
+    await play.tap();
+    await play.tap();
     await page.clock.runFor(950);
     const lit=hero.locator('.deal-lit');
     assert.equal(await lit.count(),win[2],win[0]);
@@ -115,14 +122,14 @@ async function check(browser,width,win){
       assert.equal(await play.isVisible(),true);
     }
     const layer=hero.locator('.deal-victory');
-    const animated=!boardOnly && !reduced;
+    const animated=!boardOnly;
     assert.equal(await layer.count(),Number(animated));
     if(animated) assert.ok(await layer.evaluate(el=>el.getContext('2d').getImageData(0,0,el.width,el.height).data.some(v=>v)));
     if(process.env.DEAL_PREVIEW && !reduced && !boardOnly) await hero.screenshot({path:'tmp/'+win[0]+'.png'});
     if(animated){
       const position=await play.boundingBox();
       await page.clock.fastForward(2450);
-      await page.clock.runFor(90);
+      await page.clock.runFor(3100);
       const labels=await page.evaluate(()=>window.sceneLabels.map(s=>s.replace(/\s/g,'')));
       const reward=rewardForHandRank(win[0],{});
       if(reward.ticketAmount) assert.ok(labels.includes('Билет'+reward.ticketAmount+'₽'),win[0]);
@@ -265,7 +272,7 @@ async function check(browser,width,win){
   assert.deepEqual(repeat,[true,false,'hidden']);
   await hero.locator('#dailyPokerHoleCards.from-aces .daily-poker-card--dealt').first().waitFor();
   assert.equal(plays,2);
-  assert.equal(await hero.locator('.deal-fire').count(), reduced ? 0 : 1);
+  assert.equal(await hero.locator('.deal-fire').count(), 1);
   assert.equal(await hero.locator('#dailyPokerHoleCards .daily-poker-card').first().evaluate(
     card=>getComputedStyle(card,'::before').animationName),reduced?'deal-ink-out':'ace-vanish');
   assert.equal(await hero.locator('.deal-scene').getAttribute('data-reaction'),null);

@@ -5148,6 +5148,7 @@
 .profile-prize-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; }
 .view[data-view="profile"] .profile-rating-actions__prizes .profile-prize-actions .chat-user-modal__rating-tab-more {
   position:static; transform:none; width:auto; margin:0; padding:0; border:0; background:none;
+  min-height:44px; touch-action:manipulation;
   box-shadow:none; text-align:left; color:#ffd15c; cursor:pointer;
 }
 .profile-prize-actions .chat-user-modal__rating-tab-more::before,

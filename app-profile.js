@@ -1222,11 +1222,13 @@ function bindProfileLevelChip(chip) {
     if (!chip.closest('[data-level-state="ready"]')) return;
     if (spin) spin.cancel();
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var frames = reduced
-      ? [{ transform: "rotate(0deg)" }, { transform: "rotate(12deg)" }, { transform: "rotate(0deg)" }]
-      : [{ transform: "rotate(0deg)" }, { transform: "rotate(720deg)" }];
-    spin = chip.animate(frames, {
-      duration: reduced ? 240 : 940,
+    // A deliberate tap completes one gentle turn even with reduced motion.
+    var turns = reduced ? 1 : 2;
+    spin = chip.animate([
+      { transform: "rotate(0deg)" },
+      { transform: "rotate(" + turns * 360 + "deg)" }
+    ], {
+      duration: reduced ? 1100 : 940,
       easing: reduced ? "ease-in-out" : "cubic-bezier(.16,.66,.2,1)"
     });
   });
@@ -1928,7 +1930,8 @@ async function shareProfilePrizeCard(button) {
     var dialog = document.createElement("dialog"); dialog.className = "news-share-preview";
     dialog.style.cssText = "max-width:700px;width:90vw;background:#111821;color:#fff0cf;border:1px solid #efb85b;border-radius:18px";
     dialog.innerHTML = '<button type="button" data-close aria-label="Закрыть">×</button><h3>Поделиться призовыми</h3><img style="width:100%" alt="Карточка призовых"><button type="button" data-send>Поделиться</button><p role="status"></p>';
-    dialog.querySelector("img").src = imageUrl;
+    // WebViews can block blob URLs in previews. Keep the blob for file sharing.
+    dialog.querySelector("img").src = canvas.toDataURL("image/png");
     var sharing = false;
     dialog.querySelector("[data-close]").onclick = function () { dialog.close(); };
     dialog.onclose = function () { if (!sharing) { URL.revokeObjectURL(imageUrl); dialog.remove(); } };
@@ -1954,6 +1957,7 @@ async function shareProfilePrizeCard(button) {
 }
 
 function renderProfileRatingTotalCards(text) {
+  initProfileAchievementsShowcase();
   setTimeout(profileLoadPrizeDetails, 0);
   var safeText = profileEscapeHtml(String(text || "").trim());
   return (
@@ -2366,12 +2370,29 @@ function refreshProfileAchievementsShowcase(profileData) {
   return profileAchievementsShowcasePromise;
 }
 
+async function openProfilePrizeDetails(button) {
+  var nick = profileAchievementRatingNickFromData(pokerProfileUserInfoCache || {}) || profilePublicCardDisplayName();
+  button.disabled = true;
+  button.textContent = "Загружаем…";
+  try {
+    if (!nick) throw new Error("Missing rating nickname");
+    await window.pokerEnsureScriptDomains(["rating-common", "rating-winter", "achievement-history", "rating-summer"]);
+    if (!button.isConnected) return;
+    await openWinterRatingPlayerModalReady(nick, { season: "summer" });
+    button.textContent = "Подробнее →";
+  } catch (error) {
+    button.textContent = "Не загрузилось. Повторить";
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function initProfileAchievementsShowcase() {
   var showcase = document.getElementById("profileAchievementsShowcase") || document.getElementById("profileRatingTotal");
   var profileView = document.getElementById("profileView");
   if (!showcase || !profileView) return;
-  if (showcase.dataset.bound !== "1") {
-    showcase.dataset.bound = "1";
+  if (profileView.dataset.prizeActionsBound !== "1") {
+    profileView.dataset.prizeActionsBound = "1";
     profileView.addEventListener("keydown", function (event) {
       if (event.key !== "Enter" && event.key !== " ") return;
       var card = event && event.target ? event.target.closest("[data-chat-achievement-info]") : null;
@@ -2401,12 +2422,8 @@ function initProfileAchievementsShowcase() {
       var totalBtn = event && event.target ? event.target.closest("[data-profile-rating-total]") : null;
       if (totalBtn) {
         if (totalBtn.disabled || totalBtn.getAttribute("aria-disabled") === "true") return;
-        var nick = profileAchievementRatingNickFromData(pokerProfileUserInfoCache);
-        if (typeof window.pokerOpenLatestTournamentRatingPlayerModal === "function") {
-          window.pokerOpenLatestTournamentRatingPlayerModal(nick);
-        } else if (typeof openWinterRatingPlayerModalReady === "function") {
-          openWinterRatingPlayerModalReady(nick, { season: "summer" });
-        }
+        event.preventDefault();
+        openProfilePrizeDetails(totalBtn);
         return;
       }
     });

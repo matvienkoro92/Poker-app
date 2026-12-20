@@ -250,9 +250,9 @@
   margin:10px 0 0!important;
   .profile-rating-actions__prizes {display:block!important;position:relative;padding:13px 15px 10px!important;background:radial-gradient(ellipse at 70% 5%,#204631,transparent 74%),#080f0e!important;border:1px solid #ca9b47!important;border-radius:12px!important;text-align:left!important}
   .profile-rating-actions__prizes:after,.profile-rating-actions__prizes:before {display:none!important}
-  .chat-user-modal__rating-tab-main {font-size:16px!important;line-height:1.15!important;padding:0!important}
+  .chat-user-modal__rating-tab-main {font-size:16px!important;line-height:1.15!important;padding:0 40px 0 0!important;white-space:normal}
   .chat-user-modal__rating-tab-sum {font-size:clamp(25px,8cqw,42px)!important;line-height:1.15!important}
-  .profile-prize-share {position:absolute;right:12px;top:10px;width:34px;height:34px}
+  .profile-prize-share {position:absolute;z-index:5;right:7px;top:6px;width:44px;height:44px;touch-action:manipulation}
   .profile-prize-details {margin:8px 0 6px!important}
   .profile-prize-best {font-size:13px;padding:6px 10px;justify-content:space-between;background:#0004;border-color:#ac8b44a8}
   .profile-prize-place {display:flex;flex-direction:column;align-items:center;background:none;border:0;border-radius:0;padding:4px 0;gap:3px}
@@ -537,4 +537,13 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
   .profile-header-tools .profile-motor-off[hidden],.profile-header-tools:has(details[open]) .profile-motor-off {display:none!important}
   .profile-motor-off:active {background:#332414}
   .club-vehicle.ignition-wait::after,.club-vehicle.ignition-wait .profile-tail-reflection {opacity:0!important;transition:opacity 1.05s ease-in-out}
+}
+
+/* The card already leaves a gap below the scroll area. Reserve the measured
+   navigation height (including its safe area) when games are the last row. */
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
+  #app.app .card .card__content:has(> #profileView.view--active.profile-view--tab-club > .profile-owner-games[hidden]) {
+    padding-bottom: var(--app-bottom-tabbar-height, var(--app-bottom-tabbar-pad, 105px)) !important;
+    scroll-padding-bottom: var(--app-bottom-tabbar-height, var(--app-bottom-tabbar-pad, 105px)) !important;
+  }
 }
