@@ -663,7 +663,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
         car:first||gold,bracelets:added})
     })
     const extra=now.wins-old.wins-specials
-    if(extra>0)list.push({title:'Победа в турнире',cup:'champion',caption:'Всего побед · '+now.wins,text:'Собери браслеты на запястьях или объедини их в гардеробе.',bracelets:extra})
+    if(extra>0&&!data.entryCups)list.push({title:'Победа в турнире',cup:'champion',caption:'Всего побед · '+now.wins,text:'Собери браслеты на запястьях или объедини их в гардеробе.',bracelets:extra})
     for(const month of now.months)if(!old.months.includes(month))list.push({title:'Игрок месяца',caption:month.slice(6),ring:true,text:'Именной перстень доступен в гардеробе. Его можно носить вместе с турнирным.'})
     if(Array.isArray(old.milestones)){
       const prizes=(data.collections.milestones||[]).filter(x=>x.slot&&!old.milestones.includes(x.art))
@@ -709,6 +709,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
   window.pokerPresentEntryPrizes=function(data,valid){
     if(!data||!valid())return false
     if(!data.self||data.guest||!data.accountId||!data.collections||!data.linked)return false
+    data={...data,entryCups:true}
     const c=data.collections,key='aces:prizes:v2:'+JSON.stringify([data.accountId,data.nick]),now=prizeSnapshot(data)
     let local
     try{local=JSON.parse(localStorage.getItem(key)||'null')}catch{}
@@ -716,7 +717,7 @@ function awardSections(kind){return villaGoals()+(data.collections?'<button type
     const returning=Array.isArray(old?.counts)&&old.counts.length===8&&Array.isArray(old.months)
     let list=[]
     if(returning)list=prizeEvents(now,old,data)
-    else if(now.wins||now.months.length||now.counts.some(Boolean)){
+    else if(now.months.length||now.counts.some(Boolean)){
       const initial=firstPresentation(now,data)
       const weekly=initial.filter(x=>x.i>=0&&x.i<7)
       list=weekly.length===1&&weekly[0].count===1&&now.wins<=1&&!now.months.length&&!now.counts[7]?
