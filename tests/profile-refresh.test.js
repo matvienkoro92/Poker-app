@@ -111,5 +111,14 @@ test('club tab loads the linked account activity without opening Poker21', async
     });
     await page.waitForFunction(()=>/7\s000 XP за 30 дней/.test(document.querySelector('#profileActivityValue').textContent),null,{timeout:3000});
     assert.deepEqual(await page.evaluate(()=>window.checks.map(b=>!!b.refresh)),[false]);
+    await page.evaluate(()=>{
+      window.fetch=async()=>({status:200,json:async()=>({ok:true,linked:true,accountId:'ID123456',
+        profile:{nickname:'Player',pokerPlusUserId:'21',syncedAt:Date.now(),totalCounter:{fee:7000},
+          activity:{at:Date.now(),xp30:6631,days:30,partial:true,source:'reports'}}})});
+      window.dispatchEvent(new CustomEvent('poker21-stats-updated',{detail:{accountId:'ID123456'}}));
+    });
+    await page.waitForFunction(()=>/≥ 6\s631 XP за 30 дней/.test(document.querySelector('#profileActivityValue').textContent),null,{timeout:3000});
+    assert.equal(await page.locator('#profileActivity .activity-check').count(),1);
+    assert.match(await page.locator('#activityGuide .activity-summary').textContent(),/не менее/);
   } finally { await browser.close(); }
 });

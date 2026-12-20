@@ -1655,7 +1655,7 @@ function initProfilePokerPlus(options) {
       var days = a.days || 30;
       var unit = days >= 11 && days <= 14 ? "дней" : days % 10 === 1 ? "день" : [2,3,4].includes(days % 10) ? "дня" : "дней";
       var period = " за " + days + " " + unit;
-      var amount = a.xp30.toLocaleString("ru-RU") + " XP";
+      var amount = (a.source === "reports" ? "≥ " : "") + a.xp30.toLocaleString("ru-RU") + " XP";
       label.textContent = "Активность" + period;
       if (active && Number(a.at) > 0) {
         var mark = document.createElement("i");
@@ -1674,6 +1674,8 @@ function initProfilePokerPlus(options) {
       value.append(description);
       summary.textContent = statusText + " · " + amount + period +
         (active ? "" : " · Осталось " + (target-a.xp30).toLocaleString("ru-RU") + " XP");
+      if (a.source === "reports") summary.textContent = statusText + " · По отчётам клуба и Poker21 подтверждено не менее " +
+        a.xp30.toLocaleString("ru-RU") + " XP за 30 дней. История неполная.";
       summary.hidden = false;
     }
     var btn = document.getElementById("profileActivityRefresh");

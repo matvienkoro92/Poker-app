@@ -401,6 +401,9 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
       }
     }
     #profilePublicRatingArt {position:absolute!important;inset:8cqw auto auto 1%!important;width:44%!important;height:50cqw!important;margin:0!important;z-index:1}
+    &:has(.profile-month-award) #profilePublicRatingArt {
+      top:max(15cqw,56px)!important;height:calc(58cqw - max(15cqw,56px))!important;
+    }
     #profilePublicRatingArt:before {display:none}
     .chat-user-modal__hero-status {position:relative;width:100%!important;box-sizing:border-box;display:flex!important;flex-direction:column;padding:54cqw 3cqw 0!important;pointer-events:none}
     .chat-user-modal__hero-status > * {pointer-events:auto}
@@ -470,7 +473,9 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
   #homeMyCups .home-my-cups__item {flex:0 0 25%;width:25%;min-width:0;background:url("./assets/player-hall/profile-lamp.svg?v=2") center/100% 100% no-repeat!important}
   #homeMyCups .home-my-cups__item img {height:22cqw;padding-top:2.6cqw;filter:brightness(1.14) drop-shadow(0 .4cqw .5cqw #000b);-webkit-box-reflect:below -.6cqw linear-gradient(transparent 80%,#0006)}
   #homeMyCups .home-my-cups__item span {position:relative;width:fit-content;max-width:98%;box-sizing:border-box;margin:-1cqw auto 0;z-index:1;background:#0d0c05;border:1px solid #ba8e3f;border-radius:2cqw;padding:.6cqw 1cqw;font-size:2.95cqw}
-  .garage-showcase--profile {grid-row:4;margin:.7cqw 10px 0!important;width:auto!important;min-width:0}
+  #profileRatingTotal {grid-row:4}
+  #profileRatingTotal:empty {display:none!important}
+  .garage-showcase--profile {grid-row:5;margin:.7cqw 10px 0!important;width:auto!important;min-width:0}
   [data-showcase-detail] {background:linear-gradient(180deg,#06110fbb,#030a09a6),url("./assets/player-hall/profile-bay-v3.webp") center bottom / cover;border-color:#514c3b}
   [data-showcase-detail] strong {font:700 3.8cqw/1.1 system-ui}
   [data-showcase-detail=car] small,[data-showcase-detail=character]::before {display:none}
@@ -547,3 +552,10 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
     scroll-padding-bottom: var(--app-bottom-tabbar-height, var(--app-bottom-tabbar-pad, 105px)) !important;
   }
 }
+
+#profilePublicHero .profile-month-award {
+  position:absolute;top:calc(100% + 2px);left:0;display:flex;align-items:center;
+  gap:4px;color:#ffda87;font:700 clamp(10px,6cqw,14px)/1.1 system-ui;
+  text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none;
+}
+#profilePublicHero .profile-month-award img {width:clamp(17px,10cqw,24px);height:auto}

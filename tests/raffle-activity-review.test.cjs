@@ -49,3 +49,43 @@ test("requests are idempotent and approval is limited to one draw and account",a
  result.active=false;
  assert.equal((await check()).ok,false);
 });
+test("profile uses the same confirmed minimum as raffle only with incomplete history",()=>{
+  const {profileActivity}=require("../lib/raffle-activity-review");
+  const profile={pokerPlusUserId:"113729"};
+  const partial={xp30:0,days:2,active:null,partial:true,stale:false};
+  const known=reportXP(profile.pokerPlusUserId,now);
+  assert.ok(known>=5300);
+  assert.deepEqual(profileActivity(partial,profile,now),{...partial,days:30,xp30:known,source:"reports",active:true});
+  for(const a of [{...partial,stale:true},{...partial,active:false,partial:false,days:30},{...partial,active:true,xp30:8000}]){
+    assert.equal(profileActivity(a,profile,now),a);
+  }
+});
+test("missing participation counts retain confirmed MTT and SNG finishes without duplicate XP",()=>{
+  const {earned}=require("../lib/poker21-activity");
+  const zero=[0,0,0,0,0,0,0];
+  const weekly={fee:0,mttCount:0,mttItmCount:3,mttFirstCount:1,sngCount:0,sngItmCount:0,sngFirstCount:0};
+  const profile={syncedAt:now,pokerPlusUserId:id,weekCounter:weekly,totalCounter:{...weekly}};
+  const xp=()=>reportXP(id,now,rows,[],profile);
+  assert.equal(earned([0,0,3,1,0,0,0],zero),5300);
+  assert.equal(xp(),5300);
+  weekly.mttItmCount=2;
+  assert.equal(xp(),4300);
+  weekly.fee=240;
+  weekly.sngItmCount=weekly.sngFirstCount=1;
+  profile.totalCounter={...weekly};
+  assert.equal(xp(),5000);
+  weekly.mttFirstCount=3;
+  assert.equal(xp(),5000);
+  weekly.mttFirstCount=1;
+  profile.totalCounter.fee=239;
+  assert.equal(xp(),4760);
+  profile.totalCounter.fee=240;
+  profile.statsPending=true;
+  assert.equal(xp(),4300);
+});
+test("impossible MTT totals cannot unlock a draw or cancel verified cash",()=>{
+  const weekly={fee:730,mttCount:2,mttItmCount:6,mttFirstCount:1,sngCount:0,sngItmCount:0,sngFirstCount:0};
+  const profile={syncedAt:now,pokerPlusUserId:id,weekCounter:weekly,totalCounter:{...weekly,mttCount:0,mttItmCount:3}};
+  assert.equal(reportXP(id,now,[],[],profile),730);
+  assert.equal(reportXP(id,now,rows,[],profile),5030);
+});
