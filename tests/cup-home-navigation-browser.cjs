@@ -17,17 +17,31 @@ async function check(browser,delay,count=3){
   window.pokerApiAuthJsonBody=()=>({pwaSession:'session'});
   window.PokerHallTrophies={forItem:()=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"/>')};
   window.claims=0;
+  window.pokerEnsureScriptDomains=async()=>{};
   window.pokerSocialRequest=async(_,payload)=>{
+   if(payload.action==='get')throw Error('villa unavailable');
    if(payload.action==='cups-seen')window.claims++;
    if(payload.action===delay&&!window.release)await new Promise(r=>window.release=r);
    if(payload.action==='cups-seen'){
     if(count===3&&window.claims===2)await new Promise(r=>window.nextReady=r);
     return {claimed:true};
    }
-   return {accountId:'a',cups:{history:[],wins:Array.from({length:count},(_,i)=>({history:{tournamentId:String(i+1),tournament:'Test '+(i+1),date:'2026-01-0'+(i+1),results:[{nick:'Test',reward:i+1}]}}))}};
+   return {accountId:'a',pending:count===4,cups:{history:[],wins:[],[count===4?'history':'wins']:Array.from({length:count},(_,i)=>({history:{tournamentId:String(i+1),tournament:'Test '+(i+1),date:'2026-01-0'+(i+1),results:[{nick:'Test',reward:i+1}]}}))}};
   };
  },{delay,count});
  await page.addScriptTag({path:'app-villa-entry.js'});
+ if(count===4){
+  const dialog=page.locator('.aces-entry-cups[open]');
+  for(let i=1;i<=4;i++){
+   await dialog.locator('h2',{hasText:'Test '+i}).waitFor();
+   assert.equal(await page.evaluate(()=>claims),i);
+   await dialog.locator('.skip').tap();
+  }
+  await dialog.waitFor({state:'hidden'});
+  assert.deepEqual(errors,[]);
+  await page.close();
+  return;
+ }
  if(count>=5){
   const dialog=page.locator('.aces-entry-cups[open]');
   await dialog.locator('.done:enabled').waitFor();
@@ -78,7 +92,7 @@ async function check(browser,delay,count=3){
 (async()=>{
  for(const engine of [chromium,webkit]){
   const browser=await engine.launch();
-  try{for(const count of [5,6])await check(browser,'preview',count);
+  try{for(const count of [4,5,6])await check(browser,'preview',count);
   for(const delay of ['prizes-entry','cups-seen'])await check(browser,delay)}
   finally{await browser.close()}
   console.log(engine.name(),'PASS');

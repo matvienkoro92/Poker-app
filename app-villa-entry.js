@@ -137,15 +137,22 @@
    }
    if(pending&&valid()){
    if(blocked()){again=true;return}
-   await window.pokerEnsureScriptDomains(['prize-presentation','reward-catalogs']);
-   if(!valid())return;
-   const {hall}=await request({action:'get'});
-   if(!valid()||hall?.accountId!==accountId)return;
-   if(blocked()){again=true;return}
-   if(window.pokerPresentNewPrizes?.(hall)){
-    const weekly=document.querySelector('.aces-celebrate[open]');
-    if(weekly)await waitForClose(weekly);
-   }
+    try{
+     await window.pokerEnsureScriptDomains(['prize-presentation','reward-catalogs']);
+     if(!valid())return;
+     const {hall}=await request({action:'get'});
+     if(!valid()||hall?.accountId!==accountId)return;
+     if(blocked()){again=true;return}
+     if(window.pokerPresentNewPrizes?.(hall)){
+      const weekly=document.querySelector('.aces-celebrate[open]');
+      if(weekly)await waitForClose(weekly);
+     }
+    }catch(error){
+     // A separate villa request must not strand already fetched tournament cups.
+     if(!valid())return;
+     if(!firstCup)throw error;
+     if(blocked()){again=true;return}
+    }
    }
    if(cups?.history?.length||cups?.wins?.length){
     const {prepare}=await import('./app-cup-ceremony.mjs?v=9');
