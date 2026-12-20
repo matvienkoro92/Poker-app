@@ -389,7 +389,7 @@ dialog.draw-checklist {
 .draw-checklist::backdrop {background:#000b;backdrop-filter:blur(5px)}
 .draw-checklist button {cursor:pointer;font:inherit;background:none;border:none;color:inherit;padding:0}
 .draw-checklist .draw-scene {
-  position:relative;height:113cqw;background:url("./assets/raffle-participation.webp") 13.49% 6.93% / 242.36% auto no-repeat;
+  position:relative;height:113cqw;background:url("./assets/raffle-participation-scene.webp") center / 100% 100% no-repeat;
   mask-image:linear-gradient(black 89%,transparent);
 }
 .draw-checklist.is-joined .draw-scene {background:center/cover no-repeat url("./assets/raffle-joined.webp")}
@@ -454,3 +454,8 @@ dialog.draw-checklist {
 .raffle-history__date button {font-size:24px}
 .raffle-history__date button:disabled {opacity:.35}
 .raffle-history__results {display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+
+#raffleActivityReviews {margin:12px 0;color:#ffe1a1}
+#raffleActivityReviews details {padding:10px;border:1px solid #ad883b;border-radius:12px;background:#10161a}
+#raffleActivityReviews summary {cursor:pointer;overflow-wrap:anywhere}
+#raffleActivityReviews button {margin:6px;padding:10px;border-radius:8px;background:#ffd574;color:#211500}

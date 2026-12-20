@@ -70,11 +70,9 @@
 /* Keep the shelf control inside the visible crop on tall phones. */
 .player-hall__hotspot--shelves{left:max(6%,calc((100% - 100cqw)/2 + 12px))}
 /* Racing lounge and adjacent garage. */
-.player-hall-entry__art{background-image:url('./assets/player-hall/racing-lounge-v5.webp')}
 .player-hall__spaces{position:absolute;inset:0;transition:transform 900ms cubic-bezier(.22,.7,.16,1)}
 .player-hall__room[data-space=garage] .player-hall__spaces{transform:translateX(-100%)}
-.player-hall__scene{background-image:url('./assets/player-hall/racing-lounge-v5.webp')}
-.player-hall__garage-scene{position:absolute;width:max(100cqw,57.142857cqh);height:max(100cqh,175cqw);left:calc(100% + (100% - max(100cqw,57.142857cqh))/2);top:calc((100% - max(100cqh,175cqw))/2);background:url('./assets/player-hall/racing-garage-v5.webp') center/100% 100%;transform-origin:50% 50%;transition:transform 800ms cubic-bezier(.22,.7,.16,1)}
+.player-hall__garage-scene{position:absolute;width:max(100cqw,57.142857cqh);height:max(100cqh,175cqw);left:calc(100% + (100% - max(100cqw,57.142857cqh))/2);top:calc((100% - max(100cqh,175cqw))/2);background:center/100% 100%;transform-origin:50% 50%;transition:transform 800ms cubic-bezier(.22,.7,.16,1)}
 .player-hall__room[data-space=garage] .player-hall__owner,.player-hall__room[data-space=garage] .player-hall__empty{visibility:hidden}
 .player-hall-dialog .player-hall__space-arrow{position:absolute;z-index:7;top:55%;display:grid;justify-items:center;gap:4px;padding:9px 8px;background:#142014c9;border:1px solid #d5b97d55;border-radius:25px;backdrop-filter:blur(10px);box-shadow:0 3px 12px #0006}
 .player-hall__space-arrow b{font-size:24px;line-height:1}.player-hall__space-arrow span{font-size:9px}.player-hall__space-arrow--right{right:12px}.player-hall__space-arrow--left{left:12px}
@@ -117,7 +115,7 @@
 .player-hall__spaces{width:max(200cqw,114.285714cqh);height:max(100cqh,175cqw);left:calc((100cqw - max(100cqw,57.142857cqh))/2);top:calc((100cqh - max(100cqh,175cqw))/2);right:auto;bottom:auto;transform-origin:33% 24%;transition:transform 1050ms cubic-bezier(.22,.7,.16,1)}
 .player-hall__space-view{width:50%;height:100%;top:0;bottom:auto;left:0;right:auto;overflow:visible}
 .player-hall__space-view--garage{left:50%}
-.player-hall__scene,.player-hall__garage-scene{inset:0;width:100%;height:100%;background-image:url('./assets/player-hall/lounge-garage-panorama-v6.webp');background-size:200% 100%;transform:none!important;transition:none}
+.player-hall__scene,.player-hall__garage-scene{inset:0;width:100%;height:100%;background-size:200% 100%;transform:none!important;transition:none}
 .player-hall__scene{background-position:left center}
 .player-hall__garage-scene{background-position:right center}
 .player-hall__room[data-space=garage] .player-hall__spaces{transform:translateX(-35%)}
@@ -136,20 +134,17 @@
 .player-hall__cabinet-object--4{left:23%;width:12%;height:8%;bottom:66.3%}
 .player-hall__cabinet-object--5{left:57%;width:13%;height:9%;bottom:47.2%}
 .player-hall__cabinet-object--6{left:69%;width:11%;height:8%;bottom:47.2%}
-.player-hall-entry__art{background-image:url('./assets/player-hall/lounge-garage-panorama-v6.webp');background-size:200% 100%;background-position:left center}
+.player-hall-entry__art{background-size:200% 100%;background-position:left center}
 @media(prefers-reduced-motion:reduce){.player-hall__spaces{transition:none}}
 .player-hall__room[data-space=hall][data-camera=wide] .player-hall__spaces{transform:translateX(-2%)}
 .player-hall__garage-object--helmet,.player-hall__garage-object--chips,.player-hall__garage-object--tools{left:10%;width:42%}
-.player-hall__scene,.player-hall__garage-scene{background-image:url('./assets/player-hall/lounge-garage-panorama-v7.webp')}
-.player-hall-entry__art{background-image:url('./assets/player-hall/lounge-garage-panorama-v7.webp')}
 .player-hall__room[data-space=hall][data-camera=wide] .player-hall__spaces{transform:translateX(2%)}
 .player-hall__room[data-space=garage] .player-hall__spaces{transform:translateX(-35%) scale(.9);transform-origin:65% 58%}
 .player-hall__room[data-space=garage][data-garage-focus=kart] .player-hall__spaces{transform:translateX(-35%) scale(1.05);transform-origin:60% 58%}
 .player-hall__garage-object--kart{left:-22%;top:43%;width:82%;height:31%}
 @media(max-width:350px){.player-hall__room[data-space=garage][data-garage-focus=""] .player-hall__spaces{transform:translateX(-35%) scale(.75)}}
 /* Clear artwork and labels anchored to furniture, outside the face. */
-.player-hall__scene,.player-hall__garage-scene{background-image:url('./assets/player-hall/lounge-garage-panorama-v8.webp');will-change:auto}
-.player-hall-entry__art{background-image:url('./assets/player-hall/lounge-garage-panorama-v8.webp')}
+.player-hall__scene,.player-hall__garage-scene{will-change:auto}
 .player-hall__hotspot span{transform:none}
 .player-hall__hotspot--shelves{left:max(6%,calc((100% - 100cqw)/2 + 12px));top:30%;width:40%;height:5%}
 .player-hall__hotspot--cabinet{left:52%;top:22%;width:29%;height:4%}
@@ -157,8 +152,6 @@
 .player-hall__hotspot--shelves{top:35%;height:3%}
 .player-hall__hotspot--seasons{left:60%;width:25%}
 .player-hall-dialog .player-hall__space-arrow{top:62%}
-.player-hall__scene,.player-hall__garage-scene{background-image:url('./assets/player-hall/lounge-garage-panorama-v9.webp')}
-.player-hall-entry__art{background-image:url('./assets/player-hall/lounge-garage-panorama-v9.webp')}
 /* Camera transform and origin animate together via Web Animations. */
 .player-hall__spaces{transition:none}
 /* Reachable navigation on every view, including long award collections. */
@@ -173,8 +166,6 @@
 .player-hall-dialog--immersive:has(.player-hall__room:not([data-camera=wide])) .player-hall__identity{margin-left:52px}
 .player-hall-detail{position:fixed;inset:0;margin:auto;max-height:calc(100dvh - var(--hall-safe-top,0px) - var(--hall-safe-bottom,0px) - 24px)}
 .player-hall__detail-close{position:sticky;top:0;z-index:10;min-width:44px;min-height:44px;background:#20231f!important}
-.player-hall__scene,.player-hall__garage-scene{background-image:url('./assets/player-hall/lounge-garage-panorama-v10.webp')}
-.player-hall-entry__art{background-image:url('./assets/player-hall/lounge-garage-panorama-v10.webp')}
 /* Two independent five-place displays belong to the cabinet camera plane. */
 .player-hall__display-shelf{position:absolute;left:52%;width:22%;height:12%;top:10%;z-index:3;color:#e6cf9e}
 .player-hall__display-shelf--achievements{top:35%}
@@ -193,8 +184,6 @@
 .player-hall__room[data-camera=cabinet] .player-hall__spaces{transform:translate(-8%,20%) scale(2.4);transform-origin:33% 18%}
 .player-hall__room:not([data-camera=wide]) .player-hall__section-panel{max-height:30%}
 .player-hall__hotspot--seasons{left:6%;top:31%;width:32%;height:3%}
-.player-hall__scene,.player-hall__garage-scene{background-image:url('./assets/player-hall/lounge-garage-panorama-v11.webp')}
-.player-hall-entry__art{background-image:url('./assets/player-hall/lounge-garage-panorama-v11.webp')}
 .player-hall-dialog .player-hall__slot-edit{width:1.8cqh;height:1.8cqh;font-size:1cqh}
 .player-hall__slot-edit:after{content:'';position:absolute;inset:-4px}
 .player-hall__room[data-camera=shelves] .player-hall__spaces{transform:translate(-8%,0%) scale(2.4)}
@@ -229,15 +218,11 @@
 .player-hall__display-shelf--cups h3{left:7%;width:46%;top:35.5%}
 .player-hall__hotspot--shelves{left:9%;top:22%;width:42%;height:3%}
 .player-hall__hotspot--seasons{left:55%;top:47%;width:24%;height:3%}
-.player-hall__scene,.player-hall__garage-scene{background-image:url('./assets/player-hall/lounge-garage-panorama-v12.webp')}
-.player-hall-entry__art{background-image:url('./assets/player-hall/lounge-garage-panorama-v12.webp')}
 .player-hall__display-shelf--cups .player-hall__slot-title{position:absolute;top:100%;left:0}
 .player-hall__display-shelf--cups h3{top:23.7%}
 /* Character is an independent transparent asset in the room's camera plane. */
 .player-hall__character{position:absolute;left:6%;top:39.5%;width:68%;height:42%;object-fit:contain;object-position:center bottom;pointer-events:none;z-index:1}
 .player-hall__character[data-hall-character=monkey]{filter:none}
-.player-hall__scene,.player-hall__garage-scene{background-image:url('./assets/player-hall/lounge-garage-empty-v13.webp')}
-.player-hall-entry__art{background-image:url('./assets/player-hall/lounge-garage-empty-v13.webp')}
 .player-hall__character-foreground{position:absolute;inset:0;background:inherit;pointer-events:none;z-index:2;clip-path:polygon(0% 70%,22% 70%,27% 72%,27% 77%,46% 78%,53% 81%,55% 86%,56% 100%,0% 100%)}
 /* Clean right cabinet: two illuminated trophy niches and a single middle sign. */
 .player-hall__display-shelf--cups .player-hall__display-slot--3{left:57%;top:9%;height:14.2%;width:15%}

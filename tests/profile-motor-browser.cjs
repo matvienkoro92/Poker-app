@@ -12,12 +12,18 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
     :r.fulfill({contentType:'text/html',body:`<meta name="viewport" content="width=device-width">
     <div id="pokerSectionLoadingOverlay" style="position:fixed;inset:0;pointer-events:none;transition:opacity .35s"></div>
     <div id="profileView" class="view--active"><div id="profilePublicShowcase"><div class="profile-header-tools"></div>
-    <div id="profilePublicHero"><div class="club-vehicle" style="height:100px" data-model="${model==="fallback"?"kart":model}"></div>
+    <div id="profilePublicHero"><div class="club-vehicle" style="height:100px" data-model="${model==="fallback"?"mustang-gt500":model}"></div>
     <div data-level-state="ready"><p role="button" id="profilePublicLevelText">81</p></div></div></div></div>`}));
-   if(model==='fallback')await page.route('**/profile-v8-pops.mp3*',r=>r.abort());
+   if(model==='fallback')await page.route('**/profile-v8-pops.mp3*',async r=>{await new Promise(resolve=>setTimeout(resolve,3000));await r.abort()});
    await page.goto('http://localhost/');
    await page.evaluate(()=>{
     window.engines=[];
+    document.addEventListener('click',()=>window.tapped=performance.now(),true);
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args){
+     if(!this.loop&&this.buffer.duration<3.4)window.revDelay=performance.now()-window.tapped;
+     return start.apply(this,args);
+    };
     const create=AudioContext.prototype.createBufferSource;
     AudioContext.prototype.createBufferSource=function(){
      const node=create.call(this);
@@ -28,7 +34,7 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
     };
    });
    await page.addScriptTag({content:src.slice(src.indexOf('let profileVisit;'),src.indexOf('function profileJewelry'))+
-    'prepareProfileIgnition(document.querySelector(".club-vehicle"));'});
+    'warmVehicleAudio(document.querySelector(".club-vehicle").dataset.model);prepareProfileIgnition(document.querySelector(".club-vehicle"));'});
    const stage=page.locator('.club-vehicle');
    const uncover=async(offscreen=false)=>{
     await page.waitForTimeout(150);
@@ -53,6 +59,7 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
    if(model==='kart'||model==='fallback'){
     await chip.tap();
     await page.waitForFunction(()=>engines.some(e=>e.loop&&e.playbackRate.value>1.45));
+    assert.ok(await page.evaluate(()=>performance.now()-window.tapped<1000));
     if(model==='kart')assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('profile-v8-pops'))),false);
     await page.waitForTimeout(1100);
     assert.deepEqual(await page.evaluate(()=>engines.map(e=>e.playbackRate.value)),[1]);
@@ -62,6 +69,9 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
    }
    await chip.tap();
    await page.waitForFunction(()=>engines.length>=2&&!engines.at(-1).loop&&engines.at(-1).buffer.duration>3&&engines.at(-1).buffer.duration<3.4&&engines.at(-2).loop);
+   const delay=await page.evaluate(()=>window.revDelay);
+   console.log(model,'tap to audio start (ms)',delay);
+   assert.ok(delay<150);
    await chip.tap();
    await page.waitForFunction(()=>engines.slice(-2).every(e=>!e.loop&&e.buffer.duration<3.4));
    await page.waitForTimeout(1250);

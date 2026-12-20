@@ -2479,18 +2479,18 @@ function initRaffles() {
         }
       } finally { clearTimeout(timer); waiting = false; }
     }
-    async function check(afterGrant = false) {
+    async function check(afterGrant = false, requestActivityReview = false) {
       const guest = rafflesViewerNeedsLoginForParticipation();
       let data;
       if (!guest) {
-        content.textContent = "Проверяем условия…";
+        content.textContent = requestActivityReview ? "Отправляем заявку…" : "Проверяем условия…";
         try {
           for (const delay of afterGrant === true ? [0,900,1800] : [0]) {
             if (delay) await new Promise(resolve=>setTimeout(resolve,delay));
             if (!panel.open) return;
             data = await fetch(base + "/api/raffles", {
               method:"POST", headers:{"Content-Type":"application/json"},
-              body:JSON.stringify(pokerGuestOrAuthedPostBody({action:"check-participation",raffleId:id,deviceId:getRaffleDeviceId()}))
+              body:JSON.stringify(pokerGuestOrAuthedPostBody({action:"check-participation",raffleId:id,requestActivityReview,deviceId:getRaffleDeviceId()}))
             }).then(parseRaffleActionResponse);
             if (!data?.ok || !data.gate) throw new Error();
             if (!data.gate.missing?.includes("bot")) break;
@@ -2541,18 +2541,29 @@ function initRaffles() {
       if (levels.some(r => r.min > 1 || r.max != null) || !levels.length || (data?.linked && !data.levelOk)) row(data?.levelOk, (ranges.length ? "Уровень " + [...new Set(ranges)].join(" или ") : "Нет доступных уровней") + (data?.currentLevel == null ? "" : " · У тебя " + data.currentLevel));
       const a = data?.activity;
       if (a && data.linked) {
-        const active = !a.stale && !a.pending && a.xp30 >= (a.target || 5000);
+        const active = !a.stale && !a.pending && (a.verifiedBy || a.xp30 >= (a.target || 5000));
         if (!a.pending || !a.ok) row(active, "Активный игрок");
+        if (a.verifiedBy) {
+          const note=document.createElement("p");
+          note.textContent=a.verifiedBy==="admin" ? "Активность подтвердил администратор." :
+            "По отчётам за 30 дней подтверждено "+a.reportXp.toLocaleString("ru-RU")+" XP.";
+          content.append(note);
+        }
         if (!a.ok) {
           const note = document.createElement("p");
           const target = (a.target || 5000).toLocaleString("ru-RU");
-          note.textContent = a.stale || a.pending
-            ? activityRefreshed
-              ? "Пока недостаточно истории, чтобы подтвердить " + target + " XP за 30 дней. Проверьте позже."
-              : "Обновите активность Poker21, чтобы проверить " + target + " XP за 30 дней."
-            : "За 30 дней набрано " + a.xp30.toLocaleString("ru-RU") + " из " + target + " XP.";
+          if (a.stale) note.textContent="Обновите данные Poker21 для проверки активности.";
+          else if (a.review==="waiting") note.textContent="Заявка у администратора. После проверки обновите статус.";
+          else if (a.review==="declined") note.textContent="Администратор не подтвердил активность. Можно повторно проверить XP.";
+          else if (a.pending) {
+            note.textContent=activityRefreshed
+              ? "История неполная. За 30 дней подтверждено не менее "+Math.max(a.xp30||0,a.reportXp||0).toLocaleString("ru-RU")+" из "+target+" XP."
+              : "Проверим XP в Poker21 и по отчётам клуба за 30 дней.";
+          } else note.textContent="За 30 дней набрано "+a.xp30.toLocaleString("ru-RU")+" из "+target+" XP.";
           content.append(note);
-          if (!activityRefreshed) button("Обновить активность",refreshActivity);
+          if (a.review==="waiting") button("Обновить статус",check);
+          else if (activityRefreshed && a.pending && !a.review) button("Запросить проверку",()=>check(false,true));
+          else button("Проверить активность",refreshActivity);
         }
       }
       if (guest) button("Войти в аккаунт",route("raffle-login"));
@@ -2780,9 +2791,60 @@ function initRaffles() {
     });
   }
 
+  function renderActivityReviews(list) {
+    document.getElementById("raffleActivityReviews")?.remove();
+    if (!rafflesIsAdmin) return;
+    const draws=list.filter(r=>r.activityMode==="required" && r.status==="active");
+    if (!draws.length) return;
+    const box=document.createElement("section");
+    box.id="raffleActivityReviews";
+    rafflesActiveChooser.before(box);
+    for(const draw of draws){
+      const group=document.createElement("details");
+      const title=document.createElement("summary");
+      title.textContent="Проверка активности · "+activeRaffleShortTitle(draw)+" · №"+draw.id;
+      const body=document.createElement("div");
+      group.append(title,body);
+      box.append(group);
+      function control(text,fn){
+        const button=document.createElement("button");
+        button.type="button";
+        button.textContent=text;
+        button.onclick=fn;
+        return button;
+      }
+      async function load(field,decision){
+        body.textContent=decision?"Сохраняем решение…":"Загружаем заявки…";
+        try {
+          const result=await fetch(base+"/api/raffles",{
+            method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(pokerGuestOrAuthedPostBody({
+              action:decision?"decide-activity":"activity-reviews",raffleId:draw.id,field,decision
+            }))
+          }).then(parseRaffleActionResponse);
+          if(!result?.ok || !Array.isArray(result.items))throw Error(result?.error);
+          body.textContent=result.items.length?"Решение действует только в этом розыгрыше.":"Нет заявок на проверку.";
+          for(const item of result.items){
+            const row=document.createElement("p");
+            row.textContent=(item.nick||"Игрок")+" · Poker21 "+item.id+" · по отчётам "+item.reportXp+" XP";
+            row.append(document.createElement("br"),control("Подтвердить",()=>load(item.field,"approved")),
+              control("Отклонить",()=>load(item.field,"declined")));
+            body.append(row);
+          }
+        } catch {
+          body.textContent="Не удалось обновить заявки. Проверьте список ещё раз.";
+        }
+        body.append(control("Обновить список",()=>load()));
+      }
+      group.ontoggle=()=>{if(group.open)load();};
+    }
+  }
+
+  var raffleParticipationArt;
   function renderRafflesActiveChooser(activeList, activeId) {
     if (!rafflesActiveChooser) return;
     var list = activeChooserOrder(Array.isArray(activeList) ? activeList : []);
+    renderActivityReviews(list);
     var displayCount = list.length;
     if (!displayCount) {
       rafflesActiveChooser.innerHTML = "";
@@ -2859,6 +2921,12 @@ function initRaffles() {
           (training ? '<button type="button" data-raffle-training-lessons>Бесплатный видеоурок</button>' : '') +
           '</article>' + warning;
       }).join("");
+    if (!raffleParticipationArt && rafflesActiveChooser.querySelector('[data-raffle-active-action="requirements"]')) {
+      raffleParticipationArt = new Image();
+      raffleParticipationArt.fetchPriority = "low";
+      raffleParticipationArt.onerror = function () { raffleParticipationArt = null; };
+      raffleParticipationArt.src = "./assets/raffle-participation-scene.webp";
+    }
     updateRafflesActiveChooserTimers();
     resumeRaffleConditions();
     if (list.length) ensureRafflesActiveChooserTimer();

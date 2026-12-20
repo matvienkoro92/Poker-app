@@ -67,6 +67,38 @@ async function characterCanvas(c,look){const art=await characterArt(look);if(!c.
 
 function restoreProfileActions(node){const actions=node.querySelector('.chat-user-modal__profile-actions');if(actions)node.insertAdjacentElement('beforebegin',actions);}
 let profileVisit;
+const profileAudio={},profileAudioLoading={};
+function loadProfileAudio(key,ctx){
+ if(profileAudio[key])return Promise.resolve(profileAudio[key]);
+ if(profileAudioLoading[key])return profileAudioLoading[key];
+ const url=key==='v8'?'./assets/player-hall/profile-v8-pops.mp3?v=5':'./assets/player-hall/profile-motor.mp3';
+ return profileAudioLoading[key]=fetch(url).then(r=>{
+  if(!r.ok)throw Error('Vehicle audio unavailable');
+  return r.arrayBuffer();
+ }).then(raw=>ctx.decodeAudioData(raw)).then(b=>{
+  if(key==='motor'){
+   // Blend the tail into the idle sound immediately preceding the loop point.
+   const samples=b.getChannelData(0),fade=Math.round(.32*b.sampleRate),start=Math.round(4.5*b.sampleRate);
+   for(let i=0;i<fade;i++){
+    const t=i/fade,j=samples.length-fade+i;
+    samples[j]=samples[j]*Math.cos(t*Math.PI/2)+samples[start-fade+i]*Math.sin(t*Math.PI/2);
+   }
+  }
+  profileAudio[key]=b;
+  return b;
+ }).finally(()=>{delete profileAudioLoading[key]});
+}
+function warmVehicleAudio(model){
+ const v8=['bmw-e60','mustang-gt500'].includes(model);
+ if(!v8&&model!=='kart')return;
+ if(profileAudio.motor&&(!v8||profileAudio.v8))return;
+ // Decode silently while the garage renders, without starting an audio output.
+ try{
+  const decoder=new OfflineAudioContext(1,1,44100);
+  loadProfileAudio('motor',decoder).catch(()=>{});
+  if(v8)loadProfileAudio('v8',decoder).catch(()=>{});
+ }catch{} // Older WebViews can decode with the playback context instead.
+}
 function profileUncovered(){
  return !document.hidden && !['appBootOverlay','pokerSectionLoadingOverlay'].some(id=>{
   const el=document.getElementById(id);
@@ -136,19 +168,6 @@ function prepareProfileIgnition(stage){
   let running=true,visible=false,revPending=false;
   const car=()=>view.querySelector('#profilePublicHero .club-vehicle');
   const usesV8=()=>['bmw-e60','mustang-gt500'].includes(car()?.dataset.model);
-  let v8Buffer,v8Loading;
-  function preloadV8(){
-   if(v8Buffer||v8Loading)return;
-   v8Loading=fetch('./assets/player-hall/profile-v8-pops.mp3?v=5')
-    .then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw))
-    .then(clip=>{
-     v8Buffer=clip;
-     if(revPending&&source)rev();
-    }).catch(()=>{
-     v8Loading=null;
-     if(revPending&&source)rev();
-    });
-  }
   function fadeExhaust(){
    if(!exhaust)return;
    const now=ctx.currentTime;
@@ -158,7 +177,7 @@ function prepareProfileIgnition(stage){
   }
   function rev(){
    if(!source)return;
-   if(usesV8()&&!v8Buffer&&v8Loading)return;
+   const v8Buffer=profileAudio.v8;
    revPending=false;
    fadeExhaust();
    const now=ctx.currentTime;
@@ -242,18 +261,10 @@ function prepareProfileIgnition(stage){
    try{
     ctx??=new (window.AudioContext||window.webkitAudioContext)();
     if(ctx.state!=='running')ctx.resume().catch(()=>{});
-    if(usesV8())preloadV8();
+    if(usesV8())loadProfileAudio('v8',ctx).catch(()=>{});
     if(source)return;
     if(!buffer){
-     loading??=fetch('./assets/player-hall/profile-motor.mp3').then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw)).then(b=>{
-      // Blend the tail into the idle sound immediately preceding the loop point.
-      const samples=b.getChannelData(0),fade=Math.round(.32*b.sampleRate),start=Math.round(4.5*b.sampleRate);
-      for(let i=0;i<fade;i++){
-       const t=i/fade,j=samples.length-fade+i;
-       samples[j]=samples[j]*Math.cos(t*Math.PI/2)+samples[start-fade+i]*Math.sin(t*Math.PI/2);
-      }
-      return b;
-     });
+     loading=loadProfileAudio('motor',ctx);
      buffer=await loading;
     }
     if(!visible||!running||source)return;
@@ -290,7 +301,9 @@ function prepareProfileIgnition(stage){
    }else if(ready){
     chip.removeAttribute('aria-label');
    }
-   if(!visible||!running)stop();else play();
+   if(!shown||!running)stop();
+   else if(visible)play();
+   else if(source)stop();
   }
   function start(){
    if(!chip.matches('[role="button"]'))return;
@@ -385,7 +398,9 @@ function compactProfile(node,d){
   },{once:true});
   node._cancelVehiclePaint?.();
   node._cancelVehiclePaint=afterProfilePaint(scene,()=>{
-   if(preview.isConnected&&node._showcase===d)carCanvas(preview,look).catch(()=>{
+   if(!preview.isConnected||node._showcase!==d)return;
+   warmVehicleAudio(d.selectedTransport||'kart');
+   carCanvas(preview,look).catch(()=>{
     preview.remove();
     loading.textContent='Транспорт не загрузился';
    });

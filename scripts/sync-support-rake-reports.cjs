@@ -42,6 +42,7 @@ for(const arg of process.argv.filter(a=>a.startsWith('--hands-source='))){
  for(const id of new Set([...Object.keys(rakeByPlayer),...Object.keys(period.rake)]))if(Number(rakeByPlayer[id]||0)!==Number(period.rake[id]||0))throw Error('Rake and hands report mismatch');
  period.hands=hands;
 }
+require("./raffle-cash-history.cjs").save(input.periods);
 const target=path.resolve(__dirname,'../lib/support-rake-reports.json');
 fs.writeFileSync(target,JSON.stringify({clubId:'758417',periods})+'\n');
 console.log(JSON.stringify({periods:periods.length,skipped,from:periods[0]?.startDate,to:periods.at(-1)?.endDate,bytes:fs.statSync(target).size}));

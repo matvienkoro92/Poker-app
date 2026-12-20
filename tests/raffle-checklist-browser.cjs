@@ -7,7 +7,7 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
   try {
     const page = await browser.newPage({viewport:{width:390,height:844}});
     await page.setContent('<body style="background:#00120c;font-family:Arial"><div id="app"><div class="view" data-view="raffles" style="container-type:inline-size"><div id="rafflesActiveChooser" class="draw-grid"><article class="draw-card draw-card--sapphire"><h3>Кеш-приз</h3><strong class="draw-sum">10 000 ₽</strong><button class="draw-join">Участвовать</button></article></div></div></div>');
-    await page.route('https://test.local/raffle-participation.webp', route => route.fulfill({path:'assets/raffle-participation.webp'}));
+    await page.route('https://test.local/raffle-participation-scene.webp', route => route.fulfill({path:'assets/raffle-participation-scene.webp'}));
     await page.route("https://test.local/raffle-joined.webp", route => route.fulfill({path:"assets/raffle-joined.webp"}));
     await page.addStyleTag({content:require('node:fs').readFileSync('styles-raffles.css','utf8').replaceAll('./assets/','https://test.local/')});
     await page.addScriptTag({content:`
@@ -15,7 +15,7 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
       let guest=true, checks=0, joins=0, next, route;
       const getRafflesActiveById=()=>({}), raffleLevelRules=()=>[{min:0}], rafflesViewerNeedsLoginForParticipation=()=>guest;
       const pokerGuestOrAuthedPostBody=b=>b,parseRaffleActionResponse=d=>d;
-      const fetch=async (_,opts)=>JSON.parse(opts.body).action==='check-participation'?(checks++,next):
+      const fetch=async (_,opts)=>JSON.parse(opts.body).action==='check-participation'?(checks++,JSON.parse(opts.body).requestActivityReview && (next.activity.review='waiting'),next):
         (next.activity=window.refreshFixture||{ok:true,thresholds:[5000],required:5000,xp30:5100},{ok:true,profile:{activity:next.activity}});
       const handleRafflesActiveChooserAction=btn=>{joins++;btn.closest("dialog").showJoined({endDate:"2026-12-16T17:30:00Z"})};
       for(const type of ['raffle-login','raffle-link']) window.addEventListener(type,e=>route=e.type+e.detail);
@@ -68,20 +68,29 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
     await page.evaluate(()=>Object.assign(next,{levelOk:true,currentLevel:10,activity:{ok:false,stale:true,thresholds:[5000],required:5000}}));
     await page.getByText('Проверить условия').click();
     assert.equal(await panel.getByText('Подтвердить участие').count(),0);
-    await page.evaluate(()=>{window.refreshFixture=next.activity={ok:false,pending:true,required:5000,target:5000,xp30:null};document.querySelector('dialog').close();openPanel()});
-    await panel.getByText('Обновить активность').click();
-    await panel.getByText(/Пока недостаточно истории/).waitFor();
+    await page.evaluate(()=>{window.refreshFixture=next.activity={ok:false,pending:true,required:5000,target:5000,xp30:null};document.querySelector('dialog[open]').close();openPanel()});
+    await panel.getByText('Проверить активность').click();
+    await panel.getByText(/История неполная/).waitFor();
     assert.equal(await panel.getByText('Подтвердить участие').count(),0);
-    assert.equal(await panel.getByText('Обновить активность').count(),0);
-    await page.evaluate(()=>{delete window.refreshFixture;next.activity={ok:false,required:5000,target:5000,xp30:4150};document.querySelector('dialog').close();openPanel()});
+    assert.equal(await panel.getByText('Проверить активность').count(),0);
+    await panel.getByText('Запросить проверку').click();
+    await panel.getByText(/Заявка у администратора/).waitFor();
+    await page.evaluate(()=>{next.activity={ok:true,verifiedBy:'admin',xp30:0}});
+    await panel.getByText('Обновить статус').click();
+    await panel.getByText('Подтвердить участие').waitFor();
+    await page.evaluate(()=>{next.activity={ok:true,verifiedBy:'results',reportXp:5300,xp30:null};document.querySelector('dialog[open]').close();openPanel()});
+    await panel.getByText(/По отчётам за 30 дней/).waitFor();
+    assert.equal(await panel.getByText('Активный игрок').getAttribute('class'),'draw-rule is-met');
+    await panel.getByText('Подтвердить участие').waitFor();
+    await page.evaluate(()=>{delete window.refreshFixture;next.activity={ok:false,required:5000,target:5000,xp30:4150};document.querySelector('dialog[open]').close();openPanel()});
     const activity=panel.getByText('Активный игрок',{exact:true});
     assert.equal(await activity.getAttribute('class'),'draw-rule');
     if(process.env.XP_PREVIEW) await panel.screenshot({path:'tmp/xp-join.png'});
-    await panel.getByText('Обновить активность').click();
+    await panel.getByText('Проверить активность').click();
     if(process.env.XP_PREVIEW) await panel.screenshot({path:'tmp/xp-confirm.png'});
     assert.equal(await activity.getAttribute('class'),'draw-rule is-met');
     assert.equal(await panel.getByText('Подтвердить участие').count(),1);
-    await page.evaluate(()=>{delete next.activity;next.levelOk=false;document.querySelector('dialog').close();openPanel()});
+    await page.evaluate(()=>{delete next.activity;next.levelOk=false;document.querySelector('dialog[open]').close();openPanel()});
     await page.evaluate(()=>Object.assign(next,{levels:[{min:0}],needsBinding:false,linked:false,currentLevel:0,levelOk:true,gate:{ok:true}}));
     await page.getByText('Проверить условия').click();
     assert.doesNotMatch(await panel.innerText(),/Poker21/);
@@ -101,5 +110,28 @@ const code = source.slice(source.indexOf('  function openRaffleConditions('),sou
     assert.match(await panel.innerText(),/Побед: 8 · Выиграно 42.500 ₽/);
     await page.getByText("К розыгрышам").click();
     assert.equal(await panel.count(),0);
+    await page.addScriptTag({content:`
+      (()=>{
+        let rafflesIsAdmin=false;
+        const activeRaffleShortTitle=()=> 'Тест';
+        const fetch=async (_,opts)=>{
+          window.decision=JSON.parse(opts.body);
+          return {ok:true,items:decision.action==='activity-reviews'?[{field:'entry',id:'123456',reportXp:3300}]:[]};
+        };
+        ${source.slice(source.indexOf('  function renderActivityReviews('),source.indexOf('  var raffleParticipationArt;'))}
+        window.renderReviews=admin=>{
+          rafflesIsAdmin=admin;
+          renderActivityReviews([{id:'42',activityMode:'required',status:'active'}]);
+        };
+        renderReviews(false);
+      })();
+    `});
+    assert.equal(await page.locator('#raffleActivityReviews').count(),0);
+    await page.evaluate(()=>renderReviews(true));
+    await page.getByText(/Проверка активности/).click();
+    await page.getByText(/Poker21 123456/).waitFor();
+    await page.getByText('Подтвердить',{exact:true}).click();
+    await page.getByText(/Нет заявок/).waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.decision),{action:'decide-activity',raffleId:'42',field:'entry',decision:'approved'});
   } finally {await browser.close()}
 })();
