@@ -201,6 +201,9 @@ h2{font-size:clamp(15px,2.4dvh,23px);line-height:1.15;display:-webkit-box;-webki
 .info{font-size:14px;color:#f6e9cd}
 .done{border-radius:100px;margin-top:clamp(12px,3.8vh,42px);width:min(82%,356px);height:clamp(46px,6.7vh,60px);background:linear-gradient(#fff0ba,#e4b25c);border:1px solid #ffd879;color:#241705;font-size:17px;box-shadow:0 0 25px #e4ab4225,inset 0 2px #fff3cc;animation:rise .55s 3.95s both}
 .done:disabled{pointer-events:none}
+main>.skip{flex:none;width:min(82%,356px);height:clamp(46px,6.7vh,60px);margin-top:clamp(6px,1vh,12px);border-radius:100px;border:1px solid #b69156;background:linear-gradient(#102c24,#051510);color:#ffe5af;font-size:17px;box-shadow:inset 0 1px #ffffff12,0 4px 12px #0004}
+main>.skip:disabled{opacity:.55}
+main>.done{flex:none;margin-top:clamp(10px,2vh,22px)}
 .exit{animation:leave .34s both}
 @keyframes rise{from{opacity:0;transform:translateY(17px) scale(.91)}}
 @keyframes light{from{opacity:0}to{opacity:1}}
@@ -214,13 +217,13 @@ h2{font-size:clamp(15px,2.4dvh,23px);line-height:1.15;display:-webkit-box;-webki
 export async function prepare({kind,items},index,total){
  const history=kind==='history',n=items.length,h=items[0].history
  const sum=items.reduce((a,x)=>a+Math.round(x.history.results[0].reward*100),0)/100
- const d=document.createElement('dialog')
+ let d=document.createElement('dialog')
  d.className='aces-entry-cups'
  d.style.cssText='padding:0;border:none;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;background:#010605;color:#fff4d9;margin:auto;overscroll-behavior:contain'
- const title=history?'Последние победы':'Победа · 1 место'
+ const title=history?'Последние 5 кубков':'Победа · 1 место'
  d.setAttribute('aria-label',title)
  const host=document.createElement('div')
- d.append(host)
+ host.dataset.cupScene='';d.append(host)
  // app-push moves its update button into the topmost dialog. Keep it
  // available after dismissal without covering the sound control.
  const scope=document.createElement('style')
@@ -229,11 +232,12 @@ export async function prepare({kind,items},index,total){
  const root=host.attachShadow({mode:'open'})
  root.innerHTML=`<style>${css}</style><main>
  ${hall()}<div class="floor"></div><div class="light"></div><div class="light right"></div><div class="dust"></div><div class="veil"></div>
- <header><button class="sound"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path/></svg></button><span class="brand">TWO ACES</span><button class="skip">${history?'Закрыть':'Пропустить'}</button></header>
+ <header><button class="sound"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path/></svg></button><span class="brand">TWO ACES</span></header>
  <div class="title"><div class="ornament">♠</div><h1>${title}</h1>${history?'':'<h2></h2>'}<p class="nick"></p></div>
  <div class="stage">${n>=4?wreath(n):''}${items.map((_,i)=>pedestal(n,i)).join('')}</div>
  <div class="result"><p class="caption">${history?'Сумма выигрышей':'Выигрыш'}</p><p class="amount">0 ₽</p><p class="info"></p></div>
- <button class="done" disabled>${index<total?'Следующий кубок':'Готово'}</button></main>`
+ <button class="done" disabled>${history?'Смотреть по одному':index<total?'Следующий кубок':'Готово'}</button>
+ <button class="skip">Пропустить</button></main>`
  const q=s=>root.querySelector(s)
  if(!history)q('h2').textContent=h.tournament
  q('.nick').textContent=h.results[0].nick
@@ -254,8 +258,20 @@ export async function prepare({kind,items},index,total){
   await img.decode()
   img.parentElement.style.setProperty('--art','url("'+img.src+'")')
  }))
- return function show(){
-  document.body.append(d);d.showModal()
+ return function show(previous){
+  if(previous){
+   d=previous
+   d.setAttribute('aria-label',title)
+   q('.veil').remove()
+   d.querySelector('[data-cup-scene]').replaceWith(host)
+  }else{
+   document.body.append(d);d.showModal()
+   d.addEventListener('close',()=>{
+    const update=d.querySelector('#pokerAppUpdateButton')
+    if(update)document.body.append(update)
+    d.remove()
+   },{once:true})
+  }
   q('main').tabIndex=-1;q('main').style.outline='none';q('main').focus({preventScroll:true})
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
   const art=window.PokerHallTrophies.forItem(items[0]).split('?')[0]
@@ -275,19 +291,22 @@ export async function prepare({kind,items},index,total){
   animate(start)
   async function finish(action){
    if(closing)return
-   closing=true;stop();q('main').classList.add('exit')
+   closing=true;stop();cancelAnimationFrame(frame)
+   if(index<total){
+    done.disabled=true
+    done.textContent='Загружаем кубок…'
+    q('.skip').disabled=true
+    q('.sound').disabled=true
+    d.dispatchEvent(new Event('cup-next'))
+    return
+   }
+   q('main').classList.add('exit')
    if(!reduced)await pause(340)
    if(d.open)d.close(action)
   }
   q('.skip').onclick=()=>finish('skip')
   done.onclick=()=>finish('done')
   d.oncancel=e=>{e.preventDefault();finish('skip')}
-  d.addEventListener('close',()=>{
-   cancelAnimationFrame(frame)
-   const update=d.querySelector('#pokerAppUpdateButton')
-   if(update)document.body.append(update)
-   d.remove()
-  },{once:true})
   return d
  }
 }

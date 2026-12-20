@@ -1039,7 +1039,7 @@
             fill.addColorStop(0, "#fffdf3"); fill.addColorStop(1, "#e5decb");
             ctx.fillStyle = fill; ctx.strokeStyle = "#d8d0b9"; ctx.lineWidth = 1;
             ctx.shadowColor = "rgba(0,0,0,.48)"; ctx.shadowBlur = bounds.width * .016; ctx.shadowOffsetY = bounds.width * .012;
-            ctx.beginPath(); ctx.roundRect(0, 0, card.w, card.h, bounds.width * .014); ctx.fill();
+            ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(0, 0, card.w, card.h, bounds.width * .014); else ctx.rect(0, 0, card.w, card.h); ctx.fill();
             ctx.shadowColor = "transparent"; ctx.stroke(); ctx.fillStyle = card.ink;
             ctx.textAlign = "left"; ctx.textBaseline = "top";
             ctx.font = "900 " + bounds.width * .08 + "px Arial";
@@ -1174,7 +1174,7 @@
     canvas.dataset.hand = kind;
     canvas.setAttribute("aria-hidden","true");
     var ctx = canvas.getContext("2d");
-    if (!ctx || !ctx.roundRect) return;
+    if (!ctx) return;
     // Use the original 1200 × 600 coordinates, with at most two pixels per CSS pixel.
     var width = Math.min(1200, Math.ceil((hero.clientWidth || 600) * Math.min(window.devicePixelRatio || 1, 2)));
     canvas.width = width;
@@ -1241,7 +1241,8 @@
       ctx.rotate(angle);
       ctx.scale(scale*(flip==null ? 1 : Math.max(.015,Math.abs(flip))),scale);
       ctx.beginPath();
-      ctx.roundRect(-50,-70,100,140,11);
+      if (ctx.roundRect) ctx.roundRect(-50,-70,100,140,11);
+      else ctx.rect(-50,-70,100,140);
       ctx.fillStyle=flip<0 ? "#121113" : white;
       ctx.strokeStyle=light ? "#ffcc44" : "#dfc285";
       ctx.shadowColor="#ffba11";
@@ -2145,7 +2146,7 @@
     var ctx = canvas.getContext("2d");
     if (!ctx) return;
     hero.appendChild(canvas);
-    var start, frame, firstFrame;
+    var previous, frame, firstFrame, age = 0;
     var art = prepareDealDragons();
     var paths = [
       [700,248,635,123,843,121,918,195, 1010,282,881,357,791,324, 722,299,712,242,668,201],
@@ -2168,10 +2169,11 @@
       ctx.fillRect(x-r,y-r,2*r,2*r);
     }
     function draw(now) {
-      // Start at the first painted frame, even if the WebView was busy.
-      if (start == null) firstFrame = start = now;
-      if (!art.complete && now-firstFrame < 750) start = Math.max(start,now-150);
-      var age = Math.max(0,now-start);
+      // A stalled mobile WebView can skip the entire orbit between two frames.
+      if (previous == null) firstFrame = previous = now;
+      age += Math.max(0, Math.min(80, now - previous));
+      previous = now;
+      if (!art.complete && now - firstFrame < 750) age = Math.min(age, 150);
       if (age >= 1220 || !hero.contains(hand) || document.hidden) return stop();
       ctx.setTransform(1,0,0,1,-540,0);
       ctx.clearRect(540,0,600,508);

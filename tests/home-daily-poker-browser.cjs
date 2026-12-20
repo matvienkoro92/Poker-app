@@ -19,7 +19,7 @@ async function check(browser,width,win){
   const boardOnly=win && win[2]===0;
   const cards=win && win[1].split(' ').map(c=>card(c.slice(0,-1),
     {s:'spades',h:'hearts',c:'clubs',d:'diamonds'}[c.slice(-1)]));
-  const page=await browser.newPage({viewport:{width,height:800}});
+  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width,height:800}});
   page.setDefaultTimeout(5000);
   const reduced=width===440;
   await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
@@ -33,7 +33,7 @@ async function check(browser,width,win){
   await page.clock.install();
   await page.route('http://daily.test/**',async r=>{
     const url=new URL(r.request().url());
-    if(url.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><div id="app"><div class="view view--active" data-view="home">'+home+'</div>'+table+'</div>'});
+    if(url.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><div id="app"><div class="view view--active" data-view="home">'+home+'</div>'+table+'</div>'});
     if(url.pathname.includes('/daily-poker/')){
       requests.push(url.pathname.split('/').pop());
       if(delayed && requests.length===1)return gate.then(()=>r.fulfill({json:{ok:false,error:'offline'}}));
@@ -104,7 +104,8 @@ async function check(browser,width,win){
       };
     });
     const play=hero.locator('#dailyPokerPlayBtn');
-    for(let i=0;i<4;i++) await play.click();
+    if(win[0]==='straight') await page.evaluate(()=>{CanvasRenderingContext2D.prototype.roundRect=undefined;});
+    for(let i=0;i<4;i++) await play.tap();
     await page.clock.runFor(950);
     const lit=hero.locator('.deal-lit');
     assert.equal(await lit.count(),win[2],win[0]);
@@ -148,7 +149,7 @@ async function check(browser,width,win){
     return;
   }
   for(const count of [0,3,4,5]){
-    if(count===0){
+    if(count===0 && width!==390 && !reduced){
       const start=await hero.locator('#dailyPokerPlayBtn').evaluate(button=>{
         button.click();
         button.click();
@@ -158,7 +159,7 @@ async function check(browser,width,win){
       });
       assert.deepEqual(start,[true,true,reduced?'none':'deal-warmup']);
     }else{
-      await hero.locator('#dailyPokerPlayBtn').click();
+      await hero.locator('#dailyPokerPlayBtn').tap();
     }
     await hero.locator('#dailyPokerHoleCards .daily-poker-card__rank').first().waitFor();
     if(count===0){
@@ -219,6 +220,20 @@ async function check(browser,width,win){
     assert.equal(await hero.locator('.deal-scene').getAttribute('data-reaction'),count===5?(extra?'joy':'anger'):null);
     assert.equal(await board.locator('.daily-poker-card__rank').count(),count);
     assert.equal(await hero.locator('#dailyPokerAttemptsLeft').innerText(),extra?'117 бесплатных попыток':'0 бесплатных попыток');
+    if(count===0 && width===390){
+      await page.clock.runFor(280);
+      const pixels=()=>hero.locator('.deal-fire').evaluate(c=>
+        c.getContext('2d').getImageData(0,0,c.width,c.height).data.reduce((sum,v)=>sum+v,0));
+      const first=await pixels();
+      assert.ok(first>0);
+      await page.clock.fastForward(1400);
+      assert.notEqual(await pixels(),first);
+    }
+    if(count>0){
+      const names=await board.locator('.daily-poker-card--dealt').evaluateAll(cards=>
+        cards.map(c=>getComputedStyle(c).animationName));
+      assert.deepEqual(names,Array(count===3?3:1).fill(reduced?'deal-fade-in':'home-deal-face'));
+    }
     if(count===3 && openDetails){
       await page.evaluate(()=>{
         document.querySelectorAll('.view').forEach(v=>v.classList.toggle('view--active'));
