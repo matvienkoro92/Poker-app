@@ -476,7 +476,14 @@
   try{
    const data=await readCups(token);if(token!==revision)return;
    const items=(data.items||[]).slice().sort((a,b)=>b.history.results[0].reward-a.history.results[0].reward);
-   root.innerHTML=(items.length?'<header><div><button type="button" class="home-my-cups__all" data-cups-all>Все (<span>'+items.length+'</span>) →</button><button data-cups-step="-1" aria-label="Кубки левее">‹</button><button data-cups-step="1" aria-label="Кубки правее">›</button></div></header>':'')+(items.length?'<div class="home-my-cups__track" tabindex="0" aria-label="Кубки по убыванию выигрыша">'+items.map((item,i)=>'<button class="home-my-cups__item" data-cup-index="'+i+'" aria-label="'+esc(item.history.tournament+' · '+money(item.history.results[0].reward))+'"><img loading="'+(i<6?'eager':'lazy')+'" fetchpriority="'+(i<6?'high':'low')+'" decoding="async" width="144" height="180" src="'+esc(cupThumbnail(item))+'" alt=""><span>'+money(item.history.results[0].reward)+'</span></button>').join('')+'</div>':'<p>Выиграйте первый турнир от 100 ₽, чтобы у вас появился кубок</p>');root.hidden=false;
+   root.innerHTML=(items.length?'<header><div><button type="button" class="home-my-cups__all" data-cups-all>Все (<span>'+items.length+'</span>) →</button><button data-cups-step="-1" aria-label="Кубки левее">‹</button><button data-cups-step="1" aria-label="Кубки правее">›</button></div></header>':'')+(items.length?'<div class="home-my-cups__track" tabindex="0" aria-label="Кубки по убыванию выигрыша">'+items.map((item,i)=>{
+    const h=item.history,amount=money(h.results[0].reward);
+    const date=/^(\d{4})-(\d{2})-(\d{2})/.exec(h.date||'');
+    const short=date?date[3]+'.'+date[2]+'.'+date[1].slice(-2):'';
+    const label=h.tournament+' · '+amount+(date?' · '+date[3]+'.'+date[2]+'.'+date[1]:'');
+    return '<button class="home-my-cups__item" data-cup-index="'+i+'" aria-label="'+esc(label)+'"><img loading="'+(i<6?'eager':'lazy')+'" fetchpriority="'+(i<6?'high':'low')+'" decoding="async" width="144" height="180" src="'+esc(cupThumbnail(item))+'" alt=""><span>'+amount+'</span>'+
+      (date?'<time datetime="'+date[0]+'">'+short+'</time>':'')+'</button>';
+   }).join('')+'</div>':'<p>Выиграйте первый турнир от 100 ₽, чтобы у вас появился кубок</p>');root.hidden=false;
    if(data.canViewCupBonuses===true)mountWeekly(root,token,data);
    const track=root.querySelector('.home-my-cups__track');root.onclick=e=>{if(e.target.closest('[data-cups-all]')){showAll(items);return;}const cup=e.target.closest('[data-cup-index]'),step=e.target.closest('[data-cups-step]');if(cup)show(items[Number(cup.dataset.cupIndex)]);if(step)track.scrollBy({left:Number(step.dataset.cupsStep)*track.clientWidth*.75,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
   }catch(error){if(token!==revision)return;root.hidden=false;root.innerHTML='<p role="status">Не удалось загрузить кубки</p><button class="home-my-cups__retry" type="button">Повторить</button>';root.querySelector('button').onclick=load;console.warn('[home-cups]',error.message);}

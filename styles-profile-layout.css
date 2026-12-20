@@ -469,10 +469,11 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
   #homeMyCups {grid-row:3;margin:0 10px!important;position:relative;z-index:2;background:#030908;isolation:isolate}
   #homeMyCups header {justify-content:flex-end;margin:0}
   #homeMyCups [data-cups-all] {font:700 3.6cqw/1 system-ui;color:#ffda87;white-space:nowrap}
-  #homeMyCups .home-my-cups__track {padding:0;scroll-padding:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;border-radius:0;margin-top:-1cqw;background:url("./assets/player-hall/profile-shelf.svg") center 96% / 96% 8cqw no-repeat}
-  #homeMyCups .home-my-cups__item {flex:0 0 25%;width:25%;min-width:0;background:url("./assets/player-hall/profile-lamp.svg?v=2") center/100% 100% no-repeat!important}
+  #homeMyCups .home-my-cups__track {padding:0;scroll-padding:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;border-radius:0;margin-top:-2cqw;background:url("./assets/player-hall/profile-shelf.svg") center calc(96% - 4cqw) / 96% 8cqw no-repeat}
+  #homeMyCups .home-my-cups__item {flex:0 0 25%;width:25%;min-width:0;padding-top:1cqw;background:url("./assets/player-hall/profile-lamp.svg?v=2") center top/116% 105% no-repeat!important}
   #homeMyCups .home-my-cups__item img {height:22cqw;padding-top:2.6cqw;filter:brightness(1.14) drop-shadow(0 .4cqw .5cqw #000b);-webkit-box-reflect:below -.6cqw linear-gradient(transparent 80%,#0006)}
   #homeMyCups .home-my-cups__item span {position:relative;width:fit-content;max-width:98%;box-sizing:border-box;margin:-1cqw auto 0;z-index:1;background:#0d0c05;border:1px solid #ba8e3f;border-radius:2cqw;padding:.6cqw 1cqw;font-size:2.95cqw}
+  #homeMyCups .home-my-cups__item time {display:block;margin-top:.85cqw;color:#e0c799;font:600 2.85cqw/1.1 system-ui;font-variant-numeric:tabular-nums;text-align:center}
   #profileRatingTotal {grid-row:4}
   #profileRatingTotal:empty {display:none!important}
   .garage-showcase--profile {grid-row:5;margin:.7cqw 10px 0!important;width:auto!important;min-width:0}
