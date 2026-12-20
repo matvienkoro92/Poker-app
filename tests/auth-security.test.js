@@ -79,3 +79,14 @@ test("second owner Telegram account has admin, reports and bonus access by numer
   assert.equal(isAdminIdentity(ordinary, "tg_123456"), false);
   assert.equal(isAdminReportIdentity(ordinary, "tg_123456"), false);
 });
+
+test('cup bonuses are visible to both owner logins, never by Telegram username alone', () => {
+  const { hasCupBonusAccess } = require('../lib/player-hall-access');
+  const visible = identity => hasCupBonusAccess(identity, memberIdFromIdentity(identity));
+  assert.equal(visible({ id: 5053253480 }), true);
+  assert.equal(visible({ id: 388008256 }), true);
+  assert.equal(visible({ emailMemberId: 'email_owner', email: 'matvienkoro92@gmail.com' }), true);
+  assert.equal(visible({ id: 2144406710, telegramUsername: 'Roman1787443' }), false);
+  assert.equal(visible({ id: 123456, telegramUsername: 'Roman1787443' }), false);
+  assert.equal(visible({ vkId: 5053253480 }), false);
+});
