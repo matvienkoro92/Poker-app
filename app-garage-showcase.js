@@ -89,11 +89,26 @@ function prepareProfileIgnition(stage){
   off.textContent='⏻  Заглушить';
   off.hidden=true;
   view.querySelector('.profile-header-tools').append(off);
-  let ctx,buffer,source,gain,loading,spin,tail;
-  let running=true,visible=false;
+  let ctx,buffer,source,gain,loading,tail;
+  let running=true,visible=false,revPending=false;
   const car=()=>view.querySelector('#profilePublicHero .club-vehicle');
-  function stop(){
+  function rev(){
    if(!source)return;
+   revPending=false;
+   const now=ctx.currentTime;
+   // Retrigger from the current RPM without stacking engine sounds.
+   for(const [param,peak,idle] of [[source.playbackRate,1.88,1],[gain.gain,.94,.58]]){
+    const current=param.value;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(current,now);
+    param.linearRampToValueAtTime(peak,now+.20);
+    param.exponentialRampToValueAtTime(idle,now+.94);
+   }
+  }
+  function stop(){
+   revPending=false;
+   if(!source)return;
+   gain.gain.cancelScheduledValues(ctx.currentTime);
    gain.gain.setTargetAtTime(0,ctx.currentTime,.045);
    source.stop(ctx.currentTime+.22);
    source=null;
@@ -166,7 +181,8 @@ function prepareProfileIgnition(stage){
     gain.gain.value=.58;
     source.connect(gain).connect(ctx.destination);
     source.start();
-   }catch{loading=null;source=null}
+    if(revPending)rev();
+   }catch{loading=null;source=null;revPending=false}
   }
   function sync(){
    const current=car();
@@ -178,23 +194,18 @@ function prepareProfileIgnition(stage){
    if(available)current.classList.toggle('ignition-wait',!running);
    const ready=chip.closest('[data-level-state="ready"]');
    if(available&&ready){
-    chip.setAttribute('role','button');
-    chip.tabIndex=0;
     chip.setAttribute('aria-label','Уровень '+chip.textContent.trim()+(running?' · Крутить фишку':' · Завести машину'));
-   }else if(chip.hasAttribute('role')){
-    chip.removeAttribute('role');chip.removeAttribute('tabindex');
-    if(ready)chip.removeAttribute('aria-label');
+   }else if(ready){
+    chip.removeAttribute('aria-label');
    }
    if(!visible||!running)stop();else play();
   }
   function start(){
    if(!chip.matches('[role="button"]'))return;
-   spin?.cancel();
-   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    spin=chip.animate([{transform:'rotate(0)'},{transform:'rotate(720deg)'}],{duration:940,easing:'cubic-bezier(.16,.66,.2,1)'});
+   revPending=true;
    running=true;sync();
+   if(revPending)rev();
   }
-  function key(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)start()}}
   off.onclick=e=>{
    e.stopPropagation();
    running=!running;
@@ -202,7 +213,6 @@ function prepareProfileIgnition(stage){
    if(!running)shutdown();
   };
   chip.addEventListener('click',start);
-  chip.addEventListener('keydown',key);
   const unlock=()=>{if(ctx?.state!=='running')play()};
   const observer=new MutationObserver(sync);
   observer.observe(view,{attributes:true,attributeFilter:['class']});
@@ -216,7 +226,6 @@ function prepareProfileIgnition(stage){
    visible=false;cancelTail();stop();ctx?.close().catch(()=>{});
    observer.disconnect();off.remove();
    chip.removeEventListener('click',start);
-   chip.removeEventListener('keydown',key);
    document.removeEventListener('click',unlock);
    document.removeEventListener('visibilitychange',sync);
   }};

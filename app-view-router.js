@@ -898,10 +898,48 @@ function initializeProfileContent() {
   initProfileChatPush();
 }
 
+function profileClubSceneReady(root) {
+  var level = root.querySelector("#profilePublicStatusSection")?.dataset.levelState;
+  var cups = root.querySelector("#homeMyCups");
+  if (!level || level === "loading" || !cups || cups.hidden || cups.querySelector('[role="status"]')) return false;
+  if (level === "ready" && !root.querySelector("#profileActivity:not([hidden]) #profileActivityValue")?.textContent.trim()) return false;
+  if (!root.querySelector("#profilePublicRatingArt.garage-profile-character-ready") ||
+      !root.querySelector("#profilePublicHero .club-vehicle canvas")) return false;
+  return Array.from(cups.querySelectorAll("img")).slice(0, 4).every(function (img) { return img.complete; });
+}
+
+function waitForProfileClubScene(root) {
+  function outsideClub() {
+    return document.body.dataset.view !== "profile" ||
+      root.querySelector("#profileClubTabBtn")?.getAttribute("aria-selected") === "false";
+  }
+  if (outsideClub() || (typeof pokerProfileAuthState === "function" && pokerProfileAuthState().isGuest) ||
+      profileClubSceneReady(root)) return;
+  pokerShowSectionLoadingOverlay("profile");
+  var overlay = document.getElementById("pokerSectionLoadingOverlay");
+  if (!overlay || overlay.dataset.loadingView !== "profile") return;
+  var deadline = Date.now() + 2500;
+  var timer = setTimeout(check, 1000);
+  function cleanup() {
+    clearTimeout(timer);
+    pokerSectionLoadingStopWaiting = null;
+  }
+  pokerSectionLoadingStopWaiting = cleanup;
+  function check() {
+    if (pokerSectionLoadingStopWaiting !== cleanup) return;
+    if (outsideClub() || Date.now() >= deadline || profileClubSceneReady(root)) {
+      pokerHideSectionLoadingOverlay("profile");
+      return;
+    }
+    timer = setTimeout(check, 80);
+  }
+}
+
 function bindProfileWhenReady(root, scripts) {
   if (!root) return;
   var visit = (root.profileVisit || 0) + 1;
   root.profileVisit = visit;
+  waitForProfileClubScene(root);
   if (!scripts) { initializeProfileContent(); return; }
   var firstAction = null;
   function rememberAction(event) {

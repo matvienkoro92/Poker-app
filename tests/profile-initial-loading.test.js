@@ -38,3 +38,41 @@ test('hung profile request times out even when fetch does not settle', async () 
   await assert.rejects(request, /timed out/);
   assert.equal(aborted, true);
 });
+
+test('club profile waits for the first scene together, skips warm visits and bounds missing content', () => {
+  const source = fs.readFileSync('app-view-router.js', 'utf8');
+  const body = source.slice(source.indexOf('function profileClubSceneReady('), source.indexOf('function bindProfileWhenReady('));
+  let now=0, next, visible=false, car=false;
+  const image={complete:false};
+  const root={querySelector(selector){
+    if(selector==='#profilePublicStatusSection')return {dataset:{levelState:'ready'}};
+    if(selector==='#homeMyCups')return {querySelector:()=>null,querySelectorAll:()=>[image]};
+    if(selector.includes('ActivityValue'))return {textContent:'42'};
+    if(selector.includes('character-ready'))return {};
+    if(selector.includes('club-vehicle'))return car;
+    return null;
+  }};
+  const ctx=vm.createContext({
+    root,document:{body:{dataset:{view:'profile'}},getElementById:()=>({dataset:{loadingView:'profile'}})},
+    Date:{now:()=>now},setTimeout(fn,delay){next=()=>{now+=delay;fn()};},clearTimeout(){next=null},
+    pokerShowSectionLoadingOverlay(){visible=true},
+    pokerHideSectionLoadingOverlay(){visible=false;ctx.pokerSectionLoadingStopWaiting()}
+  });
+  vm.runInContext(body,ctx);
+  ctx.waitForProfileClubScene(root);
+  assert.equal(visible,true);
+  car=true;
+  next();
+  assert.equal(now,1000);
+  assert.equal(visible,true);
+  image.complete=true;
+  next();
+  assert.equal(visible,false);
+  ctx.waitForProfileClubScene(root);
+  assert.equal(visible,false);
+  car=false;
+  ctx.waitForProfileClubScene(root);
+  now+=2500;
+  next();
+  assert.equal(visible,false);
+});

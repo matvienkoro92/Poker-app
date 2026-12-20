@@ -1213,6 +1213,30 @@ function profilePublicShowcaseApplyStatus(status) {
   return typeof window.pokerPreserveProfileScrollDuringUpdate === "function" ? window.pokerPreserveProfileScrollDuringUpdate(update) : update();
 }
 
+// The level chip is interactive even before the garage finishes rendering.
+function bindProfileLevelChip(chip) {
+  if (chip.dataset.spinBound) return;
+  chip.dataset.spinBound = "1";
+  var spin;
+  chip.addEventListener("click", function () {
+    if (!chip.closest('[data-level-state="ready"]')) return;
+    if (spin) spin.cancel();
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var frames = reduced
+      ? [{ transform: "rotate(0deg)" }, { transform: "rotate(12deg)" }, { transform: "rotate(0deg)" }]
+      : [{ transform: "rotate(0deg)" }, { transform: "rotate(720deg)" }];
+    spin = chip.animate(frames, {
+      duration: reduced ? 240 : 940,
+      easing: reduced ? "ease-in-out" : "cubic-bezier(.16,.66,.2,1)"
+    });
+  });
+  chip.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    if (!event.repeat) chip.click();
+  });
+}
+
 function profilePublicShowcaseApplyStatusContent(status) {
   profilePublicShowcaseStatus = status?.loadFailed ? null : status || null;
   profileRenderLevelRewards(status);
@@ -1285,6 +1309,14 @@ function profilePublicShowcaseApplyStatusContent(status) {
   if (pointsBtn) {
     pointsBtn.hidden = false;
     pointsBtn.textContent = "Как получить уровень";
+  }
+  if (hasLevel) {
+    bindProfileLevelChip(levelText);
+    levelText.setAttribute("role", "button");
+    levelText.tabIndex = 0;
+  } else {
+    levelText.removeAttribute("role");
+    levelText.removeAttribute("tabindex");
   }
   if (levelState === "loading" || levelState === "error") {
     profileReviewInviteSync(false);
