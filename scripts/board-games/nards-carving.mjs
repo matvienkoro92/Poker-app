@@ -2,12 +2,12 @@ import Rails from '../../lib/nards-rails.js';
 import Equipment from '../../lib/nards-equipment.js';
 
 export const {NARDS_RAILS,nardsRail}=Rails;
-export function paintNardsRails(table,equipment){
- const material=Equipment.NARDS_INTERIORS.find(x=>x.id===equipment.nardsInterior)||Equipment.NARDS_BOARDS.find(x=>x.id===equipment.nardsBoard)||Equipment.NARDS_BOARDS[0];
+export function paintNardsRails(table,equipment,prize){
+ const material=prize?.rail?prize:Equipment.NARDS_INTERIORS.find(x=>x.id===equipment.nardsInterior)||Equipment.NARDS_BOARDS.find(x=>x.id===equipment.nardsBoard)||Equipment.NARDS_BOARDS[0];
  for(const [key,value]of Object.entries({base:material.frame,metal:material.accent||material.light,face:material.dark}))table.style.setProperty('--nards-home-'+key,value);
  table.dataset.railsHidden=String(equipment.nardsRailsHidden===true);
  for(const side of ['Top','Bottom'])table.dataset['rail'+side]=nardsRail(equipment['nardsRail'+side]).id;
- for(const side of ['Top','Bottom'])table.style.setProperty('--nards-rail-'+side.toLowerCase(),'url("'+nardsRail(equipment['nardsRail'+side]).image+'")');
+ for(const side of ['Top','Bottom'])table.style.setProperty('--nards-rail-'+side.toLowerCase(),'url("'+(prize?.rail||nardsRail(equipment['nardsRail'+side]).image)+'")');
 }
 
 // Decorative wells never intercept a legal point's click target.

@@ -40,6 +40,8 @@ export function buildVilla({scene,textures,label,box:rawBox,cylinder:rawCylinder
  for(const [x,z,w,d]of [[-22,0,.55,32],[22,0,.55,32],[-13,-16,18,.55],[13,-16,18,.55],[-12.5,16,19,.55],[5,16,4,.55],[21,16,2,.55]]){if(Math.abs(x)===22){B('plaster',x,2.05,z,w,4.1,d);B('plaster',x,5.15,z,w,.5,d);}else if(z===-16||(z===16&&w>15)){B('plaster',x,.4,z,w,.8,d);B('plaster',x,5.1,z,w,.6,d);}else B('plaster',x,2.7,z,w,5.4,d);B('dark',x,.4,z,w+.09,.8,d+.09);B('gold',x,1.05,z,w+.1,.04,d+.1);B('dark',x,5.35,z,w+.25,.24,d+.25);}
  // Side façades have high glazing, deep pilasters, planting and stone bases.
  for(const side of [-1,1]){for(const zz of [-12,-4,4,12]){B('glass',side*22,4.5,zz,.07,.8,7.4);B('dark',side*22.08,4.1,zz,.12,.08,7.5);B('gold',side*22.1,4.91,zz,.08,.04,7.5);}for(const zz of [-16,-8,0,8,16]){B('dark',side*22.25,2.65,zz,.42,5.3,.65);B('gold',side*22.48,2.65,zz,.04,4.8,.035);}B('stone',side*22.12,.48,0,.12,.9,31.7);for(const zz of [-12,-4,4,12]){B('stone',side*23.7,.2,zz,1.6,.4,4.5);plant(side*23.7,zz,.8);}}
+ residenceUpgrades(hall,B,C,S,ring,sign,m,textures)
+ estateFinish(hall,B,sign)
  // A covered front portico makes the main house entrance distinct from the garage.
  B('dark',0,4.8,18,7.5,.28,5);B('wood',0,4.62,18,7.3,.08,4.7);B('gold',0,4.91,20.5,7.5,.045,.06);for(const xx of [-3.3,3.3]){B('dark',xx,2.35,19.6,.27,4.7,.27);B('gold',xx,2.35,19.6,.29,.045,.29);}C('light',0,4.5,18.5,.32,.06);
  // Front facade overlays: framed dark glazing, stone pilasters and brass sconces.
@@ -126,4 +128,169 @@ export function buildVilla({scene,textures,label,box:rawBox,cylinder:rawCylinder
  const interior=createInteriorProximity(()=>{void guests.load();return Promise.all([awards.load(),loadFurniture(),hallFinish.userData.loadArt()]);},{x:VILLA.x,z:VILLA.z,disposed:()=>!!root.userData.disposed});
  root.userData.loadInterior=interior.ensure;
  let alpha=1,inside=false;return {root,roof,ready:Promise.resolve(),loadInterior:interior.ensure,update(position,dt,intro=false){interior.update(position);inside=!intro&&villaInteriorAt(position,inside?.65:0);if(inside)guests.update(dt);hallKey.visible=inside;alpha=T.MathUtils.damp(alpha,inside?0:1,9,dt);roof.visible=alpha>.015;roofMaterial.opacity=alpha;roofMaterial.depthWrite=false;return inside;},get status(){return {interiorState:interior.state,inside,roofVisible:roof.visible,roofOpacity:alpha,awards:awards.count};}};
+}
+
+
+function residenceUpgrades(hall,B,C,S,ring,sign,m,textures){
+ const level=Number(hall?.level)||0
+ if(level<5)return
+ const nick=Array.from(String(hall?.nick||'').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,22).join('')
+ if(nick&&!hall?.absolute){
+  B('gold',0,4.78,20.54,4.15,.59,.07)
+  sign(nick,0,4.78,20.59,4.08,.54)
+ }
+ if(nick&&hall?.absolute)sign(nick,5.11,1.63,16.59,3.05,.48)
+ if(level>=10){
+  for(const x of [-3.3,3.3]){
+   B('light',x,2.52,19.755,.065,3.3,.04)
+   for(const y of [.5,4.15])B('gold',x,y,19.6,.37,.11,.37)
+  }
+  B('light',0,4.58,20.4,6.35,.055,.05)
+ }
+ if(level>=15){
+  for(const side of [-1,1]){
+   const x=side*2.52
+   C('gold',x,1.08,-8,.45,.055)
+   S('felt',x,1.49,-8.56,.81,.78,.26)
+   S('gold',x,1.51,-8.421,.085,.085,.04)
+  }
+  ring('gold',0,.635,-4.6,1.49,Math.PI/2)
+ }
+ if(level>=20){
+  for(const y of [.28,1.99])B('gold',18.88,y,-10.5,.06,.085,6.96)
+  for(let i=0;i<19;i++)B('dark',18.88,1.12,-13.75+i*.36,.055,1.61,.14)
+  B('light',18.84,2.12,-10.5,.035,.04,6.85)
+ }
+ // Thin illuminated insets fixed to existing walls. No floor collisions.
+ function inset(id,x,y,z,w,h,angle){
+  const front=distance=>[x+Math.sin(angle)*distance,y,z+Math.cos(angle)*distance]
+  B('dark',x,y,z,w+.32,h+.32,.2,angle)
+  B('gold',...front(.115),w+.12,h+.12,.045,angle)
+  const key='estate'+id
+  const screen=m.light.clone()
+  screen.color.set(0x000000);screen.emissive.set(0xffffff);screen.emissiveIntensity=.9
+  m[key]=screen
+  const map=m.roof.map.clone()
+  map.repeat.set(id===1?.59:.84,1);map.offset.set(id===1?.09:.08,0)
+  map.colorSpace='srgb';textures.push(map)
+  const image=new Image()
+  image.onload=()=>{
+   // A texture clone shares its source with the roof. Replace it before upload.
+   screen.emissive.set(0xffffff)
+   map.source=new map.source.constructor(image)
+   map.needsUpdate=true;screen.emissiveMap=map;screen.needsUpdate=true
+  }
+  image.onerror=()=>screen.emissive.set(0x183932)
+  screen.emissive.set(0x183932)
+  image.src='./villa-collections/estate-'+id+'.webp'
+  B(key,...front(.15),w,h,.035,angle)
+ }
+ if(level>=25){
+  B('stone',0,1.04,-.015,6.25,2,.22)
+  inset(2,0,1,-.16,4.9,.78,Math.PI)
+  B('gold',0,1.95,-.14,6.35,.067,.4)
+ }
+ if(level>=30){
+  for(const z of [-19.68,-16.32])B('light',8,.213,z,13.55,.026,.047)
+  for(const x of [1.25,14.75])B('light',x,.213,-18,.047,.026,3.33)
+ }
+ if(level>=35){
+  for(const x of [-9,-3]){
+   C('dark',x,2.01,-20,.075,4)
+   C('gold',x,3.95,-20,.109,.13)
+  }
+  for(const z of [-20,-16.7])B('wood',-6,4.11,z,6.44,.21,.18)
+  for(let i=0;i<=12;i++)B('wood',-9+i*.5,4.25,-18.35,.17,.16,3.9)
+  for(const x of [-8,-6,-4]){
+   C('gold',x,3.71,-18,.027,.75);S('light',x,3.29,-18,.32,.38,.32)
+  }
+ }
+ if(level>=40){
+  inset(0,-21.54,2.72,8.5,9.3,1.78,Math.PI/2)
+  for(const y of [1.58,3.87])B('wood',-21.48,y,8.5,.61,.21,9.85)
+ }
+ if(level>=45){
+  inset(1,0,3.37,-.04,5.75,2.13,Math.PI)
+  for(const x of [-3,3])B('rubber',x,3.4,-.23,.16,1.98,.12)
+ }
+ if(level>=50){
+  for(const x of [-2.4,2.4])B('gold',x,.057,18,.055,.018,3.28)
+  for(const x of [-19,-14,-9]){
+   B('stone',x,.91,16.51,3.93,.16,.51)
+   for(const dx of [-1.57,1.57])B('gold',x+dx,2.8,16.49,.045,3.45,.07)
+  }
+ }
+ if(level>=60){
+  for(const x of [-3.54,3.54]){
+   B('wood',x,1.54,-8,.56,.11,2.6)
+   B('gold',x,1.475,-8,.58,.04,2.64)
+   C('dark',x,1.635,-7.3,.19,.075)
+  }
+  B('leather',0,1.44,-8.62,2.62,.65,.31)
+ }
+ if(level>=70){
+  for(const x of [10,18]){
+   for(const dx of [-2.9,2.9])B('light',x+dx,4.78,9,.095,.07,12)
+   for(const z of [3,15])B('light',x,4.78,z,5.88,.07,.095)
+  }
+ }
+ if(level>=80){
+  // Water wall between the windows, flush with the planter strip.
+  for(const x of [-16.5,-11.5]){
+   B('stone',x,2.34,16.49,1.08,4.05,.27)
+   B('water',x,2.42,16.65,.85,3.55,.06)
+   for(const dx of [-.46,.46])B('gold',x+dx,2.43,16.69,.035,3.57,.04)
+   for(let j=0;j<7;j++){
+    const dx=(j-3)*.116
+    C('glass',x+dx,2.55,16.73,.038,3.18)
+    S('glass',x+dx,.979,16.73,.14,.12,.17)
+   }
+   for(const dx of [-.48,.48])S('green',x+dx,1.02,16.98,.31,.39,.39)
+   B('gold',x,.84,17.2,1.3,.045,.055)
+   B('light',x,.28,17.2,1.13,.027,.04)
+   B('gold',x,4.23,16.7,.98,.08,.23)
+   B('light',x,4.15,16.71,.86,.04,.05)
+   B('stone',x,.48,16.74,1.29,.87,.89)
+   B('water',x,.93,16.74,1.12,.06,.73)
+  }
+ }
+ if(level>=90){
+  for(const x of [-21.5,-6.8,20.5]){
+   for(const dx of [-.25,.25])B('gold',x+dx,2.7,16.81,.06,5.12,.05)
+   B('stone',x,.33,16.48,.93,.67,.91)
+   B('gold',x,.69,16.48,.97,.06,.95)
+  }
+  for(const x of [-12.5,13.5])B('light',x,5.34,16.79,13.45,.05,.05)
+ }
+ if(level>=100){
+  B('dark',5.11,2.8,16.4,3.16,1.78,.22)
+  for(const y of [1.99,3.61])B('gold',5.11,y,16.54,3.02,.04,.05)
+  sign('LEGEND',5.11,3.06,16.58,2.85,.57)
+  sign('100',5.11,2.44,16.58,1.18,.45)
+ }
+}
+
+function estateFinish(hall,B,sign){
+ const level=hall?.level||0
+ // Kitchen and garage thresholds stay clear of all floor decorations.
+ if(level>=20)for(const x of [-1,1])B('light',x*5.79,4.52,14,.04,.055,3.8)
+ if(level>=40)for(const x of [-1,1])B('gold',x*5.79,1.3,14,.05,.05,3.8)
+ if(level>=60)for(const x of [-1,1])B('gold',x*3.3,2.4,19.75,.09,4.4,.035)
+ if(level>=80)for(const x of [-19,-14,-9])B('light',x,1.08,16.46,3.4,.055,.05)
+ if(level>=100)B('light',13.5,5.38,16.74,12.9,.05,.05)
+ if(hall?.absolute!==true)return
+ // Crown canopy, eight brass rays and a double inlaid runner at the entrance.
+ for(let i=0;i<3;i++){
+  B('dark',0,5.04+i*.2,20.28,8.2-i*1.6,.2,.62)
+  B('gold',0,5.13+i*.2,20.61,8.2-i*1.6,.05,.05)
+ }
+ for(const side of [-1,1]){
+  for(let i=0;i<4;i++)B('gold',side*(3.11+i*.116),2.3,19.82,.05,4.54,.06)
+  for(const x of [1.76,1.9])B('gold',side*x,.105,10,.045,.014,11)
+  B('light',side*2.7,4.56,18,.075,.05,4.5)
+ }
+ B('dark',0,4.78,20.64,5.6,.69,.08)
+ sign('ABSOLUTE   /   8 · 8',0,4.78,20.7,5.3,.52)
+ B('felt',0,.088,10,4,.02,11)
+ for(let i=0;i<8;i++)B('gold',(i-3.5)*.4,.106,14.9,.18,.016,.18,Math.PI/4)
 }
