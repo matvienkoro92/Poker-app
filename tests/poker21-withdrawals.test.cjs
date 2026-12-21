@@ -20,7 +20,8 @@ test('non-USDT withdrawals automatically enter the cabinet and share the admin r
   t.mock.method(redis,'pipeline',async ([command])=>{
     if(command[0]==='GET')return [{result:JSON.stringify(state)}];
     const pos=3+command[2];
-    assert.equal(command[pos],JSON.stringify(state));
+    assert.match(command[1],/redis\.sha1hex\(redis\.call\('GET',KEYS\[1\]\)/);
+    assert.equal(command[pos],require('../lib/deposit-ledger-version').versionOf(JSON.stringify(state)));
     if(command[2]>=2){const notice=JSON.parse(command[pos+2]);assert.equal(notice.amountCents,900000);assert.equal(notice.clubId,'123');}
     if(command[2]===3)files.set(command[5],command[pos+3]);
     state=JSON.parse(command[pos+1]);return [{result:1}];
@@ -225,7 +226,8 @@ test('two clubs see the latest remainder and cancellation restores only the firs
   t.mock.method(redis,'pipeline',async ([command])=>{
     if(command[0]==='GET')return [{result:JSON.stringify(state)}];
     const pos=3+command[2];
-    assert.equal(command[pos],JSON.stringify(state));
+    assert.match(command[1],/redis\.sha1hex\(redis\.call\('GET',KEYS\[1\]\)/);
+    assert.equal(command[pos],require('../lib/deposit-ledger-version').versionOf(JSON.stringify(state)));
 
     if(command[2]===3)files.set(command[5],command[pos+3]);
     state=JSON.parse(command[pos+1]);return [{result:1}];
