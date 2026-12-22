@@ -563,7 +563,7 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
         send(response)
       }catch(err){send({error:err.message||'Ошибка сохранения'})}finally{busy=false}
     }
-    f.src='./villa-collections/index.html'
+    f.src='./villa-collections/index.html?v=weekly-5'
     d.append(f,close);document.body.append(d);window.addEventListener('message',receive)
     d.addEventListener('close',()=>{window.removeEventListener('message',receive);d.remove()},{once:true});d.showModal()
   }
@@ -667,7 +667,7 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       if(added<=0)return
       const first=!old.counts[i],gold=i===7&&old.counts[i]<2&&count>=2
       list.push({i,title:prizeNames[i],cup:cupDays[i],caption:'Побед в серии · '+count,
-        text:i<7?(first?'Все 13 наград открыты. Примерь платиновый образ, выбери перстень и автомобиль серии V.':'Ещё одна победа в серии. Все 13 наград уже открыты.'):[first?'Открыты машина, образ, перстень и игровой комплект.':'',i===7&&first?'Также доступны часы, трон и оформление Royal.':'',gold?'Открыты золотая окраска и золотой перстень.':'',old.counts[i]<3&&count>=3?(i===7?'Открыто купе Royal.':'Открыт платиновый образ.'):'',old.counts[i]<5&&count>=5?(i===7?'Открыта яхта Royal.':'Открыт автомобиль серии V.'):'',!first&&!gold?'Победа добавлена в коллекцию.':''].filter(Boolean).join(' '),
+        text:i<7?(count>=3?'Открыты все 5 наград. На костюме появилась новая звезда.':count===2?'Открыт браслет серии.':'Открыты перстень, костюм и машина серии V.'):[first?'Открыты машина, образ, перстень и игровой комплект.':'',i===7&&first?'Также доступны часы, трон и оформление Royal.':'',gold?'Открыты золотая окраска и золотой перстень.':'',old.counts[i]<3&&count>=3?(i===7?'Открыто купе Royal.':'Открыт платиновый образ.'):'',old.counts[i]<5&&count>=5?(i===7?'Открыта яхта Royal.':'Открыт автомобиль серии V.'):'',!first&&!gold?'Победа добавлена в коллекцию.':''].filter(Boolean).join(' '),
         car:first||gold||(i===7&&count>=5),bracelets:added,previous:old.counts[i],count})
     })
     // Ordinary wins have their own per-tournament entry receipts.
@@ -720,7 +720,8 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
     try{local=JSON.parse(localStorage.getItem(key)||'null')}catch{}
     const old=JSON.stringify(local)===JSON.stringify(now)?local:c.seen||local
     const returning=Array.isArray(old?.counts)&&old.counts.length===8&&Array.isArray(old.months)
-    const list=returning?prizeEvents(now,old,data):[]
+    // The dedicated weekly ceremony has its own server receipts.
+    const list=returning?prizeEvents(now,old,data).filter(a=>!(a.i<7&&a.count<=3)):[]
     const save=()=>{
       c.seen=now
       try{localStorage.setItem(key,JSON.stringify(now))}catch{}
@@ -803,12 +804,18 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       if(a.i>=0&&a.i<7){
         const strip=document.createElement('div')
         strip.style.cssText='display:flex;justify-content:center;flex-wrap:wrap;margin-bottom:12px'
-        const names=['Машина','Образ','Перстень','Кий','Бильярдный стол','Нарды','Фишки','Шахматы','Рамка','Золотой перстень','Золотая окраска','Платиновый образ','Серия V']
-        ;names.forEach((name,j)=>{
+        for(const [tier,slot,title] of [[2,'seriesBand','Браслет'],[3,'seriesChain','Цепь чемпиона']]){
+          if(a.count<tier||a.previous>=tier)continue
+          const image=new Image()
+          image.src='./villa-collections/'+slot+'-'+a.i+'.webp'
+          image.alt=title;image.style.cssText='width:56px;height:56px;object-fit:contain';strip.append(image)
+        }
+        ;[[9,'Золотой перстень'],[11,'Платиновый образ'],[12,'Машина серии V']].forEach(([j,name])=>{
           if(a.previous>0)return
           const item=document.createElement('span')
-          item.setAttribute('role','img');item.setAttribute('aria-label',names[j])
+          item.setAttribute('role','img');item.setAttribute('aria-label',name)
           item.style.cssText=`width:56px;height:56px;background:url("./villa-collections/weekly-${a.i}.webp") ${j%4*100/3}% ${Math.floor(j/4)*100/3}%/400% 400% no-repeat`
+          if(a.i>=0&&a.i<7&&(j===2||j===9))item.style.background=`url("./villa-collections/weekly-hd-rings.webp") ${a.i%4*100/3}% ${(Math.floor(a.i/4)+(j===2?2:0))*100/3}%/400% 400% no-repeat`
           if(a.i>=0&&a.i<7&&[0,10,12].includes(j))item.style.background=`center/contain no-repeat url("./villa-collections/fleet-${a.i}-${j}.webp")`
           if(a.i===4&&(j===1||j===11))item.style.background=`center/contain no-repeat url("./villa-collections/knockout-500-${j}.webp")`
           strip.append(item)
@@ -820,7 +827,9 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
         const studio=window.PokerGarage
         if(studio){
           const look={...data.garage.loadout,villaJewels:{arms:[[1],[]],ring:a.i??null,gold:a.i<7||data.collections.counts[a.i]>=2}}
-          if(a.i!=null)look.villaKit={...look.villaKit,outfit:a.i}
+          if(a.i!=null)look.villaKit={...look.villaKit,outfit:a.i,...(a.i<7?{platinum:a.i}:{})}
+          if(a.i<7&&a.count>=2)look.villaKit.seriesBand=a.i
+          if(a.i<7&&a.count>=3)look.villaKit.seriesChain=a.i
           Promise.all([look.villaKit?.outfit!=null?studio.loadWardrobe(look):null,a.car?studio.prizeCar(a.i,data.garage.stats.level,a.i<7||a.count>=5,a.i===7&&a.count===2):null]).then(async ([,car])=>{
             if(!stage.isConnected)return
             const dressed=look.villaKit?.outfit!=null

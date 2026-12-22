@@ -109,7 +109,7 @@
    return dialog.returnValue;
   }
   async function run(){
-   const {pending,accountId,cups,honors=[]}=await request({action:'prizes-entry'});
+   const {pending,accountId,cups,honors=[],weeklyAwards=[]}=await request({action:'prizes-entry'});
    if(!valid())return;
    const firstCup=cups?.wins?.[0]||cups?.history?.[0];
    // Fetch the first artwork alongside the scene module and earlier awards.
@@ -135,12 +135,28 @@
      }
     }
    }
+   let weeklyHall;
+   if(weeklyAwards.length&&valid()&&window.pokerPresentWeeklyAwards){
+    if(blocked()||window.pokerWeeklyDialogOpen?.()){again=true;return}
+    try{
+     const {hall}=await request({action:'get'});
+     if(!valid()||hall?.accountId!==accountId)return;
+     if(blocked()||window.pokerWeeklyDialogOpen?.()){again=true;return}
+     weeklyHall=hall;
+     const catalog=window.pokerPresentWeeklyAwards(hall,weeklyAwards,valid);
+     if(catalog)await waitForClose(catalog);
+    }catch(error){
+     if(!valid())return;
+     if(!firstCup)throw error;
+     // Keep the award pending and continue with the already loaded cups.
+    }
+   }
    if(pending&&valid()){
    if(blocked()){again=true;return}
     try{
      await window.pokerEnsureScriptDomains(['prize-presentation','reward-catalogs']);
      if(!valid())return;
-     const {hall}=await request({action:'get'});
+     const hall=weeklyHall||(await request({action:'get'})).hall;
      if(!valid()||hall?.accountId!==accountId)return;
      if(blocked()){again=true;return}
      if(window.pokerPresentNewPrizes?.(hall)){

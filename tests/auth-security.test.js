@@ -80,13 +80,12 @@ test("second owner Telegram account has admin, reports and bonus access by numer
   assert.equal(isAdminReportIdentity(ordinary, "tg_123456"), false);
 });
 
-test('cup bonuses are visible to both owner logins, never by Telegram username alone', () => {
-  const { hasCupBonusAccess } = require('../lib/player-hall-access');
-  const visible = identity => hasCupBonusAccess(identity, memberIdFromIdentity(identity));
-  assert.equal(visible({ id: 5053253480 }), true);
-  assert.equal(visible({ id: 388008256 }), true);
-  assert.equal(visible({ emailMemberId: 'email_owner', email: 'matvienkoro92@gmail.com' }), true);
-  assert.equal(visible({ id: 2144406710, telegramUsername: 'Roman1787443' }), false);
-  assert.equal(visible({ id: 123456, telegramUsername: 'Roman1787443' }), false);
-  assert.equal(visible({ vkId: 5053253480 }), false);
+test('cup bonuses are available to all authenticated members without granting pilot access', () => {
+  const { hasCupBonusAccess,hasPlayerHallPilotAccess } = require('../lib/player-hall-access');
+  for(const identity of [{id:5053253480},{id:123456},{vkId:5053253480},{emailMemberId:'email_player'}]){
+    assert.equal(hasCupBonusAccess(identity,memberIdFromIdentity(identity)),true);
+    assert.equal(hasPlayerHallPilotAccess(identity),false);
+  }
+  assert.equal(hasCupBonusAccess(null,null),false);
+  assert.equal(hasCupBonusAccess({},'guest_42'),false);
 });

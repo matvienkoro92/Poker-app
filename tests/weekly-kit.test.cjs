@@ -26,3 +26,11 @@ test('legacy weekly equipment can be removed without inventing a previous car',(
  assert.equal(result.selectedTransport,undefined);
  assert.equal(result.jewels.ring,null);
 });
+test('removing the three visible rewards keeps hidden games and frame untouched',()=>{
+ const state=apply(original,3);
+ Object.assign(state.villaKit,{table:5,frame:1,chess:4,backgammon:2,checkers:6});
+ const result=restore(state,ent(state),true);
+ assert.deepEqual(result.villaKit,{outfit:7,cue:3,table:5,frame:1,chess:4,backgammon:2,checkers:6});
+ assert.equal(result.selectedTransport,original.selectedTransport);
+ assert.equal(result.jewels.ring,7);
+});

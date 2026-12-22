@@ -8,8 +8,9 @@ const assert=require('node:assert/strict');
   await page.setContent('<section id="homeMyCups"></section>');
   await page.evaluate(()=>{
    window.pokerApiAuthJsonBody=()=>({pwaSession:'test'});
-   const hall={accountId:'test',self:true,version:4,linked:true,collections:{counts:[1,0,0,0,0,0,0],kit:{vehicle:0,paint:0,watch:7},equipped:{ring:null,arms:[[1],[]]}}};
+   const hall={accountId:'test',self:true,version:4,linked:true,collections:{counts:[1,0,0,0,0,0,0],kit:{vehicle:0,paint:0,watch:7,cue:7,frame:7},equipped:{ring:null,arms:[[1],[]]}}};
    window.pokerSocialRequest=async(_,body)=>{
+    if(body.action==='weekly-seen')return {ok:true};
     if(body.action==='cups')return {canViewCupBonuses:true,items:[]};
     if(body.action==='save'){
      window.request=body;
@@ -34,18 +35,22 @@ const assert=require('node:assert/strict');
   await page.getByText('Mystery',{exact:false}).first().tap();
   await page.getByRole('button',{name:'Вручение коллекции'}).tap();
   await page.locator('.award .award-more').tap();
-  await page.locator('.active details[open]').waitFor();
-  await page.locator('.replay').tap();
+  await page.locator('.active .extras').waitFor();
+  assert.deepEqual(await page.locator('.active [data-piece]').evaluateAll(nodes=>nodes.map(n=>n.dataset.piece)),['9','11','12','16','17']);
+  assert.equal(await page.locator('.active details').count(),0);
+  assert.equal(await page.getByText('Открыто 3 из 5').count(),1);
+  await page.locator('[data-replay]').tap();
   await page.locator('.award .apply').tap();
   await page.getByText('Коллекция надета').waitFor();
   await page.getByText('Mystery',{exact:false}).first().tap();
   await page.locator('.series.equipped .row[aria-expanded="false"] small').filter({hasText:'✓ Надета'}).waitFor();
   const saved=await page.evaluate(()=>window.request);
-  assert.deepEqual(saved.villaKit,{vehicle:0,watch:7,edition:0,outfit:0,platinum:0,cue:0,table:0,backgammon:0,checkers:0,chess:0,frame:0});
+  assert.deepEqual(saved.villaKit,{vehicle:0,watch:7,edition:0,outfit:0,platinum:0,cue:7,frame:7});
   assert.deepEqual(saved.jewels,{ring:0,gold:true,arms:[[1],[]]});
   const button=page.getByRole('button',{name:'Снять коллекцию'});
   await button.tap();
   await button.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>window.request.appearanceOnly),true);
   assert.deepEqual(await page.evaluate(()=>[window.request.removeWeekly,window.request.version,window.transport]),[true,4,'bicycle']);
   assert.equal(await page.locator('.series.equipped').count(),0);
   console.log('Weekly collection equip and removal passed');

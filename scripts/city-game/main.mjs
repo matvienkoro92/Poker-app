@@ -8,6 +8,7 @@ import {mapPoint,mapPercent,lighthouseShore,shores,lagoon,parks,lots,roads,landm
 import {createRenderScheduler} from '../shared/render-scheduler.mjs';
 import {create,step,interact,rescue,subject,prompt,objective,checkpoint,notice} from './engine.mjs';
 import {BUILDINGS,ROAD_X,ROAD_Z,CLUB,HOME,PICKUP,VILLA,ISLAND,GARAGE_RADIO,GATE,ESTATE,roadRoute,waterfrontBasin,waterfrontWaterEdges} from './world.mjs';
+import {createDriveAudio} from './drive-audio.mjs';
 import {loadCityGarage} from './garage.mjs';
 import {createCityScene} from './scene.mjs';
 import {createAwardInspector} from './award-inspector.mjs';
@@ -32,7 +33,45 @@ function openCityRadio(){
  if(!radioDialog){radioDialog=document.createElement('dialog');radioDialog.className='city-dialog city-stereo-dialog';radioDialog.setAttribute('aria-label','Магнитофон гаража');radioDialog.innerHTML='<button type="button" data-city-radio-close aria-label="Закрыть магнитофон">×</button><img src="./assets/player-hall/garage-boombox-v1.webp" alt="Магнитофон Two Aces">'+window.pokerGarageRadioHtml();radioDialog.querySelector('[data-hall-garage]')?.remove();document.body.append(radioDialog);radioDialog.querySelector('[data-city-radio-close]').onclick=()=>radioDialog.close();radioDialog.addEventListener('close',()=>{syncCityRadio(false);resume();});}
  radioDialog.showModal();syncCityRadio(true);
 }
-const audio={context:null,engine:null,gain:null,enabled:false,start(){if(!soundEnabled)return;try{if(!this.context){const C=window.AudioContext||window.webkitAudioContext;this.context=new C();this.engine=this.context.createOscillator();this.gain=this.context.createGain();const filter=this.context.createBiquadFilter();filter.type='lowpass';filter.frequency.value=420;this.engine.type='sawtooth';this.engine.frequency.value=48;this.gain.gain.value=0;this.engine.connect(filter).connect(this.gain).connect(this.context.destination);this.engine.start();}this.context.resume().catch(()=>{});}catch(_){soundEnabled=false;}},update(){if(!this.context||!this.gain)return;const active=soundEnabled&&!paused&&state.driving;this.gain.gain.setTargetAtTime(active?.018:0,this.context.currentTime,.12);this.engine.frequency.setTargetAtTime(42+Math.abs(state.car.speed)*4,this.context.currentTime,.08);},silence(){if(this.gain)this.gain.gain.value=0;},beep(f=500){if(!soundEnabled)return;this.start();if(!this.context)return;const o=this.context.createOscillator(),g=this.context.createGain(),t=this.context.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(this.context.destination);o.start(t);o.stop(t+.18);o.onended=()=>{o.disconnect();g.disconnect();};}};
+const audio={
+ context:null,engine:null,gain:null,
+ start(){
+  if(!soundEnabled)return;
+  try{
+   if(!this.context){
+    const C=window.AudioContext||window.webkitAudioContext;
+    const ctx=this.context=new C();
+    this.gain=ctx.createGain();
+    this.gain.gain.value=0;
+    this.gain.connect(ctx.destination);
+   }
+   this.context.resume().catch(()=>{});
+  }catch(_){soundEnabled=false;}
+ },
+ update(){
+  if(!this.context||!this.gain)return;
+  const active=soundEnabled&&!paused&&state.driving;
+  if(!active){this.silence();return;}
+  if(!this.engine){
+   if(!this.loading){
+    this.loading=createDriveAudio(this.context,this.gain,garage?.look)
+     .then(engine=>{this.engine=engine})
+     .catch(()=>{this.loading=null;soundEnabled=false;soundUI()});
+   }
+   return;
+  }
+  const level=this.engine(Math.abs(state.car.speed),garage?.drive?.limit||24);
+  this.gain.gain.setTargetAtTime(level,this.context.currentTime,.12);
+  this.playing=true;
+ },
+ silence(){
+  if(!this.playing)return;
+  const t=this.context.currentTime;
+  this.gain.gain.cancelScheduledValues(t);
+  this.gain.gain.setTargetAtTime(0,t,.015);
+  this.playing=false;
+ },
+ beep(f=500){if(!soundEnabled)return;this.start();if(!this.context)return;const o=this.context.createOscillator(),g=this.context.createGain(),t=this.context.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(this.context.destination);o.start(t);o.stop(t+.18);o.onended=()=>{o.disconnect();g.disconnect();};}};
 function soundUI(){const button=$('citySound');button.setAttribute('aria-pressed',String(soundEnabled));button.textContent=soundEnabled?'Выключить звук':'Включить звук';}
 on($('citySound'),'click',()=>{soundEnabled=!soundEnabled;audio.start();soundUI();save();});soundUI();
 on($('cityStart'),'click',()=>{if(!view)return;started=true;$('cityIntro').hidden=true;document.body.classList.add('city-started');$('cityControls').hidden=false;audio.start();resume();});

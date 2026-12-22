@@ -1,4 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
+const motors=fs.readFileSync('app-weekly-motors.js','utf8');
 const src=fs.readFileSync('app-garage-showcase.js','utf8');
 (async()=>{
  for(const engine of ['webkit','chromium']){
@@ -33,6 +34,7 @@ const src=fs.readFileSync('app-garage-showcase.js','utf8');
      return node;
     };
    });
+   await page.addScriptTag({content:motors});
    await page.addScriptTag({content:src.slice(src.indexOf('let profileVisit;'),src.indexOf('function profileJewelry'))+
     `const vehicle=document.querySelector(".club-vehicle");
      vehicle.dataset.engine=profileEngineKey(vehicle.dataset.model,${JSON.stringify(model)});

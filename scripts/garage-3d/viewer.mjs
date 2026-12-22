@@ -778,6 +778,9 @@ function royalCamera(camera,view){
  return true
 }
 window.pokerCreateGarage3D=function(host,look,state={}){
+ // Use the same dark studio as the collection cards for the reflective P1.
+ const weeklyPreview=weeklyVehicle(look)&&!state.snapshotOnly&&!state.parking;
+ const darkStudio=state.roster||state.parking||(weeklyPreview&&look.villaKit.vehicle===0);
  const parkedRoadCar=state.parking && window.PokerGarage.adminTransport(look.transport);
  const mobileCar=(weeklyVehicle(look)||window.PokerGarage.adminTransport(look.transport))&&matchMedia("(max-width: 768px), (pointer: coarse)").matches;
  // Telegram snapshots run on software WebGL and only display a 350px tall vehicle.
@@ -792,7 +795,7 @@ window.pokerCreateGarage3D=function(host,look,state={}){
    l.intensity*=x===1 ? .78 : .36;
   }
   l.castShadow=color==='#fff0d0';l.shadow.bias=-.0002;l.shadow.normalBias=.025;l.shadow.mapSize.set(shadowSize,shadowSize);l.shadow.camera.left=-5;l.shadow.camera.right=5;l.shadow.camera.top=5;l.shadow.camera.bottom=-5;scene.add(l);}
- const studio=new T.Scene();studio.background=new T.Color(state.roster||state.parking?'#171619':'#48505b');for(const [x,y,z,w,h,d] of [[0,5,0,7,.1,2],[4,2,0,.1,3,1.3],[-4,3,-2,.1,2,5],[0,2,-5,6,1,.1],[0,1.5,5,6,.35,.1]]){const p=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:'#ffffff'}));if(state.roster||state.parking){
+ const studio=new T.Scene();studio.background=new T.Color(darkStudio?'#171619':'#48505b');for(const [x,y,z,w,h,d] of [[0,5,0,7,.1,2],[4,2,0,.1,3,1.3],[-4,3,-2,.1,2,5],[0,2,-5,6,1,.1],[0,1.5,5,6,.35,.1]]){const p=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:'#ffffff'}));if(darkStudio){
    // Bright narrow softboxes against dark walls define the bodywork at list size.
    p.material.color.setRGB(6.5,6.1,5.6);
    if(parkedRoadCar)p.material.color.multiplyScalar(.52);
@@ -854,7 +857,11 @@ window.pokerCreateGarage3D=function(host,look,state={}){
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});const postQuad=new T.Mesh(new T.PlaneGeometry(2,2),postMat);postScene.add(postQuad);
- function drawFrame(){const size=renderer.getDrawingBufferSize(new T.Vector2());if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y);postMat.uniforms.stepSize.value.set(3/size.x,3/size.y);renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCamera);}
+ function drawFrame(){
+  // Avoid the HDR bloom pass in the unlit preview. Render directly into
+  // the antialiased canvas so dark trim stays neutral on mobile GPUs.
+  if(weeklyPreview&&state.neon===0){renderer.render(scene,camera);return;}
+  const size=renderer.getDrawingBufferSize(new T.Vector2());if(target.width!==size.x||target.height!==size.y)target.setSize(size.x,size.y);postMat.uniforms.stepSize.value.set(3/size.x,3/size.y);renderer.setRenderTarget(target);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCamera);}
 
  const down=e=>{if(e.button&&e.button!==0)return;state.manual=true;drag={id:e.pointerId,x:e.clientX,y:e.clientY};host.setPointerCapture(e.pointerId);e.preventDefault();};const move=e=>{if(!drag||drag.id!==e.pointerId)return;state.yaw-=(e.clientX-drag.x)*.011;state.pitch=clamp(state.pitch+(e.clientY-drag.y)*.009,-.24,1.35);drag.x=e.clientX;drag.y=e.clientY;scheduler.request();e.preventDefault();};const up=e=>{if(drag&&drag.id===e.pointerId){drag=null;if(host.hasPointerCapture(e.pointerId))host.releasePointerCapture(e.pointerId);}};
  const key=e=>{const turns={ArrowLeft:[.12,0],ArrowRight:[-.12,0],ArrowUp:[0,.09],ArrowDown:[0,-.09]};if(!turns[e.key])return;state.manual=true;state.yaw+=turns[e.key][0];state.pitch=clamp(state.pitch+turns[e.key][1],-.24,1.35);scheduler.request();e.preventDefault();};host.addEventListener('keydown',key);host.addEventListener('pointerdown',down);host.addEventListener('pointermove',move);host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up);host.addEventListener('lostpointercapture',up);

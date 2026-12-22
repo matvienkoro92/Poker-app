@@ -40,9 +40,10 @@ async function ensurePortraitRenderer(){
  if(!garage())await window.pokerEnsureScriptDomains(['portrait-renderer']);
 }
 window.pokerWeeklyPortrait=characterArt;
-async function characterArt(look,ringDetail=false){
+async function characterArt(look,detail=false){
+ const ringDetail=detail===true;
  await ensurePortraitRenderer();
- const fields=garage().characterFields;const key=(ringDetail?'ring-detail-v2:':'character-fit-villa-weekly-v10:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ const fields=garage().characterFields;const key=(detail?'jewelry-detail-v3:'+detail+':':'character-fit-villa-weekly-v11:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});
@@ -51,11 +52,12 @@ async function characterArt(look,ringDetail=false){
   const base=body ? null : image(renderer.characterBasePath);
   const [fallback]=await Promise.all([base,renderer.loadWardrobe(look),helmetReady]);
   const im=body?.naturalWidth ? body : fallback || await image(renderer.characterBasePath);
-  const rendered=renderer.renderCharacter(im,look,ringDetail?2:1,ringDetail),art=document.createElement('canvas');
-  if(ringDetail){
-   if(!rendered.ringCenter)throw Error('Перстень не отрисован');
-   const {x,y}=rendered.ringCenter;
-   const size=Math.round(rendered.width*.215);
+  const rendered=renderer.renderCharacter(im,look,detail?2:1,ringDetail),art=document.createElement('canvas');
+  if(detail){
+   const center=ringDetail?rendered.ringCenter:detail==='seriesBand'?rendered.bandCenter:rendered.chainCenter;
+   if(!center)throw Error('Украшение не отрисовано');
+   const {x,y}=center;
+   const size=Math.round(rendered.width*(ringDetail? .215:detail==='seriesBand'? .30:.44));
    art.width=art.height=size;
    art.getContext('2d').drawImage(rendered,Math.round(size*.5-x),Math.round(size*.51-y));
    return art;
@@ -67,72 +69,23 @@ async function characterCanvas(c,look){const art=await characterArt(look);if(!c.
 
 function restoreProfileActions(node){const actions=node.querySelector('.chat-user-modal__profile-actions');if(actions)node.insertAdjacentElement('beforebegin',actions);}
 let profileVisit;
-// Firing frequency at idle and full throttle, exhaust resonance, starter
-// duration, acceleration time, mechanical whine and overrun crackle.
-const cupMotors=[
- [72,380,205,.36,.78,.24,0], // Mystery
- [21,62,107,.91,1.18,0,0], // Tractor
- [89,660,270,.42,.67,.045,.18], // V10
- [43,214,124,.65,1.06,0,0], // Magic
- [49,327,145,.53,.73,0,.85], // Knockout
- [185,960,420,.24,.48,.06,.24], // Fast Track
- [59,436,178,.44,.86,.16,.42] // Supercharged V8
-];
 function profileEngineKey(model,id){
- return model==='kart'&&Number.isInteger(id)&&id>=0&&id<cupMotors.length?'cup'+id:'motor';
-}
-function renderCupMotor(ctx,id,rev){
- const [idle,peak,hz,starter,rise,whine,pops]=cupMotors[id];
- const rate=24000,buffer=ctx.createBuffer(1,rate*(rev?3.2:7),rate);
- const samples=buffer.getChannelData(0),tau=2*Math.PI;
- const diesel=id===1,v8=[3,4,6].includes(id);
- const pulseGain=(tau*hz/rate)**2*2.6,bursts=[.32,.51,.94];
- let phase=0,turbine=0,seed=713+id,air=0,body=0,previous=0;
- const decay=Math.exp(-Math.PI*hz/(rate*2.7)),pole=2*decay*Math.cos(tau*hz/rate);
- for(let i=0;i<samples.length;i++){
-  const t=i/rate,x=t-starter;
-  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  const noise=seed/2147483648-1;
-  air+=.24*(noise-air);
-  const crank=!rev&&x<0;
-  const throttle=rev?(t<rise?Math.sin(1.57*t/rise)**2:Math.exp(-(t-rise)*2.65)):
-   x<0?0:.31*(1-Math.exp(-x*16))*Math.exp(-x*2.4);
-  const wobble=(diesel ? .045 : .012)*(Math.sin(17*t)+.6*Math.sin(29*t));
-  const freq=crank?idle*.28:(idle+(peak-idle)*throttle)*(1+wobble);
-  phase+=freq/rate;
-  turbine+=(freq*3.1+410+1800*throttle)/rate;
-  const cycle=phase%1,angle=tau*phase;
-  const firing=(1-cycle)**6*(v8?[1,.52,.78,.35][Math.floor(phase)%4]:1);
-  // Excite a damped exhaust resonance with each cylinder pulse.
-  const next=pole*body-decay*decay*previous+(firing-.14+air*.16)*pulseGain;
-  previous=body;body=next;
-  let sound=.53*body+.32*Math.sin(angle)+.14*Math.sin(2*angle)+.09*Math.sin(3*angle);
-  if(v8)sound+=.24*Math.sin(angle/2)+.18*Math.sin(angle*1.25);
-  if(diesel)sound+=firing*(noise*1.7+.9*Math.sin(angle*9))+.33*Math.sin(angle*4);
-  sound+=whine*Math.sin(tau*turbine)*(.24+throttle)+air*(.13+.45*throttle);
-  if(crank)sound=.38*sound+.12*Math.sin(angle*12)+.32*air;
-  if(rev&&pops){
-   for(const delay of bursts){
-    const age=t-rise-delay;
-    if(age>=0&&age<.16)sound+=pops*Math.exp(-32*age)*(noise+Math.sin(710*age));
-   }
-  }
-  samples[i]=Math.min(1,t*55,rev?(samples.length-1-i)/(rate*.05):1)*(.42+.47*throttle)*Math.tanh(sound*1.35);
- }
- if(!rev){
-  // Match the end of the loop to the idle immediately before 4.5s.
-  const fade=rate*.25;
-  for(let i=0;i<fade;i++){
-   const j=samples.length-fade+i,w=i/fade;
-   samples[j]=samples[j]*(1-w)+samples[rate*4.5-fade+i]*w;
-  }
- }
- return buffer;
+ const series=window.PokerWeeklyMotors?.idFor(model,id)??-1;
+ return series>=0?'cup'+series:'motor';
 }
 const profileAudio={},profileAudioLoading={};
 function loadProfileAudio(key,ctx){
  if(profileAudio[key])return Promise.resolve(profileAudio[key]);
  if(profileAudioLoading[key])return profileAudioLoading[key];
+ if(key.startsWith('cup')){
+  const id=Number(key.slice(3));
+  const render=window.PokerWeeklyMotors.render;
+  return profileAudioLoading[key]=Promise.all([render(ctx,id,'start'),render(ctx,id,'rev')])
+   .then(([idle,rev])=>{
+    profileAudio[key+'Rev']=rev;
+    return profileAudio[key]=idle;
+   }).finally(()=>{delete profileAudioLoading[key]});
+ }
  const url=key==='v8'?'./assets/player-hall/profile-v8-pops.mp3?v=5':'./assets/player-hall/profile-motor.mp3';
  return profileAudioLoading[key]=fetch(url).then(r=>{
   if(!r.ok)throw Error('Vehicle audio unavailable');
@@ -154,9 +107,7 @@ function warmVehicleAudio(model,key='motor'){
  if(key!=='motor'){
   if(profileAudio[key])return;
   const decoder=new OfflineAudioContext(1,1,24000);
-  const id=Number(key.slice(3));
-  profileAudio[key]=renderCupMotor(decoder,id,false);
-  profileAudio[key+'Rev']=renderCupMotor(decoder,id,true);
+  loadProfileAudio(key,decoder).catch(()=>{});
   return;
  }
  const v8=['bmw-e60','mustang-gt500'].includes(model);

@@ -68,8 +68,20 @@
    }
   }
  }
- let weeklyDialog;
- function mountWeekly(root, token, initial){
+ let weeklyDialog,entryDialog;
+ window.pokerWeeklyDialogOpen=()=>!!(weeklyDialog?.open||entryDialog?.open);
+ window.pokerPresentWeeklyAwards=(hall,queue,valid)=>{
+  if(!hall?.self||!hall.linked||!valid()||window.pokerWeeklyDialogOpen())return;
+  const earned=queue.filter(({series,tier})=>tier>=1&&tier<=3&&series>=0&&series<7&&hall.collections.counts[series]>=tier);
+  if(!earned.length)return;
+  const root=document.createElement('div');
+  document.body.append(root);
+  entryDialog=mountWeekly(root,revision,hall,{earned,valid});
+  entryDialog.addEventListener('close',()=>{root.remove();entryDialog=null},{once:true});
+  return entryDialog;
+ };
+ function mountWeekly(root, token, initial,entry){
+  const stale=()=>entry?(!entry.valid()||!root.isConnected):token!==revision;
   const names=['Mystery','Тракторист','Боевой Касарь','Magic','Нокаут','Фаст-трек','Боевой Пятак'];
   const host=document.createElement('div');
   host.style.cssText='width:100%;grid-column:1/-1;flex-basis:100%';
@@ -119,15 +131,15 @@
    .wear-weekly:disabled{background:#163d34;border-color:#528d75;color:#b9efce}
    .prizes{padding:0 8px 8px}
    .steps{gap:6px;align-items:stretch}
-   .step,.piece{position:relative;overflow:hidden;border-radius:11px;border:1px solid #ebc88a38;background:radial-gradient(ellipse at 50% 30%,var(--glow),transparent 80%),linear-gradient(150deg,#1d2829,#080f11);box-shadow:inset 0 1px #ffffff12}
+   .step{position:relative;overflow:hidden;border-radius:11px;border:1px solid #ebc88a38;background:radial-gradient(ellipse at 50% 30%,var(--glow),transparent 80%),linear-gradient(150deg,#1d2829,#080f11);box-shadow:inset 0 1px #ffffff12}
    .step{flex:1;min-width:0;display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;padding:0 0 8px}
    .step small{font:650 clamp(10px,2.9vw,14px)/1.2 system-ui;color:#fff4da;position:relative}
-   .step svg,.piece svg{position:absolute;top:6px;right:6px;width:14px;height:14px;filter:drop-shadow(0 1px 3px #000)}
+   .step svg{position:absolute;top:6px;right:6px;width:14px;height:14px;filter:drop-shadow(0 1px 3px #000)}
    .step .art{width:93%;filter:drop-shadow(0 4px 5px #0009)}
 
    .step:first-child .art{transform:scale(.88)}
-   .step:active,.piece:active{transform:scale(.97)}
-   .step.worn,.piece.worn{border-color:#f7d38a}
+   .step:active{transform:scale(.97)}
+   .step.worn{border-color:#f7d38a}
    .set-note{display:flex;align-items:center;justify-content:center;gap:6px;color:#b9ecd3;font-size:12px;padding:4px 0 10px}
    .set-note svg{color:inherit}
    .closed .set-note{color:#f2d69a}
@@ -154,14 +166,6 @@
    .set-note:before,.set-note:after{content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#dfbc7355)}
    .set-note:after{transform:scaleX(-1)}
    p{font-size:13px;line-height:1.45;color:#eadcbf;margin:6px 13px 12px}
-   details{font-size:13px;color:#ffdf91}
-   summary{display:flex;justify-content:center;align-items:center;gap:9px;cursor:pointer;list-style:none;padding:11px 5px;margin:8px 0 0;background:linear-gradient(110deg,#46372355,#be975629,#46372355);border:1px solid #cfa45a55;border-radius:10px;font-size:13px;color:#ffdd97}
-   summary svg{transform:rotate(90deg)}
-   details[open] summary svg{transform:rotate(-90deg)}
-   details[open] summary{margin-bottom:10px}
-   details[open] .expand,details:not([open]) .collapse{display:none}
-   summary::-webkit-details-marker{display:none}
-   summary:focus-visible{outline:2px solid white}
    .retry{padding:12px;color:#ffdf91;border:1px solid;border-radius:9px}
    .art{display:block;width:100%;aspect-ratio:1;background-size:400% 400%;background-repeat:no-repeat;pointer-events:none}
    .stage:has(.art:only-child){overflow:hidden}
@@ -169,15 +173,6 @@
    .stage.dressed .art+.art,.stage.dressed canvas+.art{transform:scaleY(2.16)}
    .stage.dressed:has(.art+.art) .art:first-child,.stage.dressed:has(canvas+.art) canvas{transform:translateY(3%) scale(.83)}
    .stage.dressed{margin:12px auto}
-   .pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-   .pieces.cars{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px}
-   .piece{display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;font-size:clamp(10px,2.95vw,14px);color:#fff1d2;padding:4px 2px 9px}
-   .piece .art{width:85%;filter:drop-shadow(0 3px 4px #0008)}
-   .cars .art{width:90%;margin:-14% 0}
-   .piece[data-piece="8"]{grid-column:span 2}
-   .piece[data-piece="8"] .art{width:54%;margin:-6% 0}
-   .piece[data-piece="7"] .art{width:97%}
-   .piece span:last-child{position:relative}
    .fitting{text-align:center;background:radial-gradient(ellipse at 50% 30%,#204036,#03110e 62%)}
    .stage{position:relative;width:min(92%,54dvh);margin:8px auto}
    .stage canvas{height:100%;width:100%;object-fit:contain;display:block}
@@ -191,6 +186,18 @@
    .apply{color:#211709;background:linear-gradient(#ffebaf,#edb853)}
    .fitting button:disabled{opacity:.6}
    .fitting p{padding-bottom:8px}
+   .extras{margin-top:7px}
+   .extras .step{grid-template-rows:1fr auto auto;gap:3px}
+   .art.jewel{object-fit:contain;padding:7%}
+   .extras .art.jewel{height:clamp(74px,22vw,115px);width:100%;padding:5px 12px}
+   .extras .threshold{color:#92e5b7;font-size:11px}
+   .extras .locked .threshold{color:#efc985}
+   .extras .locked .art{filter:brightness(.78)}
+   .prizes [data-fit]{width:100%;border:1px solid #dcb77166;border-radius:12px;margin:9px auto 0}
+   .award .medals .art{width:100%;aspect-ratio:1;object-fit:contain}
+   .award .medals figure{max-width:22%}
+   .award .medals figure small{font-size:11px}
+   .award .podium .award-jewel{object-position:center;height:90%;bottom:10%}
    .replay{display:block;margin:auto;min-height:42px;color:#ffe0a2;font-size:14px}
    .award{overflow-x:hidden;overflow-y:auto;text-align:center;background:#06070b;color:#fff4d7}
    .award[open]{display:grid;place-items:safe center}
@@ -211,7 +218,7 @@
    .turntable canvas{width:100%;height:100%}
    .turntable[data-yaw]{opacity:1}
    .turntable[data-yaw]+img{display:none}
-   .medals{display:flex;justify-content:center;gap:4%;margin:1.6dvh auto 2dvh}
+   .medals{display:flex;justify-content:center;gap:2%;margin:1.6dvh auto 2dvh}
    .medals figure{margin:0;width:min(36%,18dvh);font-size:13px;color:#ffe6b1}
    .medals .art{margin:0 auto 6px;width:88%;filter:drop-shadow(0 6px 6px #000)}
    .medals figure{background:radial-gradient(ellipse at 50% 47%,var(--tone),transparent 71%),linear-gradient(128deg,#ffffff10,transparent 58%),#0e0e14;border:1px solid #be965e99;border-radius:15px;box-shadow:inset 0 1px #fff3,0 6px 14px #0008;padding:4px 0 10px}
@@ -233,18 +240,28 @@
     .award-count{animation-delay:2.2s}
    }
    @media(max-height:700px){.award-body{padding-block:8px}.medals figure{width:15dvh}.award-more{min-height:36px}}
-   @media(max-height:560px){.award-body{padding:0;width:90%}.award-cup,.medals{display:none}.podium{height:32dvh}}
+   @media(max-height:560px){.award-body{padding:0;width:90%}.award-cup{display:none}.medals figure{width:15dvh;padding:2px 0}.podium{height:32dvh}}
   </style><button class="entry" type="button">${cup} Бонусы за кубки <b>…</b>${arrow}</button>
   <dialog aria-label="Бонусы за кубки"><div class="head"><button type="button" aria-label="Назад">${arrow}</button>Бонусы за кубки</div><main aria-live="polite"></main></dialog>`;
-  const dialog=weeklyDialog=ui.querySelector('dialog'), main=ui.querySelector('main'), badge=ui.querySelector('.entry b');
-  ui.querySelector('.entry').onclick=()=>{dialog.showModal();refresh()};
+  const dialog=ui.querySelector('dialog'), main=ui.querySelector('main'), badge=ui.querySelector('.entry b');
+  if(!entry)weeklyDialog=dialog;
+  ui.querySelector('.entry').onclick=()=>{if(!entryDialog?.open){dialog.showModal();refresh()}};
   ui.querySelector('.head button').onclick=()=>dialog.close();
   let account, saving=false;
   const slots=['vehicle','outfit','ring','cue','table','backgammon','checkers','chess','frame','goldRing','paint','platinum','edition'];
   const labels=['Транспорт','Образ','Перстень','Кий','Бильярдный стол','Нарды','Фишки нард','Шахматы','Рамка профиля','Золотой перстень','Золотая окраска','Платиновый образ','Серия V'];
 
+  slots[16]='seriesBand';slots[17]='seriesChain';
+  labels[16]='Браслет серии';labels[17]='Цепь чемпиона';
+  const need=j=>j===16?2:j===17?3:1;
+  const winText=tier=>['','1 победа','2 победы','3 победы'][tier];
+  const jewelry=(i,j)=>'./villa-collections/'+slots[j]+'-'+i+'.webp';
   const carFile=(i,j=0)=>'fleet-'+i+'-'+j;
-  const art=(i,j)=>i===4&&[1,11,13,14,15].includes(j)
+  const art=(i,j)=>j===16||j===17
+   ?`<img class="art jewel" alt="" src="${jewelry(i,j)}">`
+   :j===2||j===9
+   ?`<span aria-hidden="true" class="art" style="background-image:url('./villa-collections/weekly-hd-rings.webp');background-position:${i%4*100/3}% ${(Math.floor(i/4)+(j===2?2:0))*100/3}%"></span>`
+   :i===4&&[1,11,13,14,15].includes(j)
    ?`<span aria-hidden="true" class="art" style="background:center/contain no-repeat url(./villa-collections/knockout-500-${j===11||j===14?11:1}.webp)"></span>`
    :[0,10,12].includes(j)
    ?`<span aria-hidden="true" class="art" style="background-image:url('./villa-collections/${carFile(i,j)}.webp');background-position:center;background-size:contain"></span>`
@@ -256,23 +273,27 @@
    if(j===1&&kit.platinum===i)return false;
    return kit[slots[j]]===i;
   }
-  const collectionSlots=['vehicle','edition','outfit','platinum','cue','table','backgammon','checkers','chess','frame'];
+  const collectionPieces=[9,11,12,16,17];
+  const unlocked=n=>collectionPieces.filter(j=>n>=need(j));
   function wearingCollection(i){
-   return current(i,9)&&collectionSlots.every(key=>account.collections.kit?.[key]===i);
+   const n=account.collections.counts[i];
+   return n>0&&unlocked(n).every(j=>current(i,j));
   }
   function rewards(n,i){
    const check=icon('<path d="m5 12 4 4 10-10"/>',16);
    const wornSet=wearingCollection(i);
-   const cards=(ids,small=false)=>ids.map(j=>{
-    const worn=current(i,j),title=labels[j],caption=small?({9:'Золото',11:'Платина',12:'Серия V'})[j]:title;
-    return `<button type="button" class="${small?'step':'piece'}${!n?' locked':''}${worn?' worn':''}" data-piece="${j}" aria-label="${title} · ${!n?'закрыто':worn?'выбрано':'открыто'}">${art(i,j)}${!n?lock:worn?check:''}${small?'<small>'+caption+'</small>':'<span>'+caption+'</span>'}</button>`;
-   }).join('');
-   return `<div class="prizes"><div class="set-note">${n?check+'Все 13 наград открыты':'Выиграй турнир и получи все 13 наград'}</div>
-    <div class="steps">${cards([9,11,12],true)}</div>
+   const cards=collectionPieces.map(j=>{
+    const locked=n<need(j),worn=!locked&&current(i,j),title=labels[j],caption={9:'Золото',11:'Платина',12:'Серия V',16:'Браслет',17:'Цепь чемпиона'}[j];
+    const state=locked?'нужно побед: '+need(j):worn?'выбрано':'открыто';
+    return `<button type="button" class="step${locked?' locked':''}${worn?' worn':''}" data-piece="${j}" aria-label="${title} · ${state}">${art(i,j)}${locked?lock:worn?check:''}<small>${caption}</small>${j>12?`<small class="threshold">${locked?winText(need(j)):worn?'Надето':'Открыто'}</small>`:''}</button>`;
+   });
+   return `<div class="prizes"><div class="set-note">${n?(n>=3?check:'')+'Открыто '+unlocked(n).length+' из 5':'За первую победу · 3 награды'}</div>
+    <div class="steps">${cards.slice(0,3).join('')}</div>
+    <div class="steps extras">${cards.slice(3).join('')}</div>
+    <button class="replay" type="button" data-fit="${i}">Примерить весь комплект</button>
     ${n&&account.self?`<button class="wear-weekly" type="button" data-collection="${i}" ${wornSet?'disabled':''}>${wornSet?'✓ Коллекция надета':'Надеть коллекцию'}</button>`:''}
     ${n&&account.self?`<button class="replay" type="button" data-replay="${i}">▶ Вручение коллекции</button>`:''}
-    <details><summary><span class="expand">Вся коллекция</span><span class="collapse">Свернуть коллекцию</span>${arrow}</summary>
-    <div class="pieces cars">${cards([0,10])}</div><div class="pieces">${cards([1,2,3,4,5,7,6,8])}</div></details></div>`;
+    </div>`;
   }
   // Symmetric brass fins, spotlights and a machined turntable.
   function awardStage(){
@@ -342,7 +363,8 @@
     status.onclick=()=>{status.onclick=null;turntable(scene,i)};
    }
   }
-  function present(i){
+  function present(i,tier=Math.min(3,account.collections.counts[i]),rest=[]){
+   const reward=tier===2?16:tier===3?17:12;
    if(!dialog.open||!account.self||!account.collections.counts[i]||ui.querySelector('.award'))return;
    const scene=document.createElement('dialog');
    scene.className='award';
@@ -352,27 +374,47 @@
    scene.innerHTML=`<canvas aria-hidden="true"></canvas>
     <button class="award-close" aria-label="Закрыть вручение">×</button>
     <div class="award-body">${awardStage()}<img class="award-cup" alt="" src="./assets/player-hall/award-cup-v3.webp">
-    <div class="award-kicker">Коллекция получена</div><h2>${names[i]}</h2>
-    <div class="podium">${awardPlinth()}<div class="turntable"></div><img alt="Транспорт серии V" src="./villa-collections/${carFile(i,12)}.webp"><button class="award-status"></button></div>
-    <div class="medals"><figure>${art(i,9)}Перстень</figure><figure>${art(i,11)}Образ</figure></div>
-    <div class="award-count">Открыты все 13 наград</div>
-    <button class="apply" ${worn?'disabled':''}>${worn?'✓ Коллекция надета':'Надеть коллекцию'}</button>
+    <div class="award-kicker">${['','Первая победа','Вторая победа','Третья победа'][tier]}</div><h2>${names[i]}</h2>
+    <div class="podium">${awardPlinth()}${tier===1?`<div class="turntable"></div><img alt="Транспорт серии V" src="./villa-collections/${carFile(i,12)}.webp"><button class="award-status"></button>`:`<img class="award-jewel" alt="${labels[reward]}" src="${jewelry(i,reward)}">`}</div>
+    <div class="medals">${unlocked(tier).filter(j=>j!==reward).map(j=>`<figure>${art(i,j)}<small>${({9:'Перстень',11:'Костюм',12:'Серия V',16:'Браслет'})[j]}</small></figure>`).join('')}</div>
+    <div class="award-count">${tier===1?'Открыты первые 3 награды':labels[reward]+' · '+unlocked(tier).length+' из 5'}</div>
+    ${rest.length?`<button class="apply next">Следующая награда · ещё ${rest.length}</button>`:`<button class="apply" ${worn?'disabled':''}>${worn?'✓ Коллекция надета':'Надеть коллекцию'}</button>`}
     <button class="award-more">Посмотреть награды</button></div>`;
    dialog.append(scene);
    scene.showModal();
-   turntable(scene,i);
+   if(tier===1)turntable(scene,i);
+   let recorded=false;
+   function mark(){
+    if(recorded||stale()||!scene.open||!dialog.open||document.hidden||!account.accountId)return;
+    recorded=true;
+    const receipt={action:'weekly-seen',accountId:account.accountId,series:i,tier};
+    window.pokerSocialRequest('player-hall',receipt).catch(()=>{
+     if(!stale())window.pokerSocialRequest('player-hall',receipt).catch(()=>{});
+    });
+   }
    const close=()=>scene.close();
    dialog.addEventListener('close',close,{once:true});
-   scene.onclose=()=>{dialog.removeEventListener('close',close);scene.remove()};
-   scene.querySelector('.award-close').onclick=close;
+   const timer=setTimeout(mark,2800);
+   scene.onclose=()=>{
+    clearTimeout(timer);
+    dialog.removeEventListener('close',close);
+    scene.remove();
+    if(scene.returnValue==='next'&&dialog.open&&!stale())present(rest[0].series,rest[0].tier,rest.slice(1));
+   };
    function openSet(){
-    close();
+    mark();close();
     const row=main.querySelectorAll('.row')[i];
     if(row.getAttribute('aria-expanded')==='false')row.click();
+    row.scrollIntoView({block:'center'});
     return row.nextElementSibling;
    }
-   scene.querySelector('.award-more').onclick=()=>openSet().querySelector('details').open=true;
-   scene.querySelector('.apply').onclick=()=>openSet().querySelector('.wear-weekly').click();
+   scene.querySelector('.award-close').onclick=()=>openSet();
+   scene.oncancel=e=>{e.preventDefault();openSet()};
+   scene.querySelector('.award-more').onclick=()=>openSet().querySelector('[data-piece="'+reward+'"]').focus();
+   scene.querySelector('.apply').onclick=()=>{
+    if(rest.length){mark();scene.close('next');return}
+    openSet().querySelector('.wear-weekly').click();
+   };
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    const canvas=scene.querySelector('canvas'),ctx=canvas.getContext('2d');
    if(!ctx)return;
@@ -400,30 +442,23 @@
    }
    requestAnimationFrame(frame);
   }
-  function showNewCollection(counts){
-   if(!dialog.open||!account.self||!account.accountId)return;
-   const key='weekly-awards-v1:'+account.accountId;
-   try{
-    const previous=localStorage.getItem(key);
-    const seen=previous?JSON.parse(previous):[];
-    const fresh=counts.flatMap((n,i)=>n&&!seen[i]&&!wearingCollection(i)?[i]:[]);
-    // Do not play a backlog of historical wins on first visit.
-    if(fresh.length===1||previous&&fresh.length)present(fresh[0]);
-    localStorage.setItem(key,JSON.stringify(counts.map((n,i)=>!!(seen[i]||n&&(!previous||i===fresh[0]||wearingCollection(i))))));
-   }catch{/* Replay stays available when local storage is disabled. */}
-  }
   function selection(i,j){
    const kit={...account.collections.kit},jewels={...account.collections.equipped};
    const remove=current(i,j);
    const slot=slots[j];
    if(j===2||j===9){jewels.ring=remove?null:i;jewels.gold=j===9;}
-   else if(remove)delete kit[slot];
+   else if(remove){
+    delete kit[slot];
+    if(j===11)delete kit.outfit;
+    if(j===12)delete kit.vehicle;
+   }
    else{
     kit[slot]=i;
     if(j===0){delete kit.paint;delete kit.edition;delete kit.royalCoupe}
     if(j===1)delete kit.platinum;
     if(j===10||j===12){
      kit.vehicle=i;
+     delete kit.royalCoupe;
      delete kit[j===10?'edition':'paint'];
     }
     if(j===11)kit.outfit=i;
@@ -432,22 +467,29 @@
    if(kit.platinum!==kit.outfit)delete kit.platinum;
    return {villaKit:kit,jewels};
   }
-  function preview(i,j,btn){
+  function preview(i,j,btn,whole=false){
    const n=account.collections.counts[i],worn=current(i,j);
-   const itemArt=i===0&&j===9
-    ?'<span aria-hidden="true" class="art" style="background:center/82% no-repeat url(./villa-collections/mystery-gold-ring.webp)"></span>'
+   const itemArt=j===9||j===2
+    ?`<img class="art" alt="" style="object-fit:contain;padding:7%" src="./villa-collections/${i===0&&j===9?'mystery-gold-ring':'ring-'+i+'-'+(j===9?'gold':'silver')}.webp">`
     :art(i,j);
    const d=document.createElement('dialog');
    d.className='fitting';
    d.setAttribute('aria-label',labels[j]);
-   const locked=!n,wearable=[1,2,8,9,11].includes(j);
-   const note=locked?'Нужна одна победа в турнире «'+names[i]+'»':worn?'Сейчас выбрано':'Получено за победу в турнире «'+names[i]+'»';
-   const hint= j===12||j===10?'При выборе меняется транспорт. Золотая окраска и серия V применяются по отдельности.':j===11?'Применится вместе с образом этой серии.':'';
+   const locked=n<need(j),wearable=[1,2,8,9,11,16,17].includes(j);
+   const note=locked?'Для открытия · '+winText(need(j))+' в турнире «'+names[i]+'»':worn?'Сейчас выбрано':'Получено за победу в турнире «'+names[i]+'»';
+   const hint= j===12||j===10?'При выборе меняется транспорт.':j===11?'Применится вместе с образом этой серии.':'';
    d.innerHTML=`<div class="head"><button type="button" aria-label="Назад">${arrow}</button>${names[i]}</div>
     <div class="stage">${itemArt}</div><small class="preview-note"></small><h2>${labels[j]}</h2><p>${note}</p>
     ${wearable?'<button class="try">На персонаже</button>':''}
     ${!locked&&account.self?'<button class="apply">'+(worn?'Снять':'Применить')+'</button>':''}
     <p role="status">${!locked&&!worn?hint:''}</p>`;
+   if(whole){
+    d.querySelector('h2').textContent='Примерка комплекта';
+    d.querySelector('p').textContent='Костюм, перстень, браслет и цепь. Примерка не меняет твои вещи.';
+    d.querySelector('.apply')?.remove();
+    d.querySelector('.try')?.remove();
+    d.querySelector('[role=status]').textContent='';
+   }
    ui.append(d);
    const closePreview=()=>d.close();
    dialog.addEventListener('close',closePreview,{once:true});
@@ -458,7 +500,7 @@
    d.oncancel=e=>{if(saving)e.preventDefault()};
    const toggle=d.querySelector('.try');
    let dressed=false,drawId=0;
-   if(toggle)toggle.onclick=()=>{
+   if(toggle)toggle.onclick=async()=>{
     const request=++drawId;dressed=!dressed;
     toggle.textContent=dressed?'Вернуться к предмету':'На персонаже';
     const stage=d.querySelector('.stage');
@@ -468,12 +510,14 @@
     const hint=d.querySelector('.preview-note');
     const ringDetail=j===9||j===2;
     hint.textContent=ringDetail?'Загружаем примерку…':'Образ коллекции';
-    const original=account.garage?.loadout;
+    if(!window.pokerWeeklyPortrait)try{await window.pokerEnsureScriptDomains?.(['garage'])}catch{}
+    if(!d.open||request!==drawId)return;
+    const original=account.garage?.loadout||window.PokerGarage?.defaults;
     if(!original||!window.pokerWeeklyPortrait){
-     if(ringDetail){stage.innerHTML=itemArt;hint.textContent='Примерка недоступна'}
+     stage.innerHTML=itemArt;hint.textContent='Примерка недоступна';
      return;
     }
-    const v={...original,villaKit:{...account.collections.kit},villaJewels:{...account.collections.equipped}};
+    const v={...original,villaKit:{...account.collections.kit},villaJewels:{arms:[[],[]],...account.collections.equipped}};
     if(j===1||j===11){
      v.outfitCups=n;
      v.villaKit.outfit=i;
@@ -481,22 +525,24 @@
      else delete v.villaKit.platinum;
     }
     if(j===9||j===2){v.villaJewels.ring=i;v.villaJewels.gold=j===9}
-    window.pokerWeeklyPortrait(v,ringDetail).then(canvas=>{
+    if(j===16||j===17)v.villaKit[slots[j]]=i;
+    const detailMode=j===16||j===17?slots[j]:ringDetail;
+    window.pokerWeeklyPortrait(v,detailMode).then(canvas=>{
      if(!d.open||request!==drawId||!canvas?.width)return;
      const copy=document.createElement('canvas');
      copy.width=canvas.width;copy.height=canvas.height;
      copy.getContext('2d').drawImage(canvas,0,0);
      stage.firstElementChild.replaceWith(copy);
-     hint.textContent=ringDetail?'На руке · крупный план':'Твой персонаж · примерка';
+     hint.textContent=j===17?'На шее · крупный план':detailMode?'На руке · крупный план':'Твой персонаж · примерка';
     }).catch(()=>{
-     if(ringDetail&&d.open&&request===drawId){
+     if(d.open&&request===drawId){
       stage.innerHTML=itemArt;
       hint.textContent='Не удалось загрузить примерку';
      }
     });
    };
    if(action)action.onclick=async()=>{
-    if(saving||token!==revision)return;
+    if(saving||stale())return;
     saving=true;action.disabled=back.disabled=true;
     const status=d.querySelector('[role=status]');
     status.textContent='Сохраняем…';
@@ -504,16 +550,15 @@
      const {version,featured,theme,goal,shelves}=account;
      const payload={action:'save',version,featured,theme,goal,shelves,...selection(i,j)};
      const {hall}=await window.pokerSocialRequest('player-hall',payload);
-     if(token!==revision)return;
+     if(stale())return;
      if(!hall?.self||hall.accountId!==account.accountId||!hall.collections)throw Error();
      account=hall;
      syncWeeklyState();
      if(current(i,j)===worn)throw Error();
      status.textContent=worn?'Предмет снят':'Выбор сохранён';
      action.remove();
-     const panel=btn.closest('.prizes'),open=panel.querySelector('details').open;
+     const panel=btn.closest('.prizes');
      panel.outerHTML=rewards(n,i);
-     main.querySelector('.active details').open=open;
      btn=main.querySelector('.active [data-piece="'+j+'"]')||main.querySelector('.active .row');
      window.dispatchEvent(new CustomEvent('weekly-kit-saved',{detail:hall}));
      window.pokerCaptureCityGarage?.(hall);
@@ -529,9 +574,11 @@
     const credits=document.createElement('a');
     credits.href='./assets/garage/models/weekly-credits.txt';
     credits.target='_blank';credits.rel='noopener';
-    credits.textContent='Авторы и лицензии 3D-моделей';
-    credits.style.cssText='display:block;color:#ecd5a0;font-size:12px;margin:12px 0';
-    d.append(credits);
+    credits.textContent='ⓘ';
+    credits.title='Авторы и лицензии 3D-моделей';
+    credits.setAttribute('aria-label',credits.title);
+    credits.style.cssText='position:absolute;right:6px;display:grid;place-items:center;width:42px;height:42px;color:#ecd5a0;font-size:20px;text-decoration:none';
+    d.querySelector('.head').append(credits);
    }
    if(!vehicle&&j!==1&&j!==11)return;
    const display=d.querySelector('.stage'),message=d.querySelector('.preview-note');
@@ -558,6 +605,10 @@
     }else{
      const look={...G.defaults,outfitCups:n,villaKit:{outfit:i},watch:'none'};
      if(j===11)look.villaKit.platinum=i;
+     if(whole){
+      Object.assign(look.villaKit,{seriesBand:i,seriesChain:i});
+      look.villaJewels={arms:[[],[]],ring:i,gold:true};
+     }
      await G.loadWardrobe(look);
      if(!d.open)return;
      portrait=G.royalPortrait(look);
@@ -572,8 +623,13 @@
    });
   }
   main.addEventListener('click',event=>{
+   const fit=event.target.closest('[data-fit]');
+   if(fit)return preview(Number(fit.dataset.fit),11,fit,true);
    const replay=event.target.closest('[data-replay]');
-   if(replay)return present(Number(replay.dataset.replay));
+   if(replay){
+    const series=Number(replay.dataset.replay);
+    return present(series,1,[2,3].filter(tier=>account.collections.counts[series]>=tier).map(tier=>({series,tier})));
+   }
    const wear=event.target.closest('[data-collection]');
    if(wear)return saveWeekly(wear,Number(wear.dataset.collection));
    const btn=event.target.closest('[data-piece]');
@@ -592,10 +648,10 @@
     }
    });
    const remove=main.querySelector('.remove-weekly');
-   if(remove)remove.hidden=!account.self||!names.some((_,i)=>slots.some((_,j)=>current(i,j)));
+   if(remove)remove.hidden=!account.self||!names.some((_,i)=>collectionPieces.some(j=>current(i,j)));
   }
   async function saveWeekly(button,i=null){
-   if(saving||token!==revision||!account.self)return;
+   if(saving||stale()||!account.self)return;
    const remove=i===null;
    if(!remove&&(!account.collections.counts[i]||wearingCollection(i)))return;
    saving=true;
@@ -604,25 +660,28 @@
    main.inert=true;
    try{
     const {version,featured,theme,goal,shelves,accountId,collections}=account;
-    const change=remove?{removeWeekly:true}:{};
+    const change=remove?{removeWeekly:true,appearanceOnly:true}:{};
     if(!remove){
      const villaKit={...collections.kit};
      delete villaKit.paint;
      delete villaKit.royalCoupe;
-     for(const key of collectionSlots)villaKit[key]=i;
+     for(const key of ['vehicle','edition','outfit','platinum'])villaKit[key]=i;
+     for(const j of [16,17]){
+      if(collections.counts[i]>=need(j))villaKit[slots[j]]=i;
+      else delete villaKit[slots[j]];
+     }
      change.villaKit=villaKit;
      change.jewels={...collections.equipped,ring:i,gold:true};
     }
     const {hall}=await window.pokerSocialRequest('player-hall',{action:'save',version,featured,theme,goal,shelves,...change});
-    if(token!==revision)return;
+    if(stale())return;
     if(!hall?.self||hall.accountId!==accountId||!hall.collections)throw Error();
     account=hall;
     if(remove)draw(hall.collections.counts.slice(0,7));
     else{
      if(!wearingCollection(i))throw Error();
-     const panel=button.closest('.prizes'),open=panel.querySelector('details').open;
+     const panel=button.closest('.prizes');
      panel.outerHTML=rewards(hall.collections.counts[i],i);
-     main.querySelector('.active details').open=open;
      syncWeeklyState();
     }
     window.dispatchEvent(new CustomEvent('weekly-kit-saved',{detail:hall}));
@@ -660,7 +719,7 @@
     more.textContent='Загружаем награды…';
     try{
      await window.pokerEnsureLazyDomains(['villa','garage'],{styles:true,scripts:true});
-     if(!dialog.open||token!==revision)return;
+     if(!dialog.open||stale())return;
      dialog.close();
      await window.pokerOpenPrizeCollection();
     }catch{more.textContent='Не удалось открыть. Повторить'}
@@ -690,17 +749,31 @@
    main.innerHTML='<p>Загружаем коллекции…</p>';
    try{
     const {hall}=await window.pokerSocialRequest('player-hall',{action:'get'});
-    if(token!==revision||!host.isConnected)return;
-    if(hall?.linked===false){badge.textContent='';main.innerHTML='<p>Привяжи Poker21 в профиле, чтобы увидеть свои победы.</p>';return;}
+    if(stale()||!host.isConnected)return;
+    if(hall?.linked===false){
+     account={...hall,self:false,collections:{counts:Array(7).fill(0),kit:{}}};
+     draw(account.collections.counts);
+     main.insertAdjacentHTML('afterbegin','<p>Привяжи Poker21 в профиле, чтобы получить награды за победы.</p>');
+     return;
+    }
     const counts=hall?.collections?.counts?.slice(0,7);
     if(!Array.isArray(counts)||counts.length!==7||!counts.every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Missing weekly totals');
-    account=hall;draw(counts);showNewCollection(counts);
+    account=hall;draw(counts);
    }catch{
-    if(token!==revision)return;
+    if(stale())return;
     badge.textContent='';
     main.innerHTML='<p>Не удалось загрузить коллекции.</p><button class="retry" type="button">Повторить</button>';
     main.querySelector('button').onclick=refresh;
    }
+  }
+  if(entry){
+   account=initial;
+   ui.querySelector('.entry').remove();
+   dialog.showModal();
+   draw(initial.collections.counts.slice(0,7));
+   const [first,...rest]=entry.earned;
+   present(first.series,first.tier,rest);
+   return dialog;
   }
   if(initial.linked&&initial.collections)badge.textContent=initial.collections.week+' / 7';
   else badge.textContent='';

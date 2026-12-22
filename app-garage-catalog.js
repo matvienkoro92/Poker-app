@@ -566,6 +566,58 @@ function wardrobeImage(kind,id){const name=wardrobeSourceFor(kind,id);if((!name.
 }const image=new Image();wardrobeImages.set(name,image);image.src=(name.startsWith('brand-')?'./assets/player-hall/wardrobe/branded/'+name.slice(6)+'-v1.webp?fit=66':name.startsWith('summer-')?summerWardrobePath(name):name.startsWith('item-')?'./assets/player-hall/wardrobe/items/'+name.slice(5).replace('-','/').replace('suit/varsityCream','suit/varsityCream-club-v2')+'.webp'+(name==='item-pants-blackDenim'?'?hem=79':''):wardrobeAssetPaths[name])+(previous?(name.startsWith('brand-')||name==='item-pants-blackDenim'||name==='summer-riverTee'?'&':'?')+'retry='+Date.now():'');}return wardrobeImages.get(name);}
 const faceSource='summer-monkeyFace-v7';
 let insignia
+// Tournament pieces have their own slots; they never consume ordinary win bands.
+const seriesJewelry=new Map()
+function loadSeriesJewelry(kit){
+ const tasks=[]
+ for(const key of ['seriesBand','seriesChain']){
+  const id=kit?.[key]
+  if(!Number.isInteger(id)||id<0||id>6)continue
+  const name=key+'-'+id
+  if(!seriesJewelry.has(name)){
+   const image=new Image()
+   image.src='./villa-collections/'+name+'.webp'
+   seriesJewelry.set(name,image)
+  }
+  const image=seriesJewelry.get(name)
+  tasks.push(image.decode().catch(()=>{if(seriesJewelry.get(name)===image)seriesJewelry.delete(name)}))
+ }
+ return Promise.all(tasks)
+}
+function wearSeriesJewelry(c,look,outfit){
+ const k=look.villaKit
+ if(!k)return
+ const band=seriesJewelry.get('seriesBand-'+k.seriesBand)
+ const chain=seriesJewelry.get('seriesChain-'+k.seriesChain)
+ if(band?.naturalWidth){
+  const fit=sleeveFit[outfit]
+  const wrist=fit?{x:fit[0],y:fit[2],angle:fit[3],width:fit[4]*98}
+   :outfit===7?{x:191,y:736,angle:.242,width:92}:characterJewelryFit(look.body,0,'bracelet')
+  c.save()
+  c.translate(wrist.x,wrist.y);c.rotate(wrist.angle)
+  const w=outfit===4?110:wrist.width*1.07,h=w*.46
+  c.translate(0,outfit===4?20:outfit<0?-18:0)
+  const {e:x,f:y}=c.getTransform()
+  c.canvas.bandCenter={x,y}
+  c.shadowColor='#160b04bb';c.shadowBlur=4;c.shadowOffsetY=3
+  c.drawImage(band,-w/2,-h/2,w,h)
+  c.restore()
+ }
+ if(chain?.naturalWidth){
+  c.save()
+  const top=[254,264,248,251,253,263,245,245,248][outfit]??247
+  const w=outfit===6?158:174,h=206
+  c.translate(512,top)
+  const {e:x,f:y}=c.getTransform()
+  c.canvas.chainCenter={x,y:y+94*c.getTransform().d}
+  c.shadowColor='#1b0c02cc';c.shadowBlur=5;c.shadowOffsetY=4
+  // The back row of links passes behind the head.
+  c.beginPath();c.moveTo(-w/2,0);c.quadraticCurveTo(0,79,w/2,0)
+  c.lineTo(w/2,h);c.lineTo(-w/2,h);c.closePath();c.clip()
+  c.drawImage(chain,-w/2,-44,w,h+44)
+  c.restore()
+ }
+}
 function prizeAccessories(look){
  const k=look?.villaKit
  if(!k||!(k.shades||k.crown||k.chain||k.watch===8))return Promise.resolve()
@@ -577,7 +629,7 @@ function wearPrizes(c,k,id){
  c.save()
  c.shadowColor='#08050499';c.shadowBlur=4;c.shadowOffsetY=3
  const eyes=[124,121,121,119,124,121,123,128,121][id]??121
- if(k.chain===8)c.drawImage(insignia,15,626,594,622,401,239,222,215)
+ if(k.chain===8&&k.seriesChain==null)c.drawImage(insignia,15,626,594,622,401,239,222,215)
  if(k.shades===8)c.drawImage(insignia,0,165,625,267,416,eyes-31,192,73)
  if(k.crown===8)c.drawImage(insignia,630,58,624,430,393,0,238,93)
  c.restore()
@@ -610,7 +662,7 @@ function drawGrandGear(c,look,fit){
  c.restore()
 }
 function loadWardrobe(look){
- return Promise.all([loadGrandGear(look),loadWardrobeLayers(look)])
+ return Promise.all([loadSeriesJewelry(look?.villaKit),loadGrandGear(look),loadWardrobeLayers(look)])
 }
 function loadWardrobeLayers(look){
  if(hasVillaOutfit(look)){
@@ -1258,7 +1310,8 @@ function applyVillaLook(v){
   Object.assign(result,{suit,pants,shoes,hat,helmet:'none'})
  }
  if(kit.shades===8)result.glasses='none'
- if(kit.chain===8)result.necklace='none'
+ if(kit.chain===8||kit.seriesChain!=null)result.necklace='none'
+ if(kit.seriesBand!=null)result.bracelet='none'
  if(kit.crown===8)result.hat=result.helmet='none'
  if(kit.watch===8)result.watch='none'
  if(kit.watch===7)result.watch='diamondRoyal'
@@ -1271,25 +1324,16 @@ const weeklyStones=['#bf75ff','#32e2a0','#529cff','#59e5ff','#ff4953','#ffa939',
 function loadWeeklyAtlas(){
  if(!weeklyAtlas){
   weeklyAtlas=new Image()
-  weeklyAtlas.src='./villa-collections/weekly-rings.webp'
+  weeklyAtlas.src='./villa-collections/weekly-hd-rings.webp'
  }
  return weeklyAtlas.decode()
 }
 function weeklyRing(id,gold){
  if(!weeklyStones[id]||!weeklyAtlas?.naturalWidth)return null
- const cv=document.createElement('canvas');cv.width=cv.height=256
- const c=cv.getContext('2d')
- c.drawImage(weeklyAtlas,id%4*256,Math.floor(id/4)*256,256,256,0,0,256,256)
- if(!gold){
-  const image=c.getImageData(0,0,256,256),p=image.data
-  for(let k=0;k<p.length;k+=4){
-   const x=(k/4)%256,y=Math.floor(k/1024)
-   if(!p[k+3]||p[k]<=p[k+2]||((id===5||id===6||id===4)&&((x-130)/57)**2+((y-77)/47)**2<1))continue
-   const l=p[k]*.35+p[k+1]*.55+p[k+2]*.1
-   p[k]=l*.95;p[k+1]=l*1.03;p[k+2]=l*1.13
-  }
-  c.putImageData(image,0,0)
- }
+ const size=weeklyAtlas.naturalWidth/4
+ const cv=document.createElement('canvas');cv.width=cv.height=size
+ const row=Math.floor(id/4)+(gold?0:2)
+ cv.getContext('2d').drawImage(weeklyAtlas,id%4*size,row*size,size,size,0,0,size,size)
  return cv
 }
 // Hide the back of the band behind the finger when worn.
@@ -1556,7 +1600,8 @@ function royalPortrait(look,scale=1,ringDetail=false){
    c.translate(side?right:1024-left,y);c.rotate(-angle);c.scale(width,.96)
    // Keep the hand visible only for the separate ring close-up.
    if(id===4&&!ringDetail){
-    c.drawImage(assets.layers[4],-83,-16,160,197)
+    // Keep the cuff centered on the wrist as the padded fist widens.
+    c.drawImage(assets.layers[4],-108,-21,210,246)
     c.restore()
     continue
    }
@@ -1635,6 +1680,7 @@ function royalPortrait(look,scale=1,ringDetail=false){
   }
   c.restore()
  }
+ wearSeriesJewelry(c,look,id)
  if(look.carry==='clubCase'){
   const fit=sleeveFit[id]
   paintCarry(c,look,1,1,{x:fit?fit[0]:190,y:fit?fit[2]+130:875})
@@ -1852,6 +1898,11 @@ function renderCharacter(image,v,detailScale=1,ringDetail=false){
    const p=characterJewelryFit(v.body,1,'watch')
    c.translate(p.x,p.y);c.rotate(p.angle);c.drawImage(insignia,628,726,626,386,-p.width/2,-p.width*.3,p.width,p.width*.6)
   }
+  c.restore()
+ }
+ if(standing&&v.villaKit){
+  c.save();c.scale(canvas.width/1024,bodyHeight/1536)
+  wearSeriesJewelry(c,v,-1)
   c.restore()
  }
  // Full-size fitting renders must not accumulate indefinitely while browsing clothes.
