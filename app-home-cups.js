@@ -191,6 +191,49 @@
    .apply{color:#211709;background:linear-gradient(#ffebaf,#edb853)}
    .fitting button:disabled{opacity:.6}
    .fitting p{padding-bottom:8px}
+   .replay{display:block;margin:auto;min-height:42px;color:#ffe0a2;font-size:14px}
+   .award{overflow-x:hidden;overflow-y:auto;text-align:center;background:#06070b;color:#fff4d7}
+   .award[open]{display:grid;place-items:safe center}
+   .award>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+   .award-body{position:relative;width:100%;isolation:isolate;padding:calc(18px + env(safe-area-inset-top)) 0 calc(10px + env(safe-area-inset-bottom))}
+   .hall-lights{position:absolute;inset:-10% 0 29%;width:100%;height:81%;z-index:-1;background:radial-gradient(ellipse at 50% 68%,var(--tone),transparent 62%);mask-image:linear-gradient(transparent,#000 20%,#000 82%,transparent)}
+   .award-close{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:42px;height:42px;background:#06080c99;border-radius:50%;border:1px solid #ffdc9544;font-size:24px;z-index:3}
+   .award-cup{height:min(11dvh,97px);filter:drop-shadow(0 0 20px #ffbd4977)}
+   .award-kicker,.award-count{display:flex;justify-content:center;align-items:center;gap:12px;color:#ffdda0}
+   .award-kicker{font:700 11px system-ui;text-transform:uppercase;letter-spacing:2.6px;margin:9px auto 4px}
+   .award-kicker:before,.award-kicker:after,.award-count:before,.award-count:after{content:'';height:1px;width:12%;background:linear-gradient(90deg,transparent,#eac680)}
+   .award-kicker:after,.award-count:after{transform:rotate(180deg)}
+   .award h2{margin:0;font:900 clamp(28px,min(11vw,6.6dvh),54px)/1.2 Georgia,serif;background:linear-gradient(#fff,#ffeac1 48%,#de9d47 78%,#fff5bc);background-clip:text;color:transparent;filter:drop-shadow(0 4px 8px #000)}
+   .podium{position:relative;margin:0 auto 2dvh;height:min(32dvh,65vw,310px);width:min(100%,56dvh)}
+   .plinth{position:absolute;bottom:-4%;left:0;width:100%;height:43%;filter:drop-shadow(0 7px 8px #000)}
+   .podium img{position:absolute;left:4%;width:92%;height:85%;bottom:14%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 8px 6px #000a)}
+   .turntable{position:absolute;inset:-2% 0 -5%;touch-action:none;opacity:0}
+   .turntable canvas{width:100%;height:100%}
+   .turntable[data-yaw]{opacity:1}
+   .turntable[data-yaw]+img{display:none}
+   .medals{display:flex;justify-content:center;gap:4%;margin:1.6dvh auto 2dvh}
+   .medals figure{margin:0;width:min(36%,18dvh);font-size:13px;color:#ffe6b1}
+   .medals .art{margin:0 auto 6px;width:88%;filter:drop-shadow(0 6px 6px #000)}
+   .medals figure{background:radial-gradient(ellipse at 50% 47%,var(--tone),transparent 71%),linear-gradient(128deg,#ffffff10,transparent 58%),#0e0e14;border:1px solid #be965e99;border-radius:15px;box-shadow:inset 0 1px #fff3,0 6px 14px #0008;padding:4px 0 10px}
+   .award-count{font-size:14px}
+   .award .apply{width:88%;min-height:50px;border:1px solid #ffedba;background:linear-gradient(175deg,#fff1bc,#ffc967 57%,#d89a40);font-weight:800;box-shadow:inset 0 2px #fff7,0 3px #8f561d,0 0 26px #f7bc3726}
+   .award-more{min-height:44px;font-size:14px}
+   .award-status{position:absolute;left:50%;transform:translateX(-50%);bottom:1%;white-space:nowrap;background:#080911ef;border-radius:12px;padding:5px 12px;font-size:11px;color:#ffeac4;text-shadow:0 1px 3px #000}
+   .award-status:empty{display:none}
+   @keyframes unveil{from{opacity:0;transform:translateY(16px)}}
+   @keyframes ignite{from{opacity:0;transform:scale(.3) translateY(28dvh)}45%{opacity:1;transform:scale(1.7) translateY(11dvh)}}
+   @keyframes revealCar{from{clip-path:inset(0 100% 0 0);filter:brightness(3)}to{clip-path:inset(0);filter:brightness(1)}}
+   @media(prefers-reduced-motion:no-preference){
+    .award-cup{animation:ignite 1.1s both}
+    .award-kicker,.award h2,.podium,.medals figure,.award-count{animation:unveil .5s .75s both}
+    .podium{animation-delay:1s}
+    .podium img{animation:revealCar .8s 1.15s both}
+    .medals figure{animation-delay:1.8s}
+    .medals figure+figure{animation-delay:2s}
+    .award-count{animation-delay:2.2s}
+   }
+   @media(max-height:700px){.award-body{padding-block:8px}.medals figure{width:15dvh}.award-more{min-height:36px}}
+   @media(max-height:560px){.award-body{padding:0;width:90%}.award-cup,.medals{display:none}.podium{height:32dvh}}
   </style><button class="entry" type="button">${cup} Бонусы за кубки <b>…</b>${arrow}</button>
   <dialog aria-label="Бонусы за кубки"><div class="head"><button type="button" aria-label="Назад">${arrow}</button>Бонусы за кубки</div><main aria-live="polite"></main></dialog>`;
   const dialog=weeklyDialog=ui.querySelector('dialog'), main=ui.querySelector('main'), badge=ui.querySelector('.entry b');
@@ -227,8 +270,147 @@
    return `<div class="prizes"><div class="set-note">${n?check+'Все 13 наград открыты':'Выиграй турнир и получи все 13 наград'}</div>
     <div class="steps">${cards([9,11,12],true)}</div>
     ${n&&account.self?`<button class="wear-weekly" type="button" data-collection="${i}" ${wornSet?'disabled':''}>${wornSet?'✓ Коллекция надета':'Надеть коллекцию'}</button>`:''}
+    ${n&&account.self?`<button class="replay" type="button" data-replay="${i}">▶ Вручение коллекции</button>`:''}
     <details><summary><span class="expand">Вся коллекция</span><span class="collapse">Свернуть коллекцию</span>${arrow}</summary>
     <div class="pieces cars">${cards([0,10])}</div><div class="pieces">${cards([1,2,3,4,5,7,6,8])}</div></details></div>`;
+  }
+  // Symmetric brass fins, spotlights and a machined turntable.
+  function awardStage(){
+   const fins=Array.from({length:10},(_,k)=>{
+    const x=k*13;
+    return `<path d="M${x} 0v${490-k*16}l11 -10V0" fill="url(#fin)"/>`;
+   }).join('');
+   return `<svg class="hall-lights" aria-hidden="true" viewBox="0 0 400 600" preserveAspectRatio="none">
+    <defs>
+     <linearGradient id="fin"><stop stop-color="#ffe4a1" stop-opacity=".45"/><stop offset=".14" stop-color="#ab8258" stop-opacity=".17"/><stop offset="1" stop-color="#030307" stop-opacity=".8"/></linearGradient>
+     <linearGradient id="cone" x2="0" y2="1"><stop stop-color="#fff5dd" stop-opacity=".66"/><stop offset="1" stop-color="#ffe7ce" stop-opacity="0"/></linearGradient>
+     <radialGradient id="lamp"><stop stop-color="white"/><stop offset=".17" stop-color="#ffdf92"/><stop offset="1" stop-color="#f8a545" stop-opacity="0"/></radialGradient>
+     <filter id="haze"><feGaussianBlur stdDeviation="10"/></filter><g id="wing">${fins}
+      <path d="M3 32L118 144V290L0 420M0 54L104 156V284L0 390" fill="none" stroke="#deb26d" stroke-width="1.3"/>
+      <path d="M0 68L90 162V280L0 370" fill="none" stroke="#ffe8b5" stroke-width="3"/>
+      <path d="M53 119L63 119L315 491H96Z" fill="url(#cone)" opacity=".4" filter="url(#haze)"/>
+      <ellipse cx="58" cy="122" rx="39" ry="21" fill="url(#lamp)"/>
+      <path d="M50 115l16 15" stroke="#fff" stroke-width="4"/>
+     </g>
+    </defs>
+    <use href="#wing"/><use href="#wing" transform="translate(400 0) scale(-1 1)"/>
+   </svg>`;
+  }
+  function awardPlinth(){
+   return `<svg class="plinth" aria-hidden="true" viewBox="0 0 400 110" preserveAspectRatio="none">
+    <defs>
+     <linearGradient id="rim">${['#382214','#ffda7d','#91592a','#fff5cf','#aa6e33','#5b381d','#f7c275','#fff5d6','#693719'].map((c,k)=>`<stop offset="${k/8}" stop-color="${c}"/>`).join('')}</linearGradient>
+     <radialGradient id="deck"><stop stop-color="#060609"/><stop offset=".7" stop-color="#191722"/><stop offset=".91" stop-color="var(--tone)"/><stop offset="1" stop-color="#100e14"/></radialGradient>
+    </defs>
+    <ellipse cx="200" cy="61" rx="196" ry="46" fill="#06060b" stroke="url(#rim)" stroke-width="2"/>
+    <ellipse cx="200" cy="54" rx="194" ry="46" fill="url(#rim)"/>
+    <ellipse cx="200" cy="50" rx="194" ry="46" fill="#101016" stroke="#ffda91"/>
+    <ellipse cx="200" cy="45" rx="194" ry="43" fill="url(#deck)" stroke="url(#rim)" stroke-width="3"/>
+    <ellipse cx="200" cy="45" rx="183" ry="39" fill="none" stroke="#ffefc5"/>
+    <ellipse cx="200" cy="45" rx="146" ry="26" fill="#030208" opacity=".8"/>
+    <ellipse cx="200" cy="45" rx="174" ry="36" fill="none" stroke="#ebbf76" stroke-dasharray="1 5"/>
+   </svg>`;
+  }
+  async function turntable(scene,i){
+   const host=scene.querySelector('.turntable'),status=scene.querySelector('.award-status');
+   status.textContent='Загружаем 3D…';
+   try{
+    await window.pokerEnsureScriptDomains?.(['garage']);
+    if(!scene.open)return;
+    await window.pokerLoadGarageViewer();
+    if(!scene.open)return;
+    const look={...window.PokerGarage.defaults,transport:'kart',villaKit:{vehicle:i,edition:i}};
+    await window.pokerPrepareGarageVehicle(look);
+    if(!scene.open)return;
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const state={manual:still,yaw:still ? .72 : 1.42,pitch:.16,neon:0,zoom:i===1||i===6?1.03:1.15};
+    const view=window.pokerCreateGarage3D(host,look,state);
+    if(!view)throw Error('3D');
+    status.textContent='';
+    const start=performance.now();
+    function spin(now){
+     if(!scene.open||!scene.isConnected||state.manual)return;
+     const t=Math.min(1,(now-start)/3400);
+     state.yaw=.72+.70*(1-t)**3;
+     view.invalidate();
+     if(t<1)requestAnimationFrame(spin);
+    }
+    if(!still)requestAnimationFrame(spin);
+   }catch{
+    host.replaceChildren();
+    status.textContent='Повторить загрузку 3D';
+    status.onclick=()=>{status.onclick=null;turntable(scene,i)};
+   }
+  }
+  function present(i){
+   if(!dialog.open||!account.self||!account.collections.counts[i]||ui.querySelector('.award'))return;
+   const scene=document.createElement('dialog');
+   scene.className='award';
+   scene.setAttribute('aria-label','Вручение коллекции '+names[i]);
+   scene.style.setProperty('--tone',main.querySelectorAll('.series')[i].style.getPropertyValue('--glow'));
+   const worn=wearingCollection(i);
+   scene.innerHTML=`<canvas aria-hidden="true"></canvas>
+    <button class="award-close" aria-label="Закрыть вручение">×</button>
+    <div class="award-body">${awardStage()}<img class="award-cup" alt="" src="./assets/player-hall/award-cup-v3.webp">
+    <div class="award-kicker">Коллекция получена</div><h2>${names[i]}</h2>
+    <div class="podium">${awardPlinth()}<div class="turntable"></div><img alt="Транспорт серии V" src="./villa-collections/${carFile(i,12)}.webp"><button class="award-status"></button></div>
+    <div class="medals"><figure>${art(i,9)}Перстень</figure><figure>${art(i,11)}Образ</figure></div>
+    <div class="award-count">Открыты все 13 наград</div>
+    <button class="apply" ${worn?'disabled':''}>${worn?'✓ Коллекция надета':'Надеть коллекцию'}</button>
+    <button class="award-more">Посмотреть награды</button></div>`;
+   dialog.append(scene);
+   scene.showModal();
+   turntable(scene,i);
+   const close=()=>scene.close();
+   dialog.addEventListener('close',close,{once:true});
+   scene.onclose=()=>{dialog.removeEventListener('close',close);scene.remove()};
+   scene.querySelector('.award-close').onclick=close;
+   function openSet(){
+    close();
+    const row=main.querySelectorAll('.row')[i];
+    if(row.getAttribute('aria-expanded')==='false')row.click();
+    return row.nextElementSibling;
+   }
+   scene.querySelector('.award-more').onclick=()=>openSet().querySelector('details').open=true;
+   scene.querySelector('.apply').onclick=()=>openSet().querySelector('.wear-weekly').click();
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   const canvas=scene.querySelector('canvas'),ctx=canvas.getContext('2d');
+   if(!ctx)return;
+   const w=canvas.width=scene.clientWidth*2,h=canvas.height=scene.clientHeight*2;
+   const sparks=Array.from({length:135},(_,k)=>({
+    x:w*(k%2),vx:(k%2?-1:1)*w*(.08+Math.random()*.54),
+    vy:-h*(.58+Math.random()*.57),delay:.95+Math.random()*.5,
+    size:2+Math.random()*6,color:['#fff5d5','#ffca55','#efa14b'][k%3]
+   }));
+   const start=performance.now();
+   function frame(now){
+    if(!scene.open||!scene.isConnected)return;
+    const t=(now-start)/1000;
+    ctx.clearRect(0,0,w,h);
+    for(const s of sparks){
+     const a=t-s.delay;
+     if(a<0||a>2.6)continue;
+     ctx.fillStyle=s.color;
+     ctx.globalAlpha=Math.min(1,2.6-a);
+     ctx.setTransform(Math.cos(a*6),Math.sin(a*6),-Math.sin(a*6),Math.cos(a*6),s.x+s.vx*a,h*.61+s.vy*a+h*.47*a*a);
+     ctx.fillRect(0,0,s.size*Math.cos(a*9),s.size*1.7);
+    }
+    ctx.resetTransform();
+    if(t<4.2)requestAnimationFrame(frame);
+   }
+   requestAnimationFrame(frame);
+  }
+  function showNewCollection(counts){
+   if(!dialog.open||!account.self||!account.accountId)return;
+   const key='weekly-awards-v1:'+account.accountId;
+   try{
+    const previous=localStorage.getItem(key);
+    const seen=previous?JSON.parse(previous):[];
+    const fresh=counts.flatMap((n,i)=>n&&!seen[i]&&!wearingCollection(i)?[i]:[]);
+    // Do not play a backlog of historical wins on first visit.
+    if(fresh.length===1||previous&&fresh.length)present(fresh[0]);
+    localStorage.setItem(key,JSON.stringify(counts.map((n,i)=>!!(seen[i]||n&&(!previous||i===fresh[0]||wearingCollection(i))))));
+   }catch{/* Replay stays available when local storage is disabled. */}
   }
   function selection(i,j){
    const kit={...account.collections.kit},jewels={...account.collections.equipped};
@@ -390,6 +572,8 @@
    });
   }
   main.addEventListener('click',event=>{
+   const replay=event.target.closest('[data-replay]');
+   if(replay)return present(Number(replay.dataset.replay));
    const wear=event.target.closest('[data-collection]');
    if(wear)return saveWeekly(wear,Number(wear.dataset.collection));
    const btn=event.target.closest('[data-piece]');
@@ -510,7 +694,7 @@
     if(hall?.linked===false){badge.textContent='';main.innerHTML='<p>Привяжи Poker21 в профиле, чтобы увидеть свои победы.</p>';return;}
     const counts=hall?.collections?.counts?.slice(0,7);
     if(!Array.isArray(counts)||counts.length!==7||!counts.every(n=>Number.isSafeInteger(n)&&n>=0))throw Error('Missing weekly totals');
-    account=hall;draw(counts);
+    account=hall;draw(counts);showNewCollection(counts);
    }catch{
     if(token!==revision)return;
     badge.textContent='';
