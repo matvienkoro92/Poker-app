@@ -1,7 +1,7 @@
 import Bicycle from '../../app-bicycle-catalog.js';
 import Scooter from '../../app-scooter-catalog.js';
 import * as T from '../../vendor/three/three.module.min.js';
-import {makeModel,sundayMustang} from '../garage-3d/viewer.mjs';
+import {makeModel,weeklyVehicle} from '../garage-3d/viewer.mjs';
 import {disposeSceneResources} from '../garage-3d/scene-resources.mjs';
 // Retain the actual garage geometry and materials. Only subdivision and draw calls change.
 function roadGeometry(g){const p=g.parameters;let reduced=null;if(!p)return g;switch(g.type){case 'SphereGeometry':reduced=new T.SphereGeometry(p.radius,Math.max(12,Math.round(p.widthSegments*.4)),Math.max(8,Math.round(p.heightSegments*.4)),p.phiStart,p.phiLength,p.thetaStart,p.thetaLength);break;case 'CylinderGeometry':reduced=new T.CylinderGeometry(p.radiusTop,p.radiusBottom,p.height,Math.max(12,Math.round(p.radialSegments*.4)),p.heightSegments,p.openEnded,p.thetaStart,p.thetaLength);break;case 'TorusGeometry':reduced=new T.TorusGeometry(p.radius,p.tube,Math.max(6,Math.round(p.radialSegments*.4)),Math.max(20,Math.round(p.tubularSegments*.4)),p.arc);break;case 'TubeGeometry':reduced=new T.TubeGeometry(p.path,Math.max(12,Math.round(p.tubularSegments*.4)),p.radius,Math.max(5,Math.round(p.radialSegments*.4)),p.closed);break;case 'LatheGeometry':reduced=new T.LatheGeometry(p.points,Math.max(16,Math.round(p.segments*.4)),p.phiStart,p.phiLength);break;}return reduced||g;}
@@ -21,7 +21,7 @@ export async function createOwnedVehicle(look){
   return {root,wheels:[],frontWheels:[],riderPose:look.transport,closedCabin:false,seat:{side:0,forward:look.transport==='bicycle'?-.15:0,height:look.transport==='bicycle'?.93:look.transport==='scooter'?.82:.92,scale:.49},animate:model.animate,dispose(){disposeSceneResources(root);}};
  }
 
- if(!sundayMustang(look)&&!window.PokerGarage.adminTransport(look.transport))return createOwnedKart(look);
+ if(!weeklyVehicle(look)&&!window.PokerGarage.adminTransport(look.transport))return createOwnedKart(look);
  await window.pokerPrepareGarageVehicle(look);
  const root=new T.Group(),aligned=new T.Group();
  aligned.rotation.y=-Math.PI/2;

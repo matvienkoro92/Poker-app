@@ -10,17 +10,17 @@ let epoch=0,active=0;const cache=new Map(),queue=[],images=new Map(),characters=
 function image(src){if(!images.has(src))images.set(src,new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>{images.delete(src);reject(Error('Не удалось загрузить изображение'));};im.src=src;}));return images.get(src);}
 function drain(){while(active<4&&queue.length){const job=queue.shift();active++;Promise.resolve().then(()=>{if(job.epoch!==epoch||!allowed())throw Error('Доступ закрыт');return !job.id && window.pokerLoadOwnShowcase ? window.pokerLoadOwnShowcase() : window.pokerSocialRequest('player-hall',{action:'showcase',targetId:job.id||undefined});}).then(r=>job.resolve(r.showcase),job.reject).finally(()=>{active--;drain();});}}
 function load(id){id=String(id||'');const hit=cache.get(id);if(hit&&Date.now()-hit.at<60000)return hit.promise;const promise=new Promise((resolve,reject)=>{queue.push({id,resolve,reject,epoch});drain();});cache.set(id,{at:Date.now(),promise});promise.catch(()=>{if(cache.get(id)?.promise===promise)cache.delete(id);});return promise;}
-function transportName(d){const v=d.garage?.loadout?.villaKit?.vehicle;if(v!=null)return garage().levelVehicles?.find(x=>x.id===v)?.title||['Mystery','Тракторист','Боевой Касарь','Magic','Нокаут 6×6','Фаст-трек','Боевой Пятак','Royal','Rosso','Cobalt','Black Diamond','Ivory'][v];return d.selectedTransport==='bmw-e60'?'BMW M5 E60':d.selectedTransport==='mustang-gt500'?'Mustang Shelby GT500':d.selectedTransport==='bicycle'?'Велосипед':d.selectedTransport==='hoverboard'?'Летающий скейт':d.selectedTransport==='scooter'?'Самокат':'Машина';}
+function transportName(d){const v=d.garage?.loadout?.villaKit?.vehicle;if(v!=null)return garage().levelVehicles?.find(x=>x.id===v)?.title||['Mystery','Тракторист','Боевой Касарь','Magic','Нокаут','Фаст-трек','Боевой Пятак','Royal','Rosso','Cobalt','Black Diamond','Ivory'][v];return d.selectedTransport==='bmw-e60'?'BMW M5 E60':d.selectedTransport==='mustang-gt500'?'Mustang Shelby GT500':d.selectedTransport==='bicycle'?'Велосипед':d.selectedTransport==='hoverboard'?'Летающий скейт':d.selectedTransport==='scooter'?'Самокат':'Машина';}
 function transportDescription(d){const motor=garage().levelVehicles?.find(x=>x.id===d.garage?.loadout?.villaKit?.vehicle);if(motor)return motor.level+' уровень · '+motor.detail;return garage().adminTransport(d.selectedTransport)?(d.garage.importedCar?.paint&&d.garage.importedCar.paint!=='classic'?garage().item('paint',d.garage.importedCar.paint).title:'Заводская окраска'):d.selectedTransport==='bicycle'?'3D-велосипед · улучшения с 1-го по 12-й уровень':d.selectedTransport==='hoverboard'?'Skyboard · четыре подъёмных двигателя':d.selectedTransport==='scooter'?'3D-самокат · улучшения с 3-го по 12-й уровень':garage().item('paint',d.garage.loadout.paint).title;}
 function badgeMarkup(look){return (look.badges||[]).map(id=>{const def=garage().badgeDefinitions.find(b=>b[0]===id);return def?'<span class="garage-showcase__badge" title="'+esc(def[1])+'"><canvas width="96" height="96" data-showcase-badge="'+esc(id)+'" role="img" aria-label="'+esc(def[1])+'"></canvas></span>':'';}).join('');}
 function paintBadges(root){root.querySelectorAll('[data-showcase-badge]').forEach(c=>c.getContext('2d').drawImage(garage().badgeCanvas(c.dataset.showcaseBadge,root._showcase?.garage?.loadout),0,0,96,96));}
 function vehicleLook(d,look){return garage().adminTransport(d?.selectedTransport)?{...garage().defaults,...d.garage.importedCar,roadLevel:look.roadLevel}:look;}
 function prizeVehicle(look){
  const id=look.villaKit?.vehicle
- return Number.isInteger(id)&&id>=0&&id<17&&(id<7||look.villaKit.paint!==id)
+ return Number.isInteger(id)&&id>=7&&id<17&&look.villaKit.paint!==id
 }
 async function carCanvas(c,look){
- if(prizeVehicle(look)&&look.villaKit.vehicle>=7){
+ if(prizeVehicle(look)){
   await ensurePortraitRenderer()
   if(garage()?.prizeCar){
    const art=await garage().prizeCar(look.villaKit.vehicle,look.roadLevel,look.villaKit.edition===look.villaKit.vehicle,look.villaKit.paint===look.villaKit.vehicle)
@@ -42,7 +42,7 @@ async function ensurePortraitRenderer(){
 window.pokerWeeklyPortrait=characterArt;
 async function characterArt(look,ringDetail=false){
  await ensurePortraitRenderer();
- const fields=garage().characterFields;const key=(ringDetail?'ring-detail-v1:':'character-fit-villa-weekly-v5:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ const fields=garage().characterFields;const key=(ringDetail?'ring-detail-v2:':'character-fit-villa-weekly-v10:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});
@@ -51,13 +51,13 @@ async function characterArt(look,ringDetail=false){
   const base=body ? null : image(renderer.characterBasePath);
   const [fallback]=await Promise.all([base,renderer.loadWardrobe(look),helmetReady]);
   const im=body?.naturalWidth ? body : fallback || await image(renderer.characterBasePath);
-  const rendered=renderer.renderCharacter(im,look,ringDetail?2:1),art=document.createElement('canvas');
+  const rendered=renderer.renderCharacter(im,look,ringDetail?2:1,ringDetail),art=document.createElement('canvas');
   if(ringDetail){
    if(!rendered.ringCenter)throw Error('Перстень не отрисован');
    const {x,y}=rendered.ringCenter;
    const size=Math.round(rendered.width*.215);
    art.width=art.height=size;
-   art.getContext('2d').drawImage(rendered,Math.round(size*.5-x),Math.round(size*.61-y));
+   art.getContext('2d').drawImage(rendered,Math.round(size*.5-x),Math.round(size*.51-y));
    return art;
   }
   art.width=600;art.height=Math.round(600*rendered.height/rendered.width);art.getContext('2d').drawImage(rendered,0,0,art.width,art.height);window.pokerGaragePreviewCache?.write(key,art);return art;
@@ -67,6 +67,68 @@ async function characterCanvas(c,look){const art=await characterArt(look);if(!c.
 
 function restoreProfileActions(node){const actions=node.querySelector('.chat-user-modal__profile-actions');if(actions)node.insertAdjacentElement('beforebegin',actions);}
 let profileVisit;
+// Firing frequency at idle and full throttle, exhaust resonance, starter
+// duration, acceleration time, mechanical whine and overrun crackle.
+const cupMotors=[
+ [72,380,205,.36,.78,.24,0], // Mystery
+ [21,62,107,.91,1.18,0,0], // Tractor
+ [89,660,270,.42,.67,.045,.18], // V10
+ [43,214,124,.65,1.06,0,0], // Magic
+ [49,327,145,.53,.73,0,.85], // Knockout
+ [185,960,420,.24,.48,.06,.24], // Fast Track
+ [59,436,178,.44,.86,.16,.42] // Supercharged V8
+];
+function profileEngineKey(model,id){
+ return model==='kart'&&Number.isInteger(id)&&id>=0&&id<cupMotors.length?'cup'+id:'motor';
+}
+function renderCupMotor(ctx,id,rev){
+ const [idle,peak,hz,starter,rise,whine,pops]=cupMotors[id];
+ const rate=24000,buffer=ctx.createBuffer(1,rate*(rev?3.2:7),rate);
+ const samples=buffer.getChannelData(0),tau=2*Math.PI;
+ const diesel=id===1,v8=[3,4,6].includes(id);
+ const pulseGain=(tau*hz/rate)**2*2.6,bursts=[.32,.51,.94];
+ let phase=0,turbine=0,seed=713+id,air=0,body=0,previous=0;
+ const decay=Math.exp(-Math.PI*hz/(rate*2.7)),pole=2*decay*Math.cos(tau*hz/rate);
+ for(let i=0;i<samples.length;i++){
+  const t=i/rate,x=t-starter;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const noise=seed/2147483648-1;
+  air+=.24*(noise-air);
+  const crank=!rev&&x<0;
+  const throttle=rev?(t<rise?Math.sin(1.57*t/rise)**2:Math.exp(-(t-rise)*2.65)):
+   x<0?0:.31*(1-Math.exp(-x*16))*Math.exp(-x*2.4);
+  const wobble=(diesel ? .045 : .012)*(Math.sin(17*t)+.6*Math.sin(29*t));
+  const freq=crank?idle*.28:(idle+(peak-idle)*throttle)*(1+wobble);
+  phase+=freq/rate;
+  turbine+=(freq*3.1+410+1800*throttle)/rate;
+  const cycle=phase%1,angle=tau*phase;
+  const firing=(1-cycle)**6*(v8?[1,.52,.78,.35][Math.floor(phase)%4]:1);
+  // Excite a damped exhaust resonance with each cylinder pulse.
+  const next=pole*body-decay*decay*previous+(firing-.14+air*.16)*pulseGain;
+  previous=body;body=next;
+  let sound=.53*body+.32*Math.sin(angle)+.14*Math.sin(2*angle)+.09*Math.sin(3*angle);
+  if(v8)sound+=.24*Math.sin(angle/2)+.18*Math.sin(angle*1.25);
+  if(diesel)sound+=firing*(noise*1.7+.9*Math.sin(angle*9))+.33*Math.sin(angle*4);
+  sound+=whine*Math.sin(tau*turbine)*(.24+throttle)+air*(.13+.45*throttle);
+  if(crank)sound=.38*sound+.12*Math.sin(angle*12)+.32*air;
+  if(rev&&pops){
+   for(const delay of bursts){
+    const age=t-rise-delay;
+    if(age>=0&&age<.16)sound+=pops*Math.exp(-32*age)*(noise+Math.sin(710*age));
+   }
+  }
+  samples[i]=Math.min(1,t*55,rev?(samples.length-1-i)/(rate*.05):1)*(.42+.47*throttle)*Math.tanh(sound*1.35);
+ }
+ if(!rev){
+  // Match the end of the loop to the idle immediately before 4.5s.
+  const fade=rate*.25;
+  for(let i=0;i<fade;i++){
+   const j=samples.length-fade+i,w=i/fade;
+   samples[j]=samples[j]*(1-w)+samples[rate*4.5-fade+i]*w;
+  }
+ }
+ return buffer;
+}
 const profileAudio={},profileAudioLoading={};
 function loadProfileAudio(key,ctx){
  if(profileAudio[key])return Promise.resolve(profileAudio[key]);
@@ -88,7 +150,15 @@ function loadProfileAudio(key,ctx){
   return b;
  }).finally(()=>{delete profileAudioLoading[key]});
 }
-function warmVehicleAudio(model){
+function warmVehicleAudio(model,key='motor'){
+ if(key!=='motor'){
+  if(profileAudio[key])return;
+  const decoder=new OfflineAudioContext(1,1,24000);
+  const id=Number(key.slice(3));
+  profileAudio[key]=renderCupMotor(decoder,id,false);
+  profileAudio[key+'Rev']=renderCupMotor(decoder,id,true);
+  return;
+ }
  const v8=['bmw-e60','mustang-gt500'].includes(model);
  if(!v8&&model!=='kart')return;
  if(profileAudio.motor&&(!v8||profileAudio.v8))return;
@@ -164,7 +234,7 @@ function prepareProfileIgnition(stage){
   off.textContent='⏻  Заглушить';
   off.hidden=true;
   view.querySelector('.profile-header-tools').append(off);
-  let ctx,buffer,source,gain,loading,tail,exhaust;
+  let motorKey,ctx,buffer,source,gain,loading,tail,exhaust;
   let running=true,visible=false,revPending=false;
   const car=()=>view.querySelector('#profilePublicHero .club-vehicle');
   const usesV8=()=>['bmw-e60','mustang-gt500'].includes(car()?.dataset.model);
@@ -177,15 +247,15 @@ function prepareProfileIgnition(stage){
   }
   function rev(){
    if(!source)return;
-   const v8Buffer=profileAudio.v8;
+   const revBuffer=motorKey==='motor'?(usesV8()?profileAudio.v8:null):profileAudio[motorKey+'Rev'];
    revPending=false;
    fadeExhaust();
    const now=ctx.currentTime;
-   if(usesV8()&&v8Buffer){
+   if(revBuffer){
     const tone=ctx.createBufferSource(),level=ctx.createGain();
-    tone.buffer=v8Buffer;
+    tone.buffer=revBuffer;
     // Undo the fixed headroom used to mix in pops without ducking the rev.
-    level.gain.value=.78/.75;
+    level.gain.value=motorKey==='motor' ? .78/.75 : .89;
     tone.connect(level).connect(ctx.destination);
     exhaust={tone,level};
     tone.onended=()=>{if(exhaust?.tone===tone)exhaust=null};
@@ -195,7 +265,7 @@ function prepareProfileIgnition(stage){
     volume.setValueAtTime(current,now);
     volume.linearRampToValueAtTime(.08,now+.09);
     volume.setValueAtTime(.08,now+2.1);
-    volume.linearRampToValueAtTime(.58,now+v8Buffer.duration);
+    volume.linearRampToValueAtTime(.58,now+revBuffer.duration);
     tone.start(now);
     return;
    }
@@ -264,8 +334,10 @@ function prepareProfileIgnition(stage){
     if(usesV8())loadProfileAudio('v8',ctx).catch(()=>{});
     if(source)return;
     if(!buffer){
-     loading=loadProfileAudio('motor',ctx);
-     buffer=await loading;
+     const request=loading=loadProfileAudio(motorKey,ctx);
+     const decoded=await request;
+     if(request!==loading)return;
+     buffer=decoded;
     }
     if(!visible||!running||source)return;
     source=ctx.createBufferSource();
@@ -284,6 +356,12 @@ function prepareProfileIgnition(stage){
   function sync(){
    const current=car();
    const available=motorized(current);
+   const key=current?.dataset.engine||'motor';
+   if(key!==motorKey){
+    stop();cancelTail();
+    motorKey=key;
+    buffer=loading=null;
+   }
    const shown=available&&view.classList.contains('view--active')&&!document.hidden&&!!current.getClientRects().length;
    if(!shown||current!==paintedCar||!profileUncovered()){
     cancelPaint?.();
@@ -374,6 +452,8 @@ function compactProfile(node,d){
   const wardrobe=node.querySelector('[data-showcase-detail="character"]');
   car.innerHTML='<strong>Гараж ›</strong><small>'+esc(transportName(d))+'</small><canvas aria-hidden="true"></canvas>';
   wardrobe.innerHTML='<strong>Гардероб ›</strong>';
+  const model=d.selectedTransport||'kart';
+  const engineKey=profileEngineKey(model,look.villaKit?.vehicle);
   const preview=car.querySelector('canvas'),scene=holder.parentElement;
   scene.querySelectorAll(':scope > .club-vehicle,:scope > .profile-vehicle-loading').forEach(el=>el.remove());
   const loading=document.createElement('span');
@@ -387,7 +467,8 @@ function compactProfile(node,d){
    const vehicle=document.createElement('canvas');
    const stage=document.createElement('div');
    stage.className='club-vehicle';
-   stage.dataset.model=d.selectedTransport||'kart';
+   stage.dataset.model=model;
+   stage.dataset.engine=engineKey;
    stage.setAttribute('aria-hidden','true');
    stage.append(vehicle);
    vehicle.width=preview.width;vehicle.height=preview.height;
@@ -399,7 +480,8 @@ function compactProfile(node,d){
   node._cancelVehiclePaint?.();
   node._cancelVehiclePaint=afterProfilePaint(scene,()=>{
    if(!preview.isConnected||node._showcase!==d)return;
-   warmVehicleAudio(d.selectedTransport||'kart');
+   try{warmVehicleAudio(model,engineKey)}
+   catch{console.warn('Звук коллекции недоступен')}
    carCanvas(preview,look).catch(()=>{
     preview.remove();
     loading.textContent='Транспорт не загрузился';

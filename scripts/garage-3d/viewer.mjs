@@ -1,10 +1,10 @@
 import {clubEdition} from './club-edition.mjs'
-import {prizeVehicle} from './prize-vehicles.mjs';
+import {weeklyVehicle,prepareWeeklyVehicle,prizeVehicle} from './prize-vehicles.mjs';
 import {prepareMicroTransport,createMicroTransport} from './micro-transport-asset.mjs';
 import {prepareBicycle,createBicycle} from './bicycle-asset.mjs';
 import {prepareImportedCar,createImportedCar,applyBodyLacquer} from './imported-car-asset.mjs';
-export const sundayMustang=look=>look?.villaKit?.vehicle===6&&(!look.transport||look.transport==='kart');
-window.pokerPrepareGarageVehicle=look=>sundayMustang(look)?prepareImportedCar('mustang-gt500'):window.PokerGarage.adminTransport(look?.transport)?prepareImportedCar(look.transport):look?.transport==='bicycle'?prepareBicycle():['scooter','hoverboard'].includes(look?.transport)?prepareMicroTransport(look.transport):Promise.resolve();
+export {weeklyVehicle};
+window.pokerPrepareGarageVehicle=look=>weeklyVehicle(look)?prepareWeeklyVehicle(look):window.PokerGarage.adminTransport(look?.transport)?prepareImportedCar(look.transport):look?.transport==='bicycle'?prepareBicycle():['scooter','hoverboard'].includes(look?.transport)?prepareMicroTransport(look.transport):Promise.resolve();
 import {createRenderScheduler} from '../shared/render-scheduler.mjs';
 import {disposeSceneResources} from './scene-resources.mjs';
 import {windshieldForwardOffset} from './windshield-fit.mjs';
@@ -188,8 +188,7 @@ function tunedModel(scene,look,options,original,T){
 
 export function makeModel(scene,look,options={}){return tunedModel(scene,look,options,baseModel,T)}
 function baseModel(scene,look,options={}){
- if(sundayMustang(look))return createImportedCar(scene,{...look,transport:'mustang-gt500',wheels:'classic',glassTint:'original'},look.villaKit.paint===6?'#ffcf53':look.villaKit.edition===6?'#e79b24':'#d99b37');
- if(look.villaKit?.vehicle!=null&&(!look.transport||look.transport==='kart'))return prizeVehicle(scene,look);
+ if(weeklyVehicle(look))return prizeVehicle(scene,look);
  if(['scooter','hoverboard'].includes(look.transport))return createMicroTransport(scene,look);
  if(look.transport==='bicycle')return createBicycle(scene,look);
  if(window.PokerGarage.adminTransport(look.transport))return createImportedCar(scene,look);
@@ -780,7 +779,7 @@ function royalCamera(camera,view){
 }
 window.pokerCreateGarage3D=function(host,look,state={}){
  const parkedRoadCar=state.parking && window.PokerGarage.adminTransport(look.transport);
- const mobileCar=(sundayMustang(look)||window.PokerGarage.adminTransport(look.transport))&&matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+ const mobileCar=(weeklyVehicle(look)||window.PokerGarage.adminTransport(look.transport))&&matchMedia("(max-width: 768px), (pointer: coarse)").matches;
  // Telegram snapshots run on software WebGL and only display a 350px tall vehicle.
  const notification=state.snapshotOnly && state.notification;
  const shadowSize=notification?512:mobileCar?1024:2048;
@@ -836,7 +835,7 @@ window.pokerCreateGarage3D=function(host,look,state={}){
    // Use the same perspective and world scale for the parked fleet.
    const lengths={'bmw-e60':4.81,'mustang-gt500':4.85,bicycle:1.85,scooter:1.52,hoverboard:1.24};
    const size=viewBounds.getSize(new T.Vector3());
-   const units=Math.max(size.x,size.z)/(sundayMustang(look)?4.85:lengths[look.transport]||3.1);
+   const units=Math.max(size.x,size.z)/(weeklyVehicle(look)?(look.villaKit.vehicle===1?3.5:4.65):lengths[look.transport]||3.1);
    center.y=viewBounds.min.y+.7*units;
    camera.position.copy(center).addScaledVector(direction,10.5*units);
    camera.lookAt(center);

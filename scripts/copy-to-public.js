@@ -258,6 +258,12 @@ function copyReferencedAssets() {
   fs.mkdirSync(destRoot, { recursive: true });
   const requiredImages = new Map();
   const refs = collectReferencedAssets(requiredImages);
+  for(let id=0;id<7;id++){
+    const model = 'garage/models/weekly-' + id + '.glb';
+    if (!fs.existsSync(path.join(assetDir, model))) throw Error('Missing weekly vehicle ' + id);
+    refs.add(model);
+  }
+  refs.add('garage/models/weekly-credits.txt');
   // Play and raffle artwork paths are assembled from weekdays and themes at runtime.
   const dynamicCardAssets = [
     ...Array.from({ length: 7 }, (_, day) => `play-card/evening-${day}.webp`),

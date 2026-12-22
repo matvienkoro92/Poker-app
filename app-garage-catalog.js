@@ -1017,7 +1017,7 @@ function characterHandFit(body,side=1){
 const handContourCache=new WeakMap();
 function characterJewelryFit(body,side=1,kind='watch'){
  const fit=characterHandFit(body,side),hand=wardrobeImage('summer-hand-detail-v3');
- if(kind==='ring')return {x:fit.x+fit.width*(side?.48:.52),y:fit.y+fit.height*.70,width:fit.width*.165,angle:side?.18:-.18};
+ if(kind==='ring')return {x:fit.x+fit.width*(side?.46:.54),y:fit.y+fit.height*.68,width:fit.width*.165,angle:side?.20:-.20};
  let left=.29,right=.82;
  if(hand?.naturalWidth){let pixels=handContourCache.get(hand);if(!pixels){const cv=document.createElement('canvas');cv.width=hand.width;cv.height=hand.height;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(hand,0,0);pixels=cx.getImageData(0,0,cv.width,cv.height).data;handContourCache.set(hand,pixels);}const y=Math.round(hand.height*.37);let l=hand.width,r=0;for(let x=0;x<hand.width;x++)if(pixels[(y*hand.width+x)*4+3]>210){l=Math.min(l,x);r=Math.max(r,x);}if(r>l){left=l/hand.width;right=r/hand.width;}}
  const center=(left+right)/2;
@@ -1267,7 +1267,7 @@ function applyVillaLook(v){
 // The atlas is shared by the fitting room and portrait renderer.
 let weeklyAtlas
 const weeklyStones=['#bf75ff','#32e2a0','#529cff','#59e5ff','#ff4953','#ffa939','#ffe058']
-const weeklyGold=['#deac6a','#d2a84a','#edc678','#f1ce95','#d99054','#f4b538','#ffcc40']
+
 function loadWeeklyAtlas(){
  if(!weeklyAtlas){
   weeklyAtlas=new Image()
@@ -1295,10 +1295,20 @@ function weeklyRing(id,gold){
 // Hide the back of the band behind the finger when worn.
 function drawWornRing(c,jewel,radius){
  c.save()
+ // The atlas shows the band at an angle. Level it before turning the
+ // setting towards the wearer, and center the face on the finger.
  c.scale(radius,radius)
+ const scale=Math.hypot(c.getTransform().a,c.getTransform().b)
+ c.shadowColor='#210b06bf';c.shadowBlur=scale*.14;c.shadowOffsetY=scale*.11
+ c.rotate(Math.PI-.13)
+ c.translate(0,.29)
  c.beginPath()
- c.moveTo(-1,-1);c.lineTo(1,-1);c.lineTo(1,.27)
- c.quadraticCurveTo(0,.63,-1,.27);c.closePath();c.clip()
+ c.moveTo(-1,-1);c.lineTo(1,-1);c.lineTo(1,.14)
+ c.bezierCurveTo(.83,.56,-.83,.56,-1,.14)
+ c.closePath()
+ c.fillStyle='#391f14'
+ const contact=new Path2D();contact.ellipse(0,-.27,.83,.62,0,0,Math.PI*2);c.fill(contact)
+ c.clip()
  c.drawImage(jewel,-1,-1,2,2)
  c.restore()
 }
@@ -1318,23 +1328,6 @@ function weeklyFrame(id){
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" preserveAspectRatio="none"><defs><linearGradient id="g"><stop stop-color="#aa732b"/><stop offset=".48" stop-color="#fff5c3"/><stop offset="1" stop-color="#bc8e3b"/></linearGradient></defs><rect x="2" y="2" width="396" height="256" rx="16" stroke="${color}" stroke-width="2" fill="none"/>${corners}<g transform="translate(200 16)"><path d="M-94 -14H94L28 -7L0 16L-28 -7Z" fill="#0c1415" stroke="url(#g)"/><path fill="${color}" stroke="#ffdfa1" stroke-width="1" fill-rule="evenodd" d="${crest}"/></g></svg>`
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 }
-function goldBody(cv,id){
- const ctx=cv.getContext('2d'),im=ctx.getImageData(0,0,cv.width,cv.height),p=im.data
- const tint=weeklyGold[id].slice(1).match(/../g).map(x=>parseInt(x,16))
- for(let i=0;i<p.length;i+=4){
-  if(!p[i+3])continue
-  const x=i/4%cv.width/cv.width,y=i/4/cv.width/cv.height
-  const lum=(p[i]*.32+p[i+1]*.58+p[i+2]*.1)/255
-  const sat=Math.max(p[i],p[i+1],p[i+2])-Math.min(p[i],p[i+1],p[i+2])
-  if(sat<11||lum<.046||lum>.89)continue
-  const shine=Math.pow(lum,.52)*1.32
-  const band=Math.abs(y+.1*x-.56)<.015
-  for(let k=0;k<3;k++)p[i+k]=band?weeklyStones[id].slice(1).match(/../g).map(v=>parseInt(v,16))[k]*shine:tint[k]*shine+Math.max(0,lum-.53)*315
- }
- ctx.putImageData(im,0,0)
- return cv
-}
-
 let clubMetal
 function loadClubMetal(look){
  const j=look?.villaJewels
@@ -1344,10 +1337,10 @@ function loadClubMetal(look){
  return Promise.all([img.decode().catch(()=>{if(clubMetal===img)clubMetal=null}),j.ring!=null&&j.ring<7?loadWeeklyAtlas().catch(()=>{}):null])
 }
 const metalFinish=value=>({1:'hue-rotate(-19deg) saturate(.66) brightness(.8)',5:'grayscale(1) brightness(.93)',25:'sepia(.4) hue-rotate(155deg)',50:'hue-rotate(235deg)',100:'grayscale(1) brightness(.55)',250:'hue-rotate(-52deg)',500:'hue-rotate(115deg)'})[value]||'none'
-function paintVillaJewels(c,look,standing=true){
+function paintVillaJewels(c,look,standing,bodyHeight){
  const set=look.villaJewels;if(!set)return
  const palette={1:'#bc7848',5:'#c8d3df',10:'#f9ba35',25:'#75d8ff',50:'#b472ed',100:'#455064',250:'#f04463',500:'#16e9bc'}
- c.save();c.scale(c.canvas.width/(standing?1024:1179),c.canvas.height/(standing?1536:1334))
+ c.save();c.scale(c.canvas.width/(standing?1024:1179),bodyHeight/(standing?1536:1334))
  for(const [side,a] of set.arms.entries()){
   const pos=standing?characterJewelryFit(look.body,side,'bracelet'):(side?{x:978,y:434,angle:-.35,width:68}:{x:320,y:700,angle:.28,width:68})
   c.save();c.translate(pos.x,pos.y);c.rotate(pos.angle)
@@ -1372,7 +1365,7 @@ function paintVillaJewels(c,look,standing=true){
    const {e:x,f:y}=c.getTransform()
    c.canvas.ringCenter={x,y}
    const jewel=weeklyRing(set.ring,set.gold)
-   if(jewel){drawWornRing(c,jewel,r*1.35);c.restore();return}
+   if(jewel){drawWornRing(c,jewel,r*1.03);c.restore();return}
    if(!set.gold)c.filter='grayscale(1)'
    c.drawImage(clubMetal,245,700,745,535,-r*1.36,-r,2.72*r,2*r)
    if(set.ring!==7){
@@ -1408,35 +1401,74 @@ function hasVillaOutfit(v){
 // Wrist centres in 1024 x 1536 art, sleeve angle and width correction.
 const sleeveFit=[
  [189,828,756,.18,.89],[193,825,748,.19,.91],[194,830,753,.145,.84],
- [193,826,746,.21,.94],[187,832,752,.21,.95],[214,805,755,.14,.88],[192,824,765,.11,1],null,[194,830,753,.145,.84]
+ [193,826,746,.21,.94],[185,834,755,.18,1],[214,805,755,.14,.88],[192,824,765,.11,1],null,[194,830,753,.145,.84]
 ]
 function loadOutfit(id){
  if(outfitLayers.has(id))return outfitLayers.get(id)
  const paths=[id===7?'./villa-collections/royal.webp':'./villa-collections/look-'+id+'.webp',id===7?'./assets/player-hall/wardrobe/summer/monkeyFace-v7.webp':null,'./villa-collections/hands.webp','./villa-collections/metal.webp']
+ if(id===4){
+  paths[0]='./villa-collections/knockout-500.webp'
+  paths.push('./villa-collections/knockout-glove.webp')
+ }
  const layers=paths.map(src=>{if(!src)return null;const im=new Image();im.src=src;return im})
  const entry={layers,loaded:false}
  entry.ready=Promise.all(layers.map(im=>im?.decode())).then(()=>{entry.loaded=true}).catch(()=>{outfitLayers.delete(id)})
  outfitLayers.set(id,entry);return entry
 }
+// Lower silhouette of each head, sampled on the 300 x 450 outfit grid.
+// Each point is [distance from center, height from top]. Blend across fur.
+const collarProfiles=[
+ [[0,84],[12,77],[29,65],[34,55],[46,48]],
+ [[0,93],[15,82],[29,69],[35,52],[46,47]],
+ [[0,82],[15,78],[27,69],[34,58],[46,50]],
+ [[0,83],[13,78],[27,68],[34,51],[46,46]],
+ [[0,86],[15,80],[28,69],[36,61],[46,49]],
+ [[0,86],[20,82],[29,76],[40,71],[44,56]],
+ [[0,79],[10,75],[22,66],[32,57],[38,44],[45,40]]
+]
+function collarBoundary(id,width){
+ const points=collarProfiles[id]
+ return Float32Array.from({length:width},(_,col)=>{
+  const x=Math.abs((col+.5)*300/width-150)
+  for(let i=1;i<points.length;i++){
+   const [right,y]=points[i]
+   if(x<=right){
+    const [left,start]=points[i-1]
+    return start+(y-start)*(x-left)/(right-left)
+   }
+  }
+  return points.at(-1)[1]
+ })
+}
 // Material pass on the transparent garment or vehicle, before hands and jewels.
-function championFinish(cv,id,cloth=false,cups=0){
+function championFinish(cv,id,cloth=false){
  const c=cv.getContext('2d'),w=cv.width,h=cv.height
  const frame=c.getImageData(0,0,w,h),p=frame.data
+ const collar=cloth&&collarBoundary(id,w)
  const [r,g,b]=[[165,86,255],[32,207,139],[45,128,255],[68,226,255],[250,49,67],[255,109,20],[255,191,65],[185,27,65]][id]
  for(let j=0;j<p.length;j+=4){
   if(!p[j+3])continue
   const x=j/4%w/w,y=Math.floor(j/4/w)/h
-  if(cloth&&y<.174&&x>.35&&x<.65)continue
+  let mix=1
+  if(cloth&&y<.24){
+   const distance=y*450-collar[j/4%w]
+   if(distance<=-3)continue
+   const t=Math.min(1,(distance+3)/6)
+   mix=t*t*(3-2*t)
+  }
   const l=(p[j]*.28+p[j+1]*.57+p[j+2]*.15)/255
   const sat=Math.max(p[j],p[j+1],p[j+2])-Math.min(p[j],p[j+1],p[j+2])
   const t=x+.16*y
   const stripe=!cloth&&y<.56&&((t>.68&&t<.733)||(t>.742&&t<.752))
-  const accent=cloth?id!==6&&sat>38&&x>.39&&x<.61:stripe||sat>65&&l<.6
+  const belt=y>.37&&y<.46&&sat>38&&p[j+1]>p[j+2]*1.3
+  const accent=cloth?(id===4?belt:id!==6&&sat>38&&x>.39&&x<.61):stripe||sat>65&&l<.6
   if(!cloth&&l<.065&&!stripe)continue
   const v=cloth?Math.pow(l,id===6?.42:.51)*285:Math.pow(l,.73)*266
   const a=accent?Math.min(1,l*1.35+(stripe?.24:.18)):0
   const light=accent?Math.max(0,l-.58)*400:v
-  p[j]=light*.94+a*r;p[j+1]=light*.98+a*g;p[j+2]=light*1.04+a*b
+  p[j]+=(light*.94+a*r-p[j])*mix
+  p[j+1]+=(light*.98+a*g-p[j+1])*mix
+  p[j+2]+=(light*1.04+a*b-p[j+2])*mix
  }
  c.putImageData(frame,0,0)
  if(cloth){
@@ -1444,11 +1476,23 @@ function championFinish(cv,id,cloth=false,cups=0){
   c.globalCompositeOperation='source-atop'
   const foil=c.createLinearGradient(0,0,1024,680)
   ;['#25384b00','#fbffff44','#52689c25','#fff9ec55','#30395511'].forEach((v,n)=>foil.addColorStop(n/4,v))
-  c.fillStyle=foil;c.fillRect(0,275,1024,1261)
+  c.fillStyle=foil
+  for(let y=276;y<340;y+=2){
+   c.globalAlpha=(y-276)/64
+   c.fillRect(0,y,1024,2)
+  }
+  c.globalAlpha=1;c.fillRect(0,340,1024,1196)
+  c.restore()
+ }
+ return cv
+}
+function drawVictoryStars(c,id,cups){
+  if(!Number.isSafeInteger(cups)||cups<1)return
+  c.save()
   c.translate(613,327);c.rotate(-.09)
   c.beginPath();c.moveTo(-54,-21);c.lineTo(54,-21);c.lineTo(45,15);c.lineTo(0,30);c.lineTo(-45,15);c.closePath()
   c.fillStyle='#19242f';c.fill();c.strokeStyle=weeklyStones[id]||'#fff';c.lineWidth=5;c.stroke()
-  const count=Number.isSafeInteger(cups)&&cups>0?cups:0
+  const count=cups
   const rows=Math.max(1,Math.ceil(Math.sqrt(count/3)))
   const cols=Math.ceil(count/rows)
   const radius=Math.min(16,45/Math.max(1,cols),17/rows)
@@ -1465,8 +1509,6 @@ function championFinish(cv,id,cloth=false,cups=0){
    c.closePath();c.stroke();c.fill()
   }
   c.restore()
- }
- return cv
 }
 async function repeatArt(i,target,outfitCups){
  if(i===7&&target===5){
@@ -1479,7 +1521,7 @@ async function repeatArt(i,target,outfitCups){
  await loadOutfit(i).ready
  return royalPortrait(look)
 }
-function royalPortrait(look,scale=1){
+function royalPortrait(look,scale=1,ringDetail=false){
  const id=hasVillaOutfit(look)?look.villaKit.outfit:7
  const assets=loadOutfit(id);if(!assets.loaded)return null
  const [sprite,head]=assets.layers
@@ -1496,7 +1538,10 @@ function royalPortrait(look,scale=1){
  c.drawImage(head,358,-5,308,308)
  c.save();c.clip(new Path2D('M425 0H599V27L613 27L603 77Q512 40 419 77L411 27H425Z'));c.drawImage(sprite,0,0,1024,1536);c.restore()
  }
- if(id<7&&look.villaKit?.platinum===id)championFinish(canvas,id,true,look.outfitCups)
+ if(id<7){
+  if(look.villaKit.platinum===id)championFinish(canvas,id,true)
+  drawVictoryStars(c,id,look.outfitCups)
+ }
  wearPrizes(c,look.villaKit,id)
  const [, ,hands,metal]=assets.layers
  const set=look.villaJewels||{}
@@ -1509,6 +1554,12 @@ function royalPortrait(look,scale=1){
   if(id!==7){
    const [left,right,y,angle,width]=sleeveFit[id]
    c.translate(side?right:1024-left,y);c.rotate(-angle);c.scale(width,.96)
+   // Keep the hand visible only for the separate ring close-up.
+   if(id===4&&!ringDetail){
+    c.drawImage(assets.layers[4],-83,-16,160,197)
+    c.restore()
+    continue
+   }
    c.save()
    c.beginPath();c.moveTo(-44,7);c.quadraticCurveTo(0,-22,44,7);c.lineTo(95,26);c.lineTo(95,220);c.lineTo(-95,220);c.lineTo(-95,26);c.closePath();c.clip()
    c.drawImage(hands,630,0,624,1254,-80,-15,156,214)
@@ -1566,11 +1617,11 @@ function royalPortrait(look,scale=1){
    c.translate(-26,126);c.rotate(.19)
    c.drawImage(art,-18,-16,36,32)
   }else if(side===(look.ring==='monthChampion'?0:1)&&set.ring!=null){
-   c.translate(-26,126);c.rotate(.19)
+   c.translate(-23,125);c.rotate(.30)
    const {e:x,f:y}=c.getTransform()
    c.canvas.ringCenter={x,y}
    const jewel=weeklyRing(set.ring,set.gold)
-   if(jewel){drawWornRing(c,jewel,21);c.restore();continue}
+   if(jewel){drawWornRing(c,jewel,16);c.restore();continue}
    if(!set.gold)c.filter='grayscale(1)'
    c.drawImage(metal,245,700,745,535,-18,-13,36,26)
    if(set.ring!==7){
@@ -1606,9 +1657,9 @@ function paintCarry(c,v,sx,sy,anchor){
   }
  }
 }
-function renderCharacter(image,v,detailScale=1){
+function renderCharacter(image,v,detailScale=1,ringDetail=false){
  if(typeof document!=='undefined'&&hasVillaOutfit(v)){
-  const portrait=royalPortrait(applyVillaLook({...defaults,...v}),detailScale)
+  const portrait=royalPortrait(applyVillaLook({...defaults,...v}),detailScale,ringDetail)
   if(portrait)return portrait
  }
 
@@ -1788,9 +1839,9 @@ function renderCharacter(image,v,detailScale=1){
  paintDetailedHands(c,image,v,standing,detailScale,pantsRepair);
  if(v.hat==='outfit_enduro_hat')paintCharacterGlasses(c,image,v,standing,detailScale);
  if(standing)paintCarry(c,v,canvas.width/1024,bodyHeight/1536)
- paintAccessories(c,image,v,standing,detailScale);paintVillaJewels(c,v,standing);
+ paintAccessories(c,image,v,standing,detailScale);paintVillaJewels(c,v,standing,bodyHeight);
  if(standing&&v.honorGear){
-  c.save();c.scale(canvas.width/1024,canvas.height/1536)
+  c.save();c.scale(canvas.width/1024,bodyHeight/1536)
   drawGrandGear(c,v,{...characterJewelryFit(v.body,0,'bracelet'),finger:characterJewelryFit(v.body,0,'ring')})
   c.restore()
  }
@@ -2029,7 +2080,7 @@ const roadVehicles=/* @__PURE__ */ ( ()=>[
  ...[
  ['Mystery',121,13,74,75,151],['Тракторист',102,12,65,83,132],
  ['Боевой Касарь',127,14,73,78,157],['Magic',126,13,79,76,156],
- ['Нокаут 6×6',110,13,62,86,140],['Фаст-трек',142,16,76,78,172],
+ ['Нокаут',110,13,62,86,140],['Фаст-трек',142,16,76,78,172],
  ['Боевой Пятак',147,17,75,81,177],['Royal',155,17,81,88,185],
  ['Rosso',119,13,75,76,149],['Cobalt',138,15,78,79,168],
  ['Black Diamond',150,16,77,84,180],['Ivory',98,10,60,81,128]
@@ -2103,8 +2154,8 @@ async function prizeCar(id,level=0,edition=false,gold=false){
   return finishPrize(cv,id,level)
  }
  if(!Number.isInteger(id)||!prizeBounds[id])throw Error('Unknown vehicle')
- if(id===2||id===6){
-  const img=await prizeImage('series-'+id+'-'+(edition?12:gold?10:0))
+ if(id<7){
+  const img=await prizeImage('fleet-'+id+'-'+(edition?12:gold?10:0))
   const cv=document.createElement('canvas')
   cv.width=img.naturalWidth;cv.height=img.naturalHeight
   cv.getContext('2d').drawImage(img,0,0)
@@ -2116,7 +2167,6 @@ async function prizeCar(id,level=0,edition=false,gold=false){
  cv.width=1536;cv.height=bottom-top+2*pad
  cv.getContext('2d').drawImage(img,0,pad-top)
  if(edition)championFinish(cv,id)
- else if(gold&&weeklyGold[id])goldBody(cv,id)
  return finishPrize(cv,id,level)
 }
 async function prizeGarage(id,character,sunset=false,level=0,kit={}){
@@ -2126,25 +2176,23 @@ async function prizeGarage(id,character,sunset=false,level=0,kit={}){
  const c=cv.getContext('2d')
  c.imageSmoothingQuality='high'
  c.drawImage(room,0,0,1600,900)
- const w=[1250,970,1200,1210,1250,1230,1250,1230,1130,1220,1220,1300][id]??levelVehicles.find(v=>v.id===id).width
- const h=car.height*w/car.width,x=(id===16?966:id===15?941:id===1?950:900)-w/2,y=id===3?673:783
+ const w=[1150,848,1120,1130,1120,1140,1080,1230,1130,1220,1220,1300][id]??levelVehicles.find(v=>v.id===id).width
+ const h=car.height*w/car.width,x=(id<7?965:id===16?966:id===15?941:900)-w/2,y=783
  function glow(cx,cy,rx,ry,color,angle=0){
   c.save();c.translate(cx,cy);c.rotate(angle);c.scale(rx,ry)
   const g=c.createRadialGradient(0,0,0,0,0,1)
-  g.addColorStop(0,color);if(id!==3||ry!==38)g.addColorStop(.45,color);g.addColorStop(1,'transparent')
+  g.addColorStop(0,color);g.addColorStop(.45,color);g.addColorStop(1,'transparent')
   c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
  }
  function floor(img,left,bottom,width,height,opacity){
   c.save();c.translate(left,bottom);c.scale(1,-.55);c.globalAlpha=opacity;c.filter='blur(8px)'
   c.drawImage(img,0,-height,width,height);c.restore()
  }
- floor(car,x,id===3?804:y-11,w,h,.14)
+ floor(car,x,y-11,w,h,.14)
  glow(x+w*.51,731,w*.59,105,'#080506b0',.045)
- if(id===3){
-  for(const f of [.16,.36,.59,.85])glow(x+w*f,735+f*35,175,38,'#2eece774')
- }else{
+ {
   glow(x+w*.51,728,w*.52,65,'#040304ce',.05)
-  const contacts=[[[.11,69],[.48,0]],[[.18,26],[.54,0],[.87,26]],[[.11,74],[.49,0]],[],[[.08,69],[.21,54],[.6,0],[.9,42]],[[.07,140],[.44,15],[.77,57]],[[.09,65],[.49,0]],[[.09,58],[.59,0]]]
+  const contacts=[[[.11,64],[.58,0]],[[.19,40],[.61,0]],[[.12,59],[.62,0]],[[.11,58],[.59,0]],[[.13,61],[.64,0]],[[.12,63],[.61,0]],[[.16,67],[.65,0]],[[.09,58],[.59,0]]]
   for(const [u,dy] of contacts[id]||({12:[[.19,10],[.86,0]],13:[[.2,0],[.83,0]],14:[[.16,0],[.84,0]],15:[[.15,32],[.64,6]],16:[[.07,52],[.58,5]]})[id]||[[.2,0],[.8,0]])glow(x+w*u,y-dy-12,106,18,'#030202e8')
  }
  c.drawImage(car,x,y-h,w,h)

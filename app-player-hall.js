@@ -809,6 +809,8 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
           const item=document.createElement('span')
           item.setAttribute('role','img');item.setAttribute('aria-label',names[j])
           item.style.cssText=`width:56px;height:56px;background:url("./villa-collections/weekly-${a.i}.webp") ${j%4*100/3}% ${Math.floor(j/4)*100/3}%/400% 400% no-repeat`
+          if(a.i>=0&&a.i<7&&[0,10,12].includes(j))item.style.background=`center/contain no-repeat url("./villa-collections/fleet-${a.i}-${j}.webp")`
+          if(a.i===4&&(j===1||j===11))item.style.background=`center/contain no-repeat url("./villa-collections/knockout-500-${j}.webp")`
           strip.append(item)
         })
         if(strip.childElementCount)root.querySelector('button').before(strip)

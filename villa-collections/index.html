@@ -23,11 +23,11 @@
 <nav><button id=cups>Турниры</button><button id=path>Награды</button><button id=hands>Браслеты</button></nav>
 <section id=out></section><div class=note id=note></div></main>
 <script src="./milestones.js"></script><script>
-const profiles=null,images=["1.webp", "2.webp", "3.webp", "4.webp", "5.webp", "6.webp", "7.webp", "8.webp"]
+const profiles=null,images=Array.from({length:8},(_,i)=>i===7?'8.webp':'fleet-'+i+'-0.webp')
 const $=s=>document.getElementById(s)
 const titles=['Mystery','Тракторист','Боевой Касарь','Magic','Нокаут','Фаст-трек','Боевой Пятак','Турнир месяца']
 const days=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье','Royal']
-const themes=['Гиперкар-хамелеон|Маска и плащ|Аметист|Кристалл|Чёрное стекло|Фигуры в капюшонах','Спортивный трактор|Комбинезон и кепка|Изумруд|Гаечный ключ|Шестерёнки|Фермеры','Бронемаслкар|Бронежилет|Сапфир|Карбон|Стальной кейс|Роботы','Парящий родстер|Мантия мага|Голубой топаз|Посох|Книга заклинаний|Драконы','Пикап 6×6|Халат и пояс|Рубин|Красная кожа|Боксёрский ринг|Боксёры','Болид № 21|Комбинезон и шлем|Янтарь|Тахометр|Гоночные колёса|Пилоты','Золотой гиперкар|Шуба и костюм|Жёлтый бриллиант|Красное дерево|Сейф|Банкиры','Купе Royal|Корона и смокинг|Чёрный бриллиант|Чёрное дерево|Оникс|Королевская армия']
+const themes=['McLaren P1 GT|Маска и плащ|Аметист|Кристалл|Чёрное стекло|Фигуры в капюшонах','New Holland T7|Комбинезон и кепка|Изумруд|Гаечный ключ|Шестерёнки|Фермеры','Shelby Cobra|Бронежилет|Сапфир|Карбон|Стальной кейс|Роботы','Ferrari 250 GT California|Мантия мага|Голубой топаз|Посох|Книга заклинаний|Драконы','Ferrari 250 GTO|Халат и пояс|Рубин|Красная кожа|Боксёрский ринг|Боксёры','BMW M4 Widebody|Комбинезон и шлем|Янтарь|Тахометр|Гоночные колёса|Пилоты','Mercedes-Benz G63 AMG|Шуба и костюм|Жёлтый бриллиант|Красное дерево|Сейф|Банкиры','Купе Royal|Корона и смокинг|Чёрный бриллиант|Чёрное дерево|Оникс|Королевская армия']
 const values=[1,5,10,25,50,100,250,500],names=['Бронза','Серебро','Золото','Бриллиант','Аметист','Чёрный бриллиант','Королевский','Легендарный'],colors=['#ba7141','#b6c4ce','#eab436','#83d5fe','#9656e3','#394352','#fa5355','#15c9b1']
 let kit={},pending=false,savingKit=false
 const repeatSlots=(i,n)=>[...(n>=(i===7?3:1)?[i===7?'royalCoupe':'platinum']:[]),...(n>=(i===7?5:1)?[i===7?'royalYacht':'edition']:[])]
@@ -113,7 +113,7 @@ $('caption').textContent=p[0]+'  ·  Побед: '+p[1]+(profiles?'  ·  Арх�
 $('note').textContent=(profiles?'Архив до 15.12.2026 по никам. Примерка сохраняется только в этом браузере.':'Награды рассчитываются по истории клуба.')+' Royal учитывается отдельно от семи дней недели. Примерка не меняет сохранённые вещи.'
 if(rarity)$('note').textContent='Редкость рассчитана по никам, достигшим порога к '+rarity.date+'. Реальные привязки и выбранные предметы не учитываются.'
 render()}
-function drawCard(i){let n=profile[i+2];return '<button class="card '+(n?'':'locked')+'" data-id="'+i+'"><div class=pic style="background-image:url('+(i===2||i===6?'series-'+i+'-0':'car-'+i)+'.webp),radial-gradient(#655647,#151e1c);background-size:95% auto,cover;background-position:center 72%,center;background-repeat:no-repeat"><span class=badge>'+days[i].toUpperCase()+'</span></div><div class=info><strong>'+titles[i]+'</strong><small class="'+(n?'gold':'')+'">'+(n?'✓ Открыто · ×'+n:'Нужна победа')+'</small><small class=rare>'+reach('set'+i)+'</small></div></button>'}
+function drawCard(i){let n=profile[i+2];return '<button class="card '+(n?'':'locked')+'" data-id="'+i+'"><div class=pic style="background-image:url('+(i<7?'fleet-'+i+'-0':'car-'+i)+'.webp),radial-gradient(#655647,#151e1c);background-size:contain,cover;background-position:center 72%,center;background-repeat:no-repeat"><span class=badge>'+days[i].toUpperCase()+'</span></div><div class=info><strong>'+titles[i]+'</strong><small class="'+(n?'gold':'')+'">'+(n?'✓ Открыто · ×'+n:'Нужна победа')+'</small><small class=rare>'+reach('set'+i)+'</small></div></button>'}
 async function previewOutfit(i,n){
  const poster=document.querySelector('#out .poster'),studio=parent.PokerGarage
  if(!poster||!studio?.royalPortrait)return

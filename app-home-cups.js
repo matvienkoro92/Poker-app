@@ -115,6 +115,8 @@
    .closed img{filter:saturate(.6) brightness(.83) drop-shadow(0 3px 3px #000)}
    .row>svg{transform:rotate(90deg);opacity:.7}
    .active .row>svg{transform:rotate(-90deg);opacity:1}
+   .wear-weekly{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:9px 0;border-radius:13px;border:1px solid #ffdc84;background:linear-gradient(#ffebaf,#edb853);color:#231603;font:800 16px system-ui}
+   .wear-weekly:disabled{background:#163d34;border-color:#528d75;color:#b9efce}
    .prizes{padding:0 8px 8px}
    .steps{gap:6px;align-items:stretch}
    .step,.piece{position:relative;overflow:hidden;border-radius:11px;border:1px solid #ebc88a38;background:radial-gradient(ellipse at 50% 30%,var(--glow),transparent 80%),linear-gradient(150deg,#1d2829,#080f11);box-shadow:inset 0 1px #ffffff12}
@@ -134,10 +136,13 @@
    .active .car{width:46%;height:clamp(66px,18vw,88px)}
    .active .row strong{font-size:clamp(15px,4.7vw,22px)}
    .active .state{margin-top:5px}
+   .series.equipped{border-color:#72edaf;box-shadow:inset 0 0 0 1px #72edaf55,0 0 12px #42d89126;background:linear-gradient(110deg,#14382d,#104330 53%,#0b251f)}
+   .equipped .state{flex-wrap:wrap}
+   .equipped .state small{color:#09291c;background:#92f2bd;border-radius:8px;font-weight:700;font-size:11px;line-height:16px;padding:0 6px;white-space:nowrap}
    .series .row>svg{transition:transform .18s ease}
    .series:not(.active) .row{min-height:56px}
    .series:not(.active) .car:after{content:'';position:absolute;bottom:2px;width:80%;height:2px;background:linear-gradient(90deg,transparent,var(--glow),transparent)}
-   .series .car img{object-fit:contain}
+   .series .car img{object-fit:contain;max-height:92%}
    .active .car img{filter:drop-shadow(0 5px 4px #000b)}
    .active .car{background:radial-gradient(ellipse at 50% 83%,#fff5,transparent 58%)}
    .active .car:before{content:'';position:absolute;top:3%;height:2px;width:62%;background:linear-gradient(90deg,transparent,#fff8d8,transparent);box-shadow:0 4px 14px #fff7}
@@ -195,8 +200,10 @@
   const slots=['vehicle','outfit','ring','cue','table','backgammon','checkers','chess','frame','goldRing','paint','platinum','edition'];
   const labels=['Транспорт','Образ','Перстень','Кий','Бильярдный стол','Нарды','Фишки нард','Шахматы','Рамка профиля','Золотой перстень','Золотая окраска','Платиновый образ','Серия V'];
 
-  const carFile=(i,j=0)=>i===2||i===6?'series-'+i+'-'+j:'car-'+i;
-  const art=(i,j)=>(i===2||i===6)&&[0,10,12].includes(j)
+  const carFile=(i,j=0)=>'fleet-'+i+'-'+j;
+  const art=(i,j)=>i===4&&[1,11,13,14,15].includes(j)
+   ?`<span aria-hidden="true" class="art" style="background:center/contain no-repeat url(./villa-collections/knockout-500-${j===11||j===14?11:1}.webp)"></span>`
+   :[0,10,12].includes(j)
    ?`<span aria-hidden="true" class="art" style="background-image:url('./villa-collections/${carFile(i,j)}.webp');background-position:center;background-size:contain"></span>`
    :`<span aria-hidden="true" class="art" style="background-image:url('./villa-collections/weekly-${i}.webp');background-position:${j%4*100/3}% ${Math.floor(j/4)*100/3}%"></span>`;
   function current(i,j){
@@ -206,14 +213,20 @@
    if(j===1&&kit.platinum===i)return false;
    return kit[slots[j]]===i;
   }
+  const collectionSlots=['vehicle','edition','outfit','platinum','cue','table','backgammon','checkers','chess','frame'];
+  function wearingCollection(i){
+   return current(i,9)&&collectionSlots.every(key=>account.collections.kit?.[key]===i);
+  }
   function rewards(n,i){
    const check=icon('<path d="m5 12 4 4 10-10"/>',16);
+   const wornSet=wearingCollection(i);
    const cards=(ids,small=false)=>ids.map(j=>{
     const worn=current(i,j),title=labels[j],caption=small?({9:'Золото',11:'Платина',12:'Серия V'})[j]:title;
     return `<button type="button" class="${small?'step':'piece'}${!n?' locked':''}${worn?' worn':''}" data-piece="${j}" aria-label="${title} · ${!n?'закрыто':worn?'выбрано':'открыто'}">${art(i,j)}${!n?lock:worn?check:''}${small?'<small>'+caption+'</small>':'<span>'+caption+'</span>'}</button>`;
    }).join('');
    return `<div class="prizes"><div class="set-note">${n?check+'Все 13 наград открыты':'Выиграй турнир и получи все 13 наград'}</div>
     <div class="steps">${cards([9,11,12],true)}</div>
+    ${n&&account.self?`<button class="wear-weekly" type="button" data-collection="${i}" ${wornSet?'disabled':''}>${wornSet?'✓ Коллекция надета':'Надеть коллекцию'}</button>`:''}
     <details><summary><span class="expand">Вся коллекция</span><span class="collapse">Свернуть коллекцию</span>${arrow}</summary>
     <div class="pieces cars">${cards([0,10])}</div><div class="pieces">${cards([1,2,3,4,5,7,6,8])}</div></details></div>`;
   }
@@ -239,6 +252,9 @@
   }
   function preview(i,j,btn){
    const n=account.collections.counts[i],worn=current(i,j);
+   const itemArt=i===0&&j===9
+    ?'<span aria-hidden="true" class="art" style="background:center/82% no-repeat url(./villa-collections/mystery-gold-ring.webp)"></span>'
+    :art(i,j);
    const d=document.createElement('dialog');
    d.className='fitting';
    d.setAttribute('aria-label',labels[j]);
@@ -246,7 +262,7 @@
    const note=locked?'Нужна одна победа в турнире «'+names[i]+'»':worn?'Сейчас выбрано':'Получено за победу в турнире «'+names[i]+'»';
    const hint= j===12||j===10?'При выборе меняется транспорт. Золотая окраска и серия V применяются по отдельности.':j===11?'Применится вместе с образом этой серии.':'';
    d.innerHTML=`<div class="head"><button type="button" aria-label="Назад">${arrow}</button>${names[i]}</div>
-    <div class="stage">${art(i,j)}</div><small class="preview-note"></small><h2>${labels[j]}</h2><p>${note}</p>
+    <div class="stage">${itemArt}</div><small class="preview-note"></small><h2>${labels[j]}</h2><p>${note}</p>
     ${wearable?'<button class="try">На персонаже</button>':''}
     ${!locked&&account.self?'<button class="apply">'+(worn?'Снять':'Применить')+'</button>':''}
     <p role="status">${!locked&&!worn?hint:''}</p>`;
@@ -265,14 +281,14 @@
     toggle.textContent=dressed?'Вернуться к предмету':'На персонаже';
     const stage=d.querySelector('.stage');
     stage.classList.toggle('dressed',dressed);
-    stage.innerHTML=dressed?art(i,j===11?14:j===9||j!==2&&n>0?13:15)+(j===8?art(i,8):''):art(i,j);
+    stage.innerHTML=dressed?art(i,j===11?14:j===9||j!==2&&n>0?13:15)+(j===8?art(i,8):''):itemArt;
     if(!dressed){if(portrait)stage.replaceChildren(portrait);d.querySelector('.preview-note').textContent='';return;}
     const hint=d.querySelector('.preview-note');
     const ringDetail=j===9||j===2;
     hint.textContent=ringDetail?'Загружаем примерку…':'Образ коллекции';
     const original=account.garage?.loadout;
     if(!original||!window.pokerWeeklyPortrait){
-     if(ringDetail){stage.innerHTML=art(i,j);hint.textContent='Примерка недоступна'}
+     if(ringDetail){stage.innerHTML=itemArt;hint.textContent='Примерка недоступна'}
      return;
     }
     const v={...original,villaKit:{...account.collections.kit},villaJewels:{...account.collections.equipped}};
@@ -292,7 +308,7 @@
      hint.textContent=ringDetail?'На руке · крупный план':'Твой персонаж · примерка';
     }).catch(()=>{
      if(ringDetail&&d.open&&request===drawId){
-      stage.innerHTML=art(i,j);
+      stage.innerHTML=itemArt;
       hint.textContent='Не удалось загрузить примерку';
      }
     });
@@ -309,7 +325,7 @@
      if(token!==revision)return;
      if(!hall?.self||hall.accountId!==account.accountId||!hall.collections)throw Error();
      account=hall;
-     syncRemove();
+     syncWeeklyState();
      if(current(i,j)===worn)throw Error();
      status.textContent=worn?'Предмет снят':'Выбор сохранён';
      action.remove();
@@ -327,6 +343,14 @@
    };
    d.showModal();
    const vehicle=[0,10,12].includes(j);
+   if(vehicle){
+    const credits=document.createElement('a');
+    credits.href='./assets/garage/models/weekly-credits.txt';
+    credits.target='_blank';credits.rel='noopener';
+    credits.textContent='Авторы и лицензии 3D-моделей';
+    credits.style.cssText='display:block;color:#ecd5a0;font-size:12px;margin:12px 0';
+    d.append(credits);
+   }
    if(!vehicle&&j!==1&&j!==11)return;
    const display=d.querySelector('.stage'),message=d.querySelector('.preview-note');
    display.style.aspectRatio='1';
@@ -366,33 +390,64 @@
    });
   }
   main.addEventListener('click',event=>{
+   const wear=event.target.closest('[data-collection]');
+   if(wear)return saveWeekly(wear,Number(wear.dataset.collection));
    const btn=event.target.closest('[data-piece]');
    if(btn)preview([...main.querySelectorAll('.series')].indexOf(btn.closest('.series')),Number(btn.dataset.piece),btn);
   });
-  function syncRemove(){
+  function syncWeeklyState(){
+   main.querySelectorAll('.series').forEach((series,i)=>{
+    const worn=!!account.collections.counts[i]&&wearingCollection(i);
+    series.classList.toggle('equipped',worn);
+    const state=series.querySelector('.row .state');
+    state.querySelector('small')?.remove();
+    if(worn){
+     const label=document.createElement('small');
+     label.textContent='✓ Надета';
+     state.append(label);
+    }
+   });
    const remove=main.querySelector('.remove-weekly');
    if(remove)remove.hidden=!account.self||!names.some((_,i)=>slots.some((_,j)=>current(i,j)));
   }
-  async function removeWeekly(){
-   if(saving||token!==revision)return;
+  async function saveWeekly(button,i=null){
+   if(saving||token!==revision||!account.self)return;
+   const remove=i===null;
+   if(!remove&&(!account.collections.counts[i]||wearingCollection(i)))return;
    saving=true;
-   const remove=main.querySelector('.remove-weekly');
-   remove.disabled=true;
-   remove.textContent='Возвращаем прежний выбор…';
+   button.disabled=true;
+   button.textContent=remove?'Возвращаем прежний выбор…':'Надеваем коллекцию…';
    main.inert=true;
    try{
-    const {version,featured,theme,goal,shelves,accountId}=account;
-    const {hall}=await window.pokerSocialRequest('player-hall',{action:'save',removeWeekly:true,version,featured,theme,goal,shelves});
+    const {version,featured,theme,goal,shelves,accountId,collections}=account;
+    const change=remove?{removeWeekly:true}:{};
+    if(!remove){
+     const villaKit={...collections.kit};
+     delete villaKit.paint;
+     delete villaKit.royalCoupe;
+     for(const key of collectionSlots)villaKit[key]=i;
+     change.villaKit=villaKit;
+     change.jewels={...collections.equipped,ring:i,gold:true};
+    }
+    const {hall}=await window.pokerSocialRequest('player-hall',{action:'save',version,featured,theme,goal,shelves,...change});
     if(token!==revision)return;
     if(!hall?.self||hall.accountId!==accountId||!hall.collections)throw Error();
     account=hall;
-    draw(hall.collections.counts.slice(0,7));
+    if(remove)draw(hall.collections.counts.slice(0,7));
+    else{
+     if(!wearingCollection(i))throw Error();
+     const panel=button.closest('.prizes'),open=panel.querySelector('details').open;
+     panel.outerHTML=rewards(hall.collections.counts[i],i);
+     main.querySelector('.active details').open=open;
+     syncWeeklyState();
+    }
     window.dispatchEvent(new CustomEvent('weekly-kit-saved',{detail:hall}));
     window.pokerCaptureCityGarage?.(hall);
    }catch{
-    remove.disabled=false;
-    remove.textContent='Не удалось снять. Обновить коллекции';
-    remove.onclick=refresh;
+    button.disabled=false;
+    button.removeAttribute('data-collection');
+    button.textContent=remove?'Не удалось снять. Обновить коллекции':'Не удалось надеть. Обновить коллекции';
+    button.onclick=refresh;
    }finally{saving=false;main.inert=false}
   }
   function draw(counts){
@@ -402,15 +457,15 @@
     names.map((name,i)=>{
      const n=counts[i], last=n%10;
      const word=n%100>=11&&n%100<=14?'побед':last===1?'победа':last>=2&&last<=4?'победы':'побед';
-     return `<div class="series ${n?'':'closed'}" style="--glow:${['#994dce88','#a4a92e66','#4873cd88','#36c3bc77','#dc493c77','#f3733077','#ebb75077'][i]}"><button type="button" class="row" aria-expanded="false"><span class="car" style="--width:${[92,54,88,89,68,84,84][i]}%"><img src="./villa-collections/${carFile(i)}.webp" alt=""></span><strong>${name}${n?'<span class="state">'+cup+n+' '+word+'</span>':'<span class="state">'+lock+'Нужна победа</span>'}</strong>${arrow}</button><div hidden></div></div>`;
+     return `<div class="series ${n?'':'closed'}" style="--glow:${['#994dce88','#a4a92e66','#4873cd88','#36c3bc77','#dc493c77','#f3733077','#ebb75077'][i]}"><button type="button" class="row" aria-expanded="false"><span class="car" style="--width:${[92,54,90,90,88,91,75][i]}%"><img src="./villa-collections/${carFile(i)}.webp" alt=""></span><strong>${name}${n?'<span class="state">'+cup+n+' '+word+'</span>':'<span class="state">'+lock+'Нужна победа</span>'}</strong>${arrow}</button><div hidden></div></div>`;
     }).join('');
    const remove=document.createElement('button');
    remove.type='button';
    remove.className='remove-weekly';
    remove.innerHTML=icon('<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>')+'Снять коллекцию';
-   remove.onclick=removeWeekly;
+   remove.onclick=()=>saveWeekly(remove);
    main.querySelector('section').after(remove);
-   syncRemove();
+   syncWeeklyState();
    const more=document.createElement('button');
    more.type='button';
    more.className='entry';
