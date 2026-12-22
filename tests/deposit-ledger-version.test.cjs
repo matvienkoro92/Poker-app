@@ -17,7 +17,7 @@ test('existing ledger, concurrent payment write and timed release share the cond
   assert.deepEqual(await poll(initial),[initial]);
   state.paymentFormPayments=[{id:'42',providerId:'prodamus',status:'confirmed',amount:10000,confirmedAt:Date.now()}];
   const next=JSON.stringify(state);
-  const write=async previous=>(await redis.pipeline([['EVAL',version.compareAndSave,1,version.ledgerKey,previous,next]]))[0].result;
+  const write=async previous=>(await redis.pipeline([version.saveCommand(version.ledgerKey,previous,next)]))[0].result;
   assert.equal(await write(raw),1);
   assert.equal(await write(raw),0);
   const [updated,changed]=await poll(initial);
@@ -34,4 +34,11 @@ test('existing ledger, concurrent payment write and timed release share the cond
     assert.equal(fresh.totals.reserved,0);
     assert.equal(fresh.totals.available,1000);
   } finally {Date.now=originalNow;}
+});
+
+test('large ledger sends only one snapshot and hashes the previous UTF-8 bytes',()=>{
+  const raw=JSON.stringify({name:'Игрок',data:'x'.repeat(5300000)});
+  const cmd=version.saveCommand(version.ledgerKey,raw,raw);
+  assert.equal(cmd[4],version.versionOf(raw));
+  assert.ok(Buffer.byteLength(JSON.stringify([cmd]))<5400000);
 });

@@ -46,7 +46,7 @@ test('Prodamus webhook matches signed order_num, checks amount and ignores forge
  const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
  const order={id:'800000000000000002',providerId:'prodamus',amount:200000,chargeAmount:218000,room:'X',playerId:'123',clubId:'456',status:'pending'};
  let raw=JSON.stringify({paymentLinkOrders:[order]});
- const redis={isConfigured:()=>true,pipeline:async commands=>commands.map(([cmd,...args])=>{if(cmd==='GET')return {result:raw};if(args[3]!==raw)return {result:0};raw=args[4];return {result:1};})};
+ const redis={isConfigured:()=>true,pipeline:async commands=>commands.map(([cmd,...args])=>{if(cmd==='GET')return {result:raw};if(args[3]!==require('../lib/deposit-ledger-version').versionOf(raw))return {result:0};raw=args[4];return {result:1};})};
  const ctx={module:{exports:{}},process:{env:{PRODAMUS_WEBHOOK_SECRET:env.PRODAMUS_WEBHOOK_SECRET}},Buffer,Response,Date,console,require:id=>id==='../redis'?redis:require(id.startsWith('.')?path.resolve('lib/api-handlers',id):id)};
  vm.runInNewContext(fs.readFileSync('lib/api-handlers/prodamus-webhook.js','utf8'),ctx);
  async function call(sum='2180.00',sign=true){

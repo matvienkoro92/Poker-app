@@ -14,7 +14,7 @@ function fixture(options={}){
   if(cmd==='ZRANGE'){const rows=[...(sorted.get(a[0])||new Map())].sort((x,y)=>x[1]-y[1]||x[0].localeCompare(y[0]));return {result:rows.slice(Number(a[1]),Number(a[2])+1).map(r=>r[0])};}
   if(cmd==='GET')return {result:store.get(a[0])||null};
   if(cmd==='SET'){if(a.includes('NX')&&store.has(a[0]))return {result:null};store.set(a[0],a[1]);return {result:'OK'};}
-  if(cmd==='EVAL'){if(a[0].includes("(redis.call('GET',KEYS[1]) or '')")){if((store.get(a[2])||'')!==a[3])return {result:0};store.set(a[2],a[4]);return {result:1};}if(store.get(a[2])===a[3])store.delete(a[2]);return {result:1};}
+  if(cmd==='EVAL'){if(a[0].includes("(redis.call('GET',KEYS[1]) or '')")){if(require('../lib/deposit-ledger-version').versionOf(store.get(a[2])||'')!==a[3])return {result:0};store.set(a[2],a[4]);return {result:1};}if(store.get(a[2])===a[3])store.delete(a[2]);return {result:1};}
   throw Error(cmd);
  })};
  const configModule={KEY:'config',config:async()=>JSON.parse(store.get('config')||'null')};

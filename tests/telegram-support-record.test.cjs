@@ -13,7 +13,7 @@ function fixture(){
  const redis={pipeline:async commands=>commands.map(([op,...a])=>{
   if(op==='GET')return {result:store.get(a[0])||null};
   if(op==='SET'){store.set(a[0],a[1]);return {result:'OK'};}
-  if(op==='EVAL'){if(collisions-->0)return {result:0};if((store.get(a[2])||'')!==a[3])return {result:0};store.set(a[2],a[4]);return {result:1};}
+  if(op==='EVAL'){if(collisions-->0)return {result:0};if(require('../lib/deposit-ledger-version').versionOf(store.get(a[2])||'')!==a[3])return {result:0};store.set(a[2],a[4]);return {result:1};}
   throw Error(op);
  })};
  vm.runInNewContext(fs.readFileSync(path,'utf8'),{module,require:id=>id==='./redis'?redis:local(id),Date});

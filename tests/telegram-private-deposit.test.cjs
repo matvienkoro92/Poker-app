@@ -7,7 +7,7 @@ function fixture(){
   if(cmd==='GET')return {result:store.get(a[0])||null};
   if(cmd==='DEL'){store.delete(a[0]);return {result:1};}
   if(cmd==='SET'){if(a.includes('NX')&&store.has(a[0]))return {result:null};store.set(a[0],a[1]);return {result:'OK'};}
-  if(cmd==='EVAL'){const key=a[2];if((store.get(key)||'')!==a[3])return {result:0};if(a.length===4)store.delete(key);else store.set(key,a[4]);return {result:1};}
+  if(cmd==='EVAL'){const key=a[2];if((a.length===4?store.get(key):require('../lib/deposit-ledger-version').versionOf(store.get(key)||''))!==a[3])return {result:0};if(a.length===4)store.delete(key);else store.set(key,a[4]);return {result:1};}
   throw Error(cmd);
  })};
  const ctx={module:{exports:{}},require:id=>id==='./deposit-ledger-version'?require('../lib/deposit-ledger-version'):id==='./deposit-order-number'?require('../lib/deposit-order-number'):id==='./redis'?redis:id==='./telegram-group-policy'?{guardedFetch:async(url,o)=>{const body=JSON.parse(o.body);sent.push({method:url.split('/').at(-1),body});return {ok:true,json:async()=>({ok:true,result:{message_id:++seq}})};}}:id==='./telegram-support'?{clearAwaitingAmountNotice:async(...args)=>{cleared.push(args);return true;},mirrorBotMessage:async(...args)=>{botMirrored.push(args);if(failMirror){failMirror=false;throw Error('mirror unavailable');}return true;},handle:async(...args)=>{mirrored.push(args);return {handled:true};}}:id==='./telegram-deposit-withdrawals'?{STORE_KEY:'ledger'}:id==='./deposit-link-routing'?require('../lib/deposit-link-routing'):require(id),Date,AbortSignal};
