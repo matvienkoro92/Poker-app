@@ -1062,12 +1062,16 @@
     background:var(--studio) center/100% 100% no-repeat;container-type:inline-size;
   }
   & .garage-locked-vehicle {left:50%;translate:-50% 0}
+  /* The wall stops growing at 162cqw. Keep cars near it on tall screens. */
+  &[data-garage-vehicle="0"], &[data-admin-garage="true"]:is([data-garage-vehicle="1"],[data-garage-vehicle="2"]) {
+    --garage-car-center:clamp(56cqh,128cqw,64cqh);
+  }
   & .player-hall__parked-kart {
-    left:75%;top:64%;width:49%;height:34%;object-fit:contain;aspect-ratio:auto;
+    left:75%;top:var(--garage-car-center,64%);width:49%;height:34%;object-fit:contain;aspect-ratio:auto;
     transform:translate(-50%,-50%);scale:1;
   }
   &[data-garage-vehicle="5"] .player-hall__parked-kart {width:39%;height:32%}
-  & .player-hall__garage-object--kart {left:5%;width:90%;top:49%;height:32%}
+  & .player-hall__garage-object--kart {left:5%;width:90%;top:calc(var(--garage-car-center,65%) - 16%);height:32%}
   & .garage-game-passages {left:11.5%;top:18%;width:32%;gap:6cqw;align-items:flex-start}
   & .garage-game-passages>button, & [data-all-rewards] {
     display:flex;align-items:center;justify-content:center;flex-direction:row;gap:1cqw;width:fit-content;
@@ -1203,7 +1207,7 @@
   top:min(74%,calc(100% - 168px - var(--hall-safe-bottom,0px)));
 }
 .player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""] > .garage-vehicle-loading {
-  top:64%;width:fit-content;max-width:76%;min-height:44px;padding:10px 16px;
+  top:var(--garage-car-center,64%);width:fit-content;max-width:76%;min-height:44px;padding:10px 16px;
   font-size:clamp(12px,3.4cqw,16px);border-radius:24px;
 }
 
