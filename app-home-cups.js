@@ -135,6 +135,7 @@
    .step{flex:1;min-width:0;display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;padding:0 0 8px}
    .step small{font:650 clamp(10px,2.9vw,14px)/1.2 system-ui;color:#fff4da;position:relative}
    .step svg{position:absolute;top:6px;right:6px;width:14px;height:14px;filter:drop-shadow(0 1px 3px #000)}
+   img.art{object-fit:contain}
    .step .art{width:93%;filter:drop-shadow(0 4px 5px #0009)}
 
    .step:first-child .art{transform:scale(.88)}
@@ -176,6 +177,8 @@
    .fitting{text-align:center;background:radial-gradient(ellipse at 50% 30%,#204036,#03110e 62%)}
    .stage{position:relative;width:min(92%,54dvh);margin:8px auto}
    .stage canvas{height:100%;width:100%;object-fit:contain;display:block}
+   .stage.vehicle canvas{position:absolute;inset:0}
+   .stage.vehicle[data-yaw] .art{visibility:hidden}
    .stage.dressed{aspect-ratio:1}
    .stage canvas+.art,.stage .art+.art{position:absolute;inset:0}
    .fitting h2{margin:8px 0}
@@ -266,6 +269,10 @@
    :[0,10,12].includes(j)
    ?`<span aria-hidden="true" class="art" style="background-image:url('./villa-collections/${carFile(i,j)}.webp');background-position:center;background-size:contain"></span>`
    :`<span aria-hidden="true" class="art" style="background-image:url('./villa-collections/weekly-${i}.webp');background-position:${j%4*100/3}% ${Math.floor(j/4)*100/3}%"></span>`;
+  function thumbnail(i,j){
+   const file=j===12?carFile(i,j):'previews/'+i+'-'+j;
+   return `<img class="art${j>=16?' jewel':''}" src="./villa-collections/${file}.webp" alt="">`;
+  }
   function current(i,j){
    const {kit={},equipped}=account.collections;
    if(j===2||j===9)return equipped?.ring===i&&((j===9)===(equipped.gold!==false));
@@ -285,7 +292,7 @@
    const cards=collectionPieces.map(j=>{
     const locked=n<need(j),worn=!locked&&current(i,j),title=labels[j],caption={9:'Золото',11:'Платина',12:'Серия V',16:'Браслет',17:'Цепь чемпиона'}[j];
     const state=locked?'нужно побед: '+need(j):worn?'выбрано':'открыто';
-    return `<button type="button" class="step${locked?' locked':''}${worn?' worn':''}" data-piece="${j}" aria-label="${title} · ${state}">${art(i,j)}${locked?lock:worn?check:''}<small>${caption}</small>${j>12?`<small class="threshold">${locked?winText(need(j)):worn?'Надето':'Открыто'}</small>`:''}</button>`;
+    return `<button type="button" class="step${locked?' locked':''}${worn?' worn':''}" data-piece="${j}" aria-label="${title} · ${state}">${thumbnail(i,j)}${locked?lock:worn?check:''}<small>${caption}</small>${j>12?`<small class="threshold">${locked?winText(need(j)):worn?'Надето':'Открыто'}</small>`:''}</button>`;
    });
    return `<div class="prizes"><div class="set-note">${n?(n>=3?check:'')+'Открыто '+unlocked(n).length+' из 5':'За первую победу · 3 награды'}</div>
     <div class="steps">${cards.slice(0,3).join('')}</div>
@@ -376,7 +383,7 @@
     <div class="award-body">${awardStage()}<img class="award-cup" alt="" src="./assets/player-hall/award-cup-v3.webp">
     <div class="award-kicker">${['','Первая победа','Вторая победа','Третья победа'][tier]}</div><h2>${names[i]}</h2>
     <div class="podium">${awardPlinth()}${tier===1?`<div class="turntable"></div><img alt="Транспорт серии V" src="./villa-collections/${carFile(i,12)}.webp"><button class="award-status"></button>`:`<img class="award-jewel" alt="${labels[reward]}" src="${jewelry(i,reward)}">`}</div>
-    <div class="medals">${unlocked(tier).filter(j=>j!==reward).map(j=>`<figure>${art(i,j)}<small>${({9:'Перстень',11:'Костюм',12:'Серия V',16:'Браслет'})[j]}</small></figure>`).join('')}</div>
+    <div class="medals">${unlocked(tier).filter(j=>j!==reward).map(j=>`<figure>${thumbnail(i,j)}<small>${({9:'Перстень',11:'Костюм',12:'Серия V',16:'Браслет'})[j]}</small></figure>`).join('')}</div>
     <div class="award-count">${tier===1?'Открыты первые 3 награды':labels[reward]+' · '+unlocked(tier).length+' из 5'}</div>
     ${rest.length?`<button class="apply next">Следующая награда · ещё ${rest.length}</button>`:`<button class="apply" ${worn?'disabled':''}>${worn?'✓ Коллекция надета':'Надеть коллекцию'}</button>`}
     <button class="award-more">Посмотреть награды</button></div>`;
@@ -394,7 +401,13 @@
    }
    const close=()=>scene.close();
    dialog.addEventListener('close',close,{once:true});
-   const timer=setTimeout(mark,2800);
+   // An explicit tap advances immediately. Automatic acknowledgement waits
+   // for the prize images, even if the mobile connection outlasts the intro.
+   let timer;
+   const introStart=performance.now();
+   Promise.all(Array.from(scene.querySelectorAll('.podium img,.medals img'),image=>image.decode())).then(()=>{
+    if(scene.open&&!recorded)timer=setTimeout(mark,Math.max(800,2800-(performance.now()-introStart)));
+   }).catch(()=>{});
    scene.onclose=()=>{
     clearTimeout(timer);
     dialog.removeEventListener('close',close);
@@ -403,6 +416,10 @@
    };
    function openSet(){
     mark();close();
+    for(const image of main.querySelectorAll('img[data-src]')){
+     image.src=image.dataset.src;
+     image.removeAttribute('data-src');
+    }
     const row=main.querySelectorAll('.row')[i];
     if(row.getAttribute('aria-expanded')==='false')row.click();
     row.scrollIntoView({block:'center'});
@@ -583,7 +600,8 @@
    if(!vehicle&&j!==1&&j!==11)return;
    const display=d.querySelector('.stage'),message=d.querySelector('.preview-note');
    display.style.aspectRatio='1';
-   display.replaceChildren();
+   if(vehicle)display.classList.add('vehicle');
+   else display.replaceChildren();
    message.textContent=vehicle?'Загружаем 3D-модель…':'Загружаем образ…';
    async function loadDetail(){
     await window.pokerEnsureScriptDomains?.(['garage']);
@@ -693,14 +711,14 @@
     button.onclick=refresh;
    }finally{saving=false;main.inert=false}
   }
-  function draw(counts){
+  function draw(counts,deferCars=false){
    const total=counts.filter(Boolean).length+' / 7';
    badge.textContent=total;
    main.innerHTML='<section><img src="./assets/player-hall/award-cup-v3.webp" alt=""><small>Турнирные серии</small><div class="title">Гранд-слэм<b>'+total+'</b></div><div class="bar">'+counts.map((n,k)=>'<i data-day="'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][k]+'" class="'+(n?'won':'')+'"></i>').join('')+'</div></section>'+
     names.map((name,i)=>{
      const n=counts[i], last=n%10;
      const word=n%100>=11&&n%100<=14?'побед':last===1?'победа':last>=2&&last<=4?'победы':'побед';
-     return `<div class="series ${n?'':'closed'}" style="--glow:${['#994dce88','#a4a92e66','#4873cd88','#36c3bc77','#dc493c77','#f3733077','#ebb75077'][i]}"><button type="button" class="row" aria-expanded="false"><span class="car" style="--width:${[92,54,90,90,88,91,75][i]}%"><img src="./villa-collections/${carFile(i)}.webp" alt=""></span><strong>${name}${n?'<span class="state">'+cup+n+' '+word+'</span>':'<span class="state">'+lock+'Нужна победа</span>'}</strong>${arrow}</button><div hidden></div></div>`;
+     return `<div class="series ${n?'':'closed'}" style="--glow:${['#994dce88','#a4a92e66','#4873cd88','#36c3bc77','#dc493c77','#f3733077','#ebb75077'][i]}"><button type="button" class="row" aria-expanded="false"><span class="car" style="--width:${[92,54,90,90,88,91,75][i]}%"><img ${deferCars?'data-src':'src'}="./villa-collections/previews/${i}-0.webp" alt=""></span><strong>${name}${n?'<span class="state">'+cup+n+' '+word+'</span>':'<span class="state">'+lock+'Нужна победа</span>'}</strong>${arrow}</button><div hidden></div></div>`;
     }).join('');
    const remove=document.createElement('button');
    remove.type='button';
@@ -709,22 +727,6 @@
    remove.onclick=()=>saveWeekly(remove);
    main.querySelector('section').after(remove);
    syncWeeklyState();
-   const more=document.createElement('button');
-   more.type='button';
-   more.className='entry';
-   more.innerHTML=cup+' Royal, браслеты и награды <b>›</b>';
-   main.append(more);
-   more.onclick=async()=>{
-    more.disabled=true;
-    more.textContent='Загружаем награды…';
-    try{
-     await window.pokerEnsureLazyDomains(['villa','garage'],{styles:true,scripts:true});
-     if(!dialog.open||stale())return;
-     dialog.close();
-     await window.pokerOpenPrizeCollection();
-    }catch{more.textContent='Не удалось открыть. Повторить'}
-    finally{more.disabled=false;if(more.textContent.includes('Загружаем'))more.innerHTML=cup+' Royal, браслеты и награды <b>›</b>'}
-   };
    main.querySelectorAll('.row').forEach((btn,i)=>btn.onclick=()=>{
     const expand=btn.nextElementSibling.hidden;
     for(const row of main.querySelectorAll('.row')){
@@ -770,7 +772,7 @@
    account=initial;
    ui.querySelector('.entry').remove();
    dialog.showModal();
-   draw(initial.collections.counts.slice(0,7));
+   draw(initial.collections.counts.slice(0,7),true);
    const [first,...rest]=entry.earned;
    present(first.series,first.tier,rest);
    return dialog;

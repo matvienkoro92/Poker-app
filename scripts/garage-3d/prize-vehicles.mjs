@@ -30,7 +30,7 @@ export function prepareWeeklyVehicle(look){
 // source uses generic names. The tractor and GTO bake paint into an atlas.
 const panels=[[15,36,46],[0],[17],[0,55],[5],[45],[16,43]]
 const colors=[0x6823bd,0x126b38,0x154dc2,0x006051,0xc41219,0xf55a04,0x191b21]
-const special=[0xb273ff,0x39aa73,0x497bff,0x10b5bc,0xff4845,0xffab35,0x988776]
+const special=[0x9843ef,0x188149,0x235bf2,0x008680,0xf2070f,0xff780e,0x988776]
 function finish(material,id,kit){
  const part=Number(material.name.split('_')[1])
  if(id===0&&part===1){
@@ -45,8 +45,18 @@ function finish(material,id,kit){
   material.roughness=.88
   material.color.setHex(part===1?0x191919:0x121212)
  }
+ // The California's tread texture has warm light baked into the rubber.
+ if(id===3&&part===33){
+  material.color.setHex(0x707e8d)
+  material.metalness=0
+  material.roughness=.85
+ }
  if(id===5&&part===61)material.roughness=.84
  if(!panels[id].includes(part))return
+ if(material.clearcoat>0){
+  material.clearcoat=.32
+  material.clearcoatRoughness=.19
+ }
  const gold=kit.paint===id,edition=kit.edition===id
  const color=new T.Color(gold?0xe1a438:edition?special[id]:colors[id])
  if(id===1||id===4){
@@ -80,7 +90,7 @@ function finish(material,id,kit){
   material.metalness=id===1?.08:.36
  }else{
   material.color.copy(color)
-  material.metalness=edition?.79:.54
+  material.metalness=edition?.62:.54
   material.roughness=gold?.22:.29
   if(id===0&&!gold){
    material.onBeforeCompile=shader=>{

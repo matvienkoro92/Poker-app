@@ -1110,10 +1110,34 @@
   & .player-hall__camera-ui .garage-vehicle-switch:has(.garage-vehicle-use:disabled) {grid-template-columns:40px 1fr 40px}
   & .garage-vehicle-use:disabled {display:none}
 }
-.player-hall-dialog:has(.player-hall__room[data-space=garage][data-garage-focus=""]) .villa-start-room {
-  top:auto;bottom:calc(6px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);width:max-content;
+/* Keep garage actions in normal flow with the vehicle switcher. */
+.player-hall-dialog:has(.player-hall__room[data-space=garage][data-garage-focus=""]) > .villa-start-room {display:none}
+.player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""] .player-hall__camera-ui:has(.villa-start-room) {
+  padding:0 12px calc(9px + var(--hall-safe-bottom,0px));
+  gap:7px;
+  & .garage-vehicle-switch {translate:none;width:min(100%,400px);max-height:none}
+  & .garage-vehicle-switch>span {min-width:0;padding:7px 2px;line-height:1.15;text-wrap:balance}
+  & .garage-vehicle-switch small {margin-top:3px}
+  & .garage-vehicle-switch>button.garage-vehicle-use:not(:disabled) {
+    background:linear-gradient(#ffe69e,#d5a656);border:0;color:#17271e;border-radius:50%;width:32px;height:32px;min-height:32px;
+  }
+  & .garage-vehicle-use span {opacity:1;font-size:20px}
+  & .villa-start-room {
+    position:static;flex:none;width:min(100%,400px);max-width:100%;
+    grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;justify-items:stretch;gap:7px;
+  }
+  & .villa-start-room button {
+    position:static;width:auto;height:auto;min-width:0;min-height:44px;padding:5px 6px;border:1px solid #d5aa5e80;
+    border-radius:14px;background:#0a211bf5;color:#ffdfa0;font:650 13px/1.2 system-ui;letter-spacing:normal;
+    text-align:center;text-shadow:none;box-shadow:0 2px 6px #0005;
+  }
+  & .villa-start-room button[aria-pressed=true]{border-color:#edc975;background:#204433}
+  & .villa-start-room small {display:block;margin-top:3px;color:#e8dfcb;font-size:10px;font-weight:500;white-space:normal}
+  & .villa-start-room [role=status]:empty {display:none}
+  & .villa-start-room [role=status]:not(:empty) {
+    display:block;margin-top:3px;max-width:none;padding:0;text-align:center;background:none;font:500 10px/1.2 system-ui;
+  }
 }
-.player-hall-dialog:has(.player-hall__room[data-space=garage]) .villa-start-room button {min-height:36px;padding:5px 14px;border:none;background:none;text-shadow:0 1px 3px #000;box-shadow:none}
 .garage-collection>.garage-reward-slot {position:static;display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;font:inherit;font-size:15px;gap:10px;padding:12px 0;border-bottom:1px solid #ffda8026}
 .garage-collection small {white-space:nowrap;color:#ffd782}
 .player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""] .player-hall__garage-scene::before {display:none}
@@ -1174,6 +1198,9 @@
   box-shadow:0 2px 6px #0007;color:#fff4d8;
   & b {font:600 5.4cqw/1 system-ui;height:auto;margin:0}
   & span {font:600 2.25cqw/1.1 system-ui;margin:0}
+}
+.player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""]:has(.player-hall__camera-ui .villa-start-room) > .player-hall__space-arrow--left {
+  top:min(74%,calc(100% - 168px - var(--hall-safe-bottom,0px)));
 }
 .player-hall-dialog .player-hall__room[data-space=garage][data-garage-focus=""] > .garage-vehicle-loading {
   top:64%;width:fit-content;max-width:76%;min-height:44px;padding:10px 16px;

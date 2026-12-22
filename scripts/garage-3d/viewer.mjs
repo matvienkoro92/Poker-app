@@ -129,6 +129,13 @@ function tunedModel(scene,look,options,original,T){
  const model=id>=8&&id<=16?rewardBody(scene,id,T):original(scene,look,options)
  const stage=id===16?5:window.PokerGarage.roadSetup?.(look,look.roadLevel||0)?.stage||0
  if(!stage||!model.car)return model
+ // Imported meshes already have individual paint, chrome and tyre materials.
+ // The generic road kit tints every metal surface on models without wheel nodes
+ // and cloning these materials also drops the atlas paint shader.
+ if(weeklyVehicle(look)||window.PokerGarage.adminTransport(look.transport)){
+  model.car.userData.roadStage=stage
+  return model
+ }
  const gold=0xf5bd61,ice=0x9beaff,color=stage===5?gold:stage>=3?ice:0xced8e2
  const wheels=[],surfaces=[]
  model.car.traverse(o=>{if(o.userData.groundWheel)wheels.push(o);if(o.isMesh&&o.material)surfaces.push(o)})
@@ -778,18 +785,22 @@ function royalCamera(camera,view){
  return true
 }
 window.pokerCreateGarage3D=function(host,look,state={}){
- // Use the same dark studio as the collection cards for the reflective P1.
+ // Neutral reflections keep the weekly paint and chrome distinct from the green UI.
  const weeklyPreview=weeklyVehicle(look)&&!state.snapshotOnly&&!state.parking;
- const darkStudio=state.roster||state.parking||(weeklyPreview&&look.villaKit.vehicle===0);
+ const darkStudio=state.roster||state.parking||weeklyPreview;
  const parkedRoadCar=state.parking && window.PokerGarage.adminTransport(look.transport);
  const mobileCar=(weeklyVehicle(look)||window.PokerGarage.adminTransport(look.transport))&&matchMedia("(max-width: 768px), (pointer: coarse)").matches;
  // Telegram snapshots run on software WebGL and only display a 350px tall vehicle.
  const notification=state.snapshotOnly && state.notification;
  const shadowSize=notification?512:mobileCar?1024:2048;
  let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});}catch(_){host.textContent='3D-просмотр недоступен на этом устройстве';return null;}
- renderer.setPixelRatio(state.snapshotOnly?1:Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=state.parking && !['bicycle','scooter','hoverboard'].includes(look.transport) ? .88 : 1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label',look.transport==='bicycle'?'Объёмный велосипед: потяните, чтобы повернуть':'Объёмная машина: потяните, чтобы повернуть');renderer.domElement.setAttribute('role','img');
+ renderer.setPixelRatio(state.snapshotOnly?1:Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=weeklyPreview?T.NeutralToneMapping:T.ACESFilmicToneMapping;renderer.toneMappingExposure=weeklyPreview?.88:state.parking && !['bicycle','scooter','hoverboard'].includes(look.transport) ? .88 : 1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.appendChild(renderer.domElement);renderer.domElement.setAttribute('aria-label',look.transport==='bicycle'?'Объёмный велосипед: потяните, чтобы повернуть':'Объёмная машина: потяните, чтобы повернуть');renderer.domElement.setAttribute('role','img');
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(state.snapshotOnly?25:35,1,.1,60);camera.zoom=state.previewScale||1;scene.add(new T.HemisphereLight('#c6d9ef','#44311e',1.25));
  for(const [color,intensity,x,y,z] of [['#fff0d0',4,1,6,5],['#9dcfff',2,-4,3,-3],['#ffffff',1.5,0,5,-4]]){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);
+  if(weeklyPreview){
+   l.intensity*=x===1?.7:.45;
+   l.color.setHex(x===1?0xfff8ef:0xf2f6ff);
+  }
   if(parkedRoadCar){
    if(x===-4)l.position.set(-5,5,1);
    l.intensity*=x===1 ? .78 : .36;
@@ -804,7 +815,7 @@ window.pokerCreateGarage3D=function(host,look,state={}){
   }
   p.position.set(x,y,z);studio.add(p);}
  // Floor bounce and strip lights reflected by the curved sides below the beltline.
- if(state.parking && !['bicycle','scooter','hoverboard'].includes(look.transport)){
+ if(weeklyPreview || state.parking && !['bicycle','scooter','hoverboard'].includes(look.transport)){
   for(const [x,y,z,w,h,d,r,g,b] of [
    [-4,-1.25,2.7,5,.24,.14,4.2,3.8,3.2],
    [0,-2,4,10,1.15,.1,.48,.38,.31],
@@ -813,10 +824,11 @@ window.pokerCreateGarage3D=function(host,look,state={}){
    [0,4,2,9,.1,.26,3.4,3.6,4]
   ]){
    const strip=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:new T.Color(r,g,b)}));
+   if(weeklyPreview)strip.material.color.multiplyScalar(.6);
    strip.position.set(x,y,z);studio.add(strip);
   }
  }
- const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromScene(studio,.05,.1,100,{size:notification?64:mobileCar?(state.parking?128:64):256});scene.environment=env.texture;scene.environmentIntensity=1.5;studio.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});pmrem.dispose();
+ const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromScene(studio,.05,.1,100,{size:notification?64:mobileCar?(state.parking||weeklyPreview?128:64):256});scene.environment=env.texture;scene.environmentIntensity=1.5;studio.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});pmrem.dispose();
  const ground=new T.Mesh(new T.PlaneGeometry(30,30),new T.ShadowMaterial({opacity:state.parking?.56:.34}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);const model=makeModel(scene,look);
  const glowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{color:{value:new T.Color(window.PokerGarage.item('light',look.light).color)},strength:{value:1}},vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;uniform vec3 color;uniform float strength;void main(){float d=p.x*p.x+p.y*p.y;float halo=exp(-d*3.5);float core=exp(-d*11.);float a=(halo*.42+core*.20)*strength;gl_FragColor=vec4(color,a);}' });
  const floorGlow=new T.Mesh(new T.PlaneGeometry(7.2,3.8),glowMat);floorGlow.rotation.x=-Math.PI/2;floorGlow.position.y=.014;floorGlow.renderOrder=1;scene.add(floorGlow);if(look.villaKit?.vehicle===7&&(!look.transport||look.transport==='kart'))glowMat.fragmentShader='varying vec2 p;void main(){vec2 q=abs(p);vec2 tire=(q-vec2(.552,.56))*vec2(8.,6.);float contact=.75*exp(-dot(tire,tire));float base=.72*(1.-smoothstep(.24,1.,pow(q.x,4.)+pow(q.y*1.25,4.)));gl_FragColor=vec4(.008,.005,.004,min(.94,base+contact));}';
@@ -824,7 +836,7 @@ window.pokerCreateGarage3D=function(host,look,state={}){
 
  if(['bicycle','scooter','hoverboard'].includes(look.transport)){floorGlow.visible=false;underLights.forEach(l=>l.visible=false);}
  const room=host.closest('.player-hall__room');state.night??=room?.dataset.theme==='midnight';
- function setNight(night){state.night=!!night;for(const light of scene.children){if(light.isHemisphereLight)light.intensity=night ? .26 : state.parking ? .55 : state.roster ? .82 : 1.25;if(light.isDirectionalLight){light.userData.dayIntensity??=light.intensity;light.intensity=light.userData.dayIntensity*(night ? .13 : state.roster ? .68 : 1);}}scene.environmentIntensity=night?.24:state.parking?1.12:1.5;const neon=(state.neon??window.pokerGarageNeonBrightness?.()??1.5)*(state.parking&&!night?.15:1);glowMat.uniforms.strength.value=(night?2.1:.95)*neon;underLights.forEach(l=>{l.intensity=3.5*neon*(night?1.6:1);});if(!state.snapshotOnly)scheduler?.request();}
+ function setNight(night){state.night=!!night;for(const light of scene.children){if(light.isHemisphereLight)light.intensity=night ? .26 : state.parking ? .55 : state.roster||weeklyPreview ? .82 : 1.25;if(light.isDirectionalLight){light.userData.dayIntensity??=light.intensity;light.intensity=light.userData.dayIntensity*(night ? .13 : state.roster ? .68 : 1);}}scene.environmentIntensity=night?.24:weeklyPreview?1.05:state.parking?1.12:1.5;const neon=(state.neon??window.pokerGarageNeonBrightness?.()??1.5)*(state.parking&&!night?.15:1);glowMat.uniforms.strength.value=(night?2.1:.95)*neon;underLights.forEach(l=>{l.intensity=3.5*neon*(night?1.6:1);});if(!state.snapshotOnly)scheduler?.request();}
 
  const onRoomLight=event=>{if(room){state.neon=window.pokerGarageNeonBrightness?.()??1.5;setNight(room.dataset.theme==='midnight');}};window.addEventListener('poker-garage-lighting',onRoomLight);
  let viewBounds=null;

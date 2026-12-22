@@ -7,8 +7,13 @@ for(const engine of [chromium,webkit]){
  p.setDefaultTimeout(9000);
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
- await p.route('http://weekly.test/**',r=>{
+ let releaseRing;
+ const ringReady=new Promise(resolve=>{releaseRing=resolve});
+ const assets=[];
+ await p.route('http://weekly.test/**',async r=>{
   const f=new URL(r.request().url()).pathname.slice(1);
+  if(f.startsWith('villa-collections/'))assets.push(f);
+  if(f==='villa-collections/previews/4-9.webp')await ringReady;
   return f?r.fulfill({path:f,...(f.endsWith('.js')?{contentType:'text/javascript; charset=utf-8'}:{})}).catch(()=>r.abort()):r.fulfill({contentType:'text/html; charset=utf-8',body:'<meta charset="utf-8"><body data-view="home"></body>'});
  });
  await p.goto('http://weekly.test/');
@@ -28,11 +33,21 @@ for(const engine of [chromium,webkit]){
  for(const [i,title] of ['Первая победа','Вторая победа','Третья победа'].entries()){
   await p.locator('.award[open] .award-kicker').filter({hasText:title}).waitFor();
   assert.equal(await p.locator('.award[open] .medals figure').count(),2+i);
+  if(i===0){
+   await p.waitForTimeout(3000);
+   assert.deepEqual(await p.evaluate(()=>seen),[]);
+   assert.ok(!assets.some(f=>f.includes('weekly-')||f.endsWith('-0.webp')));
+   releaseRing();
+   await p.waitForFunction(()=>seen.length===1);
+  }
   if(i<2)await p.locator('.award[open] .next').tap();
  }
  await p.locator('.award[open] .award-more').tap();
  assert.deepEqual(await p.evaluate(()=>seen),[1,2,3]);
  assert.equal(await p.locator('.active [data-piece]').count(),5);
+ const images=p.locator('.car img,.active .step img');
+ assert.equal(await images.count(),12);
+ await images.evaluateAll(nodes=>Promise.all(nodes.map(img=>img.decode())));
  await p.locator('.active [data-fit]').tap();
  await p.locator('.fitting[open] canvas').waitFor();
  await p.locator('.fitting[open] .head button').tap();

@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('app-garage-workshop.js','utf8');
-const apply=source.slice(source.indexOf(' const apply=image=>'),source.indexOf(' if(savedVehicleCache.has(key))'));
+const apply=source.match(/ const apply=image=>\{[\s\S]*?loading\.hidden=true;\};/)[0];
 test('same-size transparent garage snapshot replaces the old vehicle instead of blending over it',()=>{
  const calls=[],ctx={clearRect:(...args)=>calls.push(['clear',...args]),drawImage:(...args)=>calls.push(['draw',...args])};const canvas={width:900,height:600,dataset:{},getContext:()=>ctx,setAttribute(){}};
  const scope={canvas,current:()=>true,key:'ruby-bike',geometryKey:'bike',loading:null};vm.createContext(scope);vm.runInContext(apply+';this.replace=apply;',scope);
