@@ -427,6 +427,34 @@ function profileJewelry(holder,look){
  }
 }
 
+function profileVehicleKey(d){
+ const kit=d.garage.loadout.villaKit||{};
+ if(kit.vehicle==null)return d.selectedTransport;
+ const style=['paint','edition','royalCoupe'].find(k=>kit[k]===kit.vehicle)||'vehicle';
+ return kit.vehicle+':'+style;
+}
+function profileCarousel(d){
+ const selected=profileVehicleKey(d),models=new Map();
+ for(const choice of d.profileVehicles||[]){
+  const id=choice.vehicle;
+  if(id==null){
+   if(['bicycle','scooter','kart'].includes(choice.key))models.set(choice.key,choice);
+  }else if((id>=0&&id<7)||garage().levelVehicles?.some(v=>v.id===id)){
+   // Keep the equipped finish in the single slot for this model.
+   if(choice.style==='vehicle'||choice.key===selected){
+    if(models.get(id)?.key!==selected)models.set(id,choice);
+   }
+  }
+ }
+ const profileVehicles=[...models.values()];
+ if(profileVehicles.some(o=>o.key===selected))return {...d,profileVehicles};
+ if(!d.profileVehicles&&d.selectedTransport!=='hoverboard')return d;
+ const fallback=models.get('kart')||models.get('bicycle')||{transport:'bicycle'};
+ const villaKit={...d.garage.loadout.villaKit};
+ for(const slot of ['vehicle','paint','edition','royalCoupe'])delete villaKit[slot];
+ return {...d,profileVehicles,selectedTransport:fallback.transport,vehicleSource:fallback.source,
+  garage:{...d.garage,loadout:{...d.garage.loadout,villaKit}}};
+}
 function profileVehicleControls(node,holder,d){
  const section=holder.closest('#profilePublicShowcase')?.querySelector('#profilePublicStatusSection');
  if(!section)return;
@@ -434,8 +462,7 @@ function profileVehicleControls(node,holder,d){
  const options=d.profileVehicles;
  if(!d.self||!options?.length||options.length<2)return;
  const kit=d.garage.loadout.villaKit||{};
- const style=['paint','edition','royalCoupe'].find(k=>kit[k]===kit.vehicle)||'vehicle';
- let saved=kit.vehicle!=null?kit.vehicle+':'+style:d.selectedTransport;
+ let saved=profileVehicleKey(d);
  let index=options.findIndex(o=>o.key===saved),version=d.version,timer,busy=false;
  const controls=document.createElement('div'),stamp=epoch;
  controls.className='profile-car-picker';
@@ -557,6 +584,8 @@ function compactProfile(node,d){
  holder.style.boxShadow=accent&&!src?'inset 0 0 0 3px '+accent+',inset 0 0 24px '+accent+'55':'';
  let canvas=holder.querySelector('.garage-profile-character');if(!canvas){canvas=document.createElement('canvas');canvas.className='garage-profile-character';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Персонаж игрока в выбранной одежде');holder.append(canvas);}
  if(holder.id==='profilePublicRatingArt'){
+  d=profileCarousel(d);
+  node._showcase=d;
   profileJewelry(holder,look);
   profileVehicleControls(node,holder,d);
   paintProfileCar(node,holder,d);
