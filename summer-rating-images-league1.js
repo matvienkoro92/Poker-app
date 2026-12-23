@@ -1802,4 +1802,33 @@ var SUMMER_RATING_IMAGES_LEAGUE1 = {
     "rating-compressed-preview/rating-19-12-2026-league1-super-pyatihatka-20h.jpg",
     "rating-compressed-preview/rating-19-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
   ]
+,
+  "20.12.2026": [
+    "rating-compressed-preview/rating-20-12-2026-league1-20k-afterparty-5-01h.jpg",
+    "rating-compressed-preview/rating-20-12-2026-league1-nado-fedya-450k-14h.jpg",
+    "rating-compressed-preview/rating-20-12-2026-league1-turbina-500s-pko-2-3-15h.jpg",
+    "rating-compressed-preview/rating-20-12-2026-league1-hot-bounty-2-3-40k-15h.jpg",
+    "rating-compressed-preview/rating-20-12-2026-league1-dvoechka-i-spat-18h.jpg",
+    "rating-compressed-preview/rating-20-12-2026-league1-vinimor-1-5m-18h.jpg",
+    "rating-compressed-preview/rating-20-12-2026-league1-super-pyatihatka-21h.jpg",
+    "rating-compressed-preview/rating-20-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
+  ]
+,
+  "21.12.2026": [
+    "rating-compressed-preview/rating-21-12-2026-league1-turbina-500s-pko-2-3-15h.jpg",
+    "rating-compressed-preview/rating-21-12-2026-league1-turnir-ponedelnika-18h.jpg",
+    "rating-compressed-preview/rating-21-12-2026-league1-super-pyatihatka-21h.jpg",
+    "rating-compressed-preview/rating-21-12-2026-league1-turbina-500s-pko-2-3-22h.jpg",
+    "rating-compressed-preview/rating-21-12-2026-league1-dv-bounty-100k-13h.jpg"
+  ]
+,
+  "22.12.2026": [
+    "rating-compressed-preview/rating-22-12-2026-league1-dv-rebuy-12h.jpg",
+    "rating-compressed-preview/rating-22-12-2026-league1-turbina-500s-pko-2-3-15h.jpg",
+    "rating-compressed-preview/rating-22-12-2026-league1-charodei-600k-18h.jpg",
+    "rating-compressed-preview/rating-22-12-2026-league1-dzhentlmeny-200k-19h.jpg",
+    "rating-compressed-preview/rating-22-12-2026-league1-hyper-turbo-40k-20h.jpg",
+    "rating-compressed-preview/rating-22-12-2026-league1-super-pyatihatka-21h.jpg",
+    "rating-compressed-preview/rating-22-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
+  ]
 };

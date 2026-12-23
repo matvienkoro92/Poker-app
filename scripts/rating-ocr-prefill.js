@@ -66,6 +66,10 @@ function isDateTime(text) {
 }
 
 function normalizeName(raw) {
+  if (/Чародеи/i.test(raw) && /600[KК]/i.test(raw)) return "Чародеи 600K";
+  if (/Джентльмены/i.test(raw) && /200[KК]/i.test(raw)) return "Джентльмены 200K";
+  if (/Надо,?\s*Федя/i.test(raw) && /450K/i.test(raw)) return "Надо, Федя! 450K";
+  if (/ВиНиМор/i.test(raw)) return "ВиНиМор 1.5M";
   if (/Трын[- ]трава/i.test(raw) && /250K/i.test(raw)) return "Трын-трава 250K";
   if (/Magic Lite/i.test(raw) && /50K/i.test(raw)) return "Magic Lite 50K";
   if (/Prime\s+PKO/i.test(raw) && /500K/i.test(raw)) return "Prime PKO 500K";
@@ -573,6 +577,15 @@ async function parseOcrFile(file) {
     buyin = 1300;
   }
   if (blue && date === "19.12.2026" && time === "19:00" && title === "Трын-трава 250K") buyin = 1000;
+  if (blue && date === "22.12.2026") {
+    if (time === "18:00" && title === "Чародеи 600K") buyin = 2000;
+    if (time === "19:00" && title === "Джентльмены 200K") buyin = 4000;
+  }
+  if (blue && date === "20.12.2026") {
+    if (time === "14:00" && title === "Надо, Федя! 450K") buyin = 2000;
+    if (time === "15:00" && title === "Hot Bounty 2/3 40K") buyin = 900;
+    if (time === "18:00" && title === "ВиНиМор 1.5M") buyin = 1500;
+  }
   if (blue && date === "18.12.2026" && time === "11:00" && title === "Magic Lite 50K") buyin = 300;
   if (blue && date === "18.12.2026" && time === "18:00" && title === "Prime PKO 500K") buyin = 7500;
   if (blue && date === "17.12.2026" && time === "14:00" && /Magic Hunt/i.test(title)) { title = "Magic Hunt 60K"; buyin = 500; }
@@ -895,6 +908,10 @@ async function parseOcrFile(file) {
       place = 0;
       needsPlaceCheck = false;
     }
+    if (blue && date === "21.12.2026" && time === "13:00" && playerId === "4280959") {
+      place = 0;
+      needsPlaceCheck = false;
+    }
     // Gold trophy often has no OCR text, but when the list starts from first place this is safe.
     const nextKnownPlace = ids.slice(index + 1).map((nextId) => {
       const nextCenter = nextId.y + nextId.height / 2;
@@ -917,6 +934,12 @@ async function parseOcrFile(file) {
     };
   }));
   const visibleRows = rows.filter((row) => row.reward > 0);
+  // IMG_3478: the fifth visible row has a positive bounty with rank zero.
+  if (blue && date === "20.12.2026" && time === "18:00" && title === "ВиНиМор 1.5M"
+      && !visibleRows.some((row) => row.playerId === "960943")) {
+    visibleRows.push({ place: 0, playerId: "960943", nick: "Satur393", reward: 10.5 });
+  }
+
   // IMG_2707 shows kriak in fifth place with a positive result.
   if (date === "04.12.2026" && !blue && time === "22:00" && /Турбина 500/.test(title)
       && !visibleRows.some((row) => row.playerId === "144210")) {

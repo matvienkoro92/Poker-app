@@ -1332,4 +1332,23 @@ var SUMMER_RATING_IMAGES_LEAGUE2 = {
     "rating-compressed-preview/rating-19-12-2026-league2-tournament-plo6-20h.jpg",
     "rating-compressed-preview/rating-19-12-2026-league2-energetiktournament-21h.jpg"
   ]
+,
+  "20.12.2026": [
+    "rating-compressed-preview/rating-20-12-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-20-12-2026-league2-energetiktournament-21h.jpg"
+  ]
+,
+  "21.12.2026": [
+    "rating-compressed-preview/rating-21-12-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-21-12-2026-league2-turbina-300s-pko-2-3-13h.jpg",
+    "rating-compressed-preview/rating-21-12-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-21-12-2026-league2-energetiktournament-21h.jpg",
+    "rating-compressed-preview/rating-21-12-2026-league2-turbina-200s-pko-2-3-08h.jpg"
+  ]
+,
+  "22.12.2026": [
+    "rating-compressed-preview/rating-22-12-2026-league2-ok-10h.jpg",
+    "rating-compressed-preview/rating-22-12-2026-league2-mok-17h.jpg",
+    "rating-compressed-preview/rating-22-12-2026-league2-turnir-traktorista-18h.jpg"
+  ]
 };
