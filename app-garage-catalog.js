@@ -1348,12 +1348,18 @@ function petName(value){
  const name=value.normalize('NFC').trim().replace(/ +/g,' ');
  return Array.from(name).length<=12&&/^[\p{L}\p{N}]+(?:[ -][\p{L}\p{N}]+)*$/u.test(name)?name:'';
 }
+// Each milestone grants one design for both rooms. A garage override is optional.
+const villaInteriors=[
+ {id:'jade',level:25,title:'Зелёный салон',garageImage:'./assets/player-hall/garage-jade.webp',garagePreview:'./assets/player-hall/garage-jade-preview.webp'},
+ {id:'sapphire',level:50,title:'Сапфировый кабинет',garageImage:'./assets/player-hall/garage-sapphire.webp',garagePreview:'./assets/player-hall/garage-sapphire-preview.webp'},
+ {id:'claret',level:75,title:'Бордовый бархат',garageImage:'./assets/player-hall/garage-claret.webp',garagePreview:'./assets/player-hall/garage-claret-preview.webp'},
+ {id:'onyx',level:100,title:'Чёрный мрамор',garageImage:'./assets/player-hall/garage-onyx.webp',garagePreview:'./assets/player-hall/garage-onyx-preview.webp'}
+];
 const levelStyles=[
  {slot:'pet',id:'kitten',level:10,title:'Рыжий котёнок',image:'./assets/player-hall/study-kitten.webp',poses:'./assets/player-hall/study-kitten-poses.webp'},
  {slot:'pet',id:'shiba',level:21,title:'Щенок сиба-ину',image:'./assets/player-hall/study-shiba.webp',poses:'./assets/player-hall/study-shiba-poses.webp'},
  {slot:'pet',id:'raccoon',level:67,title:'Енот с фишкой',image:'./assets/player-hall/study-raccoon.webp',poses:'./assets/player-hall/study-raccoon-poses.webp'},
- ...['Зелёный салон','Сапфировый кабинет','Бордовый бархат','Чёрный мрамор'].map((title,i)=>
-   ({slot:'finish',id:['jade','sapphire','claret','onyx'][i],title,level:25*(i+1)})),
+ ...villaInteriors.map(s=>({...s,slot:'finish'})),
  ...['Свой в клубе','Знаток клуба','Завсегдатай','Старожил','Легенда клуба'].map((title,i)=>
    ({slot:'title',id:['insider','expert','regular','veteran','legend'][i],title,level:i?25*i:10}))
 ];
@@ -1376,8 +1382,14 @@ function earnedStyle(value,level){
   }
  }
  for(const item of levelStyles)if(level>=item.level&&value?.[item.slot]===item.id)found[item.slot]=item.id;
+ if(value?.garageFinish==='classic'||villaInteriors.some(s=>s.id===value?.garageFinish&&s.level<=level))
+  found.garageFinish=value.garageFinish;
  for(const pick of levelPicks)if(level>=pick.level&&pick.keys.includes(value?.[pick.slot]))found[pick.slot]=value[pick.slot];
  return found;
+}
+function garageInterior(value,level){
+ const style=earnedStyle(value,level);
+ return style.garageFinish||style.finish||'';
 }
 function earlyKeys(value,level){
  const style=earnedStyle(value,level);
@@ -1475,7 +1487,7 @@ const rewardExtras=[
  ...levelSpecials,
  ...levelStyles.filter(s=>s.slot!=='pet').map(s=>({...s,kind:'special',target:s.level,
   image:s.slot==='finish'?'./assets/player-hall/study-'+s.id+'.webp':undefined,
-  caption:s.slot==='finish'?'Интерьер зала':'Титул',action:'Выбрать в зале'}))
+  caption:s.slot==='finish'?'Интерьер зала и гаража':'Титул',action:s.slot==='finish'?'Выбрать интерьер':'Выбрать в зале'}))
 ].map(s=>({...s,key:'special:'+s.slot+':'+(s.id||s.level),metric:'level'}));
 function allLevelRewards(s){
  const {level,levelStyle}=stats(s);
@@ -1488,8 +1500,14 @@ function allLevelRewards(s){
    i.kind==='chassis'?2:i.outfit?3:['ring','bracelet','watch'].includes(i.kind)?4:i.kind==='special'?5:6;
  return garageRewards(s).filter(i=>!i.personalized).concat(extras,transport).sort((a,b)=>a.target-b.target||rank(a)-rank(b));
 }
-function rewardShelfSlots(garage){
- const s=stats(garage?.stats),future=allLevelRewards(s).filter(i=>!i.unlocked);
+function rewardShelfSlots(garage,{displayCompleted=false}={}){
+ const s=stats(garage?.stats),rewards=allLevelRewards(s),future=rewards.filter(i=>!i.unlocked);
+ // Only the physical display can look back. Progress and workshop goals stay empty at the cap.
+ if(displayCompleted&&!future.length){
+  const highlights=new Map();
+  for(const item of rewards)if(item.unlocked&&!highlights.has(item.target))highlights.set(item.target,item);
+  return [...highlights.values()].slice(-3).reverse().map(selected=>({kind:selected.kind,selected}));
+ }
  const key=garage?.loadout?.target;
  // A deliberately pinned workshop part is still a valid personal goal.
  const target=key&&key!==defaults.target&&(future.find(i=>i.key===key)||
@@ -1534,7 +1552,7 @@ function levelSummary(from,to,inventory=[],options={}){
  }
  if(crossed(collarReward.level))card('pet-collar','Для питомца','Ошейник',[collarReward.title],{image:collarReward.image});
  for(const row of levelStyles.filter(s=>crossed(s.level))){
-  const title={pet:'Питомцы',finish:'Интерьер зала',title:'Титул'}[row.slot];
+  const title={pet:'Питомцы',finish:'Интерьер зала и гаража',title:'Титул'}[row.slot];
   card('style-'+row.slot,title,title,[row.title],{image:row.image});
  }
  for(const pick of levelPicks)if(crossed(pick.level)&&!pick.keys.some(k=>personal.has(k)))card(pick.slot,'Именной подарок на выбор','Один из трёх',
@@ -2830,4 +2848,4 @@ function portraitApi(){
 }
 // END shared catalog implementation
 if(typeof POKER_PORTRAIT_ONLY!=='undefined'&&POKER_PORTRAIT_ONLY)return portraitApi();
-return {giftLabel,sideVinylCanvas,grandArt,weeklyFrame,weeklyRing,loadWeeklyAtlas,repeatArt,roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,paintHandPreview,groups,items,defaults,stats,catalog,normalize,legacyJewelry,archivedWardrobeItem,garageRewards,allLevelRewards,levelImage,collarReward,petName,levelStyles,levelPicks,earnedStyle,earlyKeys,levelSummary,levelPresentation,previewLevelReward,levelCardsHtml,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
+return {giftLabel,sideVinylCanvas,grandArt,weeklyFrame,weeklyRing,loadWeeklyAtlas,repeatArt,roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,paintHandPreview,groups,items,defaults,stats,catalog,normalize,legacyJewelry,archivedWardrobeItem,garageRewards,allLevelRewards,levelImage,collarReward,petName,villaInteriors,garageInterior,levelStyles,levelPicks,earnedStyle,earlyKeys,levelSummary,levelPresentation,previewLevelReward,levelCardsHtml,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});

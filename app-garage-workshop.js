@@ -74,15 +74,16 @@ function groupedRewards(garage,options={}){
   '<details class="garage-level-group"'+(n===next?' open':'')+'><summary>Уровни '+(n+1)+'–'+(n+10)+
   '</summary>'+items.map(options.render||rewardButton).join('')+'</details>').join('');
 }
-window.pokerGarageShelf=function(garage,progress=0,slots=G.rewardShelfSlots({...garage,loadout:{}}).slice(0,3)){
- const next=slots[0]?.selected;
+window.pokerGarageShelf=function(garage,progress=0,slots=G.rewardShelfSlots({stats:garage?.stats},{displayCompleted:true}).slice(0,3)){
+ const first=slots[0]?.selected,next=first?.unlocked?null:first;
  const pct=next?.target===Number(garage?.stats?.level)+1?progress:0;
- const progressBar=next&&Number(garage?.stats?.level)+1===next.target?
+ const progressBar=!next?'<span>Открыто</span>':Number(garage?.stats?.level)+1===next.target?
   `<span class="garage-xp"><progress max="100" value="${pct}"></progress>${pct}%</span>`:
   `<span>Ещё ${slots[0]?.remaining} ур.</span>`;
+ const label=item=>item.slot==='cue'?'Именной кий':item.title.length>16?item.title.split(' · ')[0]:item.title;
  const cards=slots.map(({selected:item,kind},i)=>`<button type="button" class="garage-reward-slot" data-reward-slot="${i}" data-shelf-key="${esc(item.key)}" aria-label="${esc(item.title)} · ${item.target} ур.">
  <span class="garage-shelf-art">${shelfArt({kind})}</span>
- <span class="garage-engraving"><b>${esc(item.title)}</b><small>${item.target} ур.</small>${i===0?progressBar:''}</span></button>`).join('');
+ <span class="garage-engraving"><b>${esc(i?label(item):item.title)}</b><small>${item.target} ур.</small>${i===0?progressBar:''}</span></button>`).join('');
  return `<div class="garage-display"><strong>${next?'Ближайшие награды':'Коллекция открыта'}</strong>
  ${cards}
  <button type="button" data-all-rewards>Награды за уровни →</button></div>`;
@@ -109,14 +110,21 @@ document.addEventListener('click',e=>{
  if(!item)return;
  const character=G.characterFields.includes(item.kind);
  const vehicle=item.kind==='vehicle';
- const description=item.kind==='special'?item.action+(item.slot==='cue'?' в бильярдной.':' · Зал достижений → Мои награды.'):vehicle?item.detail:item.outfit?'Цельный образ. После открытия вещи можно носить по отдельности.':
+ const description=item.slot==='finish'?'Один стиль для двух комнат. В зале и в гараже нажми «Интерьер». Оформление можно менять по отдельности.':
+  item.kind==='special'?item.action+(item.slot==='cue'?' в бильярдной.':' · Зал достижений → Мои награды.'):vehicle?item.detail:item.outfit?'Цельный образ. После открытия вещи можно носить по отдельности.':
   'Меняет оформление '+(character?'персонажа':'машины')+'.';
  const dialog=document.createElement('dialog');dialog.className='garage-reward-dialog';
  dialog.innerHTML='<button type="button" aria-label="Закрыть">×</button><small>'+esc(vehicle?'Транспорт':item.outfit?'Образ':item.caption||G.groups[item.kind])+'</small><h3>'+esc(item.title)+'</h3><canvas role="img" aria-label="'+esc(item.title)+'"></canvas><p>'+esc(description)+'</p><strong>Откроется на '+item.target+' уровне</strong><p>После открытия можно выбрать '+(vehicle?'в гараже':character?'в гардеробе':'в мастерской')+'.</p>';
  document.body.append(dialog);const source=slot.querySelector('canvas'),canvas=dialog.querySelector('canvas');if(source){canvas.width=source.width;canvas.height=source.height;canvas.getContext('2d').drawImage(source,0,0);}
  if(item.kind==='special')dialog.querySelector('p:last-child').hidden=true;
  if(garage&&item.unlocked){dialog.querySelector('strong').textContent=item.personalized?'Именной подарок':'Открыто · '+item.target+' уровень';dialog.querySelector('p:last-child').remove();}
- if(item.outfit&&garage){
+ if(item.slot==='finish'&&item.garagePreview){
+  const pair=document.createElement('div');
+  pair.className='garage-interior-pair';
+  pair.innerHTML=`<figure><img alt="" src="${esc(item.image)}"><figcaption>Зал</figcaption></figure>
+   <figure><img alt="" src="${esc(item.garagePreview)}"><figcaption>Гараж</figcaption></figure>`;
+  canvas.replaceWith(pair);
+ }else if(item.outfit&&garage){
   // Only render the full outfit when the player opens it, not for each shelf thumbnail.
   const look=G.outfitLoadout({...G.defaults,body:garage.loadout?.body||G.defaults.body},item.outfit);
   Promise.all([wardrobeSource.decode(),G.loadWardrobe(look)]).then(()=>{
@@ -257,11 +265,9 @@ window.pokerPrepareHallCharacter=function(garage){
  return pending;
 };
 window.pokerPaintGarageRoom=function(world,garage){if(!world)return;const room=world.closest('.player-hall__room');const fit=()=>{if(!world.isConnected){if(world._garageResize)world._garageResize.disconnect();return;}const scale=Math.min(.76,Math.max(.5,(room.clientWidth-32)/(world.offsetWidth*.44)));const scaleValue=String(scale),panValue=(-43+2.5*scale)+'%';if(room.style.getPropertyValue('--garage-scale')!==scaleValue)room.style.setProperty('--garage-scale',scaleValue);if(room.style.getPropertyValue('--garage-pan')!==panValue)room.style.setProperty('--garage-pan',panValue);};fit();if(!world._garageResize&&typeof ResizeObserver!=='undefined'){world._garageResize=new ResizeObserver(fit);world._garageResize.observe(room);}const look=G.savedLoadout(garage&&garage.loadout,garage&&garage.stats);if(room.dataset.space==='garage'){
- const scene=world.querySelector('.player-hall__garage-scene')
- if(scene&&look.villaKit?.interior===8){
-   scene.style.background='center / cover no-repeat url("./villa-collections/sunset.webp")'
- }
- const paintGarage=()=>{if(!world.isConnected||room.dataset.space!=='garage')return;const shelf=world.querySelector('.garage-shelf-inventory'),shelfKey=JSON.stringify({progress:room.dataset.levelProgress,loadout:look,stats:garage&&garage.stats});if(shelf&&shelf._garagePaintKey!==shelfKey){shelf._garagePaintKey=shelfKey;shelf._garage=garage;const slots=G.rewardShelfSlots({...garage,loadout:{}}).slice(0,3);shelf.innerHTML=window.pokerGarageShelf(garage,Number(room.dataset.levelProgress),slots);paintShelf(shelf,{...garage,rewardSlots:slots});}const slot=room.dataset.garageVehicle;
+ if(look.villaKit?.interior===8)room.dataset.garageSunset='true';
+ else delete room.dataset.garageSunset;
+ const paintGarage=()=>{if(!world.isConnected||room.dataset.space!=='garage')return;const shelf=world.querySelector('.garage-shelf-inventory'),shelfKey=JSON.stringify({progress:room.dataset.levelProgress,loadout:look,stats:garage&&garage.stats});if(shelf&&shelf._garagePaintKey!==shelfKey){shelf._garagePaintKey=shelfKey;shelf._garage=garage;const slots=G.rewardShelfSlots({stats:garage?.stats},{displayCompleted:true}).slice(0,3);shelf.innerHTML=window.pokerGarageShelf(garage,Number(room.dataset.levelProgress),slots);paintShelf(shelf,{...garage,rewardSlots:slots});}const slot=room.dataset.garageVehicle;
  const imported=room.dataset.adminGarage==='true'&&({'1':'mustang-gt500','2':'bmw-e60'})[slot];
  const canvas=world.querySelector('.player-hall__parked-kart');
  if(imported)paintSavedVehicle(canvas,{...G.defaults,...garage?.importedCars?.[imported],roadLevel:look.roadLevel},{transport:imported});

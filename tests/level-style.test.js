@@ -54,6 +54,45 @@ test('each pet, interior and title can be equipped, changed and removed separate
  assert.throws(()=>style.select(before,100,'__proto__','cat'));
  assert.deepEqual(G.earnedStyle({title:'<img>',pet:'cat'},100),{});
 });
+test('one interior reward unlocks both rooms with one card and level-gated selection',()=>{
+ const fs=require('node:fs');
+ assert.deepEqual(G.villaInteriors.map(i=>[i.id,i.level]),[['jade',25],['sapphire',50],['claret',75],['onyx',100]]);
+ for(const {level,id,title,garageImage,garagePreview} of G.villaInteriors){
+  for(const file of [garageImage,garagePreview])assert.ok(fs.existsSync(require('node:path').resolve(__dirname,'..',file)));
+  const list=G.allLevelRewards({level}).filter(i=>i.target===level&&i.slot==='finish');
+  assert.equal(list.length,1);
+  assert.equal(list[0].caption,'Интерьер зала и гаража');
+  const receipt=G.levelSummary(level-1,level,inventory(level)).cards.find(i=>i.id==='style-finish');
+  assert.equal(receipt.count,1);
+  assert.deepEqual(receipt.parts[0].names,[title]);
+  assert.equal(G.garageInterior({finish:id},level),id);
+  assert.equal(G.garageInterior({finish:id,garageFinish:id},level-1),'');
+  assert.throws(()=>style.select({},level-1,'garageFinish',id),{status:403});
+  assert.equal(G.garageInterior(style.select({},level,'garageFinish',id),level),id);
+ }
+});
+test('garage override survives hall changes and can be reset independently, including older accounts',()=>{
+ const before={finish:'jade',pet:'kitten',title:'insider',gift27:'paint:wine'};
+ const manual=style.select(before,81,'garageFinish','claret');
+ const changed=style.select(manual,81,'finish','sapphire');
+ assert.deepEqual(G.earnedStyle(changed,81),{...before,garageFinish:'claret',finish:'sapphire'});
+ assert.equal(G.garageInterior(changed,81),'claret');
+ assert.equal(G.garageInterior(changed,50),'sapphire');
+ const classic=style.select(changed,81,'garageFinish','classic');
+ assert.equal(G.garageInterior(classic,81),'classic');
+ assert.equal(G.garageInterior(style.select(classic,81,'garageFinish',null),81),'sapphire');
+ assert.deepEqual(style.select(manual,81,'garageFinish',null),before);
+ assert.equal(G.garageInterior({garageFinish:'bogus',finish:'jade'},81),'jade');
+ assert.equal(G.garageInterior({},100),'');
+ for(const id of ['kitten','legend','onyx','../../asset',{},false,''])assert.throws(()=>style.select(before,81,'garageFinish',id),{status:403});
+});
+test('only the physical display shows earned highlights after the final level',()=>{
+ const display=level=>G.rewardShelfSlots({stats:{level}},{displayCompleted:true});
+ assert.deepEqual(G.rewardShelfSlots({stats:{level:100}}),[]);
+ assert.deepEqual(display(100).map(s=>s.selected.target),[100,99,97]);
+ assert.ok(display(100).every(s=>s.selected.unlocked));
+ for(const level of [17,25,66,81,98,99])assert.deepEqual(display(level),G.rewardShelfSlots({stats:{level}}));
+});
 test('one early gift per milestone with no loss of normal unlocks or competitive checks',async()=>{
  for(const pick of G.levelPicks){
   const {slot,level,options}=pick;
@@ -130,6 +169,7 @@ test('same-account compare-and-set keeps every unrelated field and rejects stale
  const submit=extra=>style.save('ID1',{...body,...extra},deps);
  await assert.rejects(submit({targetId:'ID2'}),{status:403});
  await assert.rejects(submit({slot:'finish',id:'jade'}),{status:403});
+ await assert.rejects(submit({slot:'garageFinish',id:'jade'}),{status:403});
  profile.bound=false;
  await assert.rejects(submit({}),{status:403});
  profile.bound=true;
@@ -141,6 +181,12 @@ test('same-account compare-and-set keeps every unrelated field and rejects stale
  assert.deepEqual(saved,{...state,version:6,levelStyle:races.find(r=>r.value).value.levelStyle});
  await submit({version:6,id:null});
  assert.deepEqual(JSON.parse(raw),{...state,version:7,levelStyle:{}});
+ profile.level=75;
+ const changeGarage={version:7,slot:'garageFinish',id:'claret'};
+ await assert.rejects(submit({...changeGarage,targetId:'ID2'}),{status:403});
+ await submit(changeGarage);
+ await assert.rejects(submit({...changeGarage,id:'classic'}),{status:409});
+ assert.deepEqual(JSON.parse(raw),{...state,version:8,levelStyle:{garageFinish:'claret'}});
 });
 
 test('level 39 is a collar even with the wine finish, names persist separately and are optional',()=>{

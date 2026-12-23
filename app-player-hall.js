@@ -140,6 +140,17 @@
   function wallSwitch(){return '<button type="button" class="hall-wall-switch" data-hall-light aria-pressed="'+(selection.theme==='midnight')+'" aria-label="'+lightLabel()+'" title="'+lightLabel()+'"><span class="hall-wall-switch__rocker"><i></i></span></button>';}
   function openHouseMap(){if(!detail){detail=document.createElement('dialog');document.body.appendChild(detail);}detail.className='player-hall-detail player-hall-map-dialog';detail.innerHTML='<button data-hall-detail-close class="player-hall__detail-close" aria-label="Закрыть карту">✕</button><h2 id="hallMapTitle">Дом у океана</h2><button data-hall-map-zoom aria-pressed="false">Увеличить карту</button><div class="player-hall-map-scroll" tabindex="0" aria-label="План дома, прокрутите для просмотра"><img src="./assets/player-hall/coastal-house-map-v8.webp" alt="План дома: открытый зал, покерная, гараж на две машины; через дверь за гаражом — бильярдный стол, развёрнутый вдоль комнаты, лаунж и бар. Гостиная: прямой длинный игровой стол с шахматами и нардами, два кресла напротив на ковре, кухня, проход справа к бильярдной, кроссфит, баня, купель, бассейн и пляж с причалом."></div><p>Из гаража проход ведёт в бильярдную. Слева от неё — гостиная с кухней и баром; за комнатами — терраса и бассейн.</p>';detail.setAttribute('aria-labelledby','hallMapTitle');detail.showModal();}
   function characterLayer(){var key=data.character&&hallCharacters[data.character]?data.character:'monkey',character=hallCharacters[key];return '<img class="player-hall__character player-hall__character--wardrobe" style="opacity:'+(data._characterArt?'1':'0')+'" data-hall-character="'+key+'" src="'+(data._characterArt||character.src)+'" alt="'+character.alt+'" decoding="async">';}
+  function garageFinish(){
+    const stats=data.garage?.stats;
+    return data.linked&&!data.guest&&stats?window.PokerGarage?.garageInterior?.(stats.levelStyle,stats.level)||'':'';
+  }
+  function interiorButton(slot){
+    if(!data.self||!data.linked||data.guest||!data.garage?.stats||!window.PokerGarage?.villaInteriors)return '';
+    return `<button type="button" class="villa-interior" data-study-tab="${slot}" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="3" width="16" height="7" rx="2"/><path d="M18 6h4v7L11 15v2"/><rect x="9" y="16" width="4" height="6" rx="1"/>
+      </svg>Интерьер</button>`;
+  }
   function studyStyle(){
     const G=window.PokerGarage,stats=data.garage?.stats;
     if(!G?.levelStyles||!data.linked||data.guest||!stats)return '';
@@ -159,7 +170,7 @@
       pet?`<span class="study-pet">${portrait}</span>`:'';
     const name=esc(data.nick||data.name||'');
     const plate=title?`<span class="study-title"><b>♠︎</b> ${esc(title.title)} <b>♠︎</b></span>`:'';
-    return `<div class="study-style" data-finish="${style.finish||''}">${companion}${plate}
+    return `<div class="study-style" data-finish="${style.finish||''}">${companion}${plate}${interiorButton('finish')}
       ${style.finish?`<span class="study-sign" dir="auto">${name}</span>`:''}</div>`;
   }
   function openLevelCue(id){
@@ -174,13 +185,15 @@
     const selected=()=>G.earnedStyle(stats.levelStyle,level);
     const nickname=Array.from(String(owner.nick||owner.name||'Игрок')).slice(0,20).join('');
     const engraving={suit:'Вышивка на груди',paint:'Именная полоса на кузове',cue:'Гравировка на кие'};
-    const naming=tab==='collar';
+    const naming=tab==='collar',garageMode=tab==='garageFinish';
+    const trigger=garageMode?'[data-study-tab=garageFinish]':tab==='finish'?'[data-study-tab=finish]':'.study-pet';
     if(naming)tab='pet';
     const current=()=>dialog.open&&owner===data&&gen===generation&&req===request;
     const unclaimed=G.levelPicks.filter(p=>level>=p.level&&!selected()[p.slot]).length;
     const tabs={pet:'Питомцы',finish:'Зал',title:'Титул',gift:'Подарки'+(unclaimed?' · '+unclaimed:'')};
     const hints={pet:'Выбери, кто будет встречать тебя у кресла. Нажми на питомца в зале, чтобы сменить его.',
-      finish:'Выбери интерьер зала достижений. Исходный зал можно вернуть в любой момент.',
+      finish:selected().garageFinish?'Меняешь только зал. Для гаража выбран отдельный интерьер.':'Этот стиль появится и в гараже. Там можно выбрать другой через «Интерьер».',
+      garageFinish:'«Как в зале» меняет обе комнаты вместе. Остальные варианты меняют только гараж.',
       title:'Подпись у кресла видна друзьям, которые заглянут на виллу.',
       gift:'Выбери по одной вещи с твоим ником за каждый уровень. Если вещь уже открыта, она получит именное оформление.'};
     const giftSlot=tab.startsWith('gift')?tab:'';
@@ -188,10 +201,11 @@
     let pending=null,sending=false;
     d.className='study-selector';
     d.setAttribute('aria-labelledby','study-heading');
-    d.innerHTML=`<header><div><small>TWO ACES　 /　 ${esc(level)} УР.</small><h2 id="study-heading">Мои награды</h2></div>
+    d.innerHTML=`<header><div><small>TWO ACES　 /　 ${esc(level)} УР.</small><h2 id="study-heading">${garageMode?'Интерьер гаража':'Мои награды'}</h2></div>
      <button type="button" data-dismiss aria-label="Закрыть">×</button></header>
      <nav aria-label="Награды за уровни">${Object.entries(tabs).map(([key,label])=>`<button type="button" data-page="${key}">${label}</button>`).join('')}</nav>
      <p data-hint></p><section></section><p role="status"></p>`;
+    if(garageMode)d.querySelector('nav').remove();
     const body=d.querySelector('section'),message=d.querySelector('[role=status]');
     function renderStyle(){
       message.textContent='';
@@ -199,6 +213,22 @@
       for(const b of d.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',String(tab===b.dataset.page));
       body.dataset.mode=tab;
       const style=selected();
+      if(garageMode){
+        const auto=!style.garageFinish,classic=style.garageFinish==='classic';
+        const hall=G.villaInteriors.find(i=>i.id===style.finish);
+        body.innerHTML=`<button type="button" data-clear="garageFinish" aria-pressed="${auto}" ${auto?'disabled':''}>
+          Как в зале<small>${esc(hall?.title||'Исходный зал')}</small></button>
+          <button type="button" data-slot="garageFinish" data-value="classic" aria-pressed="${classic}" ${classic?'disabled':''}>
+          Исходный гараж<small>Отдельно от зала</small></button>`+
+          G.villaInteriors.map(i=>{
+            const active=style.garageFinish===i.id,locked=level<i.level;
+            const label=active?'Выбрано':locked?'С '+i.level+' уровня':auto&&hall===i?'Сейчас в зале':'Выбрать';
+            return `<button type="button" data-slot="garageFinish" data-value="${i.id}" aria-pressed="${active}" ${active||locked?'disabled':''}>
+              <img src="${i.garagePreview}" alt="" decoding="async">
+              <span>${esc(i.title)}</span><small>${label}</small></button>`;
+          }).join('');
+        return;
+      }
       if(tab==='gift'){
         body.innerHTML=G.levelPicks.slice().sort((a,b)=>Number(b.slot===giftSlot)-Number(a.slot===giftSlot)).map(p=>{
           const granted=p.options.find(o=>style[p.slot]===o.id);
@@ -279,6 +309,11 @@
       sending=true;busy=true;message.textContent='Сохраняем…';
       d.setAttribute('aria-busy','true');
       try{
+        if(garageMode){
+          const finish=G.garageInterior({...selected(),garageFinish:id},level);
+          try{await garageImage(finish);}catch{throw Error('Не удалось загрузить интерьер. Попробуй ещё раз.');}
+          if(!current())return;
+        }
         const r=await pokerSocialRequest('player-hall',{action:'level-style',slot,id,version:owner.version});
         if(!current())return;
         if(!r?.ok||!r.levelStyle||r.version!==owner.version+1)throw Error(r?.error||'Не удалось сохранить выбор.');
@@ -290,7 +325,9 @@
         Object.assign(owner.garage.loadout,{giftKeys:keys,ownerNickname:nickname});
         if(slot.startsWith('gift'))window.dispatchEvent(new CustomEvent('poker-gift-chosen',{detail:{accountId:owner.accountId,gifts:{gift27:stats.levelStyle.gift27,gift68:stats.levelStyle.gift68}}}));
         const old=dialog.querySelector('.study-style');
-        if(old)old.outerHTML=studyStyle();
+        if(old&&!garageMode)old.outerHTML=studyStyle();
+        const room=dialog.querySelector('.player-hall__room');
+        if(room)room.dataset.garageFinish=garageFinish();
         if(naming&&slot==='pet'&&id){renderStyle();body.querySelector('input')?.focus();return;}
         close();
         if(slot.startsWith('gift')){
@@ -332,7 +369,7 @@
     };
     d.oncancel=e=>{if(sending)e.preventDefault();};
     dialog.addEventListener('close',close);
-    d.onclose=()=>{dialog.removeEventListener('close',close);d.remove();if(current())dialog.querySelector('[data-study-tab]')?.focus({preventScroll:true});};
+    d.onclose=()=>{dialog.removeEventListener('close',close);d.remove();if(current())dialog.querySelector(trigger)?.focus({preventScroll:true});};
     document.body.append(d);renderStyle();d.showModal();
   }
 
@@ -350,7 +387,7 @@
   }
   function room(){
     var items=selectedItems(),slots=shelf('cups')+shelf('achievements')+nardsShelf();
-    return '<div class="player-hall__room" data-level-progress="'+(data.levelProgress?.target>0?Math.max(0,Math.min(100,Math.floor(100*Number(data.levelProgress.xp||0)/data.levelProgress.target))):0)+'" data-garage-vehicle="'+garageVehicle+'" data-admin-garage="'+adminGarage()+'" data-camera="'+camera+'" data-space="'+space+'" data-lounge-focus="'+loungeFocus+'" data-garage-focus="'+garageFocus+'" data-theme="'+esc(selection.theme)+'"><div class="player-hall__spaces"><div class="hall-trophy-wallpaper" aria-hidden="true"></div><div class="hall-cabinet-surface" aria-hidden="true"></div><div class="house-passage-art" aria-hidden="true"></div>'+neonLighting()+wallSwitch()+'<div class="player-hall__space-view player-hall__space-view--lounge"'+(space==='lounge'?'':' inert')+'>'+(window.PokerLounge?window.PokerLounge.scene(data.lounge,data.self):'')+'</div><div class="player-hall__space-view player-hall__space-view--hall"><div class="player-hall__scene">'+characterLayer()+(data.guest?'<section class="player-hall__guest-banner"><span>Уровень 0</span><strong>Гостевая вилла · базовый герой</strong><button type="button" data-hall-register>Войти</button></section>':'')+'<button type="button" class="player-hall__character-hit" data-hall-garage="hair" aria-label="Апгрейд персонажа"></button>'+studyPlayerLabel()+studyStyle()+(window.pokerHallTableHtml?window.pokerHallTableHtml(data):'')+'<div class="player-hall__character-foreground" aria-hidden="true"></div><div class="player-hall__featured">'+slots+'</div>'+'</div></div><div class="player-hall__space-view player-hall__space-view--garage">'+garageScene()+'</div><canvas class="player-hall__parked-kart" aria-hidden="true"></canvas></div>'+billiardsScene()+livingScene()+'<button class="player-hall__lounge-arrow" data-hall-space="lounge" aria-label="Влево к друзьям"><b>←</b><span>Свои</span></button><button class="player-hall__lounge-return" data-hall-space="hall" aria-label="Вправо домой"><b>→</b><span>Дом</span></button><button class="player-hall__space-arrow player-hall__space-arrow--right" data-hall-space="garage" aria-label="Вправо в гараж"><b>→</b><span>Гараж</span></button><button class="player-hall__space-arrow player-hall__space-arrow--left" data-hall-space="hall" aria-label="Дом"><b>←</b><span>Дом</span></button><div class="player-hall__camera-ui">'+(cameraUI())+'</div>'+(!data.guest?'<button type="button" class="garage-car-label" data-hall-garage="menu"><span>↖ Ваш транспорт</span><strong>Уровень '+esc(String(data.garage?.stats?.level??0))+'</strong></button>':'')+(window.pokerGarageRadioHtml?window.pokerGarageRadioHtml():'')+neonControl('lamps')+neonControl('garage')+sectionPanel()+(items.length?'':'<p class="player-hall__empty">Здесь появятся ваши первые трофеи</p>')+'</div>';
+    return '<div class="player-hall__room" data-garage-finish="'+garageFinish()+'" data-level-progress="'+(data.levelProgress?.target>0?Math.max(0,Math.min(100,Math.floor(100*Number(data.levelProgress.xp||0)/data.levelProgress.target))):0)+'" data-garage-vehicle="'+garageVehicle+'" data-admin-garage="'+adminGarage()+'" data-camera="'+camera+'" data-space="'+space+'" data-lounge-focus="'+loungeFocus+'" data-garage-focus="'+garageFocus+'" data-theme="'+esc(selection.theme)+'"><div class="player-hall__spaces"><div class="hall-trophy-wallpaper" aria-hidden="true"></div><div class="hall-cabinet-surface" aria-hidden="true"></div><div class="house-passage-art" aria-hidden="true"></div>'+neonLighting()+wallSwitch()+'<div class="player-hall__space-view player-hall__space-view--lounge"'+(space==='lounge'?'':' inert')+'>'+(window.PokerLounge?window.PokerLounge.scene(data.lounge,data.self):'')+'</div><div class="player-hall__space-view player-hall__space-view--hall"><div class="player-hall__scene">'+characterLayer()+(data.guest?'<section class="player-hall__guest-banner"><span>Уровень 0</span><strong>Гостевая вилла · базовый герой</strong><button type="button" data-hall-register>Войти</button></section>':'')+'<button type="button" class="player-hall__character-hit" data-hall-garage="hair" aria-label="Апгрейд персонажа"></button>'+studyPlayerLabel()+studyStyle()+(window.pokerHallTableHtml?window.pokerHallTableHtml(data):'')+'<div class="player-hall__character-foreground" aria-hidden="true"></div><div class="player-hall__featured">'+slots+'</div>'+'</div></div><div class="player-hall__space-view player-hall__space-view--garage">'+garageScene()+'</div><canvas class="player-hall__parked-kart" aria-hidden="true"></canvas></div>'+billiardsScene()+livingScene()+'<button class="player-hall__lounge-arrow" data-hall-space="lounge" aria-label="Влево к друзьям"><b>←</b><span>Свои</span></button><button class="player-hall__lounge-return" data-hall-space="hall" aria-label="Вправо домой"><b>→</b><span>Дом</span></button><button class="player-hall__space-arrow player-hall__space-arrow--right" data-hall-space="garage" aria-label="Вправо в гараж"><b>→</b><span>Гараж</span></button><button class="player-hall__space-arrow player-hall__space-arrow--left" data-hall-space="hall" aria-label="Дом"><b>←</b><span>Дом</span></button><div class="player-hall__camera-ui">'+(cameraUI())+'</div>'+(!data.guest?'<button type="button" class="garage-car-label" data-hall-garage="menu"><span>↖ Ваш транспорт</span><strong>Уровень '+esc(String(data.garage?.stats?.level??0))+'</strong></button>':'')+(window.pokerGarageRadioHtml?window.pokerGarageRadioHtml():'')+neonControl('lamps')+neonControl('garage')+sectionPanel()+(items.length?'':'<p class="player-hall__empty">Здесь появятся ваши первые трофеи</p>')+'</div>';
   }
   var garageItems={
     kart:{title:'Ваш транспорт',text:'Покерный стол на колёсах из игры «Манки». Зелёное сукно, фишки и турбина — транспорт из гоночной игры.',action:'На старт →'},
@@ -361,7 +398,15 @@
   var garageVehicleAssets=['','./assets/player-hall/shelby-2020-locked-v3.webp','./assets/player-hall/bmw-m5-e60-locked-v1.webp','./assets/player-hall/harley-locked-v1.webp','./assets/player-hall/enduro-locked-v1.webp','./assets/player-hall/bicycle-basic-v2.webp','./assets/player-hall/scooter-basic-v1.webp',''];
   var garageTransportIds={0:'kart',1:'mustang-gt500',2:'bmw-e60',5:'bicycle',6:'scooter',7:'hoverboard'},garageVehicleOrder=[5,6,7,0,1,2,3,4],garageVehicleNames=['МанкиCar Two ACES','Mustang Shelby GT500','BMW M5 E60','','','Велосипед','Самокат','Skyboard · Летающий скейт'];
   function adminGarage(){return data.self===true&&data.adminGameAccess===true;}
-  function garageVehicleSwitcher(){var transport=window.PokerGarage.adminTransport(garageTransportIds[garageVehicle])&&!adminGarage()?null:garageTransportIds[garageVehicle];return '<nav class="garage-vehicle-switch" aria-label="Выбор транспорта"><button type="button" data-garage-vehicle="prev" aria-label="Предыдущий транспорт">‹</button><span aria-live="polite">'+(transport?garageVehicleNames[garageVehicle]:'Пока недоступно')+(transport&&!(data.guest&&transport==='bicycle')&&Number(data.garage?.stats?.level)<window.PokerGarage.transportLevel(transport,adminGarage())?' · 🔒 с '+window.PokerGarage.transportLevel(transport,adminGarage())+' ур.':'')+'<small>Транспорт '+((garageVehicleOrder.indexOf(garageVehicle)+1)+' из '+garageVehicleAssets.length)+'</small></span><button type="button" data-garage-vehicle="next" aria-label="Следующий транспорт">›</button>'+(data.self&&transport&&Number(data.garage?.stats?.level)>=window.PokerGarage.transportLevel(transport,adminGarage())?'<button type="button" class="garage-vehicle-use" data-garage-use'+((data.selectedTransport||'kart')===garageTransportIds[garageVehicle]?' disabled':'')+' aria-label="Выбрать этот транспорт" aria-pressed="'+((data.selectedTransport||'kart')===garageTransportIds[garageVehicle])+'"><span aria-hidden="true">✓</span></button>':'')+
+  function garageVehicleLabel(transport){
+    const {loadout,stats}=data.garage||{};
+    if(transport==='kart'&&loadout?.villaKit?.vehicle!=null){
+      const car=window.PokerGarage.roadSetup({...loadout,transport},stats?.level);
+      if(car?.title)return car.title;
+    }
+    return garageVehicleNames[garageVehicle];
+  }
+  function garageVehicleSwitcher(){var transport=window.PokerGarage.adminTransport(garageTransportIds[garageVehicle])&&!adminGarage()?null:garageTransportIds[garageVehicle];return '<nav class="garage-vehicle-switch" aria-label="Выбор транспорта"><button type="button" data-garage-vehicle="prev" aria-label="Предыдущий транспорт">‹</button><span aria-live="polite">'+(transport?esc(garageVehicleLabel(transport)):'Пока недоступно')+(transport&&!(data.guest&&transport==='bicycle')&&Number(data.garage?.stats?.level)<window.PokerGarage.transportLevel(transport,adminGarage())?' · 🔒 с '+window.PokerGarage.transportLevel(transport,adminGarage())+' ур.':'')+'<small>Транспорт '+((garageVehicleOrder.indexOf(garageVehicle)+1)+' из '+garageVehicleAssets.length)+'</small></span><button type="button" data-garage-vehicle="next" aria-label="Следующий транспорт">›</button>'+(data.self&&transport&&Number(data.garage?.stats?.level)>=window.PokerGarage.transportLevel(transport,adminGarage())?'<button type="button" class="garage-vehicle-use" data-garage-use'+((data.selectedTransport||'kart')===garageTransportIds[garageVehicle]?' disabled':'')+' aria-label="Выбрать этот транспорт" aria-pressed="'+((data.selectedTransport||'kart')===garageTransportIds[garageVehicle])+'"><span aria-hidden="true">✓</span></button>':'')+
     (data.guest?'<button type="button" class="garage-guest-login" data-hall-register>Войти для улучшений</button>':'')+'</nav>';}
   function paintBilliardsCue(stage){if(!stage||!window.PokerBilliardsCues)return;var id='maple';try{if(data&&data.accountId)id=localStorage.getItem('p21:billiards:cue:v1:'+data.accountId)||'maple';}catch{}var level=Number(data&&data.garage&&data.garage.stats&&data.garage.stats.level),keys=window.PokerGarage?.earlyKeys?.(data?.garage?.stats?.levelStyle,level),C=window.PokerBilliardsCues;
     const cue=window.PokerLivingBoardPreview?.cueFor?.(data?.collections?.kit?.cue)||C.personalized(C.available(id,level,data?.superShot?.wins||0,keys),keys);window.PokerBilliardsCues.paintPreview(stage,cue,data&&data.nick||'');}
@@ -521,7 +566,7 @@
     }catch(error){if(current())status('Не удалось открыть комнату. Попробуйте ещё раз.');}finally{cleanup();}
   }
   function garageVehiclePlaceholder(){return '<div class="garage-locked-vehicle'+(garageVehicle>=5?' garage-basic-vehicle':'')+'"><img '+(space==='garage'?'src':'data-garage-src')+'="'+(garageVehicleAssets[garageVehicle]||garageVehicleAssets[1])+'" alt="'+(garageVehicle>=5?garageVehicleNames[garageVehicle]:'Силуэт закрытого транспорта')+'">'+(garageVehicle>=5?'<span class="garage-basic-vehicle__label">Базовая модель</span>':'<button type="button" data-garage-locked aria-label="Транспорт заблокирован"><span class="garage-lock">🔒</span></button>')+'</div>';}
-  function garageScene(){return garageVehiclePlaceholder()+'<div class="player-hall__garage-scene"'+(space==='garage'?'':' inert')+'>'+(window.pokerGarageRadioObjectHtml?window.pokerGarageRadioObjectHtml():'')+'<button class="player-hall__garage-object player-hall__garage-object--kart" data-hall-garage="menu" aria-label="Открыть меню транспорта"><span>Ваш транспорт <b>↗</b><small>Уровень '+esc(String(data.garage?.stats?.level??1))+'</small></span></button><nav class="garage-game-passages" aria-label="Игровые комнаты">'+(data.livingAccess===true?'<button type="button" class="garage-games-hall" data-hall-space="living" aria-label="Войти в зал"><span class="garage-lock" aria-hidden="true">↖</span><strong>Зал</strong></button>':'')+'<button type="button" class="garage-house-passage" data-house-passage aria-label="Войти в бильярдную"><span class="garage-lock" aria-hidden="true">↗</span><strong>Бильярдная</strong><small role="status"></small></button></nav><section class="garage-shelf-inventory" aria-label="Ближайшие награды за уровни">'+(window.pokerGarageShelf?window.pokerGarageShelf(data.garage):'')+'</section></div>';}
+  function garageScene(){return garageVehiclePlaceholder()+'<div class="player-hall__garage-scene"'+(space==='garage'?'':' inert')+'>'+(window.pokerGarageRadioObjectHtml?window.pokerGarageRadioObjectHtml():'')+'<button class="player-hall__garage-object player-hall__garage-object--kart" data-hall-garage="menu" aria-label="Открыть меню транспорта"><span>Ваш транспорт <b>↗</b><small>Уровень '+esc(String(data.garage?.stats?.level??1))+'</small></span></button><nav class="garage-game-passages" aria-label="Комнаты и интерьер">'+(data.livingAccess===true?'<button type="button" class="garage-games-hall" data-hall-space="living" aria-label="Войти в зал"><span class="garage-lock" aria-hidden="true">↖</span><strong>Зал</strong></button>':'')+'<button type="button" class="garage-house-passage" data-house-passage aria-label="Войти в бильярдную"><span class="garage-lock" aria-hidden="true">↗</span><strong>Бильярдная</strong><small role="status"></small></button>'+interiorButton('garageFinish')+'</nav><section class="garage-shelf-inventory" aria-label="Награды за уровни">'+(window.pokerGarageShelf?window.pokerGarageShelf(data.garage):'')+'</section></div>';}
   function roomSaveValues(){var values=Object.assign({},selection);delete values.garage;return values;}
   function mountWorkshop(){var root=dialog&&dialog.querySelector('[data-garage-workshop]');if(!root||!window.pokerMountGarageWorkshop)return;var gen=generation,req=request;window.pokerMountGarageWorkshop(root,data.garage,data.self,async function(look,scope){if(busy)throw Error('Дождитесь сохранения');busy=true;try{var saved=await pokerSocialRequest('player-hall',Object.assign({action:'save',version:data.version},selection,{garage:look,garageScope:scope,...(scope==='character'&&look.honorGear?{honorWear:{ring:look.honorGear.ring,bracelet:look.honorGear.bracelet}}:{})}));if(gen!==generation||req!==request)throw Error('Аккаунт изменился');if(scope==='character'){
  const changed=k=>data.garage?.loadout?.[k]!==saved.hall.garage?.loadout?.[k];
@@ -647,10 +692,14 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
   function sceneImage(file){
     if(!sceneImages.has(file)){
       const image=new Image();
-      image.src='./assets/player-hall/'+file;
+      image.src=file.startsWith('./')?file:'./assets/player-hall/'+file;
       sceneImages.set(file,image.decode().then(()=>image).catch(e=>{sceneImages.delete(file);throw e;}));
     }
     return sceneImages.get(file);
+  }
+  function garageImage(id){
+    const item=window.PokerGarage?.villaInteriors?.find(i=>i.id===id);
+    return sceneImage(item?.garageImage||'garage-study-empty-lite.webp');
   }
   function revealRoom(){
     dialog._cancelScene?.();
@@ -684,7 +733,16 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
       cover.append(retry);
     }
     const finish=room.querySelector('.study-style')?.dataset.finish;
-    const assets=[sceneImage(garage?'garage-study-empty-lite.webp':finish?'study-'+finish+'.webp':'awards-study-lite.webp')];
+    const assets=[];
+    if(garage){
+      const id=room.dataset.garageFinish=garageFinish();
+      assets.push(garageImage(id).catch(error=>{
+        if(!id||id==='classic'||done)throw error;
+        // A missing theme must never block the vehicle controls. Retry on the next visit.
+        room.dataset.garageFinish='classic';
+        return garageImage('classic');
+      }));
+    }else assets.push(sceneImage(finish?'study-'+finish+'.webp':'awards-study-lite.webp'));
     if(!garage)assets.push(sceneImage('study-awards.svg'));
     const visibleImages=garage?'.garage-radio-face img':'.player-hall__character,.player-hall__display-slot img';
     for(const image of room.querySelectorAll(visibleImages)){
