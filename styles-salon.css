@@ -1,0 +1,82 @@
+.garage-workshop[data-salon]{
+ --ink:#091d19;--sheet:#102d26;--gold:#edcb8d;--type:#fff7e6;--sub:#c0cfc6;--pos:0%;
+ --rooms:url('./assets/player-hall/atelier/salons.webp');
+ background:var(--ink)!important;color:var(--type);isolation:isolate;
+}
+.garage-workshop[data-salon="1"]{--ink:#271e19;--sheet:#43352c;--gold:#ffe0ac;--type:#fff9ef;--sub:#e1cfc1;--pos:50%}
+.garage-workshop[data-salon="2"]{--ink:#091420;--sheet:#142839;--gold:#8ddfff;--type:#f1fbff;--sub:#b1ccdb;--pos:100%}
+.garage-workshop[data-salon] :is(.garage-workshop__header,.garage-options,.garage-workshop__footer,.garage-categories,.garage-wardrobe-families){background:var(--ink)!important;color:var(--type)!important}
+.garage-workshop[data-salon] .garage-character-stage{
+ background:linear-gradient(180deg,#0712106e,transparent 28%,transparent 80%,#040c0d55),var(--rooms) var(--pos) center/300% 100% no-repeat!important;
+ overflow:hidden!important;isolation:isolate}
+.garage-workshop[data-salon] .garage-character-stage :is(.garage-character-photo,.ac-prior){
+ position:absolute!important;inset:0!important;margin:auto!important;height:100%!important;width:100%!important;max-height:none!important;max-width:none!important;object-fit:contain!important;object-position:center!important;transform:var(--lens,none)!important;transform-origin:50% 50%!important;transition:transform .43s ease!important;pointer-events:auto}
+.garage-workshop[data-salon] .garage-character-stage:has(.ac-prior) .garage-character-photo{visibility:hidden}
+.garage-workshop[data-salon] .ac-prior{z-index:2;pointer-events:none!important}
+.garage-character-stage[data-focus=face]{--lens:translateY(111%) scale(3)}
+.garage-character-stage[data-focus=chest]{--lens:translateY(42%) scale(1.95)}
+.garage-character-stage[data-focus=legs]{--lens:translateY(-36%) scale(1.88)}
+.garage-character-stage[data-focus=feet]{--lens:translateY(-105%) scale(2.85)}
+.garage-workshop[data-salon] .ac,.ac-panel .ac{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:34px;width:auto;min-width:32px;border:1px solid #e3c5924a;border-radius:12px;padding:6px 10px;font:600 12px/1.2 system-ui;color:var(--gold);background:var(--sheet);cursor:pointer;box-shadow:none}
+.garage-workshop[data-salon] .ac-tools{position:absolute;top:9px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:9;pointer-events:none}
+.garage-workshop[data-salon] .ac-tools button,.garage-workshop[data-salon] .ac-fold{pointer-events:auto;background:#081412db;color:#ffe4ad;backdrop-filter:blur(8px)}
+.garage-workshop[data-salon] .ac-compare:disabled{visibility:hidden}
+.garage-workshop[data-salon] .ac-fold{position:absolute;bottom:10px;left:10px;z-index:10;font-size:16px}
+.garage-workshop[data-salon] .garage-workshop__footer{display:flex!important;align-items:center!important;gap:6px!important;padding:7px 10px max(8px,env(safe-area-inset-bottom))!important}
+.garage-workshop[data-salon] .garage-workshop__footer>div:not(.ac-bar){flex:1!important;min-width:0!important}
+.garage-workshop[data-salon] .ac-bar{display:flex!important;gap:5px!important;flex:none!important;width:auto!important}
+.garage-workshop[data-salon] .ac-bar .ac{height:40px;padding:0 7px;font-size:clamp(10px,2.9vw,13px);white-space:nowrap}
+.garage-workshop[data-salon] .ac-bar .ac-stars{font:23px/1 system-ui}
+.garage-workshop[data-salon] [data-save]{background:var(--gold)!important;color:var(--ink)!important;font-size:12px!important;height:40px!important;padding:0 4px!important;min-width:0!important}
+.garage-workshop[data-salon] .garage-options{scroll-snap-type:x proximity;gap:9px!important;padding:5px 10px!important}
+.garage-workshop[data-salon] .garage-option{position:relative!important;scroll-snap-align:start;border-radius:15px!important;background:radial-gradient(ellipse at 50% 27%,#ffffff15,transparent 72%),var(--sheet)!important;border:1px solid #ffffff1a!important;overflow:hidden}
+.garage-workshop[data-salon]:not(.is-open-catalog) .garage-option{flex:0 0 27%!important;min-width:95px!important}
+.garage-workshop[data-salon] .garage-option:has([aria-pressed=true][data-choice]){border-color:var(--gold)!important;box-shadow:inset 0 0 0 1px var(--gold)!important}
+.garage-workshop[data-salon] .garage-option [data-choice]{background:transparent!important;border:none!important;color:var(--type)!important;box-shadow:none!important}
+.garage-workshop[data-salon] .garage-option .ac-star{position:absolute;z-index:3;top:0;right:0;width:30px!important;height:30px!important;padding:0!important;min-height:30px;font:19px/1 system-ui;border:0;background:#0b1417a8;color:#ffe9be}
+.garage-workshop[data-salon] .garage-option strong{font-size:11px!important;color:var(--type)!important}
+.garage-workshop[data-salon] .garage-option .garage-option-action{display:block!important;position:static!important;font:600 10px/13px system-ui!important;color:var(--tone,var(--sub))!important;background:transparent!important;width:100%!important;height:14px!important;padding:0!important;white-space:nowrap}
+[data-tier="Royal"]{--tone:#ffd873;background-image:linear-gradient(135deg,#9a541b65,#41234a80)!important}
+[data-tier="Легенда"],[data-tier="Трофей"]{--tone:#ffb569}
+[data-tier="Редкая"]{--tone:#9edbff}
+[data-tier="Эпик"]{--tone:#d9b0ff}
+.garage-workshop[data-salon].folded :is(.garage-wardrobe-families,.garage-options,.garage-categories,.wardrobe-grip,.garage-workshop__footer,.garage-options-nav){display:none!important}
+.garage-workshop[data-salon].folded .garage-character-stage{height:100%!important;max-height:none!important;flex:1!important}
+dialog.ac-panel{margin:auto;padding:0;width:min(92vw,410px);max-height:80dvh;overflow:auto;background:var(--ink);color:var(--type);border:1px solid #dcb77169;border-radius:24px;box-shadow:0 20px 70px #0009;overscroll-behavior:contain}
+.ac-panel::backdrop{background:#02090ab5;backdrop-filter:blur(5px)}
+.ac-panel section{padding:16px;display:grid;gap:10px;font:14px system-ui}
+.ac-panel h2{display:flex;align-items:center;justify-content:space-between;margin:0;font:25px Georgia;color:var(--type)}
+.ac-panel p{margin:0;color:var(--sub);font:13px/1.5 system-ui}
+.ac-panel input{background:#ffffff0b;border:1px solid #ffffff38;border-radius:12px;padding:12px;color:var(--type);font-size:16px;width:100%;box-sizing:border-box}
+.garage-workshop .ac-panel .ac-row{display:grid;grid-template-columns:1fr;text-align:left;gap:5px;flex:1;padding:13px;color:var(--type);font-size:15px}
+.ac-panel .ac-row small{color:var(--tone,var(--sub));font:12px/1.4 system-ui}
+.ac-panel .ac-pair{display:flex;gap:6px}
+.ac-panel progress{width:100%;height:6px;accent-color:var(--gold)}
+.garage-workshop .ac-panel .ac-backdrop{height:132px;background:linear-gradient(0deg,#0009,transparent),var(--rooms);background-size:100% 100%,300% auto;color:white;font:21px Georgia;align-items:end;justify-content:start;padding:15px}
+.garage-workshop .ac-panel .ac-add{background:var(--gold);color:var(--ink);height:44px}
+@media(prefers-reduced-motion:reduce){.garage-workshop[data-salon] .garage-character-stage canvas{transition:none!important}}
+.garage-workshop[data-salon] .garage-customizer-layout{margin-top:62px!important;flex:1 1 0%!important;min-height:0!important}
+.garage-workshop[data-salon] .garage-workshop__header{height:62px!important;box-sizing:border-box}
+.garage-workshop[data-salon] .ac-tools{top:12px}
+.garage-workshop[data-salon] .ac-bar .ac:not(.ac-stars){font:600 clamp(10px,2.9vw,13px)/1 system-ui!important}
+.garage-workshop[data-salon] .ac-bar .ac-stars{font:22px/1 system-ui!important}
+.garage-workshop[data-salon] .ac-tools .ac{font:600 12px/1 system-ui!important}
+.garage-workshop[data-salon].folded .garage-customizer-layout{grid-template-rows:100%!important}
+.garage-workshop[data-salon] .garage-character-stage[data-focus=hand]{--lens:scale(1)}
+.garage-workshop[data-salon] .garage-character-stage .ac-prior{object-fit:contain!important}
+.garage-character-stage[data-focus=feet]{--lens:translateY(-79%) scale(2.12)}
+.garage-character-stage[data-focus=face]{--lens:translateY(102%) scale(2.78)}
+.garage-workshop[data-salon] .garage-character-stage[data-focus=hand]::after{content:"";position:absolute;inset:0;background:#030a0c40;z-index:-1}
+.garage-workshop[data-salon] .garage-option .ac-gem{position:absolute;top:3px;left:4px;font-size:12px;line-height:18px;text-shadow:0 1px 3px black;color:var(--tone,var(--gold));pointer-events:none}
+.garage-workshop[data-salon] .ac-lock{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;max-width:65%;text-align:center;z-index:10;font:600 12px/1.35 system-ui;color:#ffe9bc;background:#101813ed;padding:8px 11px;border:1px solid #ffc96a59;border-radius:12px}
+.garage-workshop[data-salon] .garage-option[data-tier="Royal"]{background:linear-gradient(140deg,#563e25,#281e30)!important;border-color:#efc981!important}
+.garage-workshop[data-salon] .garage-workshop__header h3{font:500 24px/1.1 Georgia,serif!important;letter-spacing:.01em}
+.garage-workshop[data-salon] .garage-workshop__header [data-atelier]{background:var(--sheet)!important;color:var(--gold)!important;border-color:var(--gold)!important;min-height:34px!important}
+.garage-workshop[data-salon] .garage-workshop__header [data-garage-close]{width:34px!important;height:34px!important}
+.garage-workshop[data-salon] .garage-option[data-tier] .garage-option-art{margin:auto!important}
+.garage-workshop[data-salon] .ac-panel .ac-row:disabled{opacity:.6}
+.garage-workshop[data-salon] .ac-panel .ac-row small{white-space:normal!important}
+.garage-workshop[data-salon] .ac-panel .ac-row strong{overflow-wrap:anywhere;white-space:normal}
+.garage-workshop[data-salon] .ac-panel .ac-pair .ac-row{min-width:0}
+.garage-workshop[data-salon] .ac-panel section{grid-template-columns:minmax(0,1fr)}
+@media(max-width:360px){.garage-workshop[data-salon] .ac-bar .ac{padding:0 5px!important}.garage-workshop[data-salon] .garage-workshop__footer{padding-inline:6px!important}.garage-workshop[data-salon] .garage-workshop__header h3{font-size:21px!important}}

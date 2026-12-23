@@ -42,8 +42,8 @@ async function ensurePortraitRenderer(){
 window.pokerWeeklyPortrait=characterArt;
 async function characterArt(look,detail=false){
  const ringDetail=detail===true;
- await ensurePortraitRenderer();
- const fields=garage().characterFields;const key=(detail?'jewelry-detail-v3:'+detail+':':'character-fit-villa-weekly-v11:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ if(!window.PokerGarage)await window.pokerEnsureScriptDomains(['reward-catalogs']);else await ensurePortraitRenderer();
+ const fields=garage().characterFields;const key=(detail?'jewelry-detail-v6:'+detail+':':'character-atelier-v16:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear,look.ownerNickname])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key)){const hit=characters.get(key);characters.delete(key);characters.set(key,hit);return hit;}
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});
@@ -63,7 +63,7 @@ async function characterArt(look,detail=false){
    return art;
   }
   art.width=600;art.height=Math.round(600*rendered.height/rendered.width);art.getContext('2d').drawImage(rendered,0,0,art.width,art.height);window.pokerGaragePreviewCache?.write(key,art);return art;
- })();characters.set(key,pending);while(characters.size>24)characters.delete(characters.keys().next().value);pending.catch(()=>{if(characters.get(key)===pending)characters.delete(key);});return pending;
+ })();characters.set(key,pending);const portraitLimit=window.matchMedia?.('(max-width: 760px), (pointer: coarse)')?.matches?8:24;while(characters.size>portraitLimit)characters.delete(characters.keys().next().value);pending.catch(()=>{if(characters.get(key)===pending)characters.delete(key);});return pending;
 }
 async function characterCanvas(c,look){const art=await characterArt(look);if(!c.isConnected)return;c.width=art.width;c.height=art.height;c.getContext('2d').drawImage(art,0,0);}
 
