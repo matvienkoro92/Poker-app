@@ -508,10 +508,10 @@ function getHomeTournamentBannerUrl(file) {
   return base + (base.indexOf("?") === -1 ? "?v=" : "&v=") + HOME_TOURNAMENT_BANNER_VERSION;
 }
 
-function pokerGetEveningTournamentOptions(now) {
+function pokerGetEveningTournamentOptions(now, options) {
   var current = now || new Date();
   return HOME_TOURNAMENT_WEEK_ORDER.map(function (dow) {
-    var item = pokerGetHomeTournamentItem(dow, current) || {};
+    var item = (options?.weeklyOnly ? TOURNAMENT_OF_DAY_BY_WEEKDAY[dow] : pokerGetHomeTournamentItem(dow, current)) || {};
     var scheduled = POKER_FULL_TOURNAMENT_SCHEDULE.find(function (row) { return row.name === item.name && Number(row.dow) === dow; });
     return {
       id: "weekly-" + dow,

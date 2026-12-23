@@ -26,7 +26,7 @@ test('hall includes February tournament wins beyond friend-news retention',()=>{
 
 test('achievement metrics distinguish verified money totals from award counts',()=>{const progress=H.achievementProgress({...stats,big100:7});assert.deepEqual(progress.find(a=>a.id==='millionaire').metric,{value:1000001,unit:'rub',label:''});assert.deepEqual(progress.find(a=>a.id==='win-100').metric,{value:7,unit:'count',label:'Заносов'});const extra=require('../lib/player-hall-extra-achievements').profileAwards({nick:'ПокерМанки'},[{nick:'ПокерМанки',reward:267750,dateLabel:'01.10.2026'}],[{place:2,title:'Лето',league:1}]);assert.equal(extra.find(a=>a.id==='top-win-2026').metric.value,267750);assert.equal(extra.find(a=>a.id==='rating-top10').metric.value,1);assert.equal(extra.find(a=>a.id==='offline-win').metric.value,120000);assert.equal(extra.find(a=>a.id==='poker21-leaderboard').metric.value,250000);});
 
-test('garage showcase exposes only the public saved outfit, never friends or internal progress',()=>{const d={profile:{accountId:'ID123456',nick:'Игрок',name:'Имя'},saved:{garage:{paint:'ruby',badges:['millionaire']},version:4,items:[{private:true}]},garage:{stats:{level:100,earnedBadges:['millionaire']},friendBest:{name:'Secret',best:9}}};const v=H.showcaseView(d,false);assert.deepEqual(Object.keys(v).sort(),['accountId','customized','garage','name','nick','selectedTransport','self','version']);assert.deepEqual(Object.keys(v.garage),['loadout','bicycle','scooter']);assert.deepEqual(Object.keys(v.garage.bicycle),['loadout']);assert.equal(v.garage.loadout.paint,'ruby');assert.deepEqual(v.garage.loadout.badges,['millionaire']);assert.equal(v.self,false);assert.equal(v.customized,true);assert.equal(H.showcaseView({...d,saved:{}},true).customized,false);});
+test('garage showcase exposes only the public saved outfit, never friends or internal progress',()=>{const d={profile:{accountId:'ID123456',nick:'Игрок',name:'Имя'},saved:{garage:{paint:'ruby',badges:['millionaire']},version:4,items:[{private:true}]},garage:{stats:{level:100,earnedBadges:['millionaire']},friendBest:{name:'Secret',best:9}}};const v=H.showcaseView(d,false,{picker:true,admin:true});assert.deepEqual(Object.keys(v).sort(),['absolute','accountId','customized','garage','grandSlam','monthSignets','name','nick','selectedTransport','self','version']);assert.deepEqual(Object.keys(v.garage),['loadout','bicycle','scooter']);assert.deepEqual(Object.keys(v.garage.bicycle),['loadout']);assert.equal(v.garage.loadout.paint,'ruby');assert.deepEqual(v.garage.loadout.badges,['millionaire']);assert.equal(v.self,false);assert.equal(v.customized,true);assert.equal(H.showcaseView({...d,saved:{}},true).customized,false);});
 
 test('showcase reads saved cosmetics without loading friends, lounge presence or writing room state',async()=>{const profile={accountId:'ID123456',nick:'Unbound',bound:false,level:0};let reads=0;const stub=mock('lib/player-hall.js',{'./club-social':{memberProfile:async id=>{assert.equal(id,profile.accountId);return profile;},redis:async commands=>{reads++;assert.equal(commands.length,4);assert.ok(commands.slice(0,3).every(c=>c[0]==='GET'));assert.equal(commands[3][0],'SMEMBERS');assert.equal(commands[0][1],'poker_app:player_hall:ID123456');return [JSON.stringify({garage:{paint:'champagne',badges:['millionaire']}}),'{}','{}'];}},'./player-lounge':{read(){throw Error('must not load lounge');}}});const v=await stub.showcase(profile.accountId,false);assert.equal(reads,1);assert.equal(v.garage.loadout.paint,'champagne');assert.equal(v.garage.loadout.badges.length,0);assert.equal(v.customized,true);});
 test('admin showcase resolves the exact target and never invokes save',async()=>{let target;const handler=mock('lib/api-handlers/player-hall.js',{'../club-social':{context:async()=>({accountId:'ID1',admin:true,body:{action:'showcase',targetId:'tg_123'}})},'../account-id':{resolveAccountId:async id=>{assert.equal(id,'tg_123');return 'ID2';}},'../player-hall':{showcase:async(id,self)=>{target=id;assert.equal(self,false);return {accountId:id};},save(){throw Error('must not save');}}});const res={status(n){this.code=n;return this;},json(d){this.body=d;return this;}};await handler({},res);assert.equal(target,'ID2');assert.equal(res.code,200);assert.equal(res.body.showcase.accountId,'ID2');});
@@ -165,4 +165,37 @@ test('server prevents choosing the car below twelve while allowing the bicycle',
   if(!allowed)await assert.rejects(()=>hall.save('ID1',body),/12/);
   else assert.equal((await hall.save('ID1',body)).selectedTransport,selectedTransport);
  }
+});
+test('profile picker validates unlocked vehicles and retains unrelated equipment',()=>{
+ const ent={kit:{vehicle:0,edition:0,outfit:3},grants:['0:vehicle','0:edition','15:vehicle']};
+ const old={nick:'test',version:7,garage:{paint:'blue'},loungeSeats:['a']};
+ assert.deepEqual(H.profileVehicles(ent,1,false).map(o=>o.key),['bicycle','0:vehicle','0:edition','15:vehicle']);
+ for(const id of ['kart','bmw-e60','15:paint','16:vehicle'])assert.throws(()=>H.withProfileVehicle(old,ent,1,false,id,'test'),/недоступен/);
+ const saved=H.withProfileVehicle(old,ent,81,false,'15:vehicle','test');
+ assert.deepEqual(saved,{...old,version:8,selectedTransport:'kart',villaKit:{vehicle:15,outfit:3}});
+ assert.ok(H.profileVehicles(ent,81,true).some(o=>o.key==='bmw-e60'));
+});
+test('profile selection persists after reopening without saving other submitted fields',async()=>{
+ const initial={version:3,theme:'midnight',featured:[],goal:'wins',garage:{paint:'ruby'},selectedTransport:'kart'};
+ let raw=JSON.stringify(initial);
+ const hall=mock('lib/player-hall.js',{
+  './club-social':{memberProfile:async()=>({...profile,level:81}),redis:async cmds=>cmds.map(c=>{
+   if(c[0]==='GET'&&c[1]==='poker_app:player_hall:ID1')return raw;
+   if(c[0]==='SMEMBERS')return [];
+   if(c[0]==='EVAL'&&c[3]==='poker_app:player_hall:ID1'&&c[4]===raw){raw=c[5];return 1;}
+   return null;
+  })},
+  './player-hall-tournament-results.json':[],'./profile-achievement-catalog.json':{waaar:stats},'./player-hall-seasons.json':{}
+ });
+ const before=await hall.showcase('ID1',true,{picker:true});
+ assert.ok(before.profileVehicles.some(o=>o.key==='15:vehicle'));
+ assert.ok(!before.profileVehicles.some(o=>o.key==='16:vehicle'));
+ await hall.save('ID1',{version:3,profileVehicle:'15:vehicle',theme:'walnut',garage:{paint:'other'}});
+ const reopened=await hall.showcase('ID1',true,{picker:true});
+ assert.equal(reopened.garage.loadout.villaKit.vehicle,15);
+ assert.equal(JSON.parse(raw).theme,'midnight');
+ assert.deepEqual(JSON.parse(raw).garage,initial.garage);
+ await assert.rejects(hall.save('ID1',{version:3,profileVehicle:'kart'}),/другой вкладке/);
+ await hall.save('ID1',{version:4,profileVehicle:'kart'});
+ assert.equal((await hall.showcase('ID1',false)).garage.loadout.villaKit?.vehicle,undefined);
 });

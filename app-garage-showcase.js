@@ -23,7 +23,7 @@ async function carCanvas(c,look){
  if(prizeVehicle(look)){
   await ensurePortraitRenderer()
   if(garage()?.prizeCar){
-   const art=await garage().prizeCar(look.villaKit.vehicle,look.roadLevel,look.villaKit.edition===look.villaKit.vehicle,look.villaKit.paint===look.villaKit.vehicle)
+   const art=await garage().prizeCar(look.villaKit.vehicle,look.roadLevel,look.villaKit.edition===look.villaKit.vehicle||look.villaKit.royalCoupe===look.villaKit.vehicle,look.villaKit.paint===look.villaKit.vehicle)
    if(!c.isConnected)return
    c.width=art.width;c.height=art.height;c.getContext('2d').drawImage(art,0,0)
    c.dataset.newsVehicle='ready';c.dispatchEvent(new Event('roster-vehicle-ready'));return
@@ -162,7 +162,60 @@ function afterProfilePaint(anchor,callback){
  check();
  return cancel;
 }
-function prepareProfileIgnition(stage){
+// Lens centres in the trimmed profile render (% x, % y, radius in % width, angle).
+// Formula Legend has no front lamps.
+const profileLampLayout={
+ classic:[[77,60,4],[92,57,1.9]],
+ formula:[[87,63,3],[90,59,1.5]],
+ aeroPrototype:[[87,63,3],[90,59,1.5]],
+ 'bmw-e60':[[74,55,6,9],[93,50,2]],
+ 'mustang-gt500':[[67,49,6,8]],
+ 0:[[70,64,5,14],[87,58,2,24]],
+ 1:[[73,46,3,55],[82,44,1.6,60]],
+ 2:[[69,44,4],[92,38,2.4]],
+ 3:[[71,49,4],[94,43,2]],
+ 4:[[70,56,4.7,35],[92,49,2.5,35]],
+ 5:[[71,53,6,7],[91,52,2.1]],
+ 6:[[71,52,4],[91,50,1.8]],
+ 7:[[75,44,6],[96,43,2.4]],
+ '7p':[[74,52,3.8],[93,48,2.4]],
+ 8:[[79,53,3.8,45],[93,45,2,35]],
+ 9:[[85,55,5,23]],
+ 10:[[75,59,5,20],[93,54,2.8,30]],
+ 11:[[89,52,3]],
+ 12:[[75,17,3.6]],
+ 13:[[78,19,4]],
+ 14:[[83,36,4,30]],
+ 15:[[77,48,4,30]],
+ 16:[]
+};
+let lampSequence=0;
+function mountProfileHeadlights(stage,look){
+ const art=stage.querySelector('canvas');
+ if(!art?.width||!art.height)return;
+ const kit=look.villaKit||{};
+ const key=stage.dataset.model!=='kart'?stage.dataset.model:kit.vehicle??look.chassis??'classic';
+ const lamps=profileLampLayout[key===7&&kit.paint===7?'7p':key];
+ if(!lamps?.length)return;
+ // Match object-fit:contain / center bottom, including letterboxing on tall screens.
+ const glow=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ glow.setAttribute('class','profile-headlights');
+ glow.setAttribute('aria-hidden','true');
+ glow.setAttribute('viewBox','0 0 '+art.width+' '+art.height);
+ glow.setAttribute('preserveAspectRatio','xMidYMax meet');
+ const id='profile-beam-'+(++lampSequence);
+ glow.innerHTML='<defs><radialGradient id="'+id+'">'+
+  '<stop stop-color="#fff"/><stop offset=".18" stop-color="#fffde7" stop-opacity=".96"/>'+
+  '<stop offset=".43" stop-color="#ffe4ae" stop-opacity=".53"/><stop offset="1" stop-color="#ffd084" stop-opacity="0"/>'+
+  '</radialGradient></defs>'+lamps.map(([x,y,r,angle=0])=>{
+   const radius=art.width*r/100;
+   return '<g transform="translate('+art.width*x/100+' '+art.height*y/100+') rotate('+angle+')" fill="url(#'+id+')">'+
+    '<ellipse rx="'+radius*2.1+'" ry="'+radius*1.35+'" opacity=".43"/>'+
+    '<ellipse rx="'+radius+'" ry="'+radius*.46+'"/></g>';
+  }).join('');
+ stage.append(glow);
+}
+function prepareProfileIgnition(stage,look={}){
  const view=stage.closest('#profileView');
  const motorized=car=>['kart','bmw-e60','mustang-gt500'].includes(car?.dataset.model);
  if(!view||!motorized(stage))return;
@@ -170,11 +223,7 @@ function prepareProfileIgnition(stage){
  const rearLight=document.createElement('i');
  rearLight.className='profile-tail-reflection';
  stage.prepend(rearLight);
- if(['bmw-e60','kart'].includes(stage.dataset.model)){
-  const dimmer=document.createElement('i');
-  dimmer.className='profile-lamp-dimmer';
-  stage.append(dimmer);
- }
+ mountProfileHeadlights(stage,look);
  const chip=view.querySelector('#profilePublicLevelText');
  if(!chip)return;
  if(profileVisit?.chip!==chip){
@@ -378,27 +427,74 @@ function profileJewelry(holder,look){
  }
 }
 
-function compactProfile(node,d){
- restoreProfileActions(node);
- const levelRewards=node.parentElement?.querySelector("#profileLevelRewards");
- if(levelRewards)node.insertAdjacentElement("beforebegin",levelRewards);
- const look=d.garage.loadout;node._showcase=d;node.classList.add('garage-showcase--compact');
- node.innerHTML='<div class="garage-showcase__collection"><button type="button" data-showcase-detail="car"><strong>'+esc(transportName(d))+'</strong><small>'+esc(transportDescription(d))+'</small><b>Открыть гараж ↗</b></button><button type="button" data-showcase-detail="character"><strong>Одежда</strong><small>'+esc(garage().activeOutfit(look)?.title||garage().item('suit',look.suit).title)+'</small><b>Открыть гардероб ↗</b></button></div><p class="garage-showcase__status" role="status"></p>';
- const actions=node.closest('#chatUserModal')?.querySelector('.chat-user-modal__profile-actions');if(actions){node.querySelector('.garage-showcase__collection').append(actions);node.classList.add('garage-showcase--with-actions');}
- const holder=node.parentElement.querySelector('#profilePublicRatingArt, #chatUserModalRatingArt');if(!holder)return;
- holder.querySelector('.weekly-frame')?.remove()
- const src=garage().weeklyFrame?.(look.villaKit?.frame)
- if(src){
-  const img=new Image()
-  img.src=src;img.alt='';img.className='weekly-frame'
-  img.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;object-fit:fill'
-  holder.append(img)
+function profileVehicleControls(node,holder,d){
+ const section=holder.closest('#profilePublicShowcase')?.querySelector('#profilePublicStatusSection');
+ if(!section)return;
+ section.querySelector('.profile-car-picker')?.remove();
+ const options=d.profileVehicles;
+ if(!d.self||!options?.length||options.length<2)return;
+ const kit=d.garage.loadout.villaKit||{};
+ const style=['paint','edition','royalCoupe'].find(k=>kit[k]===kit.vehicle)||'vehicle';
+ let saved=kit.vehicle!=null?kit.vehicle+':'+style:d.selectedTransport;
+ let index=options.findIndex(o=>o.key===saved),version=d.version,timer,busy=false;
+ const controls=document.createElement('div'),stamp=epoch;
+ controls.className='profile-car-picker';
+ controls.innerHTML=['Предыдущий транспорт','Следующий транспорт'].map((label,i)=>
+  '<button type="button" aria-label="'+label+'" data-step="'+(i?1:-1)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(i?'M9 5l7 7-7 7':'M15 5l-7 7 7 7')+'"/></svg></button>'
+ ).join('')+'<span role="status" aria-live="polite"></span>';
+ section.append(controls);
+ const status=controls.lastElementChild;
+ function show(choice){
+  const next={...kit};
+  for(const key of ['vehicle','paint','edition','royalCoupe'])delete next[key];
+  if(choice.vehicle!=null){next.vehicle=choice.vehicle;next[choice.style]=choice.vehicle;}
+  const preview={...d,version,selectedTransport:choice.transport,garage:{...d.garage,
+   importedCar:d.importedCars?.[choice.transport],loadout:{...d.garage.loadout,villaKit:next}}};
+  node._showcase=preview;
+  paintProfileCar(node,holder,preview);
  }
- const accent=['#be78fa' ,'#59ce8d','#579eff','#2adbc9','#ff5860','#ff8734','#ffcb47','#efd9ac'][look.villaKit?.frame];
- holder.style.boxShadow=accent&&!src?'inset 0 0 0 3px '+accent+',inset 0 0 24px '+accent+'55':'';
- let canvas=holder.querySelector('.garage-profile-character');if(!canvas){canvas=document.createElement('canvas');canvas.className='garage-profile-character';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Персонаж игрока в выбранной одежде');holder.append(canvas);}
- if(holder.id==='profilePublicRatingArt'){
-  profileJewelry(holder,look);
+ async function save(){
+  if(busy||stamp!==epoch)return;
+  const choice=options[index];
+  if(!choice||choice.key===saved){status.textContent='';return;}
+  busy=true;
+  status.textContent='Сохраняем…';
+  try{
+   const {hall}=await window.pokerSocialRequest('player-hall',{action:'save',profileVehicle:choice.key,version});
+   if(stamp!==epoch)return;
+   version=hall.version;saved=choice.key;
+   if(options[index]!==choice)return;
+   node._showcase.version=version;
+   status.textContent='';
+   window.pokerClubActivity?.('vehicle','manual');
+   window.dispatchEvent(new CustomEvent('poker-garage-saved',{detail:{profilePicker:node,selectedTransport:hall.selectedTransport,loadout:hall.garage.loadout}}));
+  }catch(error){
+   if(stamp!==epoch||options[index]!==choice)return;
+   status.innerHTML='<button type="button">Не сохранено · Повторить</button>';
+   status.firstChild.onclick=async()=>{
+    status.textContent='Обновляем…';
+    try{
+     const fresh=await window.pokerSocialRequest('player-hall',{action:'showcase'});
+     if(stamp!==epoch||options[index]!==choice)return;
+     version=fresh.showcase.version;
+     await save();
+    }catch{status.textContent='Нет связи. Выберите ещё раз';}
+   };
+  }finally{
+   busy=false;
+   if(stamp===epoch&&options[index]!==choice){clearTimeout(timer);timer=setTimeout(save,250);}
+  }
+ }
+ controls.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{
+  index=(index+Number(button.dataset.step)+options.length)%options.length;
+  clearTimeout(timer);
+  status.textContent='';
+  show(options[index]);
+  timer=setTimeout(save,400);
+ });
+}
+function paintProfileCar(node,holder,d){
+  const look=d.garage.loadout;
   const car=node.querySelector('[data-showcase-detail="car"]');
   const wardrobe=node.querySelector('[data-showcase-detail="character"]');
   car.innerHTML='<strong>Гараж ›</strong><small>'+esc(transportName(d))+'</small><canvas aria-hidden="true"></canvas>';
@@ -426,7 +522,7 @@ function compactProfile(node,d){
    vehicle.getContext('2d').drawImage(preview,0,0);
    loading.remove();
    scene.prepend(stage);
-   prepareProfileIgnition(stage);
+   prepareProfileIgnition(stage,look);
   },{once:true});
   node._cancelVehiclePaint?.();
   node._cancelVehiclePaint=afterProfilePaint(scene,()=>{
@@ -438,6 +534,30 @@ function compactProfile(node,d){
     loading.textContent='Транспорт не загрузился';
    });
   });
+}
+function compactProfile(node,d){
+ restoreProfileActions(node);
+ const levelRewards=node.parentElement?.querySelector("#profileLevelRewards");
+ if(levelRewards)node.insertAdjacentElement("beforebegin",levelRewards);
+ const look=d.garage.loadout;node._showcase=d;node.classList.add('garage-showcase--compact');
+ node.innerHTML='<div class="garage-showcase__collection"><button type="button" data-showcase-detail="car"><strong>'+esc(transportName(d))+'</strong><small>'+esc(transportDescription(d))+'</small><b>Открыть гараж ↗</b></button><button type="button" data-showcase-detail="character"><strong>Одежда</strong><small>'+esc(garage().activeOutfit(look)?.title||garage().item('suit',look.suit).title)+'</small><b>Открыть гардероб ↗</b></button></div><p class="garage-showcase__status" role="status"></p>';
+ const actions=node.closest('#chatUserModal')?.querySelector('.chat-user-modal__profile-actions');if(actions){node.querySelector('.garage-showcase__collection').append(actions);node.classList.add('garage-showcase--with-actions');}
+ const holder=node.parentElement.querySelector('#profilePublicRatingArt, #chatUserModalRatingArt');if(!holder)return;
+ holder.querySelector('.weekly-frame')?.remove()
+ const src=garage().weeklyFrame?.(look.villaKit?.frame)
+ if(src){
+  const img=new Image()
+  img.src=src;img.alt='';img.className='weekly-frame'
+  img.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;object-fit:fill'
+  holder.append(img)
+ }
+ const accent=['#be78fa' ,'#59ce8d','#579eff','#2adbc9','#ff5860','#ff8734','#ffcb47','#efd9ac'][look.villaKit?.frame];
+ holder.style.boxShadow=accent&&!src?'inset 0 0 0 3px '+accent+',inset 0 0 24px '+accent+'55':'';
+ let canvas=holder.querySelector('.garage-profile-character');if(!canvas){canvas=document.createElement('canvas');canvas.className='garage-profile-character';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Персонаж игрока в выбранной одежде');holder.append(canvas);}
+ if(holder.id==='profilePublicRatingArt'){
+  profileJewelry(holder,look);
+  profileVehicleControls(node,holder,d);
+  paintProfileCar(node,holder,d);
  }
  const nameRow=node.parentElement.querySelector('#profilePublicHero .profile-public-showcase__hero-name')
  nameRow?.querySelector('.profile-month-award')?.remove()
@@ -607,7 +727,7 @@ window.addEventListener('weekly-kit-saved',e=>{
   compactProfile(node,{...old,garage:{...old.garage,...e.detail.garage},selectedTransport:e.detail.selectedTransport})
  }
 })
-function clear(){document.querySelectorAll('.profile-month-award,.weekly-frame').forEach(x=>x.remove());document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle, .profile-vehicle-loading').forEach(n=>n.remove());epoch++;cache.clear();newsIdentities.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n.dataset.portraitRetried;n.removeAttribute('aria-busy');delete n._showcase;});}
+function clear(){document.querySelectorAll('.profile-month-award,.weekly-frame').forEach(x=>x.remove());document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle, .profile-vehicle-loading, .profile-car-picker').forEach(n=>n.remove());epoch++;cache.clear();newsIdentities.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n.dataset.portraitRetried;n.removeAttribute('aria-busy');delete n._showcase;});}
 function refreshNewsAccess(){
  clear();
  const list=document.getElementById('homeFriendNewsList');
@@ -616,5 +736,5 @@ function refreshNewsAccess(){
 window.addEventListener('poker-telegram-auth',refreshNewsAccess);
 window.addEventListener('poker-auth-changed',refreshNewsAccess);
 window.addEventListener('poker-admin-access',()=>{if(!allowed()){clear();return;}window.pokerMountGarageShowcase(document.getElementById('profilePublicShowcase'),'');window.pokerHydrateGarageNews(document.getElementById('homeFriendNewsList'));});
-window.addEventListener('poker-garage-saved',()=>{epoch++;cache.clear();newsIdentities.clear();document.querySelectorAll('[data-hall-showcase]').forEach(node=>{delete node.dataset.hallObserved;});window.pokerHydrateGarageHall(document.getElementById('hallFishRatingBody'));document.querySelectorAll('.garage-showcase--profile').forEach(node=>{const root=node.parentElement,id=node.dataset.target;restoreProfileActions(node);node.remove();window.pokerMountGarageShowcase(root,id);});document.querySelectorAll('[data-showcase-news]').forEach(node=>{if(node.dataset.showcaseSuppressed)return;node.innerHTML='';node.classList.remove('garage-showcase--character-ready');delete node.dataset.observed;delete node.dataset.portraitRetried;});window.pokerHydrateGarageNews(document.getElementById('homeFriendNewsList'));});
+window.addEventListener('poker-garage-saved',event=>{if(!event.detail?.profilePicker)epoch++;cache.clear();newsIdentities.clear();document.querySelectorAll('[data-hall-showcase]').forEach(node=>{delete node.dataset.hallObserved;});window.pokerHydrateGarageHall(document.getElementById('hallFishRatingBody'));document.querySelectorAll('.garage-showcase--profile').forEach(node=>{if(event.detail?.profilePicker===node){cache.set('',{at:Date.now(),promise:Promise.resolve(node._showcase)});node.dataset.requestAt=String(Date.now());return;}const root=node.parentElement,id=node.dataset.target;restoreProfileActions(node);node.remove();window.pokerMountGarageShowcase(root,id);});document.querySelectorAll('[data-showcase-news]').forEach(node=>{if(node.dataset.showcaseSuppressed)return;node.innerHTML='';node.classList.remove('garage-showcase--character-ready');delete node.dataset.observed;delete node.dataset.portraitRetried;});window.pokerHydrateGarageNews(document.getElementById('homeFriendNewsList'));});
 })();

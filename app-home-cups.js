@@ -97,11 +97,20 @@
    button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
    button:focus-visible{outline:2px solid white;outline-offset:-3px}
    .entry,.head,.title,.row,.state,.steps,.bar{display:flex;align-items:center;gap:8px}
-   .entry{width:100%;min-height:46px;margin:10px 0 3px;padding:8px 12px;border:1px solid #dfb75b;border-radius:12px;background:linear-gradient(115deg,#154431,#061e17);font-weight:760;text-align:left}
+   .entry{width:100%;min-height:46px;margin:10px 0 3px;padding:8px 3px;gap:5px;border-top:1px solid #bca16144;font-weight:750;text-align:left;color:#ffda87;container-type:inline-size}
+   .entry>span:first-child{color:#fff0cd;font-size:clamp(12px,3.55cqw,15px);text-wrap:balance;line-height:1.15}
+   .entry-cups{display:flex;flex:none;gap:clamp(1px,.45cqw,3px);margin-inline:auto;color:#50605a}
+   .entry-cups svg:not(.won){color:#50605a;stroke:#50605a}
+   .entry-cups svg{width:clamp(12px,4.2cqw,19px);height:auto}
+   .entry-cups .won{color:#ffcb60;fill:#ffbf4966;filter:drop-shadow(0 0 3px #ffbb332e)}
+   .entry b{font-size:clamp(13px,3.8cqw,16px)}
+   .entry>svg{flex:none;width:14px}
+   .entry:active{background:#ffcb6010}
+   @container (max-width:350px){.entry>span:first-child{max-width:10em}}
    .entry b,.title b{margin-left:auto;white-space:nowrap}
    dialog{padding:0;border:0;width:min(100vw,520px);max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;background:radial-gradient(ellipse at 30% 0,#143428,transparent 45%),#050c0a;color:#fff1cf;overscroll-behavior:contain}
    dialog::backdrop{background:#000c}
-   .head{position:sticky;top:0;background:#071713fa;z-index:2;padding:env(safe-area-inset-top) 12px 0;justify-content:center;min-height:calc(54px + env(safe-area-inset-top));font-size:clamp(17px,5vw,22px);letter-spacing:-.4px;border-bottom:1px solid #dcb27126}
+   .head{position:sticky;top:0;background:#071713fa;z-index:2;padding:env(safe-area-inset-top) 48px 0;text-align:center;justify-content:center;min-height:calc(54px + env(safe-area-inset-top));font-size:clamp(17px,5vw,22px);letter-spacing:-.4px;border-bottom:1px solid #dcb27126}
    .head button{position:absolute;left:6px;width:42px;height:42px;transform:rotate(180deg);display:grid;place-items:center}
    .head button svg{width:30px;height:30px;padding:5px;border:1px solid #d9b6774d;border-radius:50%;background:#ffffff08}
    main{padding:10px 11px calc(18px + env(safe-area-inset-bottom))}
@@ -111,6 +120,8 @@
    section small{display:block;color:#edd095;font-size:10px;text-transform:uppercase;letter-spacing:1.9px;margin-bottom:3px}
    .title{font:bold clamp(20px,6vw,27px)/1.15 Georgia,serif;color:#fff4dc}
    .title b{font:700 16px system-ui}
+   .slam-prize{margin-top:5px;font:550 clamp(12px,3.3vw,15px)/1.3 system-ui;color:#fff4dc;text-wrap:balance}
+   .slam-prize strong{white-space:nowrap;color:#ffda80;font-weight:850}
    .bar{margin-top:10px;gap:4px}
    .bar i{height:6px;flex:1;background:#041612;box-shadow:0 1px #ffffff24;border-radius:4px}
    .bar .won{background:linear-gradient(#fff0b0,#d69b3c);box-shadow:0 0 8px #ffc94a55}
@@ -119,10 +130,16 @@
    .row{padding-right:12px;width:100%;text-align:left;gap:10px}
    .car{display:grid;place-items:center;overflow:hidden;width:39%;height:clamp(51px,14vw,68px);flex-shrink:0;position:relative;background:radial-gradient(ellipse at 50% 80%,var(--glow),transparent 69%)}
    .car img{width:var(--width);height:auto;position:absolute;filter:drop-shadow(0 4px 3px #000b)}
-   .row strong{flex:1;font-size:clamp(13px,4.1vw,19px);font-weight:720;color:#fff5df}
+   @media(max-width:350px){.series .row{gap:5px;padding-right:7px}}
+   .tournament-info{display:block;margin-top:3px;color:#a1b6af;font:500 clamp(10px,2.5vw,11px)/1.3 system-ui}
+   .row strong{flex:1;min-width:0;padding:5px 0;font-size:clamp(13px,4.1vw,19px);font-weight:720;color:#fff5df}
    .state{color:#edc77e;font-size:12px;margin-top:3px;gap:5px;font-weight:600}
    .state svg{width:13px;height:13px}
    svg,b{color:#f3ce89;flex-shrink:0}
+   .series:not(.closed,.active){border-color:#d6ad59;background:linear-gradient(110deg,#24382e,#144536 52%,#0d3028);box-shadow:inset 0 1px #ffedac26,0 0 8px #ffc65616}
+   .series:not(.closed) .car img{filter:brightness(1.12) saturate(1.15) drop-shadow(0 3px 4px #000b) drop-shadow(0 0 6px var(--glow))}
+   .series:not(.closed) .state,.series:not(.closed) .row svg{color:#ffda78;opacity:1}
+   .series:not(.closed) .tournament-info{color:#b7cfc4}
    .closed .state,.closed .state svg{color:#a7b6af}
    .closed img{filter:saturate(.6) brightness(.83) drop-shadow(0 3px 3px #000)}
    .row>svg{transform:rotate(90deg);opacity:.7}
@@ -244,10 +261,15 @@
    }
    @media(max-height:700px){.award-body{padding-block:8px}.medals figure{width:15dvh}.award-more{min-height:36px}}
    @media(max-height:560px){.award-body{padding:0;width:90%}.award-cup{display:none}.medals figure{width:15dvh;padding:2px 0}.podium{height:32dvh}}
-  </style><button class="entry" type="button">${cup} Бонусы за кубки <b>…</b>${arrow}</button>
+  </style><button class="entry" type="button"><span>Бонусы за кубки</span><span class="entry-cups" aria-hidden="true">${cup.repeat(7)}</span><b></b>${arrow}</button>
   <dialog aria-label="Бонусы за кубки"><div class="head"><button type="button" aria-label="Назад">${arrow}</button>Бонусы за кубки</div><main aria-live="polite"></main></dialog>`;
   const dialog=ui.querySelector('dialog'), main=ui.querySelector('main'), badge=ui.querySelector('.entry b');
   if(!entry)weeklyDialog=dialog;
+  function updateProgress(counts){
+   const week=counts?.slice(0,7);
+   badge.textContent=week?.length===7?week.filter(Boolean).length+' / 7':'';
+   ui.querySelectorAll('.entry-cups svg').forEach((el,i)=>el.classList.toggle('won',!!week?.[i]));
+  }
   ui.querySelector('.entry').onclick=()=>{if(!entryDialog?.open){dialog.showModal();refresh()}};
   ui.querySelector('.head button').onclick=()=>dialog.close();
   let account, saving=false;
@@ -711,14 +733,21 @@
     button.onclick=refresh;
    }finally{saving=false;main.inert=false}
   }
+  function tournamentInfo(item){
+   if(!item)return '';
+   const price=value=>value.replace(/\s*₽$/, ' ₽').replaceAll(' ',' ');
+   const guarantee=price(item.guarantee).replace(/ 000 ₽$/, 'К ₽');
+   return `<span class="tournament-info">${esc(item.day)} · ${esc(item.name)}<br><span title="${esc(item.time)}">${esc(item.time.replace(" МСК",""))}</span> · <span title="Бай-ин">${esc(price(item.buyin))}</span> · <span title="Гарантия">GTD ${esc(guarantee)}</span></span>`;
+  }
   function draw(counts,deferCars=false){
+   const tournaments=window.pokerGetEveningTournamentOptions?.(undefined,{weeklyOnly:true}) || [];
    const total=counts.filter(Boolean).length+' / 7';
-   badge.textContent=total;
-   main.innerHTML='<section><img src="./assets/player-hall/award-cup-v3.webp" alt=""><small>Турнирные серии</small><div class="title">Гранд-слэм<b>'+total+'</b></div><div class="bar">'+counts.map((n,k)=>'<i data-day="'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][k]+'" class="'+(n?'won':'')+'"></i>').join('')+'</div></section>'+
+   updateProgress(counts);
+   main.innerHTML='<section><img src="./assets/player-hall/award-cup-v3.webp" alt=""><small>Турнирные серии</small><div class="title">Гранд-слэм<b>'+total+'</b></div><div class="slam-prize">Собери 7 кубков первым и получи <strong>50 000 ₽</strong></div><div class="bar">'+counts.map((n,k)=>'<i data-day="'+['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][k]+'" class="'+(n?'won':'')+'"></i>').join('')+'</div></section>'+
     names.map((name,i)=>{
      const n=counts[i], last=n%10;
      const word=n%100>=11&&n%100<=14?'побед':last===1?'победа':last>=2&&last<=4?'победы':'побед';
-     return `<div class="series ${n?'':'closed'}" style="--glow:${['#994dce88','#a4a92e66','#4873cd88','#36c3bc77','#dc493c77','#f3733077','#ebb75077'][i]}"><button type="button" class="row" aria-expanded="false"><span class="car" style="--width:${[92,54,90,90,88,91,75][i]}%"><img ${deferCars?'data-src':'src'}="./villa-collections/previews/${i}-0.webp" alt=""></span><strong>${name}${n?'<span class="state">'+cup+n+' '+word+'</span>':'<span class="state">'+lock+'Нужна победа</span>'}</strong>${arrow}</button><div hidden></div></div>`;
+     return `<div class="series ${n?'':'closed'}" style="--glow:${['#994dce88','#a4a92e66','#4873cd88','#36c3bc77','#dc493c77','#f3733077','#ebb75077'][i]}"><button type="button" class="row" aria-expanded="false"><span class="car" style="--width:${[92,54,90,90,88,91,75][i]}%"><img ${deferCars?'data-src':'src'}="./villa-collections/previews/${i}-0.webp" alt=""></span><strong>${name}${n?'<span class="state">'+cup+n+' '+word+'</span>':'<span class="state">'+lock+'Нужна победа</span>'}${tournamentInfo(tournaments[i])}</strong>${arrow}</button><div hidden></div></div>`;
     }).join('');
    const remove=document.createElement('button');
    remove.type='button';
@@ -763,7 +792,7 @@
     account=hall;draw(counts);
    }catch{
     if(stale())return;
-    badge.textContent='';
+    updateProgress(null);
     main.innerHTML='<p>Не удалось загрузить коллекции.</p><button class="retry" type="button">Повторить</button>';
     main.querySelector('button').onclick=refresh;
    }
@@ -777,8 +806,7 @@
    present(first.series,first.tier,rest);
    return dialog;
   }
-  if(initial.linked&&initial.collections)badge.textContent=initial.collections.week+' / 7';
-  else badge.textContent='';
+  updateProgress(initial.linked?initial.collections?.counts:null);
  }
  async function load(){
   weeklyDialog?.close();
