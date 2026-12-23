@@ -18,7 +18,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
   window.PokerGarage={canAccessHall:()=>true,adminTransport:()=>false,activeOutfit:()=>({title:'test'}),item:()=>({title:'test'})};
   window.pokerPaintSavedGarageVehicle=async c=>c.dispatchEvent(new Event('roster-vehicle-ready'));
   window.calls=[];
-  const data={self:true,version:4,selectedTransport:'kart',garage:{loadout:{}},profileVehicles:['bicycle','scooter','hoverboard','kart'].map(key=>({key,transport:key}))};
+  const data={self:true,version:4,selectedTransport:'kart',vehicleSource:'Уровень 12',garage:{loadout:{}},profileVehicles:['bicycle','scooter','hoverboard','kart'].map(key=>({key,source:key==="bicycle"?"Уровень 1":"Уровень 7",transport:key}))};
+  data.profileVehicles.splice(1,1,{key:'13:vehicle',vehicle:13,style:'vehicle',transport:'kart',source:'Уровень 40'});
+  window.PokerGarage.prizeCar=async()=>document.createElement('canvas');
   window.pokerSocialRequest=async(route,body)=>{
    if(body.action==='showcase')return {showcase:data};
    calls.push(body);
@@ -35,8 +37,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
   const b=await next.boundingBox(),a=await prev.boundingBox(),xp=await page.locator('#profilePublicStatusXp').boundingBox();
   console.log(width,a,b,xp);
   assert.ok(a.x>=xp.x+xp.width-1&&b.x+b.width<=width&&a.x+a.width<=b.x);
-  assert.equal(await page.locator('#profileStatusRefreshBtn').isVisible(),false);
+  const refresh=await page.locator('#profileStatusRefreshBtn').boundingBox();
+  assert.ok(refresh&&refresh.x>=b.x+b.width-1&&refresh.x+refresh.width<=width);
  }
+ assert.equal(await page.locator('.club-vehicle').getAttribute('data-source'),'Уровень 12');
  const light=page.locator('.club-vehicle .profile-headlights');
  await light.waitFor();
  await page.addStyleTag({content:'.profile-headlights{transition:none!important}'});
@@ -48,10 +52,15 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
  assert.equal(await light.evaluate(el=>getComputedStyle(el).opacity),'1');
  await next.tap();await next.tap();await prev.tap();
  await page.waitForFunction(()=>calls.length===1);
+ assert.equal(await page.locator('.compact-vehicle').evaluate(el=>getComputedStyle(el).scale),'0.76');
+ assert.equal(await page.locator('.compact-vehicle').getAttribute('data-source'),'Уровень 1');
  await prev.tap();await prev.tap();
  await page.waitForFunction(()=>calls.length===2);
  await page.waitForTimeout(700);
  assert.deepEqual(await page.evaluate(()=>calls.map(c=>[c.profileVehicle,c.version])),[['bicycle',4],['hoverboard',5]]);
  assert.equal(await page.locator('.club-vehicle').getAttribute('data-model'),'hoverboard');
+ await prev.tap();
+ await page.locator('.compact-vehicle[data-source="Уровень 40"]').waitFor();
+ assert.equal(await page.locator('.compact-vehicle').evaluate(el=>getComputedStyle(el).scale),'0.76');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

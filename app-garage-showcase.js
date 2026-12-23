@@ -448,7 +448,7 @@ function profileVehicleControls(node,holder,d){
   const next={...kit};
   for(const key of ['vehicle','paint','edition','royalCoupe'])delete next[key];
   if(choice.vehicle!=null){next.vehicle=choice.vehicle;next[choice.style]=choice.vehicle;}
-  const preview={...d,version,selectedTransport:choice.transport,garage:{...d.garage,
+  const preview={...d,version,vehicleSource:choice.source,selectedTransport:choice.transport,garage:{...d.garage,
    importedCar:d.importedCars?.[choice.transport],loadout:{...d.garage.loadout,villaKit:next}}};
   node._showcase=preview;
   paintProfileCar(node,holder,preview);
@@ -515,6 +515,8 @@ function paintProfileCar(node,holder,d){
    const stage=document.createElement('div');
    stage.className='club-vehicle';
    stage.dataset.model=model;
+   if(model==='bicycle'||[12,13,14].includes(look.villaKit?.vehicle))stage.classList.add('compact-vehicle');
+   if(d.vehicleSource)stage.dataset.source=d.vehicleSource;
    stage.dataset.engine=engineKey;
    stage.setAttribute('aria-hidden','true');
    stage.append(vehicle);

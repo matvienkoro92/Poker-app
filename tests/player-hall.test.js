@@ -170,6 +170,9 @@ test('profile picker validates unlocked vehicles and retains unrelated equipment
  const ent={kit:{vehicle:0,edition:0,outfit:3},grants:['0:vehicle','0:edition','15:vehicle']};
  const old={nick:'test',version:7,garage:{paint:'blue'},loungeSeats:['a']};
  assert.deepEqual(H.profileVehicles(ent,1,false).map(o=>o.key),['bicycle','0:vehicle','0:edition','15:vehicle']);
+ assert.deepEqual(H.profileVehicles(ent,1,false).map(o=>o.source),['Уровень 1','За кубок · ПН','За кубок · ПН · Спецверсия','Уровень 75']);
+ const prizes={grants:['7:vehicle','7:royalCoupe','9:vehicle'],milestones:[{slot:'vehicle',id:9,metric:'wins',target:50}]};
+ assert.deepEqual(H.profileVehicles(prizes,1,false).map(o=>o.source),['Уровень 1','За кубок месяца','За 3 кубка месяца','За 50 побед']);
  for(const id of ['kart','bmw-e60','15:paint','16:vehicle'])assert.throws(()=>H.withProfileVehicle(old,ent,1,false,id,'test'),/недоступен/);
  const saved=H.withProfileVehicle(old,ent,81,false,'15:vehicle','test');
  assert.deepEqual(saved,{...old,version:8,selectedTransport:'kart',villaKit:{vehicle:15,outfit:3}});
@@ -193,6 +196,7 @@ test('profile selection persists after reopening without saving other submitted 
  await hall.save('ID1',{version:3,profileVehicle:'15:vehicle',theme:'walnut',garage:{paint:'other'}});
  const reopened=await hall.showcase('ID1',true,{picker:true});
  assert.equal(reopened.garage.loadout.villaKit.vehicle,15);
+ assert.equal(reopened.vehicleSource,'Уровень 75');
  assert.equal(JSON.parse(raw).theme,'midnight');
  assert.deepEqual(JSON.parse(raw).garage,initial.garage);
  await assert.rejects(hall.save('ID1',{version:3,profileVehicle:'kart'}),/другой вкладке/);
