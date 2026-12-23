@@ -1222,6 +1222,12 @@
   & .garage-body-hotspots,& .garage-options-nav,& .garage-category-icon {display:none}
   & .garage-character-stage {padding:0}
   & .garage-character-stage .garage-save-status {bottom:2%;left:2%;max-width:52%;text-align:left;font-size:11px}
+  & .garage-glove-hint {
+    position:absolute;z-index:6;left:3%;bottom:4%;display:grid;gap:4px;
+    color:#ffefcd;font:600 clamp(11px,3cqw,14px)/1.2 Inter,system-ui,sans-serif;
+    background:#051b12ed;border:1px solid #c39b53;border-radius:12px;padding:8px;
+    & button {color:#261b09;background:#f1d29a;border:0;border-radius:8px;font:inherit;min-height:36px;padding:4px 12px}
+  }
   &[data-zoomable=true] .garage-character-stage .garage-watch-back {
     display:block;inset:auto 2% 4%;left:auto;color:#ffe7b0;border:1px solid #c39b53;background:#051b12df;font:600 3cqw system-ui;min-height:32px;padding:5px 10px;border-radius:22px
   }
