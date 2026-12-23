@@ -33,7 +33,7 @@ test('all 99 promotions have a presentation with a real focal reward or a next g
     assert.equal(plan.variant==='milestone',[25,50,75,100].includes(n));
     if(plan.milestone)assert.equal(plan.model.target,n);
   }
-  assert.deepEqual(totals,{progress:35,prize:60,milestone:4});
+  assert.deepEqual(totals,{progress:23,prize:72,milestone:4});
   assert.equal(planAt(17).next.id,'onyxLine');
   assert.equal(planAt(50).model.kind,'chassis');
   assert.equal(planAt(100).model.title,'Formula Legend');

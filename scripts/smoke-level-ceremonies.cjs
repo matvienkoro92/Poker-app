@@ -113,6 +113,8 @@ async function run(){
  assert.equal(await page.evaluate(()=>seenActions.filter(a=>a.action==='prizes-seen').length),12)
  for(const [n,choice,suit] of [
    [3,'watch:goldClassic'],[30,'bracelet:braceletMarina'],
+   [33,'carry:whisky'],[58,'carry:havana'],[83,'carry:chipCase'],[94,'carry:spadeCane'],
+   [85,'outfits:emir','club_emir'],[95,'outfits:don','club_don'],
    [65,'ring:malachiteOval','club_skipper'],[90,'ring:meteoriteBlue','club_miami'],
    [100,'outfits:acesLegend','club_acesLegend']
  ]){

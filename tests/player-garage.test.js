@@ -179,7 +179,7 @@ test('removed striped collection cannot be selected and old saved pieces fall ba
 });
 
 test('summer separates and hats save independently at their exact levels',()=>{
- for(const [level,suit,pants,hat]of [[0,'palmTank','sandShorts','strawSun'],[2,'flamingoTank','oceanShorts','duckBucket'],[4,'bananaTank','flamingoShorts','propellerCap']]){
+ for(const [level,suit,pants,hat]of [[0,'palmTank','sandShorts','strawSun'],[2,'flamingoTank','oceanShorts','none'],[22,'flamingoTank','oceanShorts','duckBucket'],[4,'bananaTank','flamingoShorts','propellerCap']]){
   const look={...G.defaults,suit,pants,hat};
   const saved=Garage.choose(look,{stats:{level}});
   assert.equal(saved.suit,suit);assert.equal(saved.pants,pants);assert.equal(saved.hat,hat);

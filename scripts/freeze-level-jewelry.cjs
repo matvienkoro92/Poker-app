@@ -2,14 +2,15 @@
 // Run with progress updates paused, immediately before deploying the new catalogue.
 // A staging hash is never used for authorization. Publish it atomically, once.
 const {randomUUID}=require('node:crypto');
-const {key, beforeSwitch}=require('../lib/level-jewelry');
+const archive=require('../lib/level-jewelry');
 const publish=`
 if redis.call("EXISTS",KEYS[2])~=0 then return 0 end
 if redis.call("HLEN",KEYS[1])~=tonumber(ARGV[1])+1 then return -1 end
 redis.call("PERSIST",KEYS[1])
 redis.call("RENAME",KEYS[1],KEYS[2])
 return 1`;
-async function freeze({redis,memberProfile,hashes,apply=false}){
+async function freeze({redis,memberProfile,hashes,apply=false,wardrobe=false}){
+  const {key,beforeSwitch}=wardrobe?archive.wardrobe:archive;
   if(Number((await redis([['EXISTS',key]]))[0]))return {state:'already-frozen'};
   const sources=await redis(hashes.map(hash=>['HKEYS',hash]));
   if(sources.length!==hashes.length||sources.some(list=>!Array.isArray(list)))throw Error('Incomplete account index');
@@ -64,7 +65,8 @@ if(require.main===module){
   const {PROFILE_HASH_KEY,BIND_HASH_KEY}=require('../lib/pokerplus');
   const {redis,memberProfile}=require('../lib/club-social');
   freeze({redis,memberProfile,hashes:[PROFILE_HASH_KEY,BIND_HASH_KEY,require('../lib/game-experience').TOTALS],
-    apply:process.argv.length===3&&process.argv[2]==='--apply'})
+    wardrobe:process.argv.includes('--wardrobe'),
+    apply:['--apply','--wardrobe --apply'].includes(process.argv.slice(2).join(' '))})
     .then(summary=>console.log(JSON.stringify(summary)))
     .catch(e=>{console.error('Could not freeze level jewelry:',e.message);process.exitCode=1});
 }

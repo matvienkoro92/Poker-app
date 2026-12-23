@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else if(typeof POKER_PORTRAIT_ONLY!=='undefined'&&POKER_PORTRAIT_ONLY)root.PokerPortraitCatalog=api;else root.PokerGarage=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){'use strict';
 // BEGIN shared catalog implementation
-const groups={chassis:'Корпус',brakes:'Тормоза',nitrous:'Закись азота',seat:'Спорткресло',pedals:'Педали',vinyl:'Винил',paint:'Окраска',wheels:'Диски',wheelSize:'Диаметр колёс',tyreWidth:'Ширина шин',tyres:'Шины',light:'Подсветка',glasses:'Очки',watch:'Часы',hat:'Шляпы',hair:'Причёски',body:'Телосложение',carry:'Сумки',necklace:'На шею',ring:'Перстни',bracelet:'Правая рука',gloves:'Перчатки',belt:'Пояса',helmet:'Шлем',suit:'Верх',shoes:'Обувь',pants:'Низ',trim:'Металл',upholstery:'Обивка',cards:'Карты',chips:'Фишки',patch:'Нашивка',badge:'Значки',steering:'Руль',turbine:'Турбина',exhaust:'Глушитель',mirrors:'Зеркала',frontBumper:'Передний бампер',rearBumper:'Задний бампер',sideSkirts:'Боковые обвесы',suspension:'Пружины',spoiler:'Спойлер',headlights:'Фары',fenders:'Колёсные крылья',glassTint:'Тонировка',windshield:'Ветровое стекло'};
+const groups={chassis:'Корпус',brakes:'Тормоза',nitrous:'Закись азота',seat:'Спорткресло',pedals:'Педали',vinyl:'Винил',paint:'Окраска',wheels:'Диски',wheelSize:'Диаметр колёс',tyreWidth:'Ширина шин',tyres:'Шины',light:'Подсветка',glasses:'Очки',watch:'Часы',hat:'Шляпы',hair:'Причёски',body:'Телосложение',carry:'В руку',necklace:'На шею',ring:'Перстни',bracelet:'Правая рука',gloves:'Перчатки',belt:'Пояса',helmet:'Шлем',suit:'Верх',shoes:'Обувь',pants:'Низ',trim:'Металл',upholstery:'Обивка',cards:'Карты',chips:'Фишки',patch:'Нашивка',badge:'Значки',steering:'Руль',turbine:'Турбина',exhaust:'Глушитель',mirrors:'Зеркала',frontBumper:'Передний бампер',rearBumper:'Задний бампер',sideSkirts:'Боковые обвесы',suspension:'Пружины',spoiler:'Спойлер',headlights:'Фары',fenders:'Колёсные крылья',glassTint:'Тонировка',windshield:'Ветровое стекло'};
 const characterBasePath='./assets/player-hall/standing-monkey-underwear-v1.webp';
 const wheelDiameters={standard:16,large:18,max:20};
 // Explicit unlock levels: free personalisation, frequent early rewards, rare prestige finishes.
@@ -144,7 +144,7 @@ Object.assign(summerPieces,{
  clubCase:['carry','Кожаный дипломат','#603926',64],
  clubQuiff:['hair','Каштановый квифф','#563927',74]
 });
-items.push({kind:'carry',id:'none',title:'Без сумки',color:'#606564',target:0,metric:'level',key:'carry:none'});
+items.push({kind:'carry',id:'none',title:'Свободная рука',color:'#606564',target:0,metric:'level',key:'carry:none'});
 const hairStyles=[['hairNatural','Небрежная классика'],['hairBuzz','Короткий ёжик'],['hairBald','Бритая голова'],['hairPompadour','Король рок-н-ролла'],['hairCurly','Кудри'],['hairSidePart','Боковой пробор'],['hairMohawk','Ирокез'],['hairSilver','Серебряный зачёс'],['hairRocker','Рокер'],['hairBlond','Платиновый кроп'],['hairDreads','Дреды'],['hairAfro','Рыжее афро'],['hairSlick','Андеркат'],['hairBun','Самурай'],['hairProfessor','Безумный профессор'],['hairCandy','Сахарная вата'],['hairBlue','Синий панк']];
 // Width, height and optional distance from the sprite top to the hairline.
 const newHairArt=new Set(['hairSlick','hairBun','hairBlond','hairPompadour','hairProfessor','hairCandy']);
@@ -448,9 +448,24 @@ const clubLooks=[
   }
  }
 ];
+const finalePieces={
+ emir:{pants:'Шёлк с золотым кантом',shoes:'Золотые бабуши',glasses:'Янтарные авиаторы'},
+ miami:{pants:'Коралловый лён',shoes:'Лоферы Палм-Бич',glasses:'Закат Майами'},
+ don:{pants:'Серебряная полоска',shoes:'Оксфорды Спектатор',hat:'Федора с розой'},
+ acesLegend:{pants:'Изумрудные лампасы',shoes:'Бархатные пики',hat:'Цилиндр Two Aces'}
+};
 for(const o of clubLooks){
+ for(const [kind,title] of Object.entries(finalePieces[o.id]||{})){
+  const id='final_'+o.id+'_'+kind;
+  o.pieces[kind]=id;
+  summerPieces[id]=[kind,title,o.color,o.level];
+  items.push({kind,id,title,color:o.color,target:o.level,metric:'level',key:kind+':'+id,outfit:o.id});
+ }
  if(o.id==='western')o.pieces.hat='clubStetson';
- if(o.id==='emir')o.pieces.hat='clubGhutra';
+ if(o.id==='emir'){
+  o.pieces.hat='clubGhutra';
+  items.find(i=>i.key==='hat:clubGhutra').outfit=o.id;
+ }
  const id=o.pieces.suit;
  summerPieces[id]=['suit',o.title,o.color,o.level];
  items.push({kind:'suit',id,title:o.title,color:o.color,target:o.level,metric:'level',key:'suit:'+id,outfit:o.id});
@@ -504,6 +519,25 @@ const clubMilestones={
  'spoiler:double':97,'chips:legend':98,'wheels:legend':99
 };
 for(const item of items)if(item.metric==='level'&&clubMilestones[item.key])item.target=Math.min(item.target,clubMilestones[item.key]);
+const handItems=[
+ ['whisky','Виски со льдом',33,'#c27f37'],['havana','Сигара «Гавана»',58,'#99532b'],
+ ['chipCase','Именной кейс для фишек',83,'#c19c60'],['spadeCane','Трость «Золотая пика»',94,'#e1ba61']
+];
+for(const [id,title,target,color] of handItems){
+ summerPieces[id]=['carry',title,color,target];
+ items.push({kind:'carry',id,title,target,color,metric:'level',key:'carry:'+id});
+}
+// Preserve the previous thresholds for the pre-release ownership snapshot.
+const movedWardrobe=[];
+for(const [key,target] of Object.entries({
+ 'watch:squareDress':19,'hat:duckBucket':22,'glasses:roundGold':29,'watch:greenDiver':31,
+ 'necklace:goldPendant':36,'shoes:retroRunner':41,'hat:gopnikFlatCap':44,'watch:smartBlack':47
+})){
+ const item=items.find(i=>i.key===key);
+ movedWardrobe.push({...item});
+ item.target=target;
+}
+const movedKeys=new Set(movedWardrobe.map(i=>i.key));
 // Descriptive data and catalogue cards use the same final thresholds.
 for(const [id,d]of Object.entries(ringDesigns))d[1]=items.find(i=>i.kind==='ring'&&i.id===id).target;
 // Preserve the original thresholds for the server-side entitlement snapshot.
@@ -712,7 +746,7 @@ function loadWardrobe(look){
 function loadWardrobeLayers(look){
  if(hasVillaOutfit(look)){
   const v=applyVillaLook(look)
-  return Promise.all([look.carry==='clubCase'?wardrobeImage('carry',look.carry).decode():null,prizeAccessories(look),loadOutfit(look.villaKit.outfit).ready,loadClubMetal(look),v.ring==='monthChampion'?wardrobeImage('summer-ring-photo-monthChampion-v2')?.decode().catch(()=>{}):null,v.watch&&v.watch!=='none'?wardrobeImage(wornWatchSource(v.watch))?.decode().catch(()=>{}):null])
+  return Promise.all([look.carry&&look.carry!=='none'?wardrobeImage('carry',look.carry).decode():null,prizeAccessories(look),loadOutfit(look.villaKit.outfit).ready,loadClubMetal(look),v.ring==='monthChampion'?wardrobeImage('summer-ring-photo-monthChampion-v2')?.decode().catch(()=>{}):null,v.watch&&v.watch!=='none'?wardrobeImage(wornWatchSource(v.watch))?.decode().catch(()=>{}):null])
  }
  const kinds=look?['carry','suit','pants','shoes','glasses','watch','bracelet','gloves','necklace','hat','hair','body'].filter(k=>fashionIndex(k,look[k])>=0&&(k!=='hair'||!look.suit||look.hair!=='hairNatural'&&(!look.hat||look.hat==='none')&&(!look.helmet||look.helmet==='none'))):['suit','pants','shoes','glasses'];const sources=kinds.map(k=>wardrobeSourceFor(k,look&&look[k]));if(look?.detailBody)sources.push(wardrobeSourceFor('body',look.body)+'-detail');if(look?.hair||look?.body)sources.push(faceSource);if(look?.hair==='hairNatural'&&(!look.hat||look.hat==='none')&&(!look.helmet||look.helmet==='none'))sources.push('summer-hairNatural');if(look?.belt==='yearChampion')sources.push('summer-honors-belt-v1');if(look?.hair&&look.hair!=='hairNatural'&&(!look.hat||look.hat==='none')&&(!look.helmet||look.helmet==='none'))sources.push('summer-shavedHead-v2');if(look?.watch&&look.watch!=='none'&&(!themedPieces.has(look.watch)||fittedOutfitWatches.has(look.watch)))sources.push(wornWatchSource(look.watch));if(look&&(look.body||look.suit||look.detailHand))sources.push('summer-hand-detail-v3');if(look?.ring&&look.ring!=='none')sources.push('summer-ring-photo-'+look.ring+'-v2');return Promise.all([compactHallArt&&look?.detailHand?prepareZoomHand():null,prizeAccessories(look),loadClubMetal(look),...[...new Set(sources)].map(kind=>{const im=wardrobeImage(kind);if(!im)return Promise.resolve();if(kind===faceSource||kind==='summer-hairNatural'||kind.endsWith('-v4-detail'))return im.complete?Promise.resolve():new Promise(done=>{im.addEventListener('load',done,{once:true});im.addEventListener('error',done,{once:true});});if(im.complete)return im.naturalWidth?Promise.resolve():Promise.reject(Error('Не удалось загрузить гардероб'));return new Promise((resolve,reject)=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',()=>reject(Error('Не удалось загрузить гардероб')),{once:true});});})]);}
 function fashionArt(kind,id){if(kind==='shoes'&&id==='classic')id='ivoryLow';if(kind==='suit'&&fittedTankIds.has(id)){const im=wardrobeImage(kind,id);return im?.naturalWidth?fittedTankPanel(im,'bodyNormal'):null;}if(kind==='belt')return beltArt(id);if(kind==='body'){const base=wardrobeImage(kind,id);if(!base?.naturalWidth)return null;const key='body-crop-v3:'+id;if(wardrobeCrops.has(key))return wardrobeCrops.get(key);const crop=document.createElement('canvas');crop.width=760;crop.height=540;crop.getContext('2d').drawImage(base,132,220,760,540,0,0,760,540);wardrobeCrops.set(key,crop);return crop;}if(rewardFashionModels[kind]?.[id])return fashionArt(kind,rewardFashionModels[kind][id]);if(summerPieces[id]?.[0]===kind){const im=wardrobeImage(kind,id);return im?.naturalWidth?im:null;}if(seasonalItems.has(kind+':'+id))return seasonalArt(kind,id);let index=fashionIndex(kind,id);if(index<0)return null;if(['suit','pants','shoes','glasses','watch'].includes(kind)){const im=wardrobeImage(kind,id);if(!im?.naturalWidth)return null;const key='item:'+kind+':'+id;if(wardrobeCrops.has(key))return wardrobeCrops.get(key);const art=document.createElement('canvas');art.width=im.naturalWidth;art.height=im.naturalHeight;art.getContext('2d').drawImage(im,0,0);wardrobeCrops.set(key,art);return art;}const image=wardrobeImage(kind);if(!image?.naturalWidth)return null;const key=kind+':'+id;if(wardrobeCrops.has(key))return wardrobeCrops.get(key);if(kind==='watch')index+=8;const accessory=['glasses','watch'].includes(kind),row=Math.floor(index/4),bounds=accessory?[0,.215,.373,.669,1]:[0,1/3,2/3,1],w=image.naturalWidth/4,sy=image.naturalHeight*bounds[row],h=image.naturalHeight*(bounds[row+1]-bounds[row]),c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(image,index%4*w,sy,w,h,0,0,c.width,c.height);const data=x.getImageData(0,0,c.width,c.height).data,seen=new Uint8Array(c.width*c.height),components=[];for(let pos=0;pos<seen.length;pos++){if(seen[pos]||data[pos*4+3]<=48)continue;const todo=[pos];seen[pos]=1;let left=c.width,top=c.height,right=-1,bottom=-1,count=0;const members=[];while(todo.length){const n=todo.pop(),xx=n%c.width,y=Math.floor(n/c.width);count++;members.push(n);left=Math.min(left,xx);right=Math.max(right,xx);top=Math.min(top,y);bottom=Math.max(bottom,y);for(const next of [xx? n-1:-1,xx<c.width-1?n+1:-1,y?n-c.width:-1,y<c.height-1?n+c.width:-1])if(next>=0&&!seen[next]&&data[next*4+3]>48){seen[next]=1;todo.push(next);}}components.push({left,top,right,bottom,count,members});}components.sort((a,b)=>b.count-a.count);const keep=components.filter(p=>p.count>=(components[0]?.count||0)*(kind==='shoes'?.15:.25));if(keep.length){const retained=new Uint8Array(seen.length);for(const p of keep)for(const n of p.members)retained[n]=1;const clean=x.getImageData(0,0,c.width,c.height);for(let n=0;n<retained.length;n++)if(!retained[n])clean.data[n*4+3]=0;x.putImageData(clean,0,0);const left=Math.min(...keep.map(p=>p.left)),top=Math.min(...keep.map(p=>p.top)),right=Math.max(...keep.map(p=>p.right)),bottom=Math.max(...keep.map(p=>p.bottom)),pixels=x.getImageData(left,top,right-left+1,bottom-top+1);c.width=pixels.width;c.height=pixels.height;c.getContext('2d').putImageData(pixels,0,0);}wardrobeCrops.set(key,c);return c;}
@@ -982,7 +1016,7 @@ function pantsWaistSpan(art){
  for(let y=0;y<Math.ceil(canvas.height*.12);y++)for(let col=0;col<canvas.width;col++)if(pixels[(y*canvas.width+col)*4+3]>80){left=Math.min(left,col);right=Math.max(right,col);}
  const span=right>=left?(right-left+1)/canvas.width:1;pantsWaistSpans.set(art,span);return span;
 }
-function trouserLegWidth(look){return ['gucciGGpants','gucciRomaPants'].includes(look.pants)?476:['navyPinstripe','navyBusinessPants','charcoalBusinessPants'].includes(look.pants)?490:536;}
+function trouserLegWidth(look){if(look.pants?.startsWith('final_'))return 486;return ['gucciGGpants','gucciRomaPants'].includes(look.pants)?476:['navyPinstripe','navyBusinessPants','charcoalBusinessPants'].includes(look.pants)?490:536;}
 // Summer shorts include the old model's knees. Clip the fabric at its stitched hem.
 const shortsFabricCache=new WeakMap();
 function shortsFabric(art,id){
@@ -1043,7 +1077,7 @@ function paintFashion(c,image,look,standing){
  if(!standing)return;
  c.save();c.scale(c.canvas.width/1024,image.naturalHeight/1536);
  const erase=(points)=>{c.save();c.globalCompositeOperation='destination-out';c.beginPath();points.forEach(([x,y],n)=>n?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();c.restore();};
- const pants=fashionArt('pants',look.pants),top=bodyTopArt(fashionArt('suit',look.suit),look),shoes=fashionArt('shoes',look.shoes),shoeBase=look.shoes==='classic'?'ivoryLow':rewardFashionModels.shoes[look.shoes]||seasonalItems.get('shoes:'+look.shoes)?.base||look.shoes;
+ const pants=fashionArt('pants',look.pants),top=bodyTopArt(fashionArt('suit',look.suit),look),shoes=fashionArt('shoes',look.shoes),shoeBase=look.shoes?.startsWith('final_')?'blackOxford':look.shoes==='classic'?'ivoryLow':rewardFashionModels.shoes[look.shoes]||seasonalItems.get('shoes:'+look.shoes)?.base||look.shoes;
  const waistY=garmentWaist(look);
  const highBoot=['combatBlack','hikingBrown','canvasHigh','suedeChelsea','jordanBlackToe','jordanChicago','valenki'].includes(shoeBase),lowShoe=['blackOxford','brownLoafers','redMoccasins','burgundyBrogue','ivoryLow','greenCourt','nikeAirForceWhite','nikeDunkPanda','gucciAce','pradaAmericaCup'].includes(shoeBase);
  const angledSneaker=['nikeAirForceWhite','nikeDunkPanda','jordanChicago','gucciAce','balenciagaTrack','pradaAmericaCup'].includes(shoeBase);
@@ -1310,7 +1344,7 @@ function paintDetailedHands(c,image,look,standing,detailScale,cuffs){
 }
 function paintCharacterGlasses(c,image,look,standing,detailScale=1){
 c.save();c.scale(c.canvas.width/(standing?1024:1179),image.naturalHeight*detailScale/(standing?1536:1334));
-const glasses=fashionArt('glasses',look.glasses);if(glasses&&look.hat!=='outfit_space_hat'&&(look.helmet==='none'||look.visor!=='closed')){c.save();const enduroGoggles=standing&&look.hat==='outfit_enduro_hat'&&look.glasses==='outfit_enduro_glasses';c.translate(standing?(enduroGoggles?512:518):399,standing?(enduroGoggles?95:123):127);if(!standing)c.rotate(-.22);const frameWidth={sportMirror:207,aviatorGold:211,wayfarerBlack:212,roundGold:193,rimlessSilver:207,tortoise:209,ovalBlack:200,browline:211}[look.glasses]||180,scale=enduroGoggles?Math.min(280/glasses.width,145/glasses.height):Math.min(frameWidth/glasses.width,77/glasses.height)*.88,w=glasses.width*scale,h=glasses.height*scale;c.shadowColor='#100b0860';c.shadowBlur=2;c.shadowOffsetY=1;c.drawImage(glasses,-w/2,-h/2,w,h);c.restore();}c.restore();
+const glasses=fashionArt('glasses',look.glasses);if(glasses&&look.hat!=='outfit_space_hat'&&(look.helmet==='none'||look.visor!=='closed')){c.save();const enduroGoggles=standing&&look.hat==='outfit_enduro_hat'&&look.glasses==='outfit_enduro_glasses';c.translate(standing?(enduroGoggles?512:518):399,standing?(enduroGoggles?95:123):127);if(!standing)c.rotate(-.22);const frameWidth={final_miami_glasses:220,final_emir_glasses:222,sportMirror:207,aviatorGold:211,wayfarerBlack:212,roundGold:193,rimlessSilver:207,tortoise:209,ovalBlack:200,browline:211}[look.glasses]||180,scale=enduroGoggles?Math.min(280/glasses.width,145/glasses.height):Math.min(frameWidth/glasses.width,77/glasses.height)*.88,w=glasses.width*scale,h=glasses.height*scale;c.shadowColor='#100b0860';c.shadowBlur=2;c.shadowOffsetY=1;c.drawImage(glasses,-w/2,-h/2,w,h);c.restore();}c.restore();
 }
 function paintAccessories(c,image,look,standing,detailScale=1){c.save();c.scale(image.naturalWidth*detailScale/(standing?1024:1179),image.naturalHeight*detailScale/(standing?1536:1334));if(standing&&look.belt&&look.belt!=='none'){const b=beltArt(look.belt);const width=look.body==='bodyBelly'?430:look.body==='bodyNormal'?366:328;
  const y=themedPieces.get(look.suit)?.outfit==='bath'?515:garmentWaist(look)+26-width*.075;
@@ -1402,7 +1436,7 @@ const levelSpecials=[
  {level:97,slot:'cue',title:'Повелитель стола',caption:'Именной кий',action:'Выбрать кий',image:'./assets/player-hall/billiards-cue-sovereign-v3.webp'}
 ].map(s=>({...s,kind:'special',target:s.level}));
 
-function stats(s){return {ownerNickname:typeof s?.ownerNickname==='string'?Array.from(s.ownerNickname).slice(0,20).join(''):'',levelStyle:earnedStyle(s?.levelStyle,Number(s?.level)||0),legacyJewelry:Array.isArray(s?.legacyJewelry)?s.legacyJewelry.filter(k=>archivedJewelry.has(k)):[],...Object.fromEntries(['best','runs','chips','level','prizeTotal'].map(k=>[k,Math.max(0,Math.floor(Number(s&&s[k])||0))])),earnedHonors:Array.isArray(s&&s.earnedHonors)?s.earnedHonors.filter(id=>/^(month:\d{2}\.\d{4}|year:\d{4})$/.test(id)):[],earnedBadges:Array.isArray(s&&s.earnedBadges)?s.earnedBadges.filter(id=>badgeDefinitions.some(b=>b[0]===id)):[]};}
+function stats(s){return {ownerNickname:typeof s?.ownerNickname==='string'?Array.from(s.ownerNickname).slice(0,20).join(''):'',levelStyle:earnedStyle(s?.levelStyle,Number(s?.level)||0),priorWardrobe:Array.isArray(s?.priorWardrobe)?s.priorWardrobe.filter(k=>movedKeys.has(k)):[],legacyJewelry:Array.isArray(s?.legacyJewelry)?s.legacyJewelry.filter(k=>archivedJewelry.has(k)):[],...Object.fromEntries(['best','runs','chips','level','prizeTotal'].map(k=>[k,Math.max(0,Math.floor(Number(s&&s[k])||0))])),earnedHonors:Array.isArray(s&&s.earnedHonors)?s.earnedHonors.filter(id=>/^(month:\d{2}\.\d{4}|year:\d{4})$/.test(id)):[],earnedBadges:Array.isArray(s&&s.earnedBadges)?s.earnedBadges.filter(id=>badgeDefinitions.some(b=>b[0]===id)):[]};}
 // Display server-saved equipment consistently; unlock checks remain in normalize(..., true) on save.
 function savedLoadout(value,s){const out=normalize(value,{...stats(s),level:100,legacyJewelry:legacyJewelry.map(i=>i.key)});out.roadLevel=s?.level??value?.roadLevel??0;if(value?.villaJewels)out.villaJewels=value.villaJewels;
  const owner=stats(s);
@@ -1414,6 +1448,7 @@ function savedLoadout(value,s){const out=normalize(value,{...stats(s),level:100,
  if(Number.isSafeInteger(value?.outfitCups))out.outfitCups=value.outfitCups;
  return applyVillaLook(out);}
 function catalog(s){s=stats(s);const early=earlyKeys(s.levelStyle,s.level);return items.map(i=>
+ s.priorWardrobe.includes(i.key)?{...i,value:s.level,unlocked:true,previouslyOwned:true,condition:'Уже получено'}:
  early.includes(i.key)?{...i,value:s.level,unlocked:true,personalized:true,early:i.target>s.level,condition:'Именной подарок'}:
  archivedJewelry.has(i.key)?
  {...i,unlocked:s.legacyJewelry.includes(i.key),value:s.level,condition:'Архивная награда',legacy:true}:
@@ -1534,7 +1569,7 @@ function levelSummary(from,to,inventory=[],options={}){
  const crossed=n=>n>from && n<=to;
  const cards=new Map(),automatic=new Map();
  const personal=new Set(earlyKeys(options.levelStyle,to));
- for(const item of options.catalog||[])if(item.personalized)personal.add(item.key);
+ for(const item of options.catalog||[])if(item.personalized||item.previouslyOwned)personal.add(item.key);
  function add(group,label,names){
   if(!names.length)return;
   if(!group.has(label))group.set(label,[]);
@@ -2190,7 +2225,7 @@ function royalPortrait(look,scale=1,ringDetail=false){
   c.restore()
  }
  wearSeriesJewelry(c,look,id)
- if(look.carry==='clubCase'){
+ if(look.carry&&look.carry!=='none'){
   const fit=sleeveFit[id]
   paintCarry(c,look,1,1,{x:fit?fit[0]:190,y:fit?fit[2]+130:875})
  }
@@ -2198,6 +2233,37 @@ function royalPortrait(look,scale=1,ringDetail=false){
  return canvas
 }
 function paintCarry(c,v,sx,sy,anchor){
+ if(handItems.some(([id])=>id===v.carry)){
+  const art=fashionArt('carry',v.carry);
+  if(!art)return;
+  const hand=anchor||characterJewelryFit(v.body,0,'ring');
+  c.save();c.scale(sx,sy);c.translate(hand.x,hand.y);
+  // Keep the curled fingers above the grip. Coordinates are relative to the ring joint.
+  c.beginPath();c.rect(-500,-400,1000,1300);
+  c.moveTo(-57,-30);c.bezierCurveTo(-71,2,-49,55,18,55);
+  c.lineTo(26,42);c.quadraticCurveTo(8,27,10,-29);c.closePath();c.clip('evenodd');
+  c.shadowColor='#08050480';c.shadowBlur=4;c.shadowOffsetY=3;
+  if(v.carry==='spadeCane'){
+   const h=1502-hand.y;
+   const gold=c.createLinearGradient(-12,0,12,0);
+   ['#6b4010','#ffda7c','#fff0ad','#a96b17','#462105'].forEach((col,i)=>gold.addColorStop(i/4,col));
+   c.rotate(.064);c.fillStyle='#140f0b';c.fillRect(-11,44,22,h-44);
+   c.shadowColor='transparent';c.fillStyle='#664630';c.fillRect(-6,45,4,h-53);
+   c.fillStyle=gold;c.fillRect(-12,35,24,44);c.fillRect(-11,h-40,22,32);
+   c.fillRect(-10,-50,20,90);c.drawImage(art,-44,-143,88,124);
+  }else if(v.carry==='whisky'){
+   c.translate(-81,18);c.rotate(-.05);c.drawImage(art,-64,-49,128,120);
+  }else if(v.carry==='havana'){
+   c.translate(-35,14);c.rotate(-.38);c.drawImage(art,-150,-16,176,32);
+  }else{
+   c.translate(-4,17);c.rotate(.025);
+   c.drawImage(art,-177,0,354,254);
+   c.shadowColor='transparent';c.fillStyle='#d5ac65';c.beginPath();c.roundRect(-89,204,178,31,5);c.fill();
+   c.textAlign='center';c.textBaseline='middle';c.font='bold 22px Arial';c.fillStyle='#211706';
+   c.fillText(v.ownerNickname||'Two Aces',0,220,165);
+  }
+  c.restore();return;
+ }
  if(v.carry==='clubCase'){
   const bag=fashionArt('carry',v.carry)
   if(bag){
@@ -2403,7 +2469,7 @@ function renderCharacter(image,v,detailScale=1,ringDetail=false){
     if(cached)hat=cached;else{const fitted=document.createElement('canvas');fitted.width=hat.width;fitted.height=Math.round(hat.height*.82);const hx=fitted.getContext('2d');hx.drawImage(hat,0,0,hat.width,hat.height*.72,0,0,hat.width,hat.height*.72);hx.drawImage(hat,0,hat.height*.72,hat.width,hat.height*.28,0,hat.height*.72,hat.width,hat.height*.10);wardrobeCrops.set(key,fitted);hat=fitted;}
    }
    const themedHatFits={fisherman:{width:330,height:.88,bottom:101},bath:{width:270,height:.82,bottom:92},garden:{width:350,height:.90,bottom:277},space:{width:400,height:1,bottom:315},enduro:{width:390,height:1,bottom:305}};
-   const fit=themedHatFits[themedHat]||{clubStetson:{width:392,height:.75,bottom:105},clubGhutra:{width:434,height:.82,bottom:334,offsetX:0},clubAudio:{width:340,height:.6,bottom:195},strawSun:{width:360,height:.90,bottom:98,offsetX:0,angle:0},italianFedora:{width:292,height:.86,bottom:102},pokerWhiteCap:{width:250,height:.82,bottom:106},pokerBurgundyCap:{width:250,height:.82,bottom:106},papakha:{width:256,height:.94,bottom:93},ushanka:{width:270,height:.88,bottom:108},gopnikFlatCap:{width:264,height:.80,bottom:106},furBoyar:{width:272,height:.92,bottom:99},duckBucket:{width:242,height:.72,bottom:88},propellerCap:{width:236,height:.70,bottom:87},pokerFlatCap:{width:244,height:.73,bottom:106},pokerClassicCap:{width:246,height:.75,bottom:108}}[v.hat]||{width:302,height:.82,bottom:108};
+   const fit=themedHatFits[themedHat]||{final_don_hat:{width:317,height:.91,bottom:95},final_acesLegend_hat:{width:305,height:.88,bottom:96},clubStetson:{width:392,height:.75,bottom:105},clubGhutra:{width:434,height:.82,bottom:334,offsetX:0},clubAudio:{width:340,height:.6,bottom:195},strawSun:{width:360,height:.90,bottom:98,offsetX:0,angle:0},italianFedora:{width:292,height:.86,bottom:102},pokerWhiteCap:{width:250,height:.82,bottom:106},pokerBurgundyCap:{width:250,height:.82,bottom:106},papakha:{width:256,height:.94,bottom:93},ushanka:{width:270,height:.88,bottom:108},gopnikFlatCap:{width:264,height:.80,bottom:106},furBoyar:{width:272,height:.92,bottom:99},duckBucket:{width:242,height:.72,bottom:88},propellerCap:{width:236,height:.70,bottom:87},pokerFlatCap:{width:244,height:.73,bottom:106},pokerClassicCap:{width:246,height:.75,bottom:108}}[v.hat]||{width:302,height:.82,bottom:108};
    const w=fit.width,h=w*hat.height/hat.width*fit.height,baseline=fit.bottom;
    const headroom=Math.ceil(Math.max(0,h-baseline+10)*canvas.width/(standing?1024:1179));
    const body=c.getImageData(0,0,canvas.width,canvas.height);canvas.height+=headroom;c=canvas.getContext('2d',{willReadFrequently:true});c.putImageData(body,0,headroom);c.translate(0,headroom);
@@ -2848,4 +2914,4 @@ function portraitApi(){
 }
 // END shared catalog implementation
 if(typeof POKER_PORTRAIT_ONLY!=='undefined'&&POKER_PORTRAIT_ONLY)return portraitApi();
-return {giftLabel,sideVinylCanvas,grandArt,weeklyFrame,weeklyRing,loadWeeklyAtlas,repeatArt,roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,paintHandPreview,groups,items,defaults,stats,catalog,normalize,legacyJewelry,archivedWardrobeItem,garageRewards,allLevelRewards,levelImage,collarReward,petName,villaInteriors,garageInterior,levelStyles,levelPicks,earnedStyle,earlyKeys,levelSummary,levelPresentation,previewLevelReward,levelCardsHtml,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
+return {giftLabel,sideVinylCanvas,grandArt,weeklyFrame,weeklyRing,loadWeeklyAtlas,repeatArt,roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,paintHandPreview,groups,items,defaults,stats,catalog,normalize,legacyJewelry,archivedWardrobeItem,garageRewards,allLevelRewards,levelImage,collarReward,petName,movedWardrobe,villaInteriors,garageInterior,levelStyles,levelPicks,earnedStyle,earlyKeys,levelSummary,levelPresentation,previewLevelReward,levelCardsHtml,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});

@@ -9,10 +9,10 @@ const cues=require('../app-billiards-cues');
 const {cleanEquipment}=require('../lib/billiards-equipment');
 const at=n=>G.levelPresentation(n-1,n,G.levelSummary(n-1,n,inventory(n)));
 
-test('last twenty promotions keep the original boards and highlight ten prizes',()=>{
+test('last twenty promotions keep the original boards and highlight twelve prizes',()=>{
  const stops=[];
  for(let n=81;n<=100;n++)if(at(n).variant==='progress')stops.push(n);
- assert.deepEqual(stops,[82,83,84,86,88,91,93,94,96,98]);
+ assert.deepEqual(stops,[82,84,86,88,91,93,96,98]);
  for(const [level,id] of [[81,'royalSkeleton'],[87,'lvTrainer'],[99,'diamondRoyal'],[42,'braceletLagoon'],[57,'polaris']]){
   const i=at(level).primary;
   assert.equal(i.id,id);
@@ -214,7 +214,7 @@ test('one upcoming highlight per level, including pets, both gifts, collar and t
  }
  for(const [level,slot] of [[10,'pet'],[21,'pet'],[27,'gift27'],[39,'collar'],[67,'pet'],[68,'gift68'],[97,'cue']])
   assert.equal(shelf(level-1)[0].slot,slot);
- assert.deepEqual(shelf(81).slice(0,3).map(s=>s.target),[85,87,89]);
+ assert.deepEqual(shelf(81).slice(0,3).map(s=>s.target),[83,85,87]);
  assert.equal(shelf(66)[0].id,'raccoon');
  const target=shelf(66)[0].key;
  assert.equal(G.normalize({target},{level:53},true).target,target);
@@ -235,5 +235,33 @@ test('a guest and a spectator see the owner’s signed cue without inheriting th
   assert.equal(view.equipment.cue,'signature');
   assert.equal(cleanEquipment(view.equipment,1).cue,'maple');
   assert.equal(cleanEquipment(view.equipment,100).signature,undefined);
+ }
+});
+
+test('final looks open as distinct wearable sets and preserve the selected prop',()=>{
+ const seen=new Set();
+ for(const [id,level,count] of [['emir',85,5],['miami',90,4],['don',95,4],['acesLegend',100,4]]){
+  const look=G.outfitLoadout({...G.defaults,carry:'whisky'},id);
+  const items=G.catalog({level}).filter(i=>i.outfit===id);
+  assert.equal(items.length,count);
+  assert.equal(look.carry,'whisky');
+  for(const item of items){
+   const {kind,key,id}=item;
+   assert.ok(!seen.has(key));seen.add(key);
+   assert.equal(look[kind],id);
+   const equip=n=>garage.chooseScoped({[kind]:id},{stats:{level:n}},{},'character');
+   assert.throws(()=>equip(level-1));
+   assert.equal(equip(level)[kind],id);
+  }
+ }
+});
+
+test('each prop has its own promotion and a server-checked equip slot',()=>{
+ for(const [level,carry] of [[33,'whisky'],[58,'havana'],[83,'chipCase'],[94,'spadeCane']]){
+  assert.equal(at(level).primary.key,'carry:'+carry);
+  const equip=n=>garage.chooseScoped({carry},{stats:{level:n}},{},'character');
+  assert.throws(()=>equip(level-1));
+  assert.equal(equip(level).carry,carry);
+  assert.equal(G.savedLoadout({carry,ownerNickname:'Other'},{level,ownerNickname:'Игрок'}).ownerNickname,'Игрок');
  }
 });

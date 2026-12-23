@@ -31,7 +31,7 @@ test('saving a fitted jewel replaces only the covered piece of a tournament kit'
   assert.deepEqual(equipped,{arms:[[3,1],[5]],ring:0,gold:true});
 });
 
-function fixture(){
+function fixture(activeKey=archive.key){
   const hashes=['profiles','links','totals'];
   const sources={profiles:['ID1','ID2'],links:['ID1'],totals:['ID3']};
   const levels={ID1:30,ID2:17,ID3:0,ID4:0,tg_5:0};
@@ -56,7 +56,7 @@ function fixture(){
     if(command==='EVAL'){
       const [count,staging,active,expected]=args;
       assert.equal(count,2);
-      assert.equal(active,archive.key);
+      assert.equal(active,activeKey);
       assert.match(key,/RENAME/);
       if(data.has(active)||data.get(staging).size!==expected+1)return 0;
       data.set(active,data.get(staging));
@@ -100,4 +100,21 @@ test('a failed index, profile or history read cannot publish a partial snapshot'
     await assert.rejects(()=>freeze({...db,apply:true}));
     assert.ok(!db.data.has(archive.key));
   }
+});
+
+test('rebalanced items stay available without a second promotion or a grant to new players',async()=>{
+ const w=archive.wardrobe,db=fixture(w.key);
+ assert.equal((await freeze({...db,wardrobe:true,apply:true})).state,'frozen');
+ assert.ok(!db.data.has(archive.key));
+ const priorWardrobe=w.granted(db.data.get(w.key).get('ID2'));
+ assert.equal(priorWardrobe.length,8);
+ assert.deepEqual(w.granted(null,{priorWardrobe,level:100}),[]);
+ for(const key of priorWardrobe){
+  const item=G.catalog({level:17}).find(i=>i.key===key);
+  assert.equal(item.unlocked,false);
+  assert.equal(G.catalog({level:17,priorWardrobe}).find(i=>i.key===key).unlocked,true);
+  const level=item.target;
+  const summary=G.levelSummary(level-1,level,[],{catalog:G.catalog({level,priorWardrobe})});
+  assert.ok(!JSON.stringify(summary.cards).includes(item.title));
+ }
 });
