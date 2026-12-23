@@ -231,8 +231,8 @@ function baseModel(scene,look,options={}){
  const floorVinyl=mesh(vinylShape,vinylMaterial,-.28,1.005,0);floorVinyl.rotation.x=-Math.PI/2;floorVinyl.castShadow=false;
  const sideVinylMaterial=vinylMaterial.clone();const vinylSides=[];
  for(const sign of [-1,1]){const decal=mesh(new T.PlaneGeometry(3.05,.30),sideVinylMaterial,0,1.04,sign*1.329);if(sign<0)decal.rotation.y=Math.PI;decal.castShadow=false;vinylSides.push(decal);}
- function updateVinyl(v){const id=v.vinyl||'none';floorVinyl.visible=id!=='none';vinylSides.forEach(o=>o.visible=id!=='none');const key=id+':'+(v.vinylText||'');if(vinylMaterial.userData.id===key)return;
-  vinylMaterial.map?.dispose();sideVinylMaterial.map?.dispose();vinylMaterial.map=new T.CanvasTexture(G.vinylCanvas(id,false,v.vinylText));sideVinylMaterial.map=new T.CanvasTexture(G.vinylCanvas(id,true,v.vinylText));
+ function updateVinyl(v){const id=v.vinyl||'none';floorVinyl.visible=id!=='none';const name=G.giftLabel(v,'paint');vinylSides.forEach(o=>o.visible=id!=='none'||!!name);const key=JSON.stringify([id,v.vinylText,name,v.paint]);if(vinylMaterial.userData.id===key)return;
+  vinylMaterial.map?.dispose();sideVinylMaterial.map?.dispose();vinylMaterial.map=new T.CanvasTexture(G.vinylCanvas(id,false,v.vinylText));sideVinylMaterial.map=new T.CanvasTexture(G.sideVinylCanvas(v));
   for(const mat of [vinylMaterial,sideVinylMaterial]){mat.map.colorSpace=T.SRGBColorSpace;mat.map.anisotropy=16;const map=mat.map;map.image.addEventListener('vinyl-ready',()=>{map.needsUpdate=true;},{once:true});mat.needsUpdate=true;mat.userData.id=key;}
  }
 

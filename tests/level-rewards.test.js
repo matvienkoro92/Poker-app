@@ -81,24 +81,24 @@ test('entry and profile agree on every promotion, including grouped game sets', 
   }
 });
 
-test('12 sports board/interior pairs unlock earlier, the 19 other items stay at 15', () => {
+test('all 43 original board rewards stay at 15 in a single card', () => {
   const reward = at(15);
   const kit = reward.cards.find(c => c.title === 'Нарды');
   const expected = games.filter(g => g.level === 15 && g.category.startsWith('Нарды'));
-  assert.equal(kit.count, 19);
+  assert.equal(kit.count, 43);
   const N=require('../lib/nards-equipment');
   const moved=N.NARDS_BOARDS.filter(b=>b.category==='football'||b.category==='hockey');
   assert.equal(moved.length,12);
   for(const b of moved){
-    assert.ok([8,11,13,14].includes(b.level));
+    assert.equal(b.level,15);
     assert.equal(N.NARDS_INTERIORS.find(i=>i.id===b.id).level,b.level);
     assert.equal(N.cleanNards({nardsBoard:b.id},15).nardsBoard,b.id);
   }
-  assert.deepEqual(kit.parts.map(p => p.names.length), [2,5,4,8]);
+  assert.deepEqual(kit.parts.map(p => p.names.length), [14,17,4,8]);
   assert.deepEqual(names(kit).sort(), expected.map(i => i.title).sort());
   const html = G.levelCardsHtml(reward);
   assert.equal(html.match(/data-level-pack="game-Нарды"/g).length, 1);
-  assert.equal(html.match(/<li>/g).length, 19);
+  assert.equal(html.match(/<li>/g).length, 43);
   assert.match(html, /Покерный турист/);
   assert.match(html, /Мрамор и латунь/);
   assert.match(html, /Спорт/);
@@ -290,14 +290,34 @@ test('profile uses the shared kits, keeps level 10 access, and only previews aut
   scope.profileEscapeHtml=String;
   scope.profileRenderLevelRewards({level:9});
   assert.match(block.innerHTML,/Переводы между игроками/);
+  assert.match(block.innerHTML,/Ежедневные розыгрыши билетов/);
+  scope.profileLevelRewardsRaffles=[{accessLevel:15,title:'Клуб',groups:[
+    {title:'Первый',accessLevel:''},{title:'Второй',requiredLevel:17},{title:'Второй',requiredLevel:17}]}];
+  scope.profileRenderLevelRewards({level:13});
+  assert.doesNotMatch(block.innerHTML,/Доступ к розыгрышам|Первый|Второй|байинов/);
   scope.profileRenderLevelRewards({level:14});
   assert.ok(block.innerHTML.includes(G.levelCardsHtml(at(15),true)));
+  assert.match(block.innerHTML,/Клуб · Первый/);
+  assert.doesNotMatch(block.innerHTML,/Второй|байинов/);
   scope.profileRenderLevelRewards({level:16});
+  assert.equal(block.innerHTML.split('Клуб · Второй').length,2);
+  assert.doesNotMatch(block.innerHTML,/Первый/);
   assert.match(block.innerHTML,/data-level-pack="workshop"/);
   assert.match(block.innerHTML,/Изумрудный неон/);
   assert.equal(block.innerHTML.match(/data-level-pack=/g).length,1);
+  scope.profileLevelGifts={gift27:'paint:wine'};
+  scope.profileRenderLevelRewards({level:38});
+  assert.match(block.innerHTML,/Именной ошейник/);
+  assert.doesNotMatch(block.innerHTML,/Вишнёвый ривер|Доступ к розыгрышам|data-level-gifts/);
+  scope.profileLevelGifts={};
+  scope.profileRenderLevelRewards({level:81});
+  assert.match(block.innerHTML,/Выбрать подарки · 2/);
   scope.profileRenderLevelRewards({level:100});
   assert.match(block.innerHTML,/Максимальный уровень/);
+  assert.match(block.innerHTML,/data-level-gifts/);
+  scope.profileLevelGifts={gift27:'paint:wine',gift68:'cue:signature'};
+  scope.profileRenderLevelRewards({level:100});
+  assert.doesNotMatch(block.innerHTML,/data-level-gifts/);
 });
 
 test('first login does not replay old unlocks, weekly wins keep their independent receipt', () => {
@@ -325,7 +345,7 @@ test('garage shelf highlights real models and does not advertise archived or aut
     for(const slot of slots){
       assert.ok(slot.remaining>0);
       assert.ok(!G.archivedWardrobeItem(slot.selected,slot.selected.target));
-      assert.ok(G.characterFields.includes(slot.kind)||['vehicle','chassis'].includes(slot.kind));
+      assert.ok(G.characterFields.includes(slot.kind)||['vehicle','chassis','special'].includes(slot.kind));
     }
   }
 });

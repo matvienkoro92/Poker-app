@@ -2,10 +2,6 @@
 export const SCULPTED_STYLES=['staunton','arabesque','crystal','regalia','roman-revolt','prison-wardens'];
 let shadowSerial=0;
 export function collectionPiece(type,color,style){
- if(style==='polar-star'){
-  const x=Math.max(0,'kqbnrp'.indexOf(type))*192,y=color==='b'?192:0;
-  return `<svg viewBox="${x} ${y} 192 192" style="overflow:hidden!important" class="piece luxury sculpted polar-star${y?' black':''}" aria-hidden="true"><image width="1152" height="384" href="./assets/board-games/chess/polar-star.webp"/></svg>`;
- }
  if(!SCULPTED_STYLES.includes(style))return null;
  const role=['k','q','b','n','r','p'].includes(type)?type:'p',side=color==='b'?'b':'w';
  // Every sprite's foot sits at y=240. Ground the foot there, rather than

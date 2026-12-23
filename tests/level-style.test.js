@@ -7,14 +7,12 @@ const inventory=require('../lib/villa-level-inventory');
 const garage=require('../lib/player-garage');
 const cues=require('../app-billiards-cues');
 const {cleanEquipment}=require('../lib/billiards-equipment');
-const {cleanNards}=require('../lib/nards-equipment');
-const {cleanChess}=require('../lib/chess-equipment');
 const at=n=>G.levelPresentation(n-1,n,G.levelSummary(n-1,n,inventory(n)));
 
-test('last twenty promotions have eight isolated workshop stops and six new highlights',()=>{
+test('last twenty promotions keep the original boards and highlight ten prizes',()=>{
  const stops=[];
  for(let n=81;n<=100;n++)if(at(n).variant==='progress')stops.push(n);
- assert.deepEqual(stops,[82,84,86,88,91,94,96,98]);
+ assert.deepEqual(stops,[82,83,84,86,88,91,93,94,96,98]);
  for(const [level,id] of [[81,'royalSkeleton'],[87,'lvTrainer'],[99,'diamondRoyal'],[42,'braceletLagoon'],[57,'polaris']]){
   const i=at(level).primary;
   assert.equal(i.id,id);
@@ -22,18 +20,10 @@ test('last twenty promotions have eight isolated workshop stops and six new high
   assert.throws(()=>garage.choose(loadout,{stats:{level:level-1}}));
   assert.equal(garage.choose(loadout,{stats:{level}})[i.kind],id);
  }
- for(const [level,slot] of [[83,'nards'],[93,'chess'],[97,'cue']])assert.equal(at(level).extra.slot,slot);
+ for(const [level,slot] of [[39,'collar'],[67,'pet'],[97,'cue']])assert.equal(at(level).extra.slot,slot);
  assert.equal(at(100).model.title,'Formula Legend');
 });
-test('elite game sets are checked on the server and old IDs never lose access',()=>{
- const n=Object.fromEntries(['nardsBoard','nardsInterior','nardsDice','checkers'].map(k=>[k,'jade-palace']));
- for(const key of Object.keys(n)){
-  assert.notEqual(cleanNards(n,82)[key],n[key]);
-  assert.equal(cleanNards(n,83)[key],n[key]);
- }
- const c={board:'polar-star',pieces:'polar-star'};
- assert.deepEqual(cleanChess(c,92),{board:'walnut',pieces:'classic'});
- assert.deepEqual(cleanChess(c,93),c);
+test('the level 97 cue is still checked on the server',()=>{
  assert.equal(cues.available('sovereign',96).id,'maple');
  assert.equal(cues.available('sovereign',97).named,true);
  assert.equal(cues.available('sovereign',100).id,'sovereign');
@@ -76,7 +66,20 @@ test('one early gift per milestone with no loss of normal unlocks or competitive
    const previous=style.select({},level,slot,id);
    assert.throws(()=>style.select(previous,level,slot,null));
    for(const other of options.filter(o=>o!==option))assert.throws(()=>style.select(previous,level,slot,other.id));
-   assert.throws(()=>style.select({},target,slot,id));
+   for(const attained of [target,81,100])assert.deepEqual(style.select({},attained,slot,id),previous);
+   const getNames=style=>{
+    const receipt=G.levelSummary(target-1,target,inventory(target),{levelStyle:style});
+    return [...receipt.cards,receipt.workshop].flatMap(c=>c.parts.flatMap(p=>p.names)).sort();
+   };
+   const name=kind==='cue'?cues.cues.find(c=>c.id===value).name:option.title;
+   const ordinary=getNames({});
+   assert.ok(ordinary.includes(name),id);
+   assert.deepEqual(getNames(previous),ordinary.filter(n=>n!==name));
+   const snapshot=async()=>[JSON.stringify({levelStyle:{...previous,pet:'kitten'},garage:{}})];
+   assert.deepEqual(await style.giftChoices('ID1',snapshot),previous);
+   const receipt=G.levelSummary(level-1,target,inventory(target),{levelStyle:previous});
+   assert.ok(!receipt.cards.some(c=>c.id===slot));
+   assert.ok(!G.rewardShelfSlots({stats:{level,levelStyle:previous}}).some(s=>s.selected.key===id));
    if(kind==='cue'){
     assert.equal(cues.cues.find(c=>c.id===value).level,target);
     const lookup=async()=>[JSON.stringify({levelStyle:previous})];
@@ -86,6 +89,15 @@ test('one early gift per milestone with no loss of normal unlocks or competitive
     assert.equal(cleanEquipment({cue:value,earlyCues},level).cue,'maple');
     assert.equal(cleanEquipment({cue:value},level,{earlyCues}).cue,value);
     assert.equal(cleanEquipment({cue:value},target).cue,value);
+    const late=await style.earlyCues('ID1',{bound:true,level:100},lookup);
+    assert.deepEqual(late,[id]);
+    assert.equal(cleanEquipment({cue:value,signature:true},100).signature,undefined);
+    assert.equal(cleanEquipment({cue:value},100,{earlyCues:late}).signature,true);
+    const earlyLoadout=G.earnedStyle(previous,level);
+    assert.deepEqual(earlyLoadout,previous);
+    const original=cues.available(value,100);
+    assert.equal(cues.engraving(cues.personalized(original,late),'Игрок'),'♠ Игрок ♠');
+    assert.equal(original.signature,undefined);
     assert.equal(cleanEquipment({cue:'decisive'},level,{earlyCues:['cue:decisive']}).cue,'maple');
    }else{
     const body={[kind]:value,levelStyle:previous};
@@ -95,6 +107,9 @@ test('one early gift per milestone with no loss of normal unlocks or competitive
     assert.equal(garage.chooseScoped(body,{stats},{},scope)[kind],value);
     assert.equal(garage.chooseScoped(body,{stats:{level:target}},{},scope)[kind],value);
     assert.ok(G.catalog(stats).find(i=>i.key===id).early);
+    const look=G.savedLoadout(body,{...stats,level:100,ownerNickname:'Игрок'});
+    assert.equal(G.giftLabel(look,kind),'Игрок');
+    assert.equal(G.giftLabel(G.savedLoadout(look,{level:100,ownerNickname:'Друг'}),kind),'');
     assert.deepEqual(G.catalog(stats).filter(i=>i.early).map(i=>i.key),[id]);
    }
   }
@@ -126,4 +141,53 @@ test('same-account compare-and-set keeps every unrelated field and rejects stale
  assert.deepEqual(saved,{...state,version:6,levelStyle:races.find(r=>r.value).value.levelStyle});
  await submit({version:6,id:null});
  assert.deepEqual(JSON.parse(raw),{...state,version:7,levelStyle:{}});
+});
+
+test('level 39 is a collar even with the wine finish, names persist separately and are optional',()=>{
+ const summary=G.levelSummary(38,39,inventory(39),{levelStyle:{gift27:'paint:wine'}});
+ assert.equal(summary.workshop.count,0);
+ assert.equal(G.levelPresentation(38,39,summary).primary.slot,'collar');
+ const name=(s,l,n)=>style.select(s,l,'petName',n);
+ assert.throws(()=>name({},39,'Том'),{status:403});
+ assert.throws(()=>name({pet:'kitten'},38,'Том'),{status:403});
+ assert.throws(()=>name({pet:'raccoon'},66,'Том'),{status:403});
+ let s=name({pet:'kitten'},39,'  Кот  7 ');
+ for(const bad of ['','<img>',[],true,'Х'.repeat(13),'-Пёс','Том\nДжерри'])assert.throws(()=>name(s,39,bad));
+ s=name(style.select(s,67,'pet','shiba'),67,'Сиба-ину');
+ s=name(style.select(s,67,'pet','raccoon'),67,'Фишер');
+ assert.deepEqual(G.earnedStyle(s,67).petNames,{kitten:'Кот 7',shiba:'Сиба-ину',raccoon:'Фишер'});
+ assert.deepEqual(name(s,67,null).petNames,{kitten:'Кот 7',shiba:'Сиба-ину'});
+ assert.deepEqual(G.earnedStyle(s,38),{});
+});
+test('one upcoming highlight per level, including pets, both gifts, collar and the billiards cue',()=>{
+ const shelf=level=>G.rewardShelfSlots({stats:{level}}).map(s=>s.selected);
+ for(let level=1;level<100;level++){
+  const levels=shelf(level).map(s=>s.target);
+  if(at(level+1).variant!=='progress')assert.equal(levels[0],level+1);
+  assert.deepEqual(levels,[...new Set(levels)].sort((a,b)=>a-b));
+ }
+ for(const [level,slot] of [[10,'pet'],[21,'pet'],[27,'gift27'],[39,'collar'],[67,'pet'],[68,'gift68'],[97,'cue']])
+  assert.equal(shelf(level-1)[0].slot,slot);
+ assert.deepEqual(shelf(81).slice(0,3).map(s=>s.target),[85,87,89]);
+ assert.equal(shelf(66)[0].id,'raccoon');
+ const target=shelf(66)[0].key;
+ assert.equal(G.normalize({target},{level:53},true).target,target);
+ assert.equal(G.rewardShelfSlots({stats:{level:53},loadout:{target}})[0].isTarget,true);
+});
+
+test('a guest and a spectator see the owner’s signed cue without inheriting the gift',async()=>{
+ let stored;
+ const service=require('../lib/billiards-room')({
+  profile:async id=>id==='host'?{name:'ПокерМанки',level:100,superShot:{earlyCues:['cue:signature']}}:{level:1,name:'Гость'},
+  create:async(id,r)=>{stored=r;return true;},load:async()=>stored,cas:async()=>true
+ });
+ const host=await service.call('host',{action:'create',equipment:{cue:'signature'}});
+ for(const [member,action]of [['guest','join'],['visitor','watch']]){
+  const view=await service.call(member,{action,roomId:host.roomId});
+  assert.equal(view.equipmentOwner,'ПокерМанки');
+  assert.equal(view.equipment.signature,true);
+  assert.equal(view.equipment.cue,'signature');
+  assert.equal(cleanEquipment(view.equipment,1).cue,'maple');
+  assert.equal(cleanEquipment(view.equipment,100).signature,undefined);
+ }
 });

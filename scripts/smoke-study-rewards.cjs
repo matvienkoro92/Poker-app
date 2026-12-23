@@ -5,12 +5,6 @@ const {select}=require('../lib/level-style')
 module.exports=async page=>{
  await page.exposeFunction('studyChoice',select)
  for(const path of ['app-billiards-cues.js','app-player-hall-equipment.js'])await page.addScriptTag({path})
- await page.route('**/api/board-games',async r=>{
-  const body=r.request().postDataJSON()
-  const level=await page.evaluate(()=>currentHall.garage.stats.level)
-  const equipment=body.equipment||{}
-  await r.fulfill({json:{ok:true,allowed:true,level,equipment}})
- })
  const episode=async n=>page.evaluate(n=>{
   seenActions.length=0
   window.episode(n)
@@ -39,6 +33,7 @@ module.exports=async page=>{
   await click('.level-primary')
   await popup.waitFor({timeout:30000})
   assert.ok(await popup.locator('[data-value=shiba]').isDisabled())
+  assert.ok(await popup.locator('[data-value=raccoon]').isDisabled())
   assert.ok(await popup.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
   if(width===320){
    await page.evaluate(()=>window.rejectStudy=true)
@@ -62,6 +57,22 @@ module.exports=async page=>{
   console.log('PASS',width,'pet lock, summon, hit area and release')
  }
  await page.setViewportSize({width:390,height:844})
+ await episode(39)
+ await click('.level-primary')
+ await click('[data-value=kitten]')
+ await popup.locator('#pet-nick').fill('Мила')
+ await click('[data-name-save]')
+ await popup.waitFor({state:'hidden'})
+ assert.equal(await page.locator('.pet-tag').innerText(),'Мила')
+ await closeHall()
+ await episode(67)
+ await click('.level-primary')
+ await click('[data-value=raccoon]')
+ await popup.waitFor({state:'hidden'})
+ assert.equal(await page.locator('.pet-motion').getAttribute('data-pet'),'raccoon')
+ assert.ok((await page.locator('.study-pet img').evaluate(i=>i.currentSrc)).endsWith('study-raccoon.webp'))
+ await closeHall()
+ console.log('PASS collar, nickname and raccoon with reduced motion')
  await episode(100)
  await click('.level-finish')
  await click('[data-value=onyx]')
@@ -92,17 +103,28 @@ module.exports=async page=>{
   await closeHall()
   console.log('PASS early gift',id)
  }
- for(const [n,name] of [[83,'Нефритовый дворец'],[93,'Полярная звезда']]){
-  await episode(n)
-  await click('.level-primary')
-  const board=page.frameLocator('.board-games-shell iframe')
-  await board.locator('#equipment[open]').waitFor({timeout:30000})
-  assert.ok((await board.locator('#equipmentLevel').innerText()).includes(name))
-  const [request]=await Promise.all([page.waitForRequest(r=>r.url().endsWith('/api/board-games')&&r.postDataJSON().action==='equipment',{timeout:22000}),board.locator('#saveEquipment').click()])
-  const eq=request.postDataJSON().equipment
-  if(n===83)for(const k of ['nardsBoard','nardsInterior','checkers','nardsDice'])assert.equal(eq[k],'jade-palace')
-  else for(const k of ['board','pieces'])assert.equal(eq[k],'polar-star')
-  await closeHall()
-  console.log('PASS personal editor draft and save',n)
+ await episode(100)
+ await click('.level-dismiss')
+ await page.evaluate(()=>{
+  profileLevelGifts={}
+  profilePublicShowcaseStatus={level:100}
+  profileRenderLevelRewards(profilePublicShowcaseStatus)
+ })
+ await click('[data-level-gifts]')
+ await popup.waitFor({timeout:30000})
+ assert.equal(await popup.locator('[data-page=gift]').getAttribute('aria-pressed'),'true')
+ for(const option of await popup.locator('[data-slot^=gift]').all()){
+  await option.click()
+  await popup.locator('canvas.gift-detail:visible').waitFor({timeout:7500})
+  assert.ok(await popup.evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+  await click('[data-back]')
  }
+ assert.equal(await page.evaluate(()=>seenActions.some(a=>a.action==='level-style')),false)
+ await click('[data-value="cue:signature"]')
+ await click('[data-confirm]')
+ await page.locator('.hall-equipment [data-item=signature]:enabled').waitFor({timeout:30000})
+ assert.equal(await page.evaluate(()=>currentHall.garage.stats.levelStyle.gift68),'cue:signature')
+ assert.equal(await page.locator('#profileLevelRewards [data-level-gifts]').innerText(),'Выбрать подарок →')
+ await closeHall()
+ console.log('PASS personal gift on an existing level 100 account')
 }
