@@ -132,6 +132,7 @@ async function run(){
    await page.waitForTimeout(100)
    console.log('PASS',n,choice,'fitted before save')
  }
+ await require('./smoke-study-rewards.cjs')(page)
  assert.deepEqual(errors,[])
  }finally{await browser.close()}
 }

@@ -4,11 +4,12 @@ const {NARDS_INTERIORS,DESIGN_CHECKERS}=require('../../lib/nards-equipment');
 (async()=>{
 if(!process.argv.includes('--six-point-panels'))require('./generate-burgundy-checkers.cjs')();
 if(!process.argv.includes('--six-point-panels'))await require('./generate-reference-themes.cjs')();
+if(!process.argv.includes('--six-point-panels'))await require('./generate-level-sets.cjs')();
 const out=path.join(__dirname,'../../assets/board-games/nards');
 fs.mkdirSync(out,{recursive:true});
 if(!process.argv.includes('--six-point-panels'))await require('./generate-sports-nards-surfaces.cjs');
 for(const b of NARDS_INTERIORS.filter(b=>!process.argv.includes('--six-point-panels')||b.bakedPoints)){
- if(b.id.startsWith('sport-')||b.referenceTheme)continue;
+ if(b.id==='jade-palace'||b.id.startsWith('sport-')||b.referenceTheme)continue;
  if(b.id==='santorini'){await require('./generate-santorini.cjs')();continue;}
  // This skin is supplied as a complete two-panel painting, including its lettering.
  if(b.id==='monfokon'){

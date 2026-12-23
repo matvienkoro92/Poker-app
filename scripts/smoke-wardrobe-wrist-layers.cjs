@@ -57,8 +57,8 @@ async function checkFit(body){
   const wearing={...base,suit:'charcoalBusiness'};
   const watches=G.items.filter(it=>it.kind==='watch'&&it.id!=='none'&&G.curatedWardrobeItem(it)).map(it=>it.id);
   for(const [slot,ids] of Object.entries({
-    ring:['onyxLine','redJasper','malachiteOval','meteoriteBlue'],
-    bracelet:['braceletCircuit','braceletMarina'],watch:watches
+    ring:['onyxLine','redJasper','malachiteOval','meteoriteBlue','polaris'],
+    bracelet:['braceletCircuit','braceletMarina','braceletLagoon'],watch:watches
   })){
     const empty=await preview(wearing,slot);
     for(const id of ids){
@@ -70,6 +70,13 @@ async function checkFit(body){
       if(visible<500)problems.push({id,visible});
     }
   }
+  const platinum=await preview({...wearing,watch:'diamondRoyal'},'watch');
+  const champion=await preview({...wearing,villaKit:{watch:7}},'watch');
+  let distinct=0;
+  for(let i=0;i<platinum.length;i+=4){
+    if(Math.abs(platinum[i]-champion[i])+Math.abs(platinum[i+1]-champion[i+1])+Math.abs(platinum[i+2]-champion[i+2])>40)distinct++;
+  }
+  if(distinct<500)problems.push({id:'royalMonth',distinct});
   if(detailLoads()!==1)throw Error('The detail texture should load once on demand');
   return {count:shirts.length,watchCount:watches.length,problems};
 }

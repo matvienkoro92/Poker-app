@@ -89,7 +89,7 @@ document.addEventListener('click',e=>{
  const dialog=document.createElement('dialog');dialog.className='garage-reward-dialog';
  dialog.innerHTML='<button type="button" aria-label="Закрыть">×</button><small>'+esc(vehicle?'Транспорт':item.outfit?'Образ':G.groups[item.kind])+'</small><h3>'+esc(item.title)+'</h3><canvas role="img" aria-label="'+esc(item.title)+'"></canvas><p>'+esc(description)+'</p><strong>Откроется на '+item.target+' уровне</strong><p>После открытия можно выбрать '+(vehicle?'в гараже':character?'в гардеробе':'в мастерской')+'.</p>';
  document.body.append(dialog);const source=slot.querySelector('canvas'),canvas=dialog.querySelector('canvas');if(source){canvas.width=source.width;canvas.height=source.height;canvas.getContext('2d').drawImage(source,0,0);}
- if(garage&&item.target<=garage.stats.level){dialog.querySelector('strong').textContent='Открыто · '+item.target+' уровень';dialog.querySelector('p:last-child').remove();}
+ if(garage&&item.unlocked){dialog.querySelector('strong').textContent=item.early?'Подарок за уровень':'Открыто · '+item.target+' уровень';dialog.querySelector('p:last-child').remove();}
  if(item.outfit&&garage){
   // Only render the full outfit when the player opens it, not for each shelf thumbnail.
   const look=G.outfitLoadout({...G.defaults,body:garage.loadout?.body||G.defaults.body},item.outfit);
@@ -294,7 +294,17 @@ function updateSave(){
 // An entry award starts a fitting, never a save. Keep the original loadout
 // so cancelling, switching sets and reverting work just like a manual fitting.
 root.previewLevelReward=plan=>{
- if(!self||pending||category!=='character'||kind!==plan.focus)return;
+ if(!self||pending||kind!==plan.focus)return;
+ if(kind==='paint'){
+  const reward=catalog.find(i=>i.kind==='paint'&&i.key===plan.wearable?.key&&i.unlocked);
+  if(!reward)return;
+  draft={...draft,paint:reward.id};
+  notice='Предпросмотр · цвет ещё не сохранён';
+  render();
+  root.querySelector('[data-choice="'+reward.key+'"]')?.scrollIntoView({block:'nearest',inline:'center'});
+  return;
+ }
+ if(category!=='character')return;
  if(plan.outfit)outfitBefore=Object.fromEntries(G.characterFields.map(k=>[k,original[k]]));
  draft=G.previewLevelReward(original,stats,plan);
  filterMode='all';clothingType='';outfitPage='outfits';watchDetail=true;

@@ -67,7 +67,8 @@ const cues=Object.freeze([
  {
   "id": "sovereign",
   "name": "Повелитель стола",
-  "level": 100,
+  "level": 97,
+  "named": true,
   "color": "#122d27",
   "grip": "#12201c",
   "metal": "#f4cc71",
@@ -77,8 +78,8 @@ const cues=Object.freeze([
  {id:'decisive-gold',name:'Решающий · Золото',level:0,superShotWins:10,color:'#c7982c',grip:'#2c2311',metal:'#ffe39a',art:'./assets/player-hall/billiards-cue-decisive-gold.webp'},
  {id:'decisive-named',name:'Решающий · Легенда',level:0,superShotWins:25,named:true,effect:'super-gold',color:'#201733',grip:'#211d29',metal:'#f5d98f',art:'./assets/player-hall/billiards-cue-decisive-named.webp'}
 ].map(Object.freeze));
-function unlocked(c,level,wins=0){return c.superShotWins?Number(wins)>=c.superShotWins:Number.isFinite(level)&&level>=c.level;}
-function available(id,level,wins=0){return cues.find(c=>c.id===id&&unlocked(c,level,wins))||cues[0];}
+function unlocked(c,level,wins=0,early=[]){return c.superShotWins?Number(wins)>=c.superShotWins:Number.isFinite(level)&&(level>=c.level||early.includes("cue:"+c.id));}
+function available(id,level,wins=0,early=[]){return cues.find(c=>c.id===id&&unlocked(c,level,wins,early))||cues[0];}
 function paintPreview(root,cue,nick){
  if(!root)return;
  let frame=Array.from(root.children).find(c=>c.classList.contains('billiards-cue-preview'));
