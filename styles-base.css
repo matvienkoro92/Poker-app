@@ -1807,3 +1807,66 @@ body .bottom-nav {
     max-width: var(--app-frame-width) !important;
   }
 }
+
+/* Shared by the profile preview and the entry ceremony, which loads before the villa. */
+.level-packs {
+  --level-rule: 1px solid #dcbf7729;
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 20px;
+  color: #f5f2e7;
+  text-align: left;
+  font: 14px/1.35 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.level-packs .level-pack {
+  min-width: 0;
+  background: linear-gradient(110deg, #1d2c30, #162128);
+  border: var(--level-rule);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.level-packs div.level-pack, .level-packs .level-pack > summary {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  align-items: center;
+}
+.level-packs .level-pack__copy { display:grid; gap:4px; min-width:0; flex:1 }
+.level-packs .level-pack__label { color:#eac67e; font-size:12px; font-weight:600 }
+.level-packs .level-pack__copy strong { font:600 14px/1.4 system-ui,sans-serif; color:inherit }
+.level-packs summary { list-style:none; cursor:pointer; touch-action:manipulation }
+.level-packs summary::-webkit-details-marker { display:none }
+.level-packs summary:focus-visible { outline:2px solid #f4d18e; outline-offset:-3px }
+.level-packs summary::after {
+  content:"";
+  width:7px;
+  height:7px;
+  flex:0 0 7px;
+  border: solid #e6ca8d;
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);
+  margin:0 2px 3px 0;
+}
+.level-packs details[open] > summary::after { transform:rotate(225deg); margin:4px 2px 0 0 }
+.level-packs summary b, .level-packs .level-pack__section summary span {
+  color:#f6dfa7;
+  padding:3px 8px;
+  border-radius:9px;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  background:#e6c46e14;
+}
+.level-packs .level-pack__section { margin:0 14px; border-top:var(--level-rule) }
+.level-packs div.level-pack__section { padding-top:8px }
+.level-packs div.level-pack__section > span { color:#eac67e; font-size:12px }
+.level-packs .level-pack__section summary { display:flex; gap:12px; align-items:center; min-height:44px }
+.level-packs .level-pack__section summary span { margin-left:auto }
+.level-packs .level-pack ul { padding:0 0 10px 0; margin:0; list-style:none; display:grid; gap:4px }
+.level-packs .level-pack li { color:#ccd7d3; font-size:13px; padding:4px 0 }
+.level-packs .level-pack__images { display:grid; gap:5px; width:27%; max-width:110px }
+.level-packs .level-pack__images img { display:block; object-fit:contain; height:44px; width:100% }
+.level-packs [data-level-pack=transport] { background:linear-gradient(115deg,#124b40,#12282b) }
+.level-packs [data-level-pack=transport] img { height:60px }
+.level-packs [data-level-pack=workshop] { background:#ffffff04; border-style:dashed }
+.level-packs [data-level-pack=workshop] .level-pack__copy strong { color:#b8c5c8; font-size:13px; font-weight:400 }

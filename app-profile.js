@@ -1114,7 +1114,7 @@ function profileRenderLevelRewards(status) {
     });
   }
   if(typeof window.pokerMountProfileCups === "function")window.pokerMountProfileCups(block);
-  var dialogOpen = !!block.querySelector("dialog[open]");
+  var currentDialog = block.querySelector("dialog[open]");
   var level = Math.max(0, Number(status && status.level) || 0);
   block.hidden = level < 1;
   if (block.hidden) return;
@@ -1125,37 +1125,31 @@ function profileRenderLevelRewards(status) {
     return;
   }
   var selected = profileLevelRewardsSelected > level ? Math.min(100, profileLevelRewardsSelected) : level + 1;
+  // Asynchronous catalogue and raffle refreshes should keep the reader's place.
+  var sameLevel = currentDialog && currentDialog.dataset.level === String(selected);
+  var offset = sameLevel ? currentDialog.scrollTop : 0;
+  function disclosureKey(node) {
+    return JSON.stringify([node.closest("[data-level-pack]").dataset.levelPack, node.dataset.part]);
+  }
+  var expanded = sameLevel ? Array.from(currentDialog.querySelectorAll(".level-packs details[open]"), disclosureKey) : [];
   var garage = window.PokerGarage;
-  var rewards = garage ? garage.catalog({level: level}).filter(function (item) {
-    return item.metric === "level" && item.target === selected && garage.curatedWardrobeItem(item) &&
-      (garage.characterFields.indexOf(item.kind) >= 0 || item.id !== garage.defaults[item.kind]);
-  }) : [];
-  var finishes = {20:"Подсветка входной галереи",40:"Латунная отделка галереи",60:"Золочёные колонны",80:"Световые акценты фасада",100:"Подсветка гаражного портала"};
-  var categories = [
-    {title:"Отделка виллы",items:finishes[selected]?[{category:"Отделка",title:finishes[selected]}]:[],games:true,finish:true},
-    {title:"Самокат", items:window.PokerScooter?window.PokerScooter.rewards(selected):[], scooter:true},
-    {title:"Велосипед", items:window.PokerBicycle?window.PokerBicycle.rewards(selected):[], bicycle:true},
-    {title:"Личные вещи", items:rewards.filter(function (item) { return garage.characterFields.indexOf(item.kind) >= 0; })},
-    {title:"Машины", items:rewards.filter(function (item) { return garage.characterFields.indexOf(item.kind) < 0; })},
-    {title:"Нарды / шахматы / бильярд", items:(profileLevelRewardsGameItems || []).filter(function (item) {
-      return item.level === selected;
-    }), games:true}
-  ];
-  var categoriesHtml = categories.filter(function (category) {
-    return category.items.length > 0 || (category.games && !category.finish && profileLevelRewardsGameItems === null);
-  }).map(function (category) {
-    return '<h4>' + category.title + '</h4>' + (category.items.length ?
-      '<ul class="profile-level-rewards__items">' + category.items.map(function (item) {
-        return '<li><small>' + profileEscapeHtml(category.scooter ? window.PokerScooter.groups[item.kind] : category.bicycle ? window.PokerBicycle.groups[item.kind] : category.games ? item.category : garage.groups[item.kind] || item.kind) +
-          '</small><strong>' + profileEscapeHtml(item.title) + '</strong></li>';
-      }).join('') + '</ul>' : '<p class="profile-level-rewards__note">' +
-        (category.games && profileLevelRewardsGameItems === null ? 'Каталог игрового оформления пока недоступен.' :
-          'На этом уровне новых предметов в этой категории нет.') + '</p>');
-  }).join('');
+  var inventory = (profileLevelRewardsGameItems || []).slice();
+  [[window.PokerBicycle,"Велосипед"],[window.PokerScooter,"Самокат"]].forEach(function (pair) {
+    if (!pair[0]) return;
+    var names = pair[0].rewards(selected).map(function (item) { return item.title; });
+    if (names.length) inventory.push({level:selected,title:pair[1],names:names});
+  });
+  var categoriesHtml = '';
+  if (garage && garage.levelSummary) {
+    var summary = garage.levelSummary(selected - 1,selected,inventory);
+    categoriesHtml = garage.levelCardsHtml(summary,true);
+  } else {
+    categoriesHtml = '<p class="profile-level-rewards__note">Загружаем каталог наград…</p>';
+  }
+  if (profileLevelRewardsGameItems === null) {
+    categoriesHtml += '<p class="profile-level-rewards__note">Каталог игрового оформления пока недоступен.</p>';
+  }
   var access = [];
-  if (selected === 3) access.push("Самокат · новый транспорт и улучшения до 12-го уровня");
-  if (selected === 7) access.push("Skyboard · летающий скейт в гараже");
-  if (selected === 12) access.push("Машина МанкиCar Two ACES и базовая комплектация");
   if (selected === 10) {
     access.push("Переводы между игроками");
     access.push("Бонус 300 ₽ за 7 дней круток без билета в «Раздаче дня»");
@@ -1192,20 +1186,27 @@ function profileRenderLevelRewards(status) {
   for (var target = level + 1; target <= 100; target++) {
     options += '<option value="' + target + '"' + (target === selected ? ' selected' : '') + '>Уровень ' + target + (target === level + 1 ? ' · следующий' : '') + '</option>';
   }
-  var detailsHtml = raffleAccessHtml + '<span class="profile-level-rewards__kicker">ВАШ ПРОГРЕСС</span>' +
+  var detailsHtml = '<span class="profile-level-rewards__kicker">ВАШ ПРОГРЕСС</span>' +
     '<h3>' + (selected === level + 1 ? 'На следующем уровне' : 'На уровне ' + selected) + '</h3>' +
     '<label>Посмотреть уровень <select data-level-rewards-select>' + options + '</select></label>' + progress +
     (access.length ? '<h4>Новые доступы</h4><ul>' + access.map(function (text) {
       return '<li>' + profileEscapeHtml(text) + '</li>';
     }).join('') + '</ul><p class="profile-level-rewards__note">Для каждого бонуса действуют его условия получения.</p>' : '') +
-    categoriesHtml +
+    categoriesHtml + raffleAccessHtml +
     '<p class="profile-level-rewards__note">Вещи открываются при достижении указанного уровня. Розыгрыши показаны из текущего списка. Участие требует выполнения условий на карточке розыгрыша.</p>';
   block.innerHTML = '<button type="button" class="profile-level-rewards__strip" data-level-rewards-open>' +
     '<span>Уровень <strong>' + (level + 1) + '</strong></span><span>Награды за<br>уровень&nbsp;<b aria-hidden="true">→</b></span></button>' +
-    '<dialog class="profile-level-rewards__dialog" aria-label="Награды и доступы по уровням">' +
+    '<dialog class="profile-level-rewards__dialog" data-level="' + selected + '" aria-label="Награды и доступы по уровням">' +
     '<button type="button" class="profile-level-rewards__close" data-level-rewards-close aria-label="Закрыть">×</button>' +
     detailsHtml + '</dialog>';
-  if (dialogOpen) block.querySelector("dialog").showModal();
+  if (currentDialog) {
+    var nextDialog = block.querySelector("dialog");
+    nextDialog.querySelectorAll(".level-packs details").forEach(function (node) {
+      if (expanded.indexOf(disclosureKey(node)) !== -1) node.open = true;
+    });
+    nextDialog.showModal();
+    nextDialog.scrollTop = offset;
+  }
 }
 
 function profilePublicShowcaseApplyStatus(status) {

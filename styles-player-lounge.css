@@ -1406,3 +1406,20 @@
   background:#102a20; color:#ffe3a5; font:700 14px/1.2 system-ui,sans-serif;
   pointer-events:auto;
 }
+
+.garage-collection > p { font-size:13px; color:#c1ceca; margin:4px 0 16px }
+.garage-level-group { text-align:left; border-top:1px solid #e6c46e29 }
+.garage-level-group > summary {
+  cursor:pointer; padding:13px 0; font-size:15px; font-weight:650; color:#f3d9a1;
+}
+.garage-collection .garage-level-group > .garage-reward-slot {
+  position:static; display:flex; justify-content:space-between; align-items:center;
+  text-align:left; width:100%; min-height:44px; gap:8px; padding:10px 4px; font-size:14px;
+  color:#e7efec; border-top:1px solid #dcbf771a;
+}
+.player-hall-dialog .garage-workshop--wardrobe.garage-workshop--fitted .garage-customizer-layout[data-category=character] > .garage-categories button[data-wardrobe-archive] {
+  flex:0 0 auto; width:auto; align-self:center; font:600 12px/1 system-ui,sans-serif;
+  padding:0 9px; min-height:0; height:100%; border-radius:9px; background:#fff1; color:#e6d3ac;
+  border:1px solid #edd48b33; cursor:pointer;
+  &[aria-pressed=true] { color:#211708; background:#edcf8b }
+}
