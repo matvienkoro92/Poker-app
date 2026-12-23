@@ -506,8 +506,7 @@ const clubMilestones={
 for(const item of items)if(item.metric==='level'&&clubMilestones[item.key])item.target=Math.min(item.target,clubMilestones[item.key]);
 // Descriptive data and catalogue cards use the same final thresholds.
 for(const [id,d]of Object.entries(ringDesigns))d[1]=items.find(i=>i.kind==='ring'&&i.id===id).target;
-// The old keys and level gates remain valid, including for pieces that were
-// unlocked but never worn. Only the new designs appear on the reward track.
+// Preserve the original thresholds for the server-side entitlement snapshot.
 const studioAccessories=[
  ['ring','goldAces','onyxLine','Оникс · Серебряная линия','#393f4a'],
  ['bracelet','braceletGoldCuff','braceletCircuit','Титан · Кобальт','#779bd2'],
@@ -520,6 +519,7 @@ const archivedJewelry=new Set();
 for(const [kind,old,id,title,color] of studioAccessories){
  const previous=items.find(i=>i.kind===kind&&i.id===old);
  archivedJewelry.add(previous.key);
+ previous.metric='legacy';
  const target=previous.target;
  if(kind==='ring'){
   ringDesigns[id]=[title,target,color,'studio'];
@@ -529,6 +529,7 @@ for(const [kind,old,id,title,color] of studioAccessories){
 }
 // Earlier variants stay on the main rail until their near match is usable.
 // Sets and saved outfits always refer to the original, individually wearable IDs.
+const legacyJewelry=items.filter(i=>archivedJewelry.has(i.key));
 const wardrobeAlternates=new Map([
  ['suit:acesGoldTank','suit:poker21BlackTank'],
  ['suit:charcoalHoodie','suit:balenciagaUrbanHoodie'],
@@ -537,9 +538,10 @@ const wardrobeAlternates=new Map([
  ['pants:graphiteJoggers','pants:nikeClubJoggers']
 ].map(([key,replacement])=>[key,items.find(i=>i.key===replacement).target]));
 function archivedWardrobeItem(i,level){
+ if(archivedJewelry.has(i.key))return i.unlocked===true;
  if(i.metric!=='level'||i.target>level)return false;
  const replacementLevel=wardrobeAlternates.get(i.key);
- return archivedJewelry.has(i.key)||(replacementLevel!==undefined&&level>=replacementLevel);
+ return replacementLevel!==undefined&&level>=replacementLevel;
 }
 for(const [kind,table]of [['glassTint',glassTints],['steering',steeringDesigns],['headlights',streetHeadlights]])for(const [id,d]of Object.entries(table))d.target=items.find(i=>i.kind===kind&&i.id===id).target;
 for(const [id,piece]of Object.entries(summerPieces))piece[3]=items.find(i=>i.kind===piece[0]&&i.id===id).target;
@@ -768,7 +770,7 @@ function loadHairPreviewSource(){
  if(!hairPreviewSourcePromise)hairPreviewSourcePromise=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>{hairPreviewSourcePromise=null;reject(Error('Не удалось загрузить примерку причёски'));};im.src='./assets/player-hall/standing-monkey-realistic-v4.webp';});
  return hairPreviewSourcePromise;
 }
-function paintHairPreview(canvas,hair,glasses){
+function paintHairPreview(canvas,hair,glasses,onError=()=>{}){
  const look={...defaults,hair,glasses:glasses||defaults.glasses};
  Promise.all([loadHairPreviewSource(),loadWardrobe({hair,glasses:look.glasses})]).then(([source])=>{
   if(!canvas.isConnected)return;
@@ -780,7 +782,7 @@ function paintHairPreview(canvas,hair,glasses){
   const mask=x.createRadialGradient(256,210,165,256,210,302);
   mask.addColorStop(0,'black');mask.addColorStop(.78,'black');mask.addColorStop(1,'transparent');
   x.globalCompositeOperation='destination-in';x.fillStyle=mask;x.fillRect(0,0,512,512);
- }).catch(()=>{});
+ }).catch(onError);
 }
 // Catalog thumbnails use a straight men's cut; fitted panels on the hero stay intact.
 function tankThumbnailArt(art,id){
@@ -791,7 +793,7 @@ function tankThumbnailArt(art,id){
  for(let y=0;y<h;y++){const row=bounds(y);if(!row.width)continue;const progress=y/h,straight=chest*(1-.04*Math.max(0,(progress-.36)/.64));const scale=progress<.32?1.08:progress<.4?1.08+(straight/row.width-1.08)*(progress-.32)/.08:straight/row.width;const width=w*Math.min(1.3,scale);ctx.drawImage(art,0,y,w,1,(out.width-width)/2,y,width,1);}
  wardrobeCrops.set(key,out);return out;
 }
-function paintWardrobePreview(canvas,kind,look){if(kind==='hair'){paintHairPreview(canvas,look.hair,look.glasses);return true;}if((!fashionRows[kind]&&kind!=='carry')||fashionIndex(kind,look[kind])<0&&look[kind]!=='none')return false;const paint=()=>{if(!canvas.isConnected)return;canvas.width=canvas.height=512;const x=canvas.getContext('2d');if(look[kind]==='none'){x.fillStyle='#acb8c1';x.textAlign='center';x.font='28px Arial';x.fillText(item(kind,'none').title,256,265);return;}let art=kind==='ring'?ringArt(look[kind]):kind==='necklace'?necklaceArt(look[kind],look.patchText):fashionArt(kind,look[kind]);if(kind==='suit'&&fittedTankIds.has(look[kind]))art=tankThumbnailArt(art,look[kind]);if(!art)return;const scale=Math.min(450/art.width,450/art.height);x.drawImage(art,(512-art.width*scale)/2,(512-art.height*scale)/2,art.width*scale,art.height*scale);};loadWardrobe({[kind]:look[kind]}).then(paint).catch(()=>{});return true;}
+function paintWardrobePreview(canvas,kind,look,onError=()=>{}){if(kind==='hair'){paintHairPreview(canvas,look.hair,look.glasses,onError);return true;}if((!fashionRows[kind]&&kind!=='carry')||fashionIndex(kind,look[kind])<0&&look[kind]!=='none')return false;const paint=()=>{if(!canvas.isConnected)return;canvas.width=canvas.height=512;const x=canvas.getContext('2d');if(look[kind]==='none'){x.fillStyle='#acb8c1';x.textAlign='center';x.font='28px Arial';x.fillText(item(kind,'none').title,256,265);return;}let art=kind==='ring'?ringArt(look[kind]):kind==='necklace'?necklaceArt(look[kind],look.patchText):fashionArt(kind,look[kind]);if(kind==='suit'&&fittedTankIds.has(look[kind]))art=tankThumbnailArt(art,look[kind]);if(!art){onError();return;}const scale=Math.min(450/art.width,450/art.height);x.drawImage(art,(512-art.width*scale)/2,(512-art.height*scale)/2,art.width*scale,art.height*scale);};loadWardrobe({[kind]:look[kind]}).then(paint).catch(onError);return true;}
 const footwearFits=new WeakMap();
 function footwearFit(art){if(!art.getContext){const cached=wardrobeCrops.get('foot-canvas:'+art.src);if(cached)return footwearFit(cached);const c=document.createElement('canvas');c.width=art.naturalWidth;c.height=art.naturalHeight;c.getContext('2d').drawImage(art,0,0);wardrobeCrops.set('foot-canvas:'+art.src,c);return footwearFit(c);}if(footwearFits.has(art))return footwearFits.get(art);const d=art.getContext('2d').getImageData(0,0,art.width,art.height).data,half=art.width/2,feet=[];for(let foot=0;foot<2;foot++){let left=art.width,right=0,top=art.height,bottom=0;for(let y=0;y<art.height;y++)for(let x=Math.ceil(foot*half);x<Math.floor((foot+1)*half);x++)if(d[(y*art.width+x)*4+3]>40){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}let sum=0,count=0;for(let y=top;y<top+(bottom-top)*.18;y++)for(let x=left;x<=right;x++)if(d[(y*art.width+x)*4+3]>80){sum+=x;count++;}feet.push({left,top,width:right-left+1,height:bottom-top+1,ankle:count?sum/count:(left+right)/2});}footwearFits.set(art,feet);return feet;}
 // Each tank owns three separately drawn fits; panel artwork is never stretched between physiques.
@@ -1329,14 +1331,16 @@ c.drawImage(art,64,35,130,115,-16,-16,32,28);c.shadowBlur=0;
 c.strokeStyle=silver?'#e9f2f780':'#ffe6aa80';c.lineWidth=.45;c.beginPath();c.moveTo(-8,2);c.quadraticCurveTo(-3,7,5,5);c.stroke();c.restore();}}}if(look.necklace!=='none'){const art=necklaceArt(look.necklace,look.patchText);c.save();if(standing){const worn=document.createElement('canvas');worn.width=1024;worn.height=1536;const nx=worn.getContext('2d');const nw=look.necklace==='clubScarf'?296:themedPieces.has(look.necklace)&&!['enduro','garden','fisherman'].includes(themedPieces.get(look.necklace).outfit)?155:230;nx.shadowColor='#130b0870';nx.shadowBlur=2;nx.shadowOffsetY=3;nx.drawImage(art,512-nw/2,look.necklace==='clubScarf'?217:263,nw,look.necklace==='clubScarf'?368:nw);nx.shadowBlur=0;nx.shadowColor='transparent';nx.shadowOffsetY=0;nx.globalCompositeOperation='destination-out';nx.beginPath();nx.moveTo(375,0);nx.lineTo(644,0);nx.lineTo(654,180);nx.bezierCurveTo(642,224,610,247,544,296);nx.quadraticCurveTo(514,310,484,295);nx.bezierCurveTo(443,277,385,220,370,183);nx.closePath();nx.fill();nx.globalCompositeOperation='destination-in';const fade=nx.createLinearGradient(0,264,0,300);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');nx.fillStyle=fade;nx.fillRect(0,0,1024,1536);c.drawImage(worn,0,0);}else{c.translate(490,322);c.rotate(-.18);c.drawImage(art,-87,-35,174,174);}c.restore();}c.restore();}
 
 const defaults={carry:'none',chassis:'classic',wheelColor:'',hair:'hairNatural',body:'bodySlim',hat:'none',glassTint:'original',glasses:'none',watch:'none',ring:'none',bracelet:'none',gloves:'none',belt:'none',necklace:'none',brakes:'stock',nitrous:'none',seat:'none',pedals:'classic',tow:'none',vinyl:'none',vinylText:'',windshield:'none',headlights:'classic',fenders:'none',spoiler:'none',mirrors:'none',frontBumper:'none',rearBumper:'none',sideSkirts:'none',suspension:'standard',steering:'classic',turbine:'classic',exhaust:'classic',badge:'none',badges:[],paint:'classic',wheels:'classic',wheelSize:'standard',tyreWidth:'standard',tyres:'standard',light:'cyan',helmet:'none',visor:'open',suit:'none',pants:'boxers',trim:'classic',upholstery:'classic',cards:'tens',chips:'classic',patch:'none',patchText:'',shoes:'none',number:'А217КМ',region:'54',target:'wheels:silver'};
-function stats(s){return {...Object.fromEntries(['best','runs','chips','level','prizeTotal'].map(k=>[k,Math.max(0,Math.floor(Number(s&&s[k])||0))])),earnedHonors:Array.isArray(s&&s.earnedHonors)?s.earnedHonors.filter(id=>/^(month:\d{2}\.\d{4}|year:\d{4})$/.test(id)):[],earnedBadges:Array.isArray(s&&s.earnedBadges)?s.earnedBadges.filter(id=>badgeDefinitions.some(b=>b[0]===id)):[]};}
+function stats(s){return {legacyJewelry:Array.isArray(s?.legacyJewelry)?s.legacyJewelry.filter(k=>archivedJewelry.has(k)):[],...Object.fromEntries(['best','runs','chips','level','prizeTotal'].map(k=>[k,Math.max(0,Math.floor(Number(s&&s[k])||0))])),earnedHonors:Array.isArray(s&&s.earnedHonors)?s.earnedHonors.filter(id=>/^(month:\d{2}\.\d{4}|year:\d{4})$/.test(id)):[],earnedBadges:Array.isArray(s&&s.earnedBadges)?s.earnedBadges.filter(id=>badgeDefinitions.some(b=>b[0]===id)):[]};}
 // Display server-saved equipment consistently; unlock checks remain in normalize(..., true) on save.
-function savedLoadout(value,s){const out=normalize(value,{...stats(s),level:100});out.roadLevel=s?.level??value?.roadLevel??0;if(value?.villaJewels)out.villaJewels=value.villaJewels;
+function savedLoadout(value,s){const out=normalize(value,{...stats(s),level:100,legacyJewelry:legacyJewelry.map(i=>i.key)});out.roadLevel=s?.level??value?.roadLevel??0;if(value?.villaJewels)out.villaJewels=value.villaJewels;
  if(value?.villaKit)out.villaKit=value.villaKit;
  if(value?.honorGear)out.honorGear={...value.honorGear};
  if(Number.isSafeInteger(value?.outfitCups))out.outfitCups=value.outfitCups;
  return applyVillaLook(out);}
-function catalog(s){s=stats(s);return items.map(i=>i.metric==='honor'?{...i,value:s.earnedHonors.filter(id=>id.startsWith(i.honor)).length,unlocked:s.earnedHonors.some(id=>id.startsWith(i.honor)),condition:i.kind==='ring'?'Награда «Игрок месяца»':'Награда «Чемпион года»'}:i.metric==='achievement'?{...i,value:s.earnedBadges.includes(i.achievement)?1:0,unlocked:s.level>=CAR_UNLOCK_LEVEL&&s.earnedBadges.includes(i.achievement)}:({...i,value:s.level,unlocked:s.level>=i.target,condition:i.target===0?'Бесплатно · доступно сразу':s.level>=i.target?'Открыто на уровне '+i.target:'Откроется на уровне '+i.target}));}
+function catalog(s){s=stats(s);return items.map(i=>archivedJewelry.has(i.key)?
+ {...i,unlocked:s.legacyJewelry.includes(i.key),value:s.level,condition:'Архивная награда',legacy:true}:
+ i.metric==='honor'?{...i,value:s.earnedHonors.filter(id=>id.startsWith(i.honor)).length,unlocked:s.earnedHonors.some(id=>id.startsWith(i.honor)),condition:i.kind==='ring'?'Награда «Игрок месяца»':'Награда «Чемпион года»'}:i.metric==='achievement'?{...i,value:s.earnedBadges.includes(i.achievement)?1:0,unlocked:s.level>=CAR_UNLOCK_LEVEL&&s.earnedBadges.includes(i.achievement)}:({...i,value:s.level,unlocked:s.level>=i.target,condition:i.target===0?'Бесплатно · доступно сразу':s.level>=i.target?'Открыто на уровне '+i.target:'Откроется на уровне '+i.target}));}
 function parsePlate(number,region='54'){const latin={A:'А',B:'В',E:'Е',K:'К',M:'М',H:'Н',O:'О',P:'Р',C:'С',T:'Т',Y:'У',X:'Х'};let n=String(number).toUpperCase().replace(/\s/g,'').replace(/[ABEKMHOPCTYX]/g,c=>latin[c]);if(/^\d{1,3}$/.test(n))n='А'+n.padStart(3,'0')+'КМ';const r=String(region);return /^[АВЕКМНОРСТУХ]\d{3}[АВЕКМНОРСТУХ]{2}$/.test(n)&&n.slice(1,4)!=='000'&&/^\d{2,3}$/.test(r)&&Number(r)>0?{number:n,region:r}:null;}
 function plateLevel(number){const p=parsePlate(number);if(!p)return 0;const d=p.number.slice(1,4),letters=p.number[0]+p.number.slice(4);let level=CAR_UNLOCK_LEVEL;if(d[0]===d[2])level=Math.max(level,10);if(d.endsWith('00'))level=Math.max(level,20);if(letters[0]===letters[1]&&letters[1]===letters[2])level=Math.max(level,30);if(/^(\d)\1\1$/.test(d))level=Math.max(level,50);if(['001','007'].includes(d)||['АМР','ЕКХ','СКР'].includes(letters))level=Math.max(level,75);if(d==='777'&&letters[0]===letters[1]&&letters[1]===letters[2])level=100;return level;}
 function plateAvailability(number,region,level){
@@ -1481,6 +1485,59 @@ function levelSummary(from,to,inventory=[],options={}){
  for(const c of ordered)if(rank(c)>=0)c.parts.sort((a,b)=>partOrder.indexOf(a.label)-partOrder.indexOf(b.label));
  return {cards:ordered,look:looks.at(-1)?.id,
   workshop:pack({id:'workshop',title:'Мастерская',parts:automatic})};
+}
+
+// Pick a focal reward without changing the inventory. Only one item per
+// equipment slot can be tried at a time. Multi-level receipts retain every item.
+function levelPresentation(from,to,summary){
+ const list=garageRewards({level:to});
+ const prominent=i=>i.outfit||['ring','bracelet','vehicle','watch','chassis'].includes(i.kind);
+ if(!summary.cards.length){
+  const next=list.find(i=>i.target>to&&prominent(i))||list.find(i=>i.target>to);
+  return {variant:'progress',level:to,count:summary.workshop.count,next};
+ }
+ const unlocked=list.filter(i=>i.target>from&&i.target<=to);
+ const milestone=[100,75,50,25].find(n=>n>from&&n<=to);
+ const outfit=unlocked.find(i=>i.outfit===summary.look&&i.outfit);
+ const jewels=unlocked.filter(i=>i.kind==='ring'||i.kind==='bracelet');
+ const latest=jewels.at(-1)?.target;
+ const choices=jewels.filter(i=>i.target===latest);
+ const model=unlocked.find(i=>i.kind==='vehicle'&&i.target===milestone)||
+  unlocked.find(i=>i.kind==='chassis'&&i.target===milestone)||
+  unlocked.filter(i=>i.kind==='vehicle').at(-1)||
+  (from<12&&to>=12?{id:'classic',kind:'chassis',target:12,title:'МанкиCar Two Aces'}:null);
+ const garment=unlocked.filter(i=>characterFields.includes(i.kind)&&!i.outfit&&
+   !['ring','bracelet','patch'].includes(i.kind));
+ const piece=garment.find(i=>i.kind==='watch'&&i.target===to)||garment.at(-1);
+ const wearable=choices[0]||(!outfit?piece:null);
+ const focus=wearable?.kind||(outfit?'outfits':'');
+ const primary=milestone&&model||choices[0]||outfit||piece||model;
+ return {variant:milestone?'milestone':'prize',level:to,from,milestone,
+   primary,model,outfit,choices,wearable,focus};
+}
+function previewLevelReward(value,stats,plan){
+ const original={...defaults,...value};
+ const catalogItems=catalog(stats);
+ const outfit=plan.outfit&&themedOutfits.find(o=>o.id===plan.outfit.outfit&&o.level<=stats.level);
+ const next=outfit?outfitLoadout(original,outfit.id):original;
+ const item=plan.wearable&&catalogItems.find(i=>i.key===plan.wearable.key);
+ if(item?.unlocked&&characterFields.includes(item.kind)){
+  next[item.kind]=item.id;
+  if(item.kind==='helmet')next.hat='none';
+  if(['hair','hat','glasses'].includes(item.kind))next.helmet='none';
+  if(item.kind==='hair')next.hat='none';
+  if(item.kind==='ring')next.gloves='none';
+  if(item.kind==='ring'||item.kind==='bracelet'){
+   if(next.honorGear?.[item.kind])next.honorGear={...next.honorGear,[item.kind]:false};
+   if(next.villaJewels){
+    const jewels={...next.villaJewels};
+    if(item.kind==='ring')jewels.ring=null;
+    else if(jewels.arms)jewels.arms=[[],jewels.arms[1]||[]];
+    next.villaJewels=jewels;
+   }
+  }
+ }
+ return next;
 }
 
 function levelCardsHtml(summary,withWorkshop=false){
@@ -2637,4 +2694,4 @@ function portraitApi(){
 }
 // END shared catalog implementation
 if(typeof POKER_PORTRAIT_ONLY!=='undefined'&&POKER_PORTRAIT_ONLY)return portraitApi();
-return {grandArt,weeklyFrame,weeklyRing,loadWeeklyAtlas,repeatArt,roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,paintHandPreview,groups,items,defaults,stats,catalog,normalize,archivedWardrobeItem,garageRewards,levelImage,levelSummary,levelCardsHtml,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
+return {grandArt,weeklyFrame,weeklyRing,loadWeeklyAtlas,repeatArt,roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,paintHandPreview,groups,items,defaults,stats,catalog,normalize,legacyJewelry,archivedWardrobeItem,garageRewards,levelImage,levelSummary,levelPresentation,previewLevelReward,levelCardsHtml,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});

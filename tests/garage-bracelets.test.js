@@ -4,15 +4,16 @@ const G=require('../app-garage-catalog');
 const garage=require('../lib/player-garage');
 
 test('right wrist bracelets survive character saves alongside other jewelry',()=>{
+ const stats={level:100,legacyJewelry:G.legacyJewelry.map(i=>i.key)};
  const ids=['braceletGoldCuff','braceletSilverCuff','braceletGoldChain','braceletSilverChain','none'];
  for(const bracelet of ids){
   const saved=garage.chooseScoped({...G.defaults,bracelet,watch:'roseDress',ring:'clubSignet'},
-   {stats:{level:100}},{paint:'ruby'},'character');
+   {stats},{paint:'ruby'},'character');
   assert.equal(saved.bracelet,bracelet);
   assert.equal(saved.watch,'roseDress');
   assert.equal(saved.ring,'clubSignet');
   assert.equal(saved.paint,'ruby');
-  assert.equal(G.normalize(saved,{level:100}).bracelet,bracelet);
+  assert.equal(G.normalize(saved,stats).bracelet,bracelet);
  }
 });
 

@@ -291,6 +291,19 @@ function updateSave(){
  if(reset)reset.disabled=pending||!changed();
  save.textContent=pending?'Сохраняем…':lock?'🔒 '+condition(lock):invalid?'Проверьте надпись':'Сохранить';
 }
+// An entry award starts a fitting, never a save. Keep the original loadout
+// so cancelling, switching sets and reverting work just like a manual fitting.
+root.previewLevelReward=plan=>{
+ if(!self||pending||category!=='character'||kind!==plan.focus)return;
+ if(plan.outfit)outfitBefore=Object.fromEntries(G.characterFields.map(k=>[k,original[k]]));
+ draft=G.previewLevelReward(original,stats,plan);
+ filterMode='all';clothingType='';outfitPage='outfits';watchDetail=true;
+ notice='Примерка · изменения ещё не сохранены';
+ render();
+ const choice=plan.wearable?.key||'outfits:'+plan.outfit?.outfit;
+ const selectedButton=Array.from(root.querySelectorAll('[data-choice]')).find(el=>el.dataset.choice===choice);
+ selectedButton?.scrollIntoView({block:'nearest',inline:'center'});
+};
 function trySet(set){
  if(!self||pending)return;
  Object.assign(draft,set.pieces);

@@ -683,17 +683,188 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       const summary=garage.levelSummary(old.level,now.level,source.collections.levelInventory,{
         catalog:source.garage.catalog,grants:source.collections.grants,admin:source.adminGameAccess
       })
-      // A workshop-only transition deliberately creates no dialog. checkPrizes
-      // still acknowledges its snapshot and preserves simultaneous wins.
-      if(summary.cards.length){
-        const look=garage.themedOutfits.find(o=>o.id===summary.look)
-        const caption=look?'Новый образ · '+look.title:old.level+1===now.level?'Новые награды':'Награды за уровни '+(old.level+1)+'–'+now.level
-        const accessories=summary.cards.find(card=>card.id==='studio')
-        const focus=look?'outfits':accessories?.focus||''
-        list.push({title:'Уровень '+now.level,caption,level:true,look:summary.look,focus,summary})
-      }
+      const plan=garage.levelPresentation(old.level,now.level,summary)
+      list.push({level:true,summary,plan})
     }
     return list
+  }
+  function levelChip(){
+    return '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">'+
+      '<circle cx="50" cy="50" r="44" stroke-width="7" stroke-dasharray="14 20.56" stroke-dashoffset="7"/>'+
+      '<circle cx="50" cy="50" r="37" stroke-width="1.5"/></svg>'
+  }
+  function showLevelProgress(plan,host){
+    if(!host?.append)return
+    host.querySelector?.('.level-brief')?.remove()
+    const brief=document.createElement('aside')
+    brief.className='level-brief'
+    brief.setAttribute('role','status')
+    const {next,count}=plan
+    const unit=count%10===1&&count%100!==11?'улучшение':
+      count%10>=2&&count%10<=4&&(count%100<12||count%100>14)?'улучшения':'улучшений'
+    const image=next&&window.PokerGarage.levelImage(next)
+    brief.innerHTML=`<div class="level-badge">${levelChip()}<b>${plan.level}</b></div>
+      <div class="level-brief-copy"><strong>Новый уровень</strong><span>${count} ${unit} в мастерской</span></div>
+      ${next?`<div class="level-coming">${image?`<img src="${esc(image)}" alt="">`:''}<span>${next.target} ур.</span><b>${esc(next.title)}</b></div>`:''}
+      <i aria-hidden="true"></i>`
+    host.append(brief)
+    setTimeout(()=>brief.remove(),4600)
+  }
+  function levelSparkles(){
+    return Array.from({length:32},(_,i)=>`<i style="left:${(i*67+11)%100}%;top:${(i*37+7)%95}%;animation-delay:-${(i*13)%31/10}s;--size:${i%4+2}px"></i>`).join('')
+  }
+  function levelStage(plan){
+    const special=plan.variant==='milestone'
+    const arches=Array.from({length:5},(_,i)=>`<path d="M${13+i*11} 300V189Q${13+i*11} ${54+i*7} 210 ${10+i*8}Q${407-i*11} ${54+i*7} ${407-i*11} 189V300" opacity="${.75-i*.115}"/>`).join('')
+    const rays=Array.from({length:31},(_,i)=>`<path d="M210 297L${Math.round(210+350*Math.cos(i*Math.PI/30))} ${Math.round(297-350*Math.sin(i*Math.PI/30))}" />`).join('')
+    return `<div class="level-scene ${special?'level-grand':''}">
+      <svg class="level-vault" viewBox="0 0 420 340" preserveAspectRatio="none" aria-hidden="true">
+        <g stroke="currentColor" fill="none" stroke-width=".8"><g opacity=".26">${rays}</g>${arches}
+        <path d="M0 292H420M0 298H420" opacity=".6"/></g>
+      </svg><div class="level-sparks" aria-hidden="true">${levelSparkles()}</div>
+      <div class="level-plinth"></div><div class="level-art"></div>
+    </div>`
+  }
+  function levelArt(stage,plan,garage){
+    const G=window.PokerGarage
+    const jewel=plan.wearable&&['ring','bracelet'].includes(plan.wearable.kind)
+    const car=plan.model
+    const modelFirst=plan.variant==='milestone'||!plan.focus
+    const withModel=!!car&&(modelFirst||!!plan.outfit)
+    stage.classList.toggle('has-model',withModel)
+    stage.classList.toggle('has-look',!!plan.outfit)
+    const add=(name,src)=>{
+      const img=document.createElement('img')
+      img.className='level-art-'+name;img.alt=''
+      img.onerror=()=>{img.remove();stage.classList.add('art-unavailable')}
+      img.onload=()=>img.classList.add('is-ready')
+      stage.append(img);img.src=src
+      if(img.complete&&img.naturalWidth)img.classList.add('is-ready')
+    }
+    const modelImage=car&&G.levelImage(car)
+    if(withModel&&modelImage)add('model',modelImage)
+    if(jewel)add(plan.outfit?'inset':'jewel',G.levelImage(plan.wearable))
+    // Use the already loaded catalogue, including on a cold launch before
+    // app-garage-workshop has been requested. This never changes the saved look.
+    if(plan.outfit||(!jewel&&plan.wearable)){
+      const clean={...G.defaults,...garage.loadout,villaKit:undefined,villaJewels:undefined,honorGear:undefined}
+      const look=G.previewLevelReward(clean,garage.stats,plan)
+      const slot=plan.wearable?.kind
+      // Small accessories disappear at character scale. Reuse the wardrobe
+      // artwork at display size, keeping full-body previews for outfits.
+      if(!plan.outfit&&!withModel&&['watch','necklace','shoes','hat','carry','helmet','hair'].includes(slot)){
+        if(slot==='helmet'){
+          const helmet=G.loadHelmet(true,look.visor,true,look.helmet)
+          if(helmet?.src){add('jewel',helmet.src);return}
+        }else{
+          const canvas=document.createElement('canvas')
+          canvas.className='level-art-jewel is-ready'
+          stage.append(canvas)
+          const unavailable=()=>{
+            canvas.remove()
+            stage.classList.add('art-unavailable')
+          }
+          if(G.paintWardrobePreview(canvas,slot,look,unavailable))return
+          canvas.remove()
+        }
+      }
+      const image=G.wardrobeImage('body',look.body)
+      Promise.all([G.loadWardrobe(look),image.decode(),
+        look.helmet!=='none'?G.loadHelmet(true,look.visor,true,look.helmet)?.decode():null]).then(()=>{
+        if(!stage.isConnected)return
+        const art=G.renderCharacter(image,look)
+        const canvas=document.createElement('canvas')
+        canvas.width=art.width;canvas.height=art.height
+        canvas.getContext('2d').drawImage(art,0,0)
+        canvas.className='level-art-player'
+        stage.append(canvas)
+      }).catch(()=>{if(stage.isConnected)stage.classList.add('art-unavailable')})
+    }
+    if(withModel&&!modelImage){
+      const canvas=document.createElement('canvas')
+      canvas.className='level-art-model'
+      stage.append(canvas)
+      const render=()=>{
+        if(!canvas.isConnected)return
+        const look=G.fitChassisParts({...G.defaults,chassis:car.kind==='chassis'?car.id:G.defaults.chassis})
+        window.pokerPaintSavedGarageVehicle?.(canvas,look,{trim:true,night:false})
+      }
+      if(window.pokerPaintSavedGarageVehicle)render()
+      else Promise.resolve(window.pokerEnsureScriptDomains?.(['news-vehicles'])).then(render).catch(()=>canvas.remove())
+    }
+  }
+  function presentLevelPage(d,root,a,garage,onClose,onTry){
+    const plan=a.plan,special=plan.variant==='milestone'
+    const label=plan.from+1===plan.level?'Уровень '+plan.level:'Уровни '+(plan.from+1)+'–'+plan.level
+    const tag=plan.level===100?'Вершина клуба':special?'Юбилейный уровень':'Новая награда'
+    const title=plan.primary?.title||a.summary.cards[0].title
+    const sound=`<button type="button" class="level-sound" aria-label="Музыка"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/></svg></button>`
+    const sub=plan.outfit&&plan.primary!==plan.outfit?plan.outfit.title:
+     plan.primary?.kind==='ring'?'Кольцо':plan.primary?.kind==='bracelet'?'Браслет':plan.outfit?'Новый образ':''
+    const choices=plan.choices.length>1?`<div class="level-options" aria-label="Выбор украшения">${plan.choices.map((item,k)=>
+      `<button type="button" data-prize-index="${k}" aria-pressed="${k===0}">${esc(item.title)}</button>`).join('')}</div>`:''
+    d.classList.add('level-celebration')
+    d.dataset.variant=plan.variant
+    d.setAttribute('aria-labelledby','level-title')
+    d.scrollTop=0
+    root.innerHTML=`<header class="level-heading">
+      <div class="level-brand">♠︎　TWO ACES　♠︎</div>
+      <div class="level-tag">${tag}</div>
+      <h2 tabindex="-1" id="level-title" autofocus>${esc(label)}</h2>
+      ${special?'<div class="level-audio">'+sound+'</div>':''}
+    </header>
+    <div class="level-sheet">
+      ${levelStage(plan)}
+      <div class="level-caption"><span>${esc(sub)}</span><h3>${esc(title)}</h3></div>
+      ${choices}
+      <details class="level-inventory"><summary>Все награды<span aria-hidden="true"></span></summary>
+        ${window.PokerGarage.levelCardsHtml(a.summary)}
+      </details>
+    </div>
+    <footer><button type="button" class="level-primary">${plan.focus?'Примерить':'Посмотреть в гараже'}</button>
+      <button type="button" class="level-dismiss">Закрыть</button></footer>`
+    const sheet=root.querySelector('.level-sheet')
+    const stage=root.querySelector('.level-art')
+    const details=root.querySelector('.level-inventory')
+    details.ontoggle=()=>{
+      if(!sheet.isConnected)return
+      sheet.scrollTop=details.open?sheet.scrollTop+details.getBoundingClientRect().top-sheet.getBoundingClientRect().top:0
+    }
+    for(const button of root.querySelectorAll('[data-prize-index]')){
+      button.onclick=()=>{
+        const choice=plan.choices[Number(button.dataset.prizeIndex)]
+        plan.wearable=choice;plan.focus=choice.kind
+        for(const other of root.querySelectorAll('[data-prize-index]'))other.setAttribute('aria-pressed',String(other===button))
+        const image=stage.querySelector('.level-art-jewel,.level-art-inset')
+        if(image)image.src=window.PokerGarage.levelImage(choice)
+        if(plan.primary.kind===choice.kind)root.querySelector('h3').textContent=choice.title
+      }
+    }
+    root.querySelector('.level-primary').onclick=onTry
+    root.querySelector('.level-dismiss').onclick=onClose
+    if(d.open)root.querySelector('h2').focus({preventScroll:true})
+    levelArt(stage,plan,garage)
+    if(special){
+      const button=root.querySelector('.level-sound')
+      import('./app-cup-ceremony.mjs?v=10').then(({audioControl})=>{
+        if(button.isConnected&&d.open)audioControl(button,d)
+      }).catch(()=>button.remove())
+    }
+  }
+
+  async function tryLevelReward(plan,owner,startup){
+    const room=plan.focus?'hall':'garage',focus=plan.focus||'menu'
+    if(startup){
+      await window.pokerEnsureLazyDomains(['villa','garage'],{scripts:true,styles:true})
+      await open(undefined,room,focus)
+    }else if(dialog?.open&&owner===data?.accountId){
+      space=room;camera='wide';garageFocus=focus;syncRoom()
+    }
+    if(!plan.focus)return
+    requestAnimationFrame(()=>{
+      if(!dialog?.open||owner!==data?.accountId||garageFocus!==focus)return
+      dialog.querySelector('[data-garage-workshop]')?.previewLevelReward?.(plan)
+    })
   }
   function firstPresentation(now,source=data){
     const before={...now,wins:0,counts:Array(8).fill(0),months:now.months,absolute:false,milestones:[]}
@@ -717,9 +888,13 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
     const returning=Array.isArray(old?.counts)&&old.counts.length===8&&Array.isArray(old.months)
     // The dedicated weekly ceremony has its own server receipts.
     // Never consume an unrendered award while the lazy catalogue is loading.
-    if(returning&&now.level>old.level&&!window.PokerGarage?.levelSummary)return false
+    if(returning&&now.level>old.level&&!window.PokerGarage?.levelPresentation)return false
     const list=returning?prizeEvents(now,old,data).filter(a=>!(a.i<7&&a.count<=3)):[]
+    // A non-modal progress message must not displace a cup or a Royal win.
+    const progress=list.findIndex(a=>a.plan?.variant==='progress')
+    const brief=progress<0?null:list.splice(progress,1)[0].plan
     const save=()=>{
+      if(brief)showLevelProgress(brief,dialog?.open?dialog:document.body)
       c.seen=now
       try{localStorage.setItem(key,JSON.stringify(now))}catch{}
       if(typeof pokerSocialRequest==='function')pokerSocialRequest('player-hall',{action:'prizes-seen',snapshot:now}).catch(()=>{})
@@ -763,30 +938,21 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       stopMusic?.()
       currentPage=n
       const a=list[n],root=d.querySelector('article')
-      root.innerHTML='<small>TWO ACES　 /　 '+(n+1)+' из '+list.length+'</small><h2>'+esc(a.title)+'</h2><small>'+esc(a.caption)+'</small><figure></figure><p>'+esc(a.text)+'</p><button type="button">'+(n+1<list.length?'Дальше':a.focus?'В гардероб':a.level||a.ring?'К вилле':'К коллекциям')+'</button><button type="button">' +(list.length>1?'Пропустить':'Закрыть')+'</button>'
-      const stage=root.querySelector('figure')
+      // Level receipts are last. Keep the existing win pages and acknowledge
+      // the entire snapshot exactly once, on dismissal or explicit fitting.
       if(a.level){
-        if(!a.look||!window.pokerPrepareHallCharacter)stage.remove()
-        else{
-          const garage=data.garage
-          const loadout=window.PokerGarage.outfitLoadout({...garage.loadout,villaKit:undefined},a.look)
-          window.pokerPrepareHallCharacter({...garage,loadout}).then(src=>{
-            if(!stage.isConnected)return
-            const img=new Image()
-            img.alt=a.caption;img.src=src;img.style.cssText='inset:0;width:100%;height:100%'
-            stage.append(img)
-          }).catch(()=>stage.remove())
-        }
+        presentLevelPage(d,root,a,data.garage,close,()=>{
+          close()
+          tryLevelReward(a.plan,owner,startup).catch(()=>window.pokerOpenPlayerHall?.())
+        })
+        return
       }
-      else{
+      root.innerHTML='<small>TWO ACES　 /　 '+(n+1)+' из '+list.length+'</small><h2>'+esc(a.title)+'</h2><small>'+esc(a.caption)+'</small><figure></figure><p>'+esc(a.text)+'</p><button type="button">'+(n+1<list.length?'Дальше':a.ring?'К вилле':'К коллекциям')+'</button><button type="button">' +(list.length>1?'Пропустить':'Закрыть')+'</button>'
+      const stage=root.querySelector('figure')
+      {
         const cup=new Image();cup.className='cup';cup.alt=a.title
         cup.src=a.ring?'./assets/player-hall/honors/ring-v1.webp':window.PokerHallTrophies?.assets[a.cup]||'./assets/player-hall/trophy-champion-v3.webp'
         stage.append(cup)
-      }
-      if(a.summary){
-        const deck=root.querySelector('p')
-        deck.insertAdjacentHTML('beforebegin',window.PokerGarage.levelCardsHtml(a.summary))
-        deck.remove()
       }
       if(a.i>=0&&a.i<7){
         const strip=document.createElement('div')
@@ -852,28 +1018,12 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
 
         if(n+1<list.length)return page(n+1)
         close()
-        const previewLook=()=>{
-          if(!a.look)return
-          requestAnimationFrame(()=>{
-          if(!dialog?.open||data?.accountId!==owner||garageFocus!=='outfits')return
-          const button=dialog.querySelector('[data-choice="outfits:'+a.look+'"]')
-          button?.click()
-          dialog.querySelector('[data-choice="outfits:'+a.look+'"]')?.scrollIntoView({block:'nearest',inline:'center'})
-          })
-        }
         if(startup){
-          window.pokerEnsureLazyDomains(['villa','garage'],{scripts:true,styles:true}).then(async ()=>{
-            if(!a.level)return window.pokerOpenPrizeCollection()
-            await open(undefined,'hall',a.focus)
-            previewLook()
-          }).catch(()=>window.pokerOpenPlayerHall())
+          window.pokerEnsureLazyDomains(['villa','garage'],{scripts:true,styles:true}).then(()=>
+            window.pokerOpenPrizeCollection()).catch(()=>window.pokerOpenPlayerHall())
           return
         }
-        if(a.focus&&dialog?.open&&owner===data.accountId){
-          space='hall';camera='wide';garageFocus=a.focus;syncRoom()
-          previewLook()
-        }
-        if(!a.level&&!a.ring&&dialog.open&&owner===data.accountId)showVillaCollection(!!a.path)
+        if(!a.ring&&dialog?.open&&owner===data.accountId)showVillaCollection(!!a.path)
       }
       root.lastElementChild.onclick=close
       const heading=root.querySelector('h2')

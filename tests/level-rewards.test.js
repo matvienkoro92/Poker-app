@@ -15,6 +15,56 @@ const scooter = require('../app-scooter-catalog');
 const item = key => G.items.find(i => i.key === key);
 const at = level => G.levelSummary(level - 1, level, inventory(level), {catalog:G.catalog({level})});
 const names = card => card.parts.flatMap(p => p.names);
+const planAt = level => G.levelPresentation(level-1,level,at(level));
+
+test('all 99 promotions have a presentation with a real focal reward or a next goal', () => {
+  const totals={progress:0,prize:0,milestone:0};
+  for(let n=2;n<=100;n++){
+    const plan=planAt(n);
+    totals[plan.variant]++;
+    if(plan.variant==='progress'){
+      assert.equal(at(n).cards.length,0);
+      assert.ok(plan.count>0 && plan.next.target>n);
+      assert.equal(plan.count,at(n).workshop.count);
+      continue;
+    }
+    assert.equal(plan.primary.target,n);
+    assert.ok(plan.focus||plan.model);
+    assert.equal(plan.variant==='milestone',[25,50,75,100].includes(n));
+    if(plan.milestone)assert.equal(plan.model.target,n);
+  }
+  assert.deepEqual(totals,{progress:46,prize:49,milestone:4});
+  assert.equal(planAt(17).next.id,'onyxLine');
+  assert.equal(planAt(50).model.kind,'chassis');
+  assert.equal(planAt(100).model.title,'Formula Legend');
+});
+
+test('a fitting leaves the original intact, clears only conflicting jewelry and saves both pieces on request',()=>{
+  const original={...G.defaults,gloves:'racing',villaJewels:{arms:[[1],[3]],ring:0},honorGear:{ring:true,bracelet:true}};
+  const copy=JSON.stringify(original);
+  for(const [level,id,suit] of [[18,'onyxLine'],[34,'redJasper'],[65,'malachiteOval','club_skipper'],[90,'meteoriteBlue','club_miami']]){
+    const plan=planAt(level);
+    const draft=G.previewLevelReward(original,{level},plan);
+    assert.equal(draft.ring,id);
+    assert.equal(draft.gloves,'none');
+    assert.equal(draft.villaJewels.ring,null);
+    assert.deepEqual(draft.villaJewels.arms,original.villaJewels.arms);
+    assert.deepEqual(draft.honorGear,{ring:false,bracelet:true});
+    const saved=garage.chooseScoped(draft,{stats:{level}},{},'character');
+    assert.equal(saved.ring,id);
+    assert.equal(saved.suit,suit||original.suit);
+  }
+  const plan=planAt(30);
+  assert.deepEqual(plan.choices.map(i=>i.id),['braceletCircuit','braceletMarina']);
+  for(const wearable of plan.choices){
+    const draft=G.previewLevelReward(original,{level:30},{...plan,wearable});
+    assert.equal(draft.bracelet,wearable.id);
+    assert.deepEqual(draft.villaJewels,{arms:[[],[3]],ring:0});
+    assert.deepEqual(draft.honorGear,{ring:true,bracelet:false});
+  }
+  assert.equal(JSON.stringify(original),copy);
+  assert.equal(G.previewLevelReward(G.defaults,{level:17},planAt(18)).ring,G.defaults.ring);
+});
 
 test('entry and profile agree on every promotion, including grouped game sets', () => {
   // Level 1 is the starter inventory, not a promotion in the profile.
@@ -75,7 +125,7 @@ test('workshop is automatic, big models remain visible and outfits take a single
   assert.equal(G.rewardShelfSlots({stats:{level:100}}).length, 0);
 });
 
-test('both generations of accessories save at the original thresholds, honors stay protected', () => {
+test('archived owners can re-equip gold, new players earn the studio design, honors stay protected', () => {
   for (const [kind,old,id,level] of [
     ['ring','goldAces','onyxLine',18], ['bracelet','braceletGoldCuff','braceletCircuit',30],
     ['bracelet','braceletGoldChain','braceletMarina',30], ['ring','rubyLion','redJasper',34],
@@ -85,7 +135,12 @@ test('both generations of accessories save at the original thresholds, honors st
     assert.equal(design.target, level);
     assert.equal(original.target, level);
     assert.equal(G.archivedWardrobeItem(original,level-1), false);
-    assert.equal(G.archivedWardrobeItem(original,level), true);
+    const stats={level,legacyJewelry:[original.key]};
+    const owned=G.catalog(stats).find(i=>i.key===original.key);
+    assert.equal(G.archivedWardrobeItem(owned,level), true);
+    assert.equal(G.archivedWardrobeItem(G.catalog({level:100}).find(i=>i.key===original.key),100), false);
+    assert.throws(()=>garage.chooseScoped({[kind]:old,legacyJewelry:[original.key]},{stats:{level:100}},{},'character'));
+    assert.equal(garage.chooseScoped({[kind]:old},{stats:{...stats,level:1}},{},'character')[kind],old);
     assert.equal(G.archivedWardrobeItem(design,100), false);
     assert.equal(G.curatedWardrobeItem(original), false);
     const card = at(level).cards.find(c => c.id === 'studio');
@@ -97,7 +152,7 @@ test('both generations of accessories save at the original thresholds, honors st
     for (const value of [old,id]) {
       const choice = {[kind]:value};
       assert.throws(() => garage.chooseScoped(choice,{stats:{level:level-1}},{},'character'));
-      const saved = garage.chooseScoped(choice,{stats:{level}},{paint:'ruby'},'character');
+      const saved = garage.chooseScoped(choice,{stats},{paint:'ruby'},'character');
       assert.equal(saved.paint,'ruby');
       assert.equal(G.savedLoadout(saved,{level})[kind],value);
     }
@@ -127,12 +182,16 @@ test('near duplicates enter the archive only once both choices are usable', () =
 // DOM shell, sound/art loading, account storage and the network boundary.
 function fixture() {
   const calls = [], storage = new Map(), dialogs = [];
-  const node = () => ({style:{},remove(){},append(){},after(){},focus(){},addEventListener(){}});
+  const briefs=[];
+  const node = () => ({style:{},dataset:{},remove(){},setAttribute(){},classList:{add(){},toggle(){}},
+    querySelector(){return null;},querySelectorAll(){return [];},
+    append(el){if(el?.className==='level-brief')briefs.push(el);},after(){},focus(){},addEventListener(){}});
   function createElement(tag) {
     if (tag !== 'dialog') return node();
     const button = node(), paragraph = node();
     const article = {...node(), lastElementChild:node(),
-      querySelector:s => s === 'button' ? button : s === 'p' ? paragraph : node()};
+      querySelector:s => s==='.level-dismiss'?article.lastElementChild:
+        s === 'button'||s==='.level-primary' ? button : s === 'p' ? paragraph : node()};
     paragraph.insertAdjacentHTML = (_,html) => {article.packs = html;};
     const dialog = {...node(), querySelector:() => article, showModal(){dialogs.push(article);this.open=true;},
       close(){this.open=false;this.onclose();}};
@@ -142,14 +201,14 @@ function fixture() {
     addEventListener(){}, setTimeout(){}, Image:class {}, MutationObserver:class {observe(){}},
     document:{body:node(),createElement,getElementById:()=>null,querySelector:()=>null,
       querySelectorAll:()=>[],addEventListener(){}},
-    PokerGarage:{...G, loadWardrobe:async()=>null,prizeCar:async()=>null,royalPortrait:()=>null},
+    PokerGarage:{...G, wardrobeImage:()=>({decode:async()=>null}),loadWardrobe:async()=>null,prizeCar:async()=>null,royalPortrait:()=>null},
     PokerBicycle:bicycle, PokerScooter:scooter,
     localStorage:{getItem:key=>storage.get(key), setItem:(key,v)=>storage.set(key,v)},
     pokerSocialRequest:async (endpoint,value) => {calls.push({endpoint,...value});}
   };
   scope.window=scope;
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../app-player-hall.js'),'utf8'),scope);
-  return {scope,calls,dialogs};
+  return {scope,calls,dialogs,briefs};
 }
 function hall(from,level) {
   function snapshot(n) {
@@ -161,16 +220,20 @@ function hall(from,level) {
 }
 
 test('a workshop-only promotion acknowledges once, without a modal, including after reload', () => {
-  const {scope,calls,dialogs}=fixture(), source=hall(16,17);
+  const {scope,calls,dialogs,briefs}=fixture(), source=hall(16,17);
   assert.equal(at(17).workshop.count,6);
   assert.equal(scope.pokerPresentNewPrizes(source),false);
   assert.equal(dialogs.length,0);
   assert.equal(calls.length,1);
+  assert.equal(briefs.length,1);
+  assert.match(briefs[0].innerHTML,/6 улучшений в мастерской/);
+  assert.match(briefs[0].innerHTML,/18 ур.+Оникс/);
   assert.equal(calls[0].action,'prizes-seen');
   assert.equal(calls[0].snapshot.level,17);
   assert.equal(scope.pokerPresentNewPrizes(source),false);
   assert.equal(calls.length,1);
   assert.equal(scope.pokerPresentNewPrizes(hall(16,17)),false);
+  assert.equal(briefs.length,1);
   assert.equal(dialogs.length,0);
 });
 
@@ -196,12 +259,13 @@ test('multi-level jumps present one combined receipt and never acknowledge a mis
   assert.equal(calls.length,0);
   scope.PokerGarage=catalog;
   assert.equal(scope.pokerPresentNewPrizes(source),true);
-  assert.match(dialogs[0].innerHTML,/1 из 1/);
-  assert.match(dialogs[0].innerHTML,/В гардероб/);
-  assert.match(dialogs[0].packs,/Титан · Кобальт/);
-  assert.match(dialogs[0].packs,/Мотороллер Menta/);
-  assert.equal(dialogs[0].packs.match(/data-level-pack="game-Нарды"/g).length,1);
-  assert.doesNotMatch(dialogs[0].packs,/Мастерская|Золотые тузы|Изумрудный неон/);
+  assert.equal(dialogs.length,1);
+  assert.match(dialogs[0].innerHTML,/Уровни 15–30/);
+  assert.match(dialogs[0].innerHTML,/Примерить/);
+  assert.match(dialogs[0].innerHTML,/Титан · Кобальт/);
+  assert.match(dialogs[0].innerHTML,/Мотороллер Menta/);
+  assert.equal(dialogs[0].innerHTML.match(/data-level-pack="game-Нарды"/g).length,1);
+  assert.doesNotMatch(dialogs[0].innerHTML,/Мастерская|Золотые тузы|Изумрудный неон/);
   dialogs[0].lastElementChild.onclick();
   assert.equal(calls.length,1);
   assert.equal(calls[0].snapshot.level,30);

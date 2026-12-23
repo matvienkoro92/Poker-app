@@ -1205,7 +1205,17 @@ function profileRenderLevelRewards(status) {
       if (expanded.indexOf(disclosureKey(node)) !== -1) node.open = true;
     });
     nextDialog.showModal();
-    nextDialog.scrollTop = offset;
+    if (sameLevel && offset) {
+      nextDialog.scrollTop = offset;
+      // WebKit can scroll the autofocus target into view after showModal.
+      requestAnimationFrame(function () {
+        var before = nextDialog.scrollTop;
+        requestAnimationFrame(function () {
+          if (nextDialog.isConnected && nextDialog.open &&
+              (nextDialog.scrollTop === 0 || nextDialog.scrollTop === before)) nextDialog.scrollTop = offset;
+        });
+      });
+    }
   }
 }
 
