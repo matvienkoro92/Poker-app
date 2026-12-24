@@ -232,3 +232,26 @@ test('hall switches jewelry and wardrobe entitlements independently only after e
  assert.equal(state.legacyJewelry.join(','),'ring:goldAces');
  assert.equal(state.priorWardrobe.length,0);
 });
+
+test('unselected transport uses the monthly cup or most frequent weekday in hall and news',()=>{
+ const rewards=require('../lib/villa-rewards');
+ for(const [counts,expected] of [
+  [[1,0,0,1,1,0,2,0],6],[[3,3,0,0,0,0,0,0],0],[[0,5,0,0,0,0,0,1],7],[Array(8).fill(0),undefined]
+ ]){
+  const hall=mock('lib/player-hall.js',{'./villa-rewards':{...rewards,account:()=>({
+   ...rewards.account(profile,0,{}),...rewards.grantsFor(0,counts),kit:{outfit:1}
+  })}});
+  const d={profile,saved:{},stats:{},items:[],garage:{stats:{level:13}},lounge:{friends:[],available:false}};
+  for(const result of [hall.view(d,true),hall.showcaseView(d,false)]){
+   assert.equal(result.garage.loadout.villaKit.vehicle,expected);
+   assert.equal(result.garage.loadout.villaKit.outfit,1);
+  }
+  assert.deepEqual(d.saved,{});
+  for(const transport of ['kart','bicycle']){
+   d.saved.selectedTransport=transport;
+   const result=hall.showcaseView(d,false);
+   assert.equal(result.selectedTransport,transport);
+   assert.equal(result.garage.loadout.villaKit.vehicle,undefined);
+  }
+ }
+});
