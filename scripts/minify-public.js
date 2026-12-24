@@ -19,7 +19,16 @@ async function main() {
   for (const name of fs.readdirSync(output)) {
     if (!/^(?:app.*\.js|styles.*\.css)$/.test(name)) continue;
     const file = path.join(output, name);
-    const source = fs.readFileSync(file, "utf8");
+    let source = fs.readFileSync(file, "utf8");
+    if (name === "app-garage-workshop.js") {
+      const css = fs.readFileSync(path.join(output, "styles-salon.css"), "utf8");
+      const sheet = await transform(css, {loader: "css", minifyWhitespace: true});
+      if (!source.includes("'__SALON_CSS__'") || !sheet.code.includes("--poker-salon-ready")) {
+        throw new Error("Missing Salon recovery stylesheet or placeholder");
+      }
+      source = source.replace("'__SALON_CSS__'", () => JSON.stringify(sheet.code));
+      fs.writeFileSync(file, source);
+    }
     // esbuild can duplicate block functions inside legacy `with` scopes.
     // Keep those scripts intact and validate the actual executable output.
     if (name.endsWith(".js") && /\bwith\s*\(/.test(source)) {

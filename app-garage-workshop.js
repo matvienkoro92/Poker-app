@@ -1,5 +1,15 @@
 (function(){'use strict';
 const G=window.PokerGarage;if(!G)return;const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let sequence=0,viewerLoad=null;
+// Older WebView shells may load the workshop without its stylesheet.
+const bundledSalonCSS='__SALON_CSS__';
+function ensureSalonStyle(){
+ if(!bundledSalonCSS.startsWith(':root')||document.getElementById('poker-salon-recovery'))return;
+ if(getComputedStyle(document.documentElement).getPropertyValue('--poker-salon-ready').trim()==='1')return;
+ const style=document.createElement('style');
+ style.id='poker-salon-recovery';
+ style.textContent=bundledSalonCSS;
+ document.head.appendChild(style);
+}
 const garageRendererRevision='weekly-studio-v3';
 function loadViewer(){if(window.pokerCreateGarage3D)return Promise.resolve();if(!viewerLoad)viewerLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./app-garage-3d.js?v='+garageRendererRevision+'-roster2';script.onload=resolve;script.onerror=()=>{viewerLoad=null;reject(Error('Не удалось загрузить 3D-просмотр'));};document.head.appendChild(script);});return viewerLoad;}
 
@@ -824,6 +834,7 @@ function closet(){
  if(!stage)return;
  const $=s=>root.querySelector(s);
  root.dataset.salon=notebook.room;
+ ensureSalonStyle();
  root.classList.toggle('folded',folded);
  const ui=(parent,title,action,cls='')=>{
   const el=document.createElement('button');el.type='button';el.className='ac '+cls;el.textContent=title;

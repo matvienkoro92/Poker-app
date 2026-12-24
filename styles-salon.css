@@ -1,3 +1,4 @@
+:root{--poker-salon-ready:1}
 .garage-workshop[data-salon]{
  --ink:#091d19;--sheet:#102d26;--gold:#edcb8d;--type:#fff7e6;--sub:#c0cfc6;--pos:0%;
  --rooms:url('./assets/player-hall/atelier/salons.webp');
