@@ -117,7 +117,7 @@
       "maxDuration": 60
     },
     "api/[[...slug]].js": {
-      "includeFiles": "{vil*/{w*gs,ro*,ca*,[fhiklms]*}.webp,ht*/sc*,app-{g*3d,r*core,t*y-data}.js,assets/{pl*/m*ring*,t*bet-st*.jpg,g*/models/{*-mo*,[bs]*-v1}.glb,pl*-h*/{tr*-v[12]-th*2*bp,b*ds-{c*,t*v[45]}*bp,ward*/**,helm*/**,g*helmet*,g*kart*v2*,st*-v[14]*,lev*-g*,vinyl*}}}",
+      "includeFiles": "{vil*/{w*gs,ro*,ca*,[fhiklms]*}.webp,ht*/sc*,app-{g*3d,r*core,t*y-data}.js,assets/{pl*/m*ring*,t*bet-st*.jpg,g*/models/{*-mo*,[bs]*-v1}.glb,pl*-h*/{tr*-v[12]-th*2*bp,b*ds-{c*,t*v[45]}*bp,[aw]*/**,he*/**,g*helmet*,g*kart*v2*,st*-v[14]*,lev*-g*,vinyl*}}}",
       "maxDuration": 60
     }
   },
