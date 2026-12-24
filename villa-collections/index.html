@@ -141,7 +141,7 @@ async function previewOutfit(i,n){
  if(i<7&&n>=3)v.villaKit.seriesChain=i
  await studio.loadWardrobe(v)
  if(!poster.isConnected)return
- const art=studio.royalPortrait({...v,watch:i===7?'diamondRoyal':'none'},2)
+ const art=studio.royalPortrait({...v,watch:i===7?'royalMonth':'none'},2)
  if(!art)return
  const box=document.createElement('section')
  box.className='panel'

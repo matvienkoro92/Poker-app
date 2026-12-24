@@ -203,3 +203,32 @@ test('profile selection persists after reopening without saving other submitted 
  await hall.save('ID1',{version:4,profileVehicle:'kart'});
  assert.equal((await hall.showcase('ID1',false)).garage.loadout.villaKit?.vehicle,undefined);
 });
+
+test('hall switches jewelry and wardrobe entitlements independently only after each snapshot is published',async()=>{
+ const archive=require('../lib/level-jewelry');
+ const snapshots=new Set(), rights=new Map();
+ const hall=mock('lib/player-hall.js',{
+  './club-social':{
+   memberProfile:async()=>({...profile,level:100}),
+   redis:async cmds=>cmds.map(([op,key,field])=>{
+    if(op==='HEXISTS'&&field==='_snapshot')return Number(snapshots.has(key));
+    if(op==='HGET'&&field==='ID1')return rights.get(key)||null;
+    return op==='GET'?'{}':op==='SMEMBERS'?[]:null;
+   })
+  },
+  './player-hall-tournament-results.json':[],'./profile-achievement-catalog.json':{waaar:stats},'./player-hall-seasons.json':{}
+ });
+ const read=async()=> (await hall.read('ID1',true)).garage.stats;
+ let state=await read();
+ assert.equal(state.legacyJewelry.length,6);
+ assert.equal(state.priorWardrobe.length,8);
+ snapshots.add(archive.key);
+ state=await read();
+ assert.equal(state.legacyJewelry.length,0);
+ assert.equal(state.priorWardrobe.length,8);
+ snapshots.add(archive.wardrobe.key);
+ rights.set(archive.key,'ring:goldAces');
+ state=await read();
+ assert.equal(state.legacyJewelry.join(','),'ring:goldAces');
+ assert.equal(state.priorWardrobe.length,0);
+});

@@ -1807,3 +1807,230 @@ body .bottom-nav {
     max-width: var(--app-frame-width) !important;
   }
 }
+
+/* Shared by the profile preview and the entry ceremony, which loads before the villa. */
+.level-packs {
+  --level-rule: 1px solid #dcbf7729;
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 20px;
+  color: #f5f2e7;
+  text-align: left;
+  font: 14px/1.35 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.level-packs .level-pack {
+  min-width: 0;
+  background: linear-gradient(110deg, #1d2c30, #162128);
+  border: var(--level-rule);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.level-packs div.level-pack, .level-packs .level-pack > summary {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  align-items: center;
+}
+.level-packs .level-pack__copy { display:grid; gap:4px; min-width:0; flex:1 }
+.level-packs .level-pack__label { color:#eac67e; font-size:12px; font-weight:600 }
+.level-packs .level-pack__copy strong { font:600 14px/1.4 system-ui,sans-serif; color:inherit }
+.level-packs summary { list-style:none; cursor:pointer; touch-action:manipulation }
+.level-packs summary::-webkit-details-marker { display:none }
+.level-packs summary:focus-visible { outline:2px solid #f4d18e; outline-offset:-3px }
+.level-packs summary::after {
+  content:"";
+  width:7px;
+  height:7px;
+  flex:0 0 7px;
+  border: solid #e6ca8d;
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);
+  margin:0 2px 3px 0;
+}
+.level-packs details[open] > summary::after { transform:rotate(225deg); margin:4px 2px 0 0 }
+.level-packs summary b, .level-packs .level-pack__section summary span {
+  color:#f6dfa7;
+  padding:3px 8px;
+  border-radius:9px;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  background:#e6c46e14;
+}
+.level-packs .level-pack__section { margin:0 14px; border-top:var(--level-rule) }
+.level-packs div.level-pack__section { padding-top:8px }
+.level-packs div.level-pack__section > span { color:#eac67e; font-size:12px }
+.level-packs .level-pack__section summary { display:flex; gap:12px; align-items:center; min-height:44px }
+.level-packs .level-pack__section summary span { margin-left:auto }
+.level-packs .level-pack ul { padding:0 0 10px 0; margin:0; list-style:none; display:grid; gap:4px }
+.level-packs .level-pack li { color:#ccd7d3; font-size:13px; padding:4px 0 }
+.level-packs .level-pack__images { display:grid; gap:5px; width:27%; max-width:110px }
+.level-packs .level-pack__images img { display:block; object-fit:contain; height:44px; width:100% }
+.level-packs [data-level-pack=transport] { background:linear-gradient(115deg,#124b40,#12282b) }
+.level-packs [data-level-pack=transport] img { height:60px }
+.level-packs [data-level-pack=workshop] { background:#ffffff04; border-style:dashed }
+.level-packs [data-level-pack=workshop] .level-pack__copy strong { color:#b8c5c8; font-size:13px; font-weight:400 }
+
+/* Level announcements belong to the initial page, before the villa styles load. */
+.level-brief {
+  position:fixed; z-index:20000; isolation:isolate; pointer-events:none;
+  top:calc(env(safe-area-inset-top,0px) + 18px); left:50%; transform:translateX(-50%);
+  width:min(390px,calc(100vw - 28px)); box-sizing:border-box; overflow:hidden;
+  padding:15px 16px 10px; display:grid; grid-template-columns:68px 1fr; align-items:center; gap:9px 13px;
+  color:#fff5da; font:14px/1.35 Inter,system-ui,sans-serif; text-align:left;
+  border:1px solid #d5b16b; border-radius:21px;
+  background:radial-gradient(ellipse at 2% 13%,#285449 0%,transparent 60%),linear-gradient(115deg,#0b2a25,#061917 80%);
+  box-shadow:0 12px 44px #0009,inset 0 1px 5px #ffe2a324;
+  animation:level-brief-in .48s cubic-bezier(.22,.8,.2,1) both,level-brief-out .38s ease-in 4s forwards;
+}
+.level-brief .level-badge {
+  position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px solid #dab36899;border-radius:50%;
+  color:#f7d084; background:radial-gradient(ellipse at 50% 35%,#30594d,#092920 86%);box-shadow:0 0 25px #c4973938;
+  animation:level-unveil .62s cubic-bezier(.22,.8,.2,1) both;
+}
+.level-brief .level-badge svg{position:absolute;width:100%;height:100%;inset:0}
+.level-brief .level-badge b{font:600 28px/1 Georgia,serif;color:#fff0c1}
+.level-brief-copy{display:grid;gap:4px}
+.level-brief .level-brief-copy strong{font:600 clamp(20px,5.6vw,24px)/1.14 Georgia,serif;color:#fff2ce}
+.level-brief-copy span{font-size:clamp(12px,3.35vw,14px);color:#bfdbce}
+.level-brief .level-coming{grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:9px 0 0;border-top:1px solid #e6ca8e35;font-size:13px}
+.level-brief .level-coming span{color:#ecc177;white-space:nowrap;font-weight:650}
+.level-brief .level-coming b{font-weight:550;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.level-brief .level-coming img{width:37px;height:31px;object-fit:contain;order:3;margin-left:auto}
+.level-brief>i{position:absolute;bottom:0;left:0;right:0;height:2px;background:#ffdd9c;transform-origin:left;animation:level-expire 4s linear forwards}
+dialog.aces-celebrate.level-celebration {
+  --ink:#061915;--treasure:#efd19b;--amber:#e4b870;--rule:#ddc48845;
+  width:min(426px,94vw)!important; max-width:94vw; margin:auto; box-sizing:border-box;
+  background:#061915!important;border:1px solid #d2ae6bba!important;overflow:hidden!important;
+  color:#fff3d4!important; font:15px/1.38 Inter,system-ui,sans-serif;
+  box-shadow:0 16px 80px #000b,0 0 46px #c8994514;
+}
+dialog.aces-celebrate.level-celebration::backdrop{background:#010c0bd9;backdrop-filter:blur(7px)}
+dialog.aces-celebrate.level-celebration>article {
+  position:relative;isolation:isolate;padding:0;display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(92dvh - 3px);
+  background:radial-gradient(ellipse at 50% 9%,#215744 0%,#0b3028 45%,transparent 76%),#051916;
+}
+.level-celebration[data-variant=milestone]>article{background:radial-gradient(ellipse at 50% 6%,#60431e,#302417 39%,transparent 76%),#100f0e!important}
+.level-celebration .level-heading {position:relative;padding:22px 14px 0;text-align:center;z-index:2}
+.level-celebration .level-brand,.level-celebration .level-tag,.level-celebration .level-caption span {
+  font:700 11px/1.4 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:2.1px; color:var(--amber)
+}
+.level-celebration .level-brand{display:flex;align-items:center;justify-content:center;gap:12px;letter-spacing:2.7px;color:var(--treasure)}
+.level-celebration .level-brand::before,.level-celebration .level-brand::after {
+  content:"";height:1px;width:13%;background:linear-gradient(90deg,transparent,#e9c784a6)
+}
+.level-celebration .level-brand::after{transform:rotate(180deg)}
+.level-celebration .level-tag{margin-top:19px;color:#b1d6c6;font-size:10px;letter-spacing:2.4px}
+.level-celebration[data-variant=milestone] .level-tag{color:#ffda8d}
+.level-celebration .level-heading h2 {
+  margin:2px 0 3px;letter-spacing:-.04em;color:#fff5db;outline:none;
+  font:500 clamp(31px,10.2vw,45px)/1.14 Georgia,'Times New Roman',serif;
+  text-shadow:0 3px 20px #0008;animation:level-rise .5s ease-out both
+}
+.level-celebration .level-audio{position:absolute!important;right:9px;top:10px;z-index:3}
+.level-celebration .level-audio button.level-sound {
+  width:40px;height:40px;display:grid;place-items:center;border:1px solid #edd49f50;background:#170f0866;color:#ffdea0;padding:0
+}
+.level-celebration .level-sound svg{width:19px;height:19px}
+.level-celebration .level-audio button+button {left:auto!important;right:0;transform:none!important;top:44px!important;z-index:2}
+.level-celebration .level-sheet{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b79053 transparent;min-height:0}
+.level-celebration .level-scene {
+  position:relative;overflow:hidden;isolation:isolate;margin:4px 0 0;height:clamp(142px,31dvh,278px);
+  background:radial-gradient(ellipse at 50% 60%,#62dab44f,transparent 65%)
+}
+.level-celebration .level-scene.level-grand {
+  height:clamp(166px,37dvh,338px);background:radial-gradient(ellipse at 50% 57%,#eead4752,transparent 68%)
+}
+.level-scene .level-vault{position:absolute;inset:0;width:100%;height:100%;color:#eac67e66;mask-image:linear-gradient(transparent,#000 20%,#000 85%,transparent)}
+.level-grand .level-vault{color:#fee1a693}
+.level-grand::before{content:"";position:absolute;inset:-45%;background:repeating-conic-gradient(from 6deg at 50% 60%,transparent 0deg 12deg,#ffdf9512 14deg,transparent 20deg);animation:level-turn 60s linear infinite}
+.level-scene .level-plinth {
+  position:absolute;bottom:4%;left:13%;width:74%;height:14%;border-radius:50%;
+  background:radial-gradient(ellipse at center,#090d0cb3,#22624c 60%,#eed69d 72%,#142a22 76%);
+  box-shadow:0 3px 0 #715935,0 6px 0 #041310,0 7px 0 #b18f54b0,0 12px 23px #000a
+}
+.level-grand .level-plinth{left:6%;width:88%;background:radial-gradient(ellipse,#15110f,#956832 66%,#ffda88 71%,#352616 76%)}
+.level-scene:has(.level-art.has-model.has-look) .level-plinth{left:2%;width:96%}
+.level-art>* {position:absolute;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 9px 8px #0007)}
+.level-art img{opacity:0}
+.level-art img.is-ready{opacity:1}
+.level-art.art-unavailable:empty::after{content:"Изображение недоступно";position:absolute;inset:40% 0 auto;color:#eadbbd;text-align:center}
+.level-art .level-art-jewel {
+  inset:8% 12% auto;width:76%;height:72%;object-position:center;
+  filter:drop-shadow(0 14px 13px #0008) drop-shadow(0 0 26px #e6ffbd24)
+}
+.level-art .level-art-jewel.is-ready {animation:level-unveil .76s cubic-bezier(.19,.8,.27,1) both,level-suspend 4s ease-in-out .76s infinite}
+.level-art .level-art-player{inset:auto 0 9%;width:100%;height:90%;animation:level-rise .62s ease-out both}
+.level-art .level-art-model{inset:auto 6% 9%;width:88%;height:68%}
+.level-art.has-look.has-model .level-art-player {left:-3%;width:43%;height:86%;bottom:8%;z-index:1}
+.level-art.has-look.has-model .level-art-model{left:29%;width:69%;height:65%}
+.level-art .level-art-model.is-ready,.level-art canvas.level-art-model {animation:level-arrive .95s cubic-bezier(.22,.72,.26,1) both}
+.level-art .level-art-inset {bottom:13%;right:7%;width:clamp(50px,18vw,75px);height:clamp(50px,18vw,75px);object-position:center;background:radial-gradient(#172822f0,#0a1c17d9);border-radius:50%;padding:6px;box-sizing:border-box;border:1px solid #e9c477}
+.level-art.has-model .level-art-inset {bottom:auto;top:8%;right:13%}
+.level-art .level-art-inset.is-ready{animation:level-unveil .62s ease-out both}
+.level-sparks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.level-sparks i{
+  position:absolute;width:var(--size);height:var(--size);border-radius:50%;background:#ffe5a0;
+  box-shadow:0 0 8px 1px #ffbd51a1;animation:level-embers 3.2s ease-in-out infinite
+}
+.level-grand .level-sparks i:nth-child(odd){border-radius:1px;height:calc(2 * var(--size));animation:level-gold 3.1s linear infinite}
+.level-celebration .level-caption {text-align:center;padding:14px 12px 0;animation:level-rise .5s ease-out .12s both}
+.level-celebration .level-caption span:empty{display:none}
+.level-celebration .level-caption h3 {
+  font:600 clamp(20px,5.9vw,26px)/1.2 Georgia,'Times New Roman',serif;letter-spacing:-.02em;color:#fff0cc;
+  text-wrap:balance;margin:4px auto;overflow-wrap:anywhere
+}
+.level-celebration .level-options {display:flex;gap:7px;justify-content:center;margin:10px 12px 4px}
+.level-celebration .level-options button[data-prize-index] {flex:1;padding:8px 5px;border:1px solid var(--rule);background:#0002;color:#d0dfd8;min-height:44px;border-radius:13px;font:550 12px/1.25 system-ui}
+.level-celebration .level-options button[aria-pressed=true]{color:#ffe0a6;border-color:#edc677;background:#b98c331f}
+.level-celebration .level-inventory{margin:14px 18px 0;border-top:1px solid var(--rule)}
+.level-celebration .level-inventory>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:12px;min-height:45px;color:#e3ddca;font:550 14px system-ui;cursor:pointer}
+.level-celebration .level-inventory>summary::-webkit-details-marker{display:none}
+.level-celebration .level-inventory>summary span{border-right:1.5px solid var(--amber);border-bottom:1.5px solid var(--amber);width:7px;height:7px;transform:rotate(45deg);margin-bottom:4px}
+.level-celebration .level-inventory[open]>summary span{transform:rotate(225deg);margin:5px 0 0}
+.level-celebration .level-inventory .level-packs{margin-top:2px}
+.level-celebration article footer {padding:10px 17px 13px;display:flex;flex-direction:column;align-items:stretch;box-shadow:0 -8px 16px -12px #000b}
+.level-celebration article footer button.level-primary {
+  background:linear-gradient(#ffe5a7,#deb163);border:1px solid #fff4c990;border-radius:15px;min-height:50px;
+  color:#271907;font:700 16px/1.2 Inter,system-ui;box-shadow:0 3px 16px #f4bc4d1f
+}
+.level-celebration article footer button.level-dismiss{color:#e1dccd;min-height:42px;background:transparent;font:550 14px system-ui;padding:9px}
+.level-celebration article button:focus-visible,.level-celebration summary:focus-visible{outline:2px solid #ffde8a;outline-offset:-2px}
+@keyframes level-brief-in{from{opacity:0;transform:translate(-50%,-26px)}}
+@keyframes level-brief-out{to{opacity:0;transform:translate(-50%,-12px)}}
+@keyframes level-expire{to{transform:scaleX(0)}}
+@keyframes level-unveil{from{opacity:.15;transform:scale(.62) rotate(-8deg)}}
+@keyframes level-suspend{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes level-rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes level-arrive{from{opacity:0;transform:translateX(32%) scale(.88)}}
+@keyframes level-embers{0%,100%{opacity:0;transform:translateY(13px)}48%{opacity:.9;transform:translateY(-15px)}}
+@keyframes level-turn{to{transform:rotate(360deg)}}
+@keyframes level-gold{0%{opacity:0;transform:translateY(-50px) rotate(0)}25%{opacity:.87}100%{opacity:0;transform:translateY(92px) rotate(280deg)}}
+@media (max-height:680px){
+  .level-celebration .level-heading{padding-top:13px}
+  .level-celebration .level-tag{margin-top:8px}
+  .level-celebration .level-heading h2{font-size:29px}
+  .level-celebration .level-caption{padding-top:6px}
+  .level-celebration .level-caption h3{font-size:20px}
+  .level-celebration .level-inventory{margin-top:6px}
+  .level-celebration article footer{padding:5px 14px}
+  .level-celebration article footer button.level-primary{min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){
+  .level-brief,.level-brief *,.level-celebration *,.level-grand::before{animation:none!important;transition:none!important}
+}
+
+
+.level-art .level-art-special {inset:10% 12% 11%;width:76%;height:79%;object-position:center bottom}
+.level-art[data-special=cue] .level-art-special {inset:-7% 0 auto;width:100%;height:113%;object-position:center;transform:rotate(51deg)}
+.level-art .level-cue-signature {bottom:9.5%;left:50%;transform:translateX(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%;border:1px solid #f1ca76;background:linear-gradient(145deg,#47331a,#10150f);border-radius:6px;color:#ffe4a3;padding:6px 16px;font:700 14px/1.1 system-ui}
+
+.level-early-choice {inset:32% auto auto 50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px}
+.level-early-choice span {width:clamp(72px,21vw,102px);height:clamp(94px,26vw,122px);border:1px solid #dcb875;box-shadow:inset 0 0 0 3px #20150f55,0 6px 12px #0005;border-radius:12px;display:grid;place-content:center;justify-items:center;gap:6px;color:#ffe1a1;background:linear-gradient(145deg,#fff2,#10080366),var(--token)}
+.level-early-choice span:first-child {transform:rotate(-9deg) translateY(9%)}
+.level-early-choice span:last-child {transform:rotate(9deg) translateY(9%)}
+.level-early-choice svg {width:48px;stroke:currentColor;fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.level-celebration .level-sheet .level-early-choice small {color:inherit;font:650 13px/1 system-ui}
+.level-celebration .level-sheet button.level-finish {display:block;background:transparent;color:#ffe4a6;min-height:44px;font:650 14px/1.2 system-ui;margin:0 auto;padding:10px 16px;border:0;box-shadow:none}
+@media (prefers-reduced-motion:no-preference){.level-art:not([data-special=cue]) .level-art-special.is-ready{animation:level-unveil .76s cubic-bezier(.19,.8,.27,1) both}}

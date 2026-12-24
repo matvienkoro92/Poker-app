@@ -67,7 +67,8 @@ const cues=Object.freeze([
  {
   "id": "sovereign",
   "name": "Повелитель стола",
-  "level": 100,
+  "level": 97,
+  "named": true,
   "color": "#122d27",
   "grip": "#12201c",
   "metal": "#f4cc71",
@@ -77,9 +78,17 @@ const cues=Object.freeze([
  {id:'decisive-gold',name:'Решающий · Золото',level:0,superShotWins:10,color:'#c7982c',grip:'#2c2311',metal:'#ffe39a',art:'./assets/player-hall/billiards-cue-decisive-gold.webp'},
  {id:'decisive-named',name:'Решающий · Легенда',level:0,superShotWins:25,named:true,effect:'super-gold',color:'#201733',grip:'#211d29',metal:'#f5d98f',art:'./assets/player-hall/billiards-cue-decisive-named.webp'}
 ].map(Object.freeze));
-function unlocked(c,level,wins=0){return c.superShotWins?Number(wins)>=c.superShotWins:Number.isFinite(level)&&level>=c.level;}
-function available(id,level,wins=0){return cues.find(c=>c.id===id&&unlocked(c,level,wins))||cues[0];}
+function unlocked(c,level,wins=0,early=[]){return c.superShotWins?Number(wins)>=c.superShotWins:Number.isFinite(level)&&(level>=c.level||early.includes("cue:"+c.id));}
+function available(id,level,wins=0,early=[]){return cues.find(c=>c.id===id&&unlocked(c,level,wins,early))||cues[0];}
+function personalized(cue,keys){
+ return (cue.id==='ocean'||cue.id==='signature')&&keys?.includes('cue:'+cue.id)
+  ? {...cue,named:true,signature:true,metal:'#ffda7c'} : cue;
+}
+function engraving(cue,nick){
+ return cue.signature&&nick?'♠ '+Array.from(nick).slice(0,20).join('')+' ♠':nick;
+}
 function paintPreview(root,cue,nick){
+ nick=engraving(cue,nick);
  if(!root)return;
  let frame=Array.from(root.children).find(c=>c.classList.contains('billiards-cue-preview'));
  if(!frame){frame=document.createElement('div');frame.className='billiards-cue-preview';root.prepend(frame);}
@@ -94,5 +103,5 @@ function paintPreview(root,cue,nick){
  function fit(){if(!root.isConnected){root._billiardsCueObserver?.disconnect();delete root._billiardsCueObserver;return;}const layer=Array.from(root.children).find(c=>c.classList.contains('billiards-cue-preview'));if(!layer)return;const scale=Math.max(root.clientWidth/1122,root.clientHeight/1402);layer.style.fontSize=(64*scale)+'px';layer.style.width=(1122*scale)+'px';layer.style.height=(1402*scale)+'px';}
  fit();if(!root._billiardsCueObserver&&typeof ResizeObserver!=='undefined'){root._billiardsCueObserver=new ResizeObserver(fit);root._billiardsCueObserver.observe(root);}
 }
-return {cues,available,unlocked,paintPreview};
+return {cues,available,unlocked,personalized,engraving,paintPreview};
 });

@@ -7,5 +7,5 @@ test('cue unlock boundaries use own validated hero and fall back safely',()=>{
  assert.equal(availableCue('missing',100).id,'maple');assert.equal(availableCue('signature',NaN).id,'maple');
  assert.throws(()=>heroFromHall({self:false,accountId:'other',garage:{stats:{level:100}}}));
  assert.throws(()=>heroFromHall({self:true,accountId:'me',garage:{stats:{level:'bad'}}}));
- assert.deepEqual(heroFromHall({self:true,accountId:'me',nick:'Hero',garage:{stats:{level:80}}}),{accountId:'me',nick:'Hero',level:80,superShot:{wins:0,tokens:0,effects:[]}});
+ assert.deepEqual(heroFromHall({self:true,accountId:'me',nick:'Hero',garage:{stats:{level:80}}}),{accountId:'me',nick:'Hero',level:80,early:[],superShot:{wins:0,tokens:0,effects:[]}});
 });

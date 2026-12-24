@@ -115,6 +115,12 @@
   background: #151820;
   color: #f5dfa9;
 }
+.profile-level-rewards .profile-level-gift {
+  display:block;box-sizing:border-box;width:100%;margin:12px 0;padding:10px 6px;min-height:44px;
+  border:1px solid #d5aa5e;border-radius:12px;background:linear-gradient(145deg,#ffe4a4,#dcb163);
+  color:#291d0b;font:700 14px/1.2 system-ui;cursor:pointer
+}
+.profile-level-rewards__max .profile-level-gift {margin:4px 0 0;font-size:12px}
 .profile-level-rewards__dialog::backdrop { background: #000b; }
 .profile-level-rewards__close { float: right; border: 0; background: none; color: #f5dfa9; font-size: 28px; cursor: pointer; }
 .profile-level-rewards__max { padding: 12px; color: #96e2b1; font-size: 13px; }

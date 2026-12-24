@@ -3992,6 +3992,7 @@
     {"name": "pokerWeeklyDialogOpen", "domain": "home-cups", "exportedBy": ["app-home-cups.js"], "consumedBy": ["app-villa-entry.js"]},
     {"name": "pokerPresentWeeklyAwards", "domain": "home-cups", "exportedBy": ["app-home-cups.js"], "consumedBy": ["app-villa-entry.js"]},
     {"name": "pokerOpenMyCups", "domain": "home-cups", "exportedBy": ["app-home-cups.js"], "consumedBy": [], "standaloneApi": "Open the current player’s cup collection."},
+    {"name": "pokerOpenLevelGifts", "domain": "player-hall", "exportedBy": ["app-player-hall.js"], "consumedBy": ["app-profile.js"]},
     {"name": "pokerOpenPrizeCollection", "domain": "player-hall", "exportedBy": ["app-player-hall.js"], "consumedBy": ["app-villa-entry.js"]},
     {"name": "pokerPresentNewPrizes", "domain": "player-hall", "exportedBy": ["app-player-hall.js"], "consumedBy": ["app-villa-entry.js"]},
     {"name": "pokerReplayHonor", "domain": "villa-entry", "exportedBy": ["app-villa-entry.js"], "consumedBy": ["app-player-hall.js"]},

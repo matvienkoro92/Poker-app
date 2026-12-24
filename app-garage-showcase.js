@@ -43,7 +43,7 @@ window.pokerWeeklyPortrait=characterArt;
 async function characterArt(look,detail=false){
  const ringDetail=detail===true;
  await ensurePortraitRenderer();
- const fields=garage().characterFields;const key=(detail?'jewelry-detail-v6:'+detail+':':'character-atelier-v16:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear,look.ownerNickname])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key)){const hit=characters.get(key);characters.delete(key);characters.set(key,hit);return hit;}
+ const fields=garage().characterFields;const key=(detail?'jewelry-detail-v6:'+detail+':':'character-atelier-v16:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear,look.ownerNickname,look.giftKeys])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key)){const hit=characters.get(key);characters.delete(key);characters.set(key,hit);return hit;}
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});

@@ -1514,7 +1514,7 @@ function atelierArt(v,zoom){
  const body=wardrobeImage('body',v.body);
  // Only a fully loaded, unzoomed portrait is reusable. The frame identity
  // invalidates a hit after eviction or a change of the underlying artwork.
- const signature=!zoom&&body?.naturalWidth&&JSON.stringify([characterFields.map(k=>v[k]),v.ownerNickname,v.villaJewels,v.villaKit,v.honorGear,v.outfitCups]);
+ const signature=!zoom&&body?.naturalWidth&&JSON.stringify([characterFields.map(k=>v[k]),v.ownerNickname,v.giftKeys,v.villaJewels,v.villaKit,v.honorGear,v.outfitCups]);
  if(signature&&lastAtelierPortrait?.base===base&&lastAtelierPortrait.signature===signature)return lastAtelierPortrait.canvas;
  const cv=document.createElement('canvas');cv.width=zoom?660:1024;cv.height=zoom?840:1536;
  const c=cv.getContext('2d');
@@ -2335,19 +2335,82 @@ c.drawImage(art,64,35,130,115,-16,-16,32,28);c.shadowBlur=0;
 c.strokeStyle=silver?'#e9f2f780':'#ffe6aa80';c.lineWidth=.45;c.beginPath();c.moveTo(-8,2);c.quadraticCurveTo(-3,7,5,5);c.stroke();c.restore();}}}if(look.necklace!=='none'){const art=necklaceArt(look.necklace,look.patchText||look.ownerNickname);c.save();if(standing){const worn=document.createElement('canvas');worn.width=1024;worn.height=1536;const nx=worn.getContext('2d');const nw=(look.body==='bodySlim'?.94:look.body==='bodyBelly'?1.09:1)*(look.necklace==='clubScarf'?296:themedPieces.has(look.necklace)&&!['enduro','garden','fisherman'].includes(themedPieces.get(look.necklace).outfit)?155:230);nx.shadowColor='#130b08ce';nx.shadowBlur=6;nx.shadowOffsetX=3;nx.shadowOffsetY=7;nx.drawImage(art,512-nw/2,look.necklace==='clubScarf'?217:263,nw,look.necklace==='clubScarf'?368:nw);nx.globalCompositeOperation='source-atop';const relief=nx.createLinearGradient(512-nw/2,0,512+nw/2,0);['#1b0807a0','#fff3c822','#fff0de00','#1d0e0877'].forEach((col,i)=>relief.addColorStop(i/3,col));nx.fillStyle=relief;nx.fillRect(0,0,1024,1536);nx.shadowBlur=0;nx.shadowColor='transparent';nx.shadowOffsetX=0;nx.shadowOffsetY=0;nx.globalCompositeOperation='destination-out';nx.beginPath();nx.moveTo(375,0);nx.lineTo(644,0);nx.lineTo(654,180);nx.bezierCurveTo(642,224,610,247,544,296);nx.quadraticCurveTo(514,310,484,295);nx.bezierCurveTo(443,277,385,220,370,183);nx.closePath();nx.fill();nx.globalCompositeOperation='destination-in';const fade=nx.createLinearGradient(0,264,0,300);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');nx.fillStyle=fade;nx.fillRect(0,0,1024,1536);c.drawImage(worn,0,0);}else{c.translate(490,322);c.rotate(-.18);c.drawImage(art,-87,-35,174,174);}c.restore();}c.restore();}
 
 const defaults={carry:'none',chassis:'classic',wheelColor:'',hair:'hairNatural',body:'bodySlim',hat:'none',glassTint:'original',glasses:'none',watch:'none',ring:'none',bracelet:'none',gloves:'none',belt:'none',necklace:'none',brakes:'stock',nitrous:'none',seat:'none',pedals:'classic',tow:'none',vinyl:'none',vinylText:'',windshield:'none',headlights:'classic',fenders:'none',spoiler:'none',mirrors:'none',frontBumper:'none',rearBumper:'none',sideSkirts:'none',suspension:'standard',steering:'classic',turbine:'classic',exhaust:'classic',badge:'none',badges:[],paint:'classic',wheels:'classic',wheelSize:'standard',tyreWidth:'standard',tyres:'standard',light:'cyan',helmet:'none',visor:'open',suit:'none',pants:'boxers',trim:'classic',upholstery:'classic',cards:'tens',chips:'classic',patch:'none',patchText:'',shoes:'none',number:'А217КМ',region:'54',target:'wheels:silver'};
-function stats(s){return {ownerNickname:typeof s?.ownerNickname==='string'?Array.from(s.ownerNickname).slice(0,20).join(''):'',priorWardrobe:Array.isArray(s?.priorWardrobe)?s.priorWardrobe.filter(k=>movedKeys.has(k)):[],legacyJewelry:Array.isArray(s?.legacyJewelry)?s.legacyJewelry.filter(k=>archivedJewelry.has(k)):[],...Object.fromEntries(['best','runs','chips','level','prizeTotal'].map(k=>[k,Math.max(0,Math.floor(Number(s&&s[k])||0))])),earnedHonors:Array.isArray(s&&s.earnedHonors)?s.earnedHonors.filter(id=>/^(month:\d{2}\.\d{4}|year:\d{4})$/.test(id)):[],earnedBadges:Array.isArray(s&&s.earnedBadges)?s.earnedBadges.filter(id=>badgeDefinitions.some(b=>b[0]===id)):[]};}
+// The studio is independent from tournament prizes. Stored IDs are validated
+// against the same catalogue when reading the hall, choosing and equipping.
+const collarReward={level:39,slot:'collar',id:'nameplate',title:'Именной ошейник',caption:'Кличка для каждого питомца',action:'Дать кличку',image:'./assets/player-hall/study-collar.webp'};
+function petName(value){
+ if(typeof value!=='string')return '';
+ const name=value.normalize('NFC').trim().replace(/ +/g,' ');
+ return Array.from(name).length<=12&&/^[\p{L}\p{N}]+(?:[ -][\p{L}\p{N}]+)*$/u.test(name)?name:'';
+}
+// Each milestone grants one design for both rooms. A garage override is optional.
+const villaInteriors=[
+ {id:'jade',level:25,title:'Зелёный салон',garageImage:'./assets/player-hall/garage-jade.webp',garagePreview:'./assets/player-hall/garage-jade-preview.webp'},
+ {id:'sapphire',level:50,title:'Сапфировый кабинет',garageImage:'./assets/player-hall/garage-sapphire.webp',garagePreview:'./assets/player-hall/garage-sapphire-preview.webp'},
+ {id:'claret',level:75,title:'Бордовый бархат',garageImage:'./assets/player-hall/garage-claret.webp',garagePreview:'./assets/player-hall/garage-claret-preview.webp'},
+ {id:'onyx',level:100,title:'Чёрный мрамор',garageImage:'./assets/player-hall/garage-onyx.webp',garagePreview:'./assets/player-hall/garage-onyx-preview.webp'}
+];
+const levelStyles=[
+ {slot:'pet',id:'kitten',level:10,title:'Рыжий котёнок',image:'./assets/player-hall/study-kitten.webp',poses:'./assets/player-hall/study-kitten-poses.webp'},
+ {slot:'pet',id:'shiba',level:21,title:'Щенок сиба-ину',image:'./assets/player-hall/study-shiba.webp',poses:'./assets/player-hall/study-shiba-poses.webp'},
+ {slot:'pet',id:'raccoon',level:67,title:'Енот с фишкой',image:'./assets/player-hall/study-raccoon.webp',poses:'./assets/player-hall/study-raccoon-poses.webp'},
+ ...villaInteriors.map(s=>({...s,slot:'finish'})),
+ ...['Свой в клубе','Знаток клуба','Завсегдатай','Старожил','Легенда клуба'].map((title,i)=>
+   ({slot:'title',id:['insider','expert','regular','veteran','legend'][i],title,level:i?25*i:10}))
+];
+const levelPicks=[
+ {level:27,slot:'gift27',keys:['suit:stoneOvershirt','paint:wine','cue:ocean']},
+ {level:68,slot:'gift68',keys:['suit:gucciWebCardigan','paint:royal','cue:signature']}
+].map(pick=>({...pick,options:pick.keys.map(key=>{
+ const part=items.find(i=>i.key===key);
+ if(part)return {id:key,title:part.title,target:part.target,kind:part.kind,color:part.color};
+ const ocean=key==='cue:ocean';
+ return {id:key,title:ocean?'Кий «Океан»':'Именной кий',target:ocean?35:80,kind:'cue',
+  image:'./assets/player-hall/billiards-cue-'+key.slice(4)+'-v3.webp'};
+})}));
+function earnedStyle(value,level){
+ const found={};
+ if(level>=collarReward.level){
+  for(const p of levelStyles.filter(s=>s.slot==='pet'&&s.level<=level)){
+   const name=petName(value?.petNames?.[p.id]);
+   if(name)(found.petNames||={})[p.id]=name;
+  }
+ }
+ for(const item of levelStyles)if(level>=item.level&&value?.[item.slot]===item.id)found[item.slot]=item.id;
+ if(value?.garageFinish==='classic'||villaInteriors.some(s=>s.id===value?.garageFinish&&s.level<=level))
+  found.garageFinish=value.garageFinish;
+ for(const pick of levelPicks)if(level>=pick.level&&pick.keys.includes(value?.[pick.slot]))found[pick.slot]=value[pick.slot];
+ return found;
+}
+function garageInterior(value,level){
+ const style=earnedStyle(value,level);
+ return style.garageFinish||style.finish||'';
+}
+function earlyKeys(value,level){
+ const style=earnedStyle(value,level);
+ return levelPicks.flatMap(pick=>style[pick.slot]?[style[pick.slot]]:[]);
+}
+const levelSpecials=[
+ collarReward,
+ ...levelStyles.filter(s=>s.slot==='pet').map(s=>({...s,action:'Позвать питомца',caption:'Новый питомец'})),
+ ...levelPicks.map(p=>({level:p.level,slot:p.slot,title:'Подарок на выбор',caption:'Один из трёх · с твоим ником',action:'Выбрать подарок',options:p.options})),
+ {level:97,slot:'cue',title:'Повелитель стола',caption:'Именной кий',action:'Выбрать кий',image:'./assets/player-hall/billiards-cue-sovereign-v3.webp'}
+].map(s=>({...s,kind:'special',target:s.level}));
+
+function stats(s){return {ownerNickname:typeof s?.ownerNickname==='string'?Array.from(s.ownerNickname).slice(0,20).join(''):'',levelStyle:earnedStyle(s?.levelStyle,Number(s?.level)||0),priorWardrobe:Array.isArray(s?.priorWardrobe)?s.priorWardrobe.filter(k=>movedKeys.has(k)):[],legacyJewelry:Array.isArray(s?.legacyJewelry)?s.legacyJewelry.filter(k=>archivedJewelry.has(k)):[],...Object.fromEntries(['best','runs','chips','level','prizeTotal'].map(k=>[k,Math.max(0,Math.floor(Number(s&&s[k])||0))])),earnedHonors:Array.isArray(s&&s.earnedHonors)?s.earnedHonors.filter(id=>/^(month:\d{2}\.\d{4}|year:\d{4})$/.test(id)):[],earnedBadges:Array.isArray(s&&s.earnedBadges)?s.earnedBadges.filter(id=>badgeDefinitions.some(b=>b[0]===id)):[]};}
 // Display server-saved equipment consistently; unlock checks remain in normalize(..., true) on save.
 function savedLoadout(value,s){const out=normalize(value,{...stats(s),level:100,legacyJewelry:legacyJewelry.map(i=>i.key)});out.roadLevel=s?.level??value?.roadLevel??0;if(value?.villaJewels)out.villaJewels=value.villaJewels;
  const owner=stats(s);
  if(owner.ownerNickname)out.ownerNickname=owner.ownerNickname;
-
+ const gifts=earlyKeys(owner.levelStyle,owner.level);
+ if(gifts.length)out.giftKeys=gifts;
  if(value?.villaKit)out.villaKit=value.villaKit;
  if(value?.honorGear)out.honorGear={...value.honorGear};
  if(Number.isSafeInteger(value?.outfitCups))out.outfitCups=value.outfitCups;
  return applyVillaLook(out);}
-function catalog(s){s=stats(s);return items.map(i=>
+function catalog(s){s=stats(s);const early=earlyKeys(s.levelStyle,s.level);return items.map(i=>
  s.priorWardrobe.includes(i.key)?{...i,target:movedWardrobe.find(old=>old.key===i.key).target,value:s.level,unlocked:true,previouslyOwned:true,condition:'Уже получено'}:
-
+ early.includes(i.key)?{...i,value:s.level,unlocked:true,personalized:true,early:i.target>s.level,condition:'Именной подарок'}:
  archivedJewelry.has(i.key)?
  {...i,unlocked:s.legacyJewelry.includes(i.key),value:s.level,condition:'Архивная награда',legacy:true}:
  i.metric==='honor'?{...i,value:s.earnedHonors.filter(id=>id.startsWith(i.honor)).length,unlocked:s.earnedHonors.some(id=>id.startsWith(i.honor)),condition:i.kind==='ring'?'Награда «Игрок месяца»':'Награда «Чемпион года»'}:i.metric==='achievement'?{...i,value:s.earnedBadges.includes(i.achievement)?1:0,unlocked:s.level>=CAR_UNLOCK_LEVEL&&s.earnedBadges.includes(i.achievement)}:({...i,value:s.level,unlocked:s.level>=i.target,condition:i.target===0?'Бесплатно · доступно сразу':s.level>=i.target?'Открыто на уровне '+i.target:'Откроется на уровне '+i.target}));}
@@ -2374,12 +2437,258 @@ function switchChassis(look,id,snapshots){
  return fitChassisParts({...look,chassis:id});
 }
 function isBaseCar(kind,id){return !characterFields.includes(kind)&&defaults[kind]===id;}
-function normalize(value,s,strict){if(value&&value.chassis==='club')value={...value,chassis:'classic'};if(value&&['bodyAthletic','bodyBeast'].includes(value.body))value={...value,body:'bodyNormal'};const customWheelColor=String(value?.wheelColor||'').trim();if(strict&&customWheelColor&&!/^#[0-9a-f]{6}$/i.test(customWheelColor))throw Error('Цвет дисков: HEX-код вида #AABBCC');const vinylText=String(value&&value.vinylText||'').trim().normalize('NFC');if(strict&&value&&value.vinyl==='name'&&!/^[\p{L}\p{N}]{1,16}$/u.test(vinylText))throw Error('Винил: одно слово от 1 до 16 букв или цифр');const c=catalog(s),v={...defaults,vinylText:Array.from(vinylText.replace(/[^\p{L}\p{N}]/gu,'')).slice(0,16).join('')};v.wheelColor=/^#[0-9a-f]{6}$/i.test(customWheelColor)?customWheelColor.toLowerCase():'';if(stats(s).prizeTotal>0)v.prizeTotal=stats(s).prizeTotal;for(const kind of Object.keys(groups)){const id=value&&(value[kind]||(kind==='pants'&&c.some(i=>i.kind==='pants'&&i.id===value.suit)?value.suit:null))||defaults[kind],item=c.find(i=>i.kind===kind&&i.id===id);if(!item||!item.unlocked){if(strict&&!(isBaseCar(kind,id)))throw Error('Эта вещь ещё не открыта');}else v[kind]=id;}const requested=Array.isArray(value&&value.badges)?value.badges:[];if(strict&&(requested.length>3||new Set(requested).size!==requested.length))throw Error('На машине можно установить до трёх разных значков');v.badges=requested.filter(id=>{const badge=c.find(i=>i.kind==='badge'&&i.id===id&&i.id!=='none');if(strict&&(!badge||!badge.unlocked))throw Error('Значок ещё не заработан: '+(badge?.title||id));return badge&&badge.unlocked;}).slice(0,3);const patchText=String(value&&value.patchText||'').trim().normalize('NFC');if(strict&&(v.patch==='name'||v.necklace==='nicknameBling'&&patchText)&&!/^[\p{L}\p{N}]{1,12}$/u.test(patchText))throw Error('Нашивка: одно слово от 1 до 12 букв или цифр, без пробелов и символов');v.patchText=Array.from(patchText.replace(/[^\p{L}\p{N}]/gu,'')).slice(0,12).join('');v.visor=value&&value.visor==='closed'?'closed':'open';const plate=parsePlate(value&&value.number!==undefined?value.number:defaults.number,value&&value.region!==undefined?value.region:defaults.region);if(!plate){if(strict)throw Error('Номер: буква, 3 цифры, 2 буквы; регион — 2 или 3 цифры');}else if(plateLevel(plate.number)>stats(s).level){if(strict&&plate.number!==defaults.number)throw Error('Это сочетание номера откроется на уровне '+plateLevel(plate.number));}else Object.assign(v,plate);if(value&&value.target){if(!c.some(i=>i.key===value.target)){if(strict)throw Error('Неизвестная цель');}else v.target=value.target;}
+function normalize(value,s,strict){if(value&&value.chassis==='club')value={...value,chassis:'classic'};if(value&&['bodyAthletic','bodyBeast'].includes(value.body))value={...value,body:'bodyNormal'};const customWheelColor=String(value?.wheelColor||'').trim();if(strict&&customWheelColor&&!/^#[0-9a-f]{6}$/i.test(customWheelColor))throw Error('Цвет дисков: HEX-код вида #AABBCC');const vinylText=String(value&&value.vinylText||'').trim().normalize('NFC');if(strict&&value&&value.vinyl==='name'&&!/^[\p{L}\p{N}]{1,16}$/u.test(vinylText))throw Error('Винил: одно слово от 1 до 16 букв или цифр');const c=catalog(s),v={...defaults,vinylText:Array.from(vinylText.replace(/[^\p{L}\p{N}]/gu,'')).slice(0,16).join('')};v.wheelColor=/^#[0-9a-f]{6}$/i.test(customWheelColor)?customWheelColor.toLowerCase():'';if(stats(s).prizeTotal>0)v.prizeTotal=stats(s).prizeTotal;for(const kind of Object.keys(groups)){const id=value&&(value[kind]||(kind==='pants'&&c.some(i=>i.kind==='pants'&&i.id===value.suit)?value.suit:null))||defaults[kind],item=c.find(i=>i.kind===kind&&i.id===id);if(!item||!item.unlocked){if(strict&&!(isBaseCar(kind,id)))throw Error('Эта вещь ещё не открыта');}else v[kind]=id;}const requested=Array.isArray(value&&value.badges)?value.badges:[];if(strict&&(requested.length>3||new Set(requested).size!==requested.length))throw Error('На машине можно установить до трёх разных значков');v.badges=requested.filter(id=>{const badge=c.find(i=>i.kind==='badge'&&i.id===id&&i.id!=='none');if(strict&&(!badge||!badge.unlocked))throw Error('Значок ещё не заработан: '+(badge?.title||id));return badge&&badge.unlocked;}).slice(0,3);const patchText=String(value&&value.patchText||'').trim().normalize('NFC');if(strict&&(v.patch==='name'||v.necklace==='nicknameBling'&&patchText)&&!/^[\p{L}\p{N}]{1,12}$/u.test(patchText))throw Error('Нашивка: одно слово от 1 до 12 букв или цифр, без пробелов и символов');v.patchText=Array.from(patchText.replace(/[^\p{L}\p{N}]/gu,'')).slice(0,12).join('');v.visor=value&&value.visor==='closed'?'closed':'open';const plate=parsePlate(value&&value.number!==undefined?value.number:defaults.number,value&&value.region!==undefined?value.region:defaults.region);if(!plate){if(strict)throw Error('Номер: буква, 3 цифры, 2 буквы; регион — 2 или 3 цифры');}else if(plateLevel(plate.number)>stats(s).level){if(strict&&plate.number!==defaults.number)throw Error('Это сочетание номера откроется на уровне '+plateLevel(plate.number));}else Object.assign(v,plate);if(value&&value.target){if(!c.some(i=>i.key===value.target)&&!rewardExtras.some(i=>i.key===value.target)&&!levelVehicles.some(v=>'vehicle:'+v.id===value.target)&&!basicVehicles.some(v=>v.key===value.target)){if(strict)throw Error('Неизвестная цель');}else v.target=value.target;}
  const variant=atelierIds({...v,atelier:value?.atelier});
  if(variant&&variant.every(id=>id>=26||atelierRecipes[id].level<=stats(s).level))v.atelier=variant.join(',');
  else if(value?.atelier)v.atelier='';
  return fitChassisParts(v);}
-function rewardShelfSlots(garage){const s=stats(garage&&garage.stats),c=catalog(s),future=c.filter(i=>i.metric==='level'&&!i.unlocked).sort((a,b)=>a.target-b.target),target=future.find(i=>i.key===garage?.loadout?.target),ordered=target?[target,...future.filter(i=>i.key!==target.key)]:future;return ordered.slice(0,9).map((selected,n)=>({kind:selected.kind,selected,remaining:selected.target-s.level,featured:n===0,isTarget:!!target&&n===0}));}
+// Display projections only. catalog(), the game catalogues and normalize()
+// remain authoritative for previews, ownership and server-side saves.
+const residenceRewards=[
+ [5,'Табличка с ником'],[10,'Подсветка парадного входа'],[15,'Гостиная «Клуб»'],
+ [20,'Отделка домашнего бара'],[25,'Панорамный камин'],[30,'Подсветка бассейна'],
+ [35,'Пергола над террасой'],[40,'Рифовый аквариум'],[45,'Киноэкран в гостиной'],
+ [50,'Каменные карнизы и латунь'],[60,'Дизайнерский диван'],[70,'Контурный свет в гараже'],
+ [80,'Водные панели'],[90,'Парадный фасад'],[100,'Знак резиденции Legend'],
+ [20,'Подсветка входной галереи'],[40,'Латунная отделка галереи'],[60,'Золочёные колонны'],
+ [80,'Световые акценты фасада'],[100,'Подсветка гаражного портала']
+];
+const plateRewards=[[20,'Два нуля в конце'],[30,'Три одинаковые буквы'],
+ [50,'Три одинаковые цифры'],[75,'Особые серии'],[100,'777 с тремя одинаковыми буквами']];
+
+function shownAtLevel(i,level){
+ return i.metric==='level' && i.target>0 && i.id!==defaults[i.kind] &&
+  curatedWardrobeItem(i) && !archivedWardrobeItem(i,Math.max(level,i.target));
+}
+function automaticPart(i){return !characterFields.includes(i.kind)&&i.kind!=='chassis';}
+function levelImage(i){
+ if(i.kind==='special')return i.image||'';
+ if(i.kind==='vehicle'&&typeof i.id==='number')return './villa-collections/level-'+i.id+'.webp';
+ if(i.kind==='ring')return './assets/player-hall/wardrobe/summer/ring-photo-'+i.id+'-v2.webp';
+ if(i.kind==='bracelet')return './assets/player-hall/wardrobe/summer/'+i.id+'.webp';
+ return '';
+}
+function garageRewards(s){
+ const level=stats(s).level, list=levelVehicles.map(v=>({
+  ...v,kind:'vehicle',key:'vehicle:'+v.id,metric:'level',target:v.level,unlocked:level>=v.level
+ }));
+ for(const i of catalog(s)){
+  if(!shownAtLevel(i,level)||automaticPart(i))continue;
+  if(i.outfit){
+   const o=themedOutfits.find(o=>o.id===i.outfit);
+   if(!o||o.hidden||i.kind!=='suit')continue;
+   list.push({...i,title:o.title});
+  }else list.push(i);
+ }
+ return list.sort((a,b)=>a.target-b.target||Number(b.kind==='vehicle')-Number(a.kind==='vehicle')||
+  Number(!!b.outfit)-Number(!!a.outfit));
+}
+const rewardExtras=[
+ ...levelSpecials,
+ ...levelStyles.filter(s=>s.slot!=='pet').map(s=>({...s,kind:'special',target:s.level,
+  image:s.slot==='finish'?'./assets/player-hall/study-'+s.id+'.webp':undefined,
+  caption:s.slot==='finish'?'Интерьер зала и гаража':'Титул',action:s.slot==='finish'?'Выбрать интерьер':'Выбрать в зале'}))
+].map(s=>({...s,key:'special:'+s.slot+':'+(s.id||s.level),metric:'level'}));
+function allLevelRewards(s){
+ const {level,levelStyle}=stats(s);
+ const extras=rewardExtras.map(i=>{
+  const selected=i.options?.find(o=>o.id===levelStyle[i.slot]);
+  return {...i,unlocked:i.target<=level,...(selected?{title:selected.title,caption:'Именной подарок',action:'Выбор подтверждён'}:{})};
+ });
+ const transport=basicVehicles.map(i=>({...i,unlocked:i.target<=level}));
+ const rank=i=>i.kind==='vehicle'?0:i.kind==='special'&&!['title','finish'].includes(i.slot)?1:
+   i.kind==='chassis'?2:i.outfit?3:['ring','bracelet','watch'].includes(i.kind)?4:i.kind==='special'?5:6;
+ return garageRewards(s).filter(i=>!i.personalized).concat(extras,transport).sort((a,b)=>a.target-b.target||rank(a)-rank(b));
+}
+function rewardShelfSlots(garage,{displayCompleted=false}={}){
+ const s=stats(garage?.stats),rewards=allLevelRewards(s),future=rewards.filter(i=>!i.unlocked);
+ // Only the physical display can look back. Progress and workshop goals stay empty at the cap.
+ if(displayCompleted&&!future.length){
+  const highlights=new Map();
+  for(const item of rewards)if(item.unlocked&&!highlights.has(item.target))highlights.set(item.target,item);
+  return [...highlights.values()].slice(-3).reverse().map(selected=>({kind:selected.kind,selected}));
+ }
+ const key=garage?.loadout?.target;
+ // A deliberately pinned workshop part is still a valid personal goal.
+ const target=key&&key!==defaults.target&&(future.find(i=>i.key===key)||
+  catalog(s).find(i=>i.key===key&&!i.unlocked&&shownAtLevel(i,s.level)&&automaticPart(i)));
+ const ordered=target?[target,...future.filter(i=>i.key!==key)]:future;
+ // Show one highlight per level, keeping the rest in the complete list.
+ const seen=new Set();
+ return ordered.filter(i=>!seen.has(i.target)&&seen.add(i.target)).slice(0,9).map((selected,n)=>({kind:selected.kind,selected,
+  remaining:selected.target-s.level,featured:n===0,isTarget:!!target&&n===0}));
+}
+
+// Both live inventories share these presentation groups. The profile returns
+// one row per item, whereas the entry receipt carries arrays of names.
+const gameSections=new Map([
+ ['Нарды · доски',['Нарды','Доски']],['Нарды · поля',['Нарды','Поля']],
+ ['Нарды · внутренняя отделка',['Нарды','Поля']],['Нарды · кости',['Нарды','Кости']],
+ ['Нарды · кубики',['Нарды','Кости']],['Нарды · шашки',['Нарды','Шашки']],
+ ['Шахматные доски',['Шахматы','Доски']],['Шахматы · доски',['Шахматы','Доски']],
+ ['Шахматные фигуры',['Шахматы','Фигуры']],['Шахматы · фигуры',['Шахматы','Фигуры']],
+ ['Столы',['Бильярд','Столы']],['Бильярд · столы',['Бильярд','Столы']],
+ ['Кии',['Бильярд','Кии']],['Бильярд · кии',['Бильярд','Кии']]
+]);
+function levelSummary(from,to,inventory=[],options={}){
+ const crossed=n=>n>from && n<=to;
+ const cards=new Map(),automatic=new Map();
+ const personal=new Set(earlyKeys(options.levelStyle,to));
+ for(const item of options.catalog||[])if(item.personalized||item.previouslyOwned)personal.add(item.key);
+ function add(group,label,names){
+  if(!names.length)return;
+  if(!group.has(label))group.set(label,[]);
+  group.get(label).push(...names);
+ }
+ function card(id,title,part,names,extra={}){
+  if(!cards.has(id))cards.set(id,{id,title,parts:new Map(),...extra});
+  add(cards.get(id).parts,part,names);
+ }
+ const vehicles=roadVehicles.filter(v=>v.level&&crossed(v.level));
+ const vehicleLabels={scooter:'Самокат · улучшения до 12-го уровня',hoverboard:'Skyboard · летающий скейт',kart:'МанкиCar Two Aces · базовая комплектация'};
+ for(const v of vehicles.slice().reverse()){
+  const image=typeof v.id==='number'?levelImage({kind:'vehicle',id:v.id}):'';
+  card('transport','Транспорт','Модели',[vehicleLabels[v.id]||v.title],{image});
+ }
+ if(crossed(collarReward.level))card('pet-collar','Для питомца','Ошейник',[collarReward.title],{image:collarReward.image});
+ for(const row of levelStyles.filter(s=>crossed(s.level))){
+  const title={pet:'Питомцы',finish:'Интерьер зала и гаража',title:'Титул'}[row.slot];
+  card('style-'+row.slot,title,title,[row.title],{image:row.image});
+ }
+ for(const pick of levelPicks)if(crossed(pick.level)&&!pick.keys.some(k=>personal.has(k)))card(pick.slot,'Именной подарок на выбор','Один из трёх',
+  [pick.options.map(o=>o.title).join(' / ')]);
+ const visible=(options.catalog||items).filter(i=>crossed(i.target)&&!personal.has(i.key)&&shownAtLevel(i,to));
+ const looks=themedOutfits.filter(o=>!o.hidden&&crossed(o.level)&&visible.some(i=>i.outfit===o.id));
+ for(const look of looks){
+  const names=visible.filter(i=>i.outfit===look.id).map(i=>i.title);
+  card('outfits',looks.length===1?'Образ':'Образы',look.title,names);
+ }
+ for(const [n,title] of residenceRewards)if(crossed(n))card('villa','Вилла','Оформление',[title]);
+ for(const [n,title] of plateRewards)if(crossed(n))card('plates','Номера','Серии',[title]);
+ for(const i of visible){
+  if(automaticPart(i)){add(automatic,groups[i.kind],[i.title]);continue;}
+  if(looks.some(o=>o.id===i.outfit))continue;
+  if(i.kind==='chassis')card('chassis','Кузов','Модель',[i.title]);
+  else if(i.kind==='ring'||i.kind==='bracelet'){
+   card('studio','Аксессуары',i.kind==='ring'?'Кольца':'Браслеты',[i.title],{focus:i.kind});
+   const studio=cards.get('studio');
+   (studio.images||=[]).push(levelImage(i));
+  }else card('wardrobe','Гардероб',groups[i.kind],[i.title]);
+ }
+ for(const row of inventory||[]){
+  if(!crossed(row.level))continue;
+  const section=row.category||row.title,names=row.names||[row.title];
+  if(section==='Велосипед'||section==='Самокат'){add(automatic,section,names);continue;}
+  const [game,part]=gameSections.get(section)||['Игры',section];
+  const filtered=part==='Кии'?names.filter(name=>!(row.level===35&&name==='Океан'&&personal.has('cue:ocean')||row.level===80&&name==='Именной'&&personal.has('cue:signature'))):names;
+  if(filtered.length)card('game-'+game,game,part,filtered);
+ }
+ for(const v of roadVehicles){
+  if(v.level==null&&!options.grants?.includes(v.id+':vehicle')&&!(options.admin&&adminTransport(v.id)))continue;
+  const step=v.steps.filter(crossed).at(-1);
+  if(step)add(automatic,'Динамика',[v.title+' · до '+roadStats(v.id,step).speed+' км/ч']);
+ }
+ const pack=({parts,...meta})=>({...meta,parts:[...parts].map(([label,names])=>({label,names})),
+  count:[...parts.values()].reduce((s,names)=>s+names.length,0)});
+ // The two inventories enumerate tables and cues in opposite orders.
+ const gameOrder=['Нарды','Шахматы','Бильярд','Игры'];
+ const partOrder=['Доски','Поля','Кости','Шашки','Фигуры','Столы','Кии'];
+ const rank=c=>c.id.startsWith('game-')?gameOrder.indexOf(c.title):-1;
+ const ordered=[...cards.values()].map(pack).sort((a,b)=>rank(a)-rank(b));
+ for(const c of ordered)if(rank(c)>=0)c.parts.sort((a,b)=>partOrder.indexOf(a.label)-partOrder.indexOf(b.label));
+ return {cards:ordered,giftKeys:[...personal],look:looks.at(-1)?.id,
+  workshop:pack({id:'workshop',title:'Мастерская',parts:automatic})};
+}
+
+// Pick a focal reward without changing the inventory. Only one item per
+// equipment slot can be tried at a time. Multi-level receipts retain every item.
+function levelPresentation(from,to,summary){
+ const given=summary.giftKeys||[];
+ const list=garageRewards({level:to}).filter(i=>!given.includes(i.key));
+ const specials=levelSpecials.filter(s=>s.level>from&&s.level<=to&&!s.options?.some(o=>given.includes(o.id)));
+ const special=specials.find(s=>s.level===to);
+ if(!summary.cards.length&&!special){
+  const next=allLevelRewards({level:to}).find(i=>!i.unlocked&&!given.includes(i.key));
+  return {variant:'progress',level:to,count:summary.workshop.count,next};
+ }
+ const unlocked=list.filter(i=>i.target>from&&i.target<=to);
+ const milestone=[100,75,50,25].find(n=>n>from&&n<=to);
+ const outfit=unlocked.find(i=>i.outfit===summary.look&&i.outfit);
+ const jewels=unlocked.filter(i=>i.kind==='ring'||i.kind==='bracelet');
+ const latest=jewels.at(-1)?.target;
+ const choices=jewels.filter(i=>i.target===latest);
+ const model=unlocked.find(i=>i.kind==='vehicle'&&i.target===milestone)||
+  unlocked.find(i=>i.kind==='chassis'&&i.target===milestone)||
+  unlocked.filter(i=>i.kind==='vehicle').at(-1)||
+  (from<12&&to>=12?{id:'classic',kind:'chassis',target:12,title:'МанкиCar Two Aces'}:null);
+ const garment=unlocked.filter(i=>characterFields.includes(i.kind)&&!i.outfit&&
+   !['ring','bracelet','patch'].includes(i.kind));
+ const piece=garment.find(i=>i.kind==='watch'&&i.target===to)||garment.at(-1);
+ const wearable=choices[0]||(!outfit?piece:null);
+ const focus=wearable?.kind||(outfit?'outfits':'');
+ const primary=milestone&&model||special||choices[0]||outfit||piece||model||specials.at(-1);
+ return {variant:milestone?'milestone':'prize',level:to,from,milestone,
+   primary,model,outfit,choices,wearable,focus,extra:primary?.kind==='special'?primary:null};
+}
+function previewLevelReward(value,stats,plan){
+ const original={...defaults,...value};
+ const catalogItems=catalog(stats);
+ const outfit=plan.outfit&&themedOutfits.find(o=>o.id===plan.outfit.outfit&&o.level<=stats.level);
+ const next=outfit?outfitLoadout(original,outfit.id):original;
+ const item=plan.wearable&&catalogItems.find(i=>i.key===plan.wearable.key);
+ if(item?.unlocked&&characterFields.includes(item.kind)){
+  next[item.kind]=item.id;
+  if(item.kind==='helmet')next.hat='none';
+  if(['hair','hat','glasses'].includes(item.kind))next.helmet='none';
+  if(item.kind==='hair')next.hat='none';
+  if(item.kind==='ring')next.gloves='none';
+  if(item.kind==='ring'||item.kind==='bracelet'){
+   if(next.honorGear?.[item.kind])next.honorGear={...next.honorGear,[item.kind]:false};
+   if(next.villaJewels){
+    const jewels={...next.villaJewels};
+    if(item.kind==='ring')jewels.ring=null;
+    else if(jewels.arms)jewels.arms=[[],jewels.arms[1]||[]];
+    next.villaJewels=jewels;
+   }
+  }
+ }
+ return next;
+}
+
+function levelCardsHtml(summary,withWorkshop=false){
+ const escape=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ function detail(part,only){
+  const names=part.names.map(n=>'<li>'+escape(n)+'</li>').join('');
+  if(only||part.names.length===1){
+   const label=only?'':'<span>'+escape(part.label)+'</span>';
+   return '<div class="level-pack__section">'+label+'<ul>'+names+'</ul></div>';
+  }
+  return '<details class="level-pack__section" data-part="'+escape(part.label)+'"><summary>'+escape(part.label)+' <span>'+part.names.length+
+   '</span></summary><ul>'+names+'</ul></details>';
+ }
+ function render(card){
+  const workshop=card.id==='workshop', game=card.id.startsWith('game-');
+  const label=escape(card.title),names=card.parts.flatMap(p=>p.names);
+  const links=(card.images||[card.image]).filter(Boolean).slice(0,2);
+  const art=links.length?'<div class="level-pack__images">'+links.map(src=>'<img alt="" src="'+escape(src)+'">').join('')+'</div>':'';
+  const head='<span class="level-pack__label">'+label+'</span>';
+  let body=names.slice(0,2).map(escape).join(' · ');
+  if(workshop)body='Улучшения откроются автоматически';
+  else if(game)body=card.parts.map(p=>escape(p.label)+' · '+(card.count>2?p.names.length:p.names.map(escape).join(', '))).join('　');
+  else if(card.id==='outfits')body=card.parts.slice(0,2).map(p=>escape(p.label)).join(' · ');
+  else if(card.count>2)body+=' и ещё '+(card.count-2);
+  const text='<span class="level-pack__copy">'+head+'<strong>'+body+'</strong></span>';
+  const tag=' data-level-pack="'+escape(card.id)+'"';
+  if(!workshop&&card.count<=2)
+   return '<div class="level-pack"'+tag+'>'+art+text+'</div>';
+  return '<details class="level-pack"'+tag+'><summary>'+art+text+'<b>'+card.count+'</b></summary>'+
+    card.parts.map(p=>detail(p,card.parts.length===1&&!workshop)).join('')+'</details>';
+ }
+ let html=summary.cards.map(render).join('');
+ if(withWorkshop&&summary.workshop.count)html+=render(summary.workshop);
+ return html?'<div class="level-packs">'+html+'</div>':'';
+}
+
 function shelfSlots(garage){const s=stats(garage&&garage.stats),c=catalog(s),look=normalize(garage&&garage.loadout,s);return ['paint','wheels','light','helmet','suit','shoes'].map(kind=>{const choices=c.filter(i=>i.kind===kind),selected=choices.find(i=>i.id===look[kind]),next=choices.filter(i=>!i.unlocked).sort((a,b)=>a.target-b.target)[0];return {kind,selected,owned:choices.filter(i=>i.unlocked).length,total:choices.length,next:next||null,empty:kind==='helmet'&&selected.id==='none'};});}
 function item(kind,id){return items.find(i=>i.kind===kind&&i.id===id)||items.find(i=>i.kind===kind&&i.id===defaults[kind]);}
 const hairlineAnchors=new WeakMap();
@@ -3638,4 +3947,4 @@ function portraitApi(){
 }
 // END shared catalog implementation
 if(typeof POKER_PORTRAIT_ONLY!=='undefined'&&POKER_PORTRAIT_ONLY)return portraitApi();
-return {lowerLayer,prepareSleeves,prepareAtelierTop,composeAtelier,atelierIds,giftLabel,sideVinylCanvas,grandArt,weeklyFrame,weeklyRing,loadWeeklyAtlas,repeatArt,roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,paintHandPreview,groups,items,defaults,stats,catalog,normalize,legacyJewelry,archivedWardrobeItem,movedWardrobe,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});
+return {garageRewards,allLevelRewards,levelImage,collarReward,petName,villaInteriors,garageInterior,levelStyles,levelPicks,earnedStyle,earlyKeys,levelSummary,levelPresentation,previewLevelReward,levelCardsHtml,lowerLayer,prepareSleeves,prepareAtelierTop,composeAtelier,atelierIds,giftLabel,sideVinylCanvas,grandArt,weeklyFrame,weeklyRing,loadWeeklyAtlas,repeatArt,roadVehicles,roadStats,roadSetup,levelVehicles,prizeCar,prizeGarage,royalPortrait,paintPrizeVest,CAR_UNLOCK_LEVEL,importedCarUpgradeKinds,adminTransport,transportLevel,availableTransport,savedLoadout,temporarilyHiddenWardrobeItem,themedOutfits,outfitLoadout,outfitSelected,characterFields,switchChassis,characterBasePath,chipEdgeColor,compatiblePart,fitChassisParts,wheelDiameters,plateAvailability,wheelPaintColor,hairOverlayFits,wardrobeSourceFor,brandedPieces,curatedWardrobeItem,wardrobeSubcategories,wardrobeSubcategory,rewardFashionModels,prestigeWatches,ringDesigns,ringArt,helmetModels,canAccessHall,canEnterVilla,hairStyles,bodyTypes,outfitSets,seasonalCollections,collectionProgress,activeOutfit,glassTints,steeringDesigns,fashionRows,fashionIndex,fashionArt,loadWardrobe,compactHallArt,wardrobeImage,paintWardrobePreview,streetHeadlights,vinylCanvas,rewardShelfSlots,wheelDesign,wheelFaceCanvas,drawWheelPreview,badgePlaqueCanvas,chipCanvas,badgeCanvas,badgeDefinitions,cardCanvas,chipPalette,upholsteryCanvas,patchCanvas,drawUpgradePreview,parsePlate,plateLevel,plateCanvas,characterHandFit,characterJewelryFit,paintHandPreview,groups,items,defaults,stats,catalog,normalize,legacyJewelry,archivedWardrobeItem,movedWardrobe,shelfSlots,greenMaterial,item,draw,renderArt,renderCharacter,helmet,helmetFront,loadHelmet,helmetArt};});

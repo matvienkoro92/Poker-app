@@ -10,7 +10,7 @@ function ensureSalonStyle(){
  style.textContent=bundledSalonCSS;
  document.head.appendChild(style);
 }
-const garageRendererRevision='weekly-studio-v3';
+const garageRendererRevision='weekly-studio-gifts-v4';
 function loadViewer(){if(window.pokerCreateGarage3D)return Promise.resolve();if(!viewerLoad)viewerLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./app-garage-3d.js?v='+garageRendererRevision+'-roster2';script.onload=resolve;script.onerror=()=>{viewerLoad=null;reject(Error('Не удалось загрузить 3D-просмотр'));};document.head.appendChild(script);});return viewerLoad;}
 
 const wardrobeSource=G.compactHallArt?G.wardrobeImage('body','bodySlim'):new Image();
@@ -29,50 +29,125 @@ function paintShelf(world,garage,preview){
   await shelfAtlas.decode();
  }
  if(slots.some(slot=>['pants','suit','shoes'].includes(slot.kind))&&!wardrobeSource.naturalWidth)await wardrobeSource.decode();
- for(const slot of slots){await new Promise(resolve=>setTimeout(resolve,0));const room=world.closest?.('.player-hall__room');if(!world.isConnected||world._shelfPaintRevision!==revision||room&&room.dataset.space!=='garage'){if(world._shelfPaintRevision===revision)delete world._garagePaintKey;return;}const canvas=world.querySelector(garage.rewardSlots?'[data-shelf-key="'+slot.selected.key+'"] canvas':'[data-shelf-art="'+slot.kind+'"]');if(!canvas)continue;if(G.paintWardrobePreview(canvas,slot.kind,{...garage.loadout,[slot.kind]:slot.selected.id}))continue;if(slot.kind==='pants'){if(!wardrobeSource.naturalWidth)continue;const art=G.renderCharacter(wardrobeSource,{...garage.loadout,pants:slot.selected.id,helmet:'none'});canvas.width=570;canvas.height=565;canvas.getContext('2d').drawImage(art,227,710,570,565,0,0,570,565);continue;}if(!['paint','wheels','light','helmet','suit','shoes'].includes(slot.kind)){G.drawUpgradePreview(canvas,slot.kind,{...garage.loadout,[slot.kind]:slot.selected.id});trimShelfArt(canvas);continue;}if(slot.kind==='wheels'){G.drawWheelPreview(canvas,slot.selected.id,garage.loadout?.wheelColor);trimShelfArt(canvas);continue;}if(slot.kind==='helmet'&&slot.selected.id!=='none'){const helmetLook={...garage.loadout,helmet:slot.selected.id},helmet=G.loadHelmet(true,helmetLook.visor,true,helmetLook.helmet);const draw=()=>{if(!canvas.isConnected||!helmet.naturalWidth)return;canvas.width=canvas.height=512;canvas.getContext('2d').drawImage(G.helmetArt(true,helmetLook,true),0,0,512,512);trimShelfArt(canvas);};if(!helmet.naturalWidth)await helmet.decode();draw();continue;}if(slot.kind==='shoes'){paintWardrobeShoes(canvas,{...garage.loadout,shoes:slot.selected.id});continue;}if(slot.kind==='suit'){paintWardrobeSuit(canvas,{...garage.loadout,suit:slot.selected.id});continue;}const index=['paint','wheels','light','helmet','suit','shoes'].indexOf(slot.kind),ctx=canvas.getContext('2d',{willReadFrequently:true}),w=shelfAtlas.naturalWidth/3,h=shelfAtlas.naturalHeight/2;ctx.clearRect(0,0,512,512);ctx.drawImage(shelfAtlas,(index%3)*w,Math.floor(index/3)*h,w,h,0,0,512,512);const alpha=ctx.getImageData(0,0,512,512).data;let minX=512,minY=512,maxX=0,maxY=0;for(let y=0;y<512;y++)for(let x=0;x<512;x++)if(alpha[(y*512+x)*4+3]>24){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}if(maxX>minX&&maxY>minY){canvas.width=maxX-minX+1;canvas.height=maxY-minY+1;ctx.drawImage(shelfAtlas,(index%3)*w+minX*w/512,Math.floor(index/3)*h+minY*h/512,canvas.width*w/512,canvas.height*h/512,0,0,canvas.width,canvas.height);}if(slot.selected.id===G.defaults[slot.kind])continue;const color=slot.selected.color,rgb=[1,3,5].map(n=>parseInt(color.slice(n,n+2),16)),pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;for(let n=0;n<d.length;n+=4){const r=d[n],g=d[n+1],b=d[n+2];const match=['paint','suit'].includes(slot.kind)?g>r*1.18&&g>b*1.12:slot.kind==='light'?b>r*1.5&&g>r*1.5:slot.kind==='shoes'?Math.min(r,g,b)>130&&Math.max(r,g,b)-Math.min(r,g,b)<40:r>b*1.5&&g>b*1.2;if(match){const light=Math.max(r,g,b)/255;d[n]=rgb[0]*light;d[n+1]=rgb[1]*light;d[n+2]=rgb[2]*light;}}ctx.putImageData(pixels,0,0);}};
+ for(const slot of slots){await new Promise(resolve=>setTimeout(resolve,0));const room=world.closest?.('.player-hall__room');if(!world.isConnected||world._shelfPaintRevision!==revision||room&&room.dataset.space!=='garage'){if(world._shelfPaintRevision===revision)delete world._garagePaintKey;return;}const canvas=world.querySelector(garage.rewardSlots?'[data-shelf-key="'+slot.selected.key+'"] canvas':'[data-shelf-art="'+slot.kind+'"]');if(!canvas)continue;
+ if(slot.kind==='special'&&!G.levelImage(slot.selected)){
+  const c=canvas.getContext('2d'),gift=!!slot.selected.options;
+  canvas.width=canvas.height=512;
+  const gold=c.createLinearGradient(0,40,0,464);
+  ['#ac661b','#fff5b4','#d89432','#ffd982','#955012'].forEach((value,i)=>gold.addColorStop(i/4,value));
+  c.strokeStyle=gold;c.fillStyle=gold;c.lineWidth=16;
+  if(gift){
+   for(const sign of [-1,1]){
+    c.beginPath();c.moveTo(256,165);c.bezierCurveTo(256+sign*210,160,256+sign*97,-67,256,165);c.stroke();
+   }
+   for(const [x,y,w,h] of [[85,210,342,229],[60,158,392,82]]){
+    c.fillStyle='#611e27';c.beginPath();c.roundRect(x,y,w,h,12);c.fill();c.stroke();
+   }
+   c.fillStyle=gold;c.fillRect(221,159,70,280);
+  }else{
+   c.beginPath();c.arc(256,256,190,0,Math.PI*2);c.stroke();
+   c.textAlign='center';c.textBaseline='middle';c.font='bold 310px serif';c.fillText('♠',256,266);
+  }
+  continue;
+ }
+ if(slot.kind==='vehicle'&&typeof slot.selected.id==='string'){
+  if(slot.selected.id==='scooter')paintBasicTransport(canvas,'scooter').catch(()=>{canvas.hidden=true;});
+  else paintSavedVehicle(canvas,{...G.defaults,roadLevel:slot.selected.target},{transport:slot.selected.id,trim:true,night:false});
+  continue;
+ }
+ if(slot.kind==='vehicle'||slot.kind==='special'){
+  const image=new Image();image.src=G.levelImage(slot.selected);
+  image.decode().then(()=>{
+   if(!canvas.isConnected||world._shelfPaintRevision!==revision)return;
+   canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+   canvas.getContext('2d').drawImage(image,0,0);
+  }).catch(()=>{canvas.hidden=true;});
+  continue;
+ }
+ if(G.paintWardrobePreview(canvas,slot.kind,{...garage.loadout,[slot.kind]:slot.selected.id}))continue;if(slot.kind==='pants'){if(!wardrobeSource.naturalWidth)continue;const art=G.renderCharacter(wardrobeSource,{...garage.loadout,pants:slot.selected.id,helmet:'none'});canvas.width=570;canvas.height=565;canvas.getContext('2d').drawImage(art,227,710,570,565,0,0,570,565);continue;}if(!['paint','wheels','light','helmet','suit','shoes'].includes(slot.kind)){G.drawUpgradePreview(canvas,slot.kind,{...garage.loadout,[slot.kind]:slot.selected.id});trimShelfArt(canvas);continue;}if(slot.kind==='wheels'){G.drawWheelPreview(canvas,slot.selected.id,garage.loadout?.wheelColor);trimShelfArt(canvas);continue;}if(slot.kind==='helmet'&&slot.selected.id!=='none'){const helmetLook={...garage.loadout,helmet:slot.selected.id},helmet=G.loadHelmet(true,helmetLook.visor,true,helmetLook.helmet);const draw=()=>{if(!canvas.isConnected||!helmet.naturalWidth)return;canvas.width=canvas.height=512;canvas.getContext('2d').drawImage(G.helmetArt(true,helmetLook,true),0,0,512,512);trimShelfArt(canvas);};if(!helmet.naturalWidth)await helmet.decode();draw();continue;}if(slot.kind==='shoes'){paintWardrobeShoes(canvas,{...garage.loadout,shoes:slot.selected.id});continue;}if(slot.kind==='suit'){paintWardrobeSuit(canvas,{...garage.loadout,suit:slot.selected.id});continue;}const index=['paint','wheels','light','helmet','suit','shoes'].indexOf(slot.kind),ctx=canvas.getContext('2d',{willReadFrequently:true}),w=shelfAtlas.naturalWidth/3,h=shelfAtlas.naturalHeight/2;ctx.clearRect(0,0,512,512);ctx.drawImage(shelfAtlas,(index%3)*w,Math.floor(index/3)*h,w,h,0,0,512,512);const alpha=ctx.getImageData(0,0,512,512).data;let minX=512,minY=512,maxX=0,maxY=0;for(let y=0;y<512;y++)for(let x=0;x<512;x++)if(alpha[(y*512+x)*4+3]>24){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}if(maxX>minX&&maxY>minY){canvas.width=maxX-minX+1;canvas.height=maxY-minY+1;ctx.drawImage(shelfAtlas,(index%3)*w+minX*w/512,Math.floor(index/3)*h+minY*h/512,canvas.width*w/512,canvas.height*h/512,0,0,canvas.width,canvas.height);}if(slot.selected.id===G.defaults[slot.kind])continue;const color=slot.selected.color,rgb=[1,3,5].map(n=>parseInt(color.slice(n,n+2),16)),pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;for(let n=0;n<d.length;n+=4){const r=d[n],g=d[n+1],b=d[n+2];const match=['paint','suit'].includes(slot.kind)?g>r*1.18&&g>b*1.12:slot.kind==='light'?b>r*1.5&&g>r*1.5:slot.kind==='shoes'?Math.min(r,g,b)>130&&Math.max(r,g,b)-Math.min(r,g,b)<40:r>b*1.5&&g>b*1.2;if(match){const light=Math.max(r,g,b)/255;d[n]=rgb[0]*light;d[n+1]=rgb[1]*light;d[n+2]=rgb[2]*light;}}ctx.putImageData(pixels,0,0);}};
  paint().then(()=>{if(!preview)world.dataset.wallReady='yes';},()=>{if(!preview){world.dataset.wallReady='error';delete world._garagePaintKey;}});
 }
-function levelRewards(garage){
- return G.catalog(G.stats(garage?.stats)).filter(i=>i.metric==='level').sort((a,b)=>a.target-b.target);
+function rewardButton(item){
+ return '<button type="button" class="garage-reward-slot" data-shelf-key="'+esc(item.key)+'"><span>'+
+   esc(item.title)+'</span><small>'+(item.unlocked?'✓ ':'')+item.target+' ур.</small></button>';
 }
-window.pokerGarageShelf=function(garage,progress=0,slots=G.rewardShelfSlots({...garage,loadout:{}}).slice(0,3)){
- const next=slots[0]?.selected;
+function groupedRewards(garage,options={}){
+ const byLevel=new Map();
+ for(const item of G.allLevelRewards(garage.stats)){
+  if(options.lockedOnly&&item.unlocked)continue;
+  const n=Math.floor((item.target-1)/10)*10;
+  if(!byLevel.has(n))byLevel.set(n,[]);
+  byLevel.get(n).push(item);
+ }
+ const next=[...byLevel.keys()].find(n=>garage.stats.level<n+10);
+ return [...byLevel].map(([n,items])=>
+  '<details class="garage-level-group"'+(n===next?' open':'')+'><summary>Уровни '+(n+1)+'–'+(n+10)+
+  '</summary>'+items.map(options.render||rewardButton).join('')+'</details>').join('');
+}
+window.pokerGarageShelf=function(garage,progress=0,slots=G.rewardShelfSlots({stats:garage?.stats},{displayCompleted:true}).slice(0,3)){
+ const first=slots[0]?.selected,next=first?.unlocked?null:first;
  const pct=next?.target===Number(garage?.stats?.level)+1?progress:0;
- const progressBar=next&&Number(garage?.stats?.level)+1===next.target?
+ const progressBar=!next?'<span>Открыто</span>':Number(garage?.stats?.level)+1===next.target?
   `<span class="garage-xp"><progress max="100" value="${pct}"></progress>${pct}%</span>`:
   `<span>Ещё ${slots[0]?.remaining} ур.</span>`;
+ const label=item=>item.slot==='cue'?'Именной кий':item.title.length>16?item.title.split(' · ')[0]:item.title;
  const cards=slots.map(({selected:item,kind},i)=>`<button type="button" class="garage-reward-slot" data-reward-slot="${i}" data-shelf-key="${esc(item.key)}" aria-label="${esc(item.title)} · ${item.target} ур.">
  <span class="garage-shelf-art">${shelfArt({kind})}</span>
- <span class="garage-engraving"><b>${esc(item.title)}</b><small>${item.target} ур.</small>${i===0?progressBar:''}</span></button>`).join('');
+ <span class="garage-engraving"><b>${esc(i?label(item):item.title)}</b><small>${item.target} ур.</small>${i===0?progressBar:''}</span></button>`).join('');
  return `<div class="garage-display"><strong>${next?'Ближайшие награды':'Коллекция открыта'}</strong>
  ${cards}
- <button type="button" data-all-rewards>Все награды →</button></div>`;
+ <button type="button" data-all-rewards>Награды за уровни →</button></div>`;
 };
 function showRewards(garage){
  const list=document.createElement('dialog');
  list.className='garage-reward-dialog garage-collection';
- list.innerHTML='<button type="button" aria-label="Закрыть">×</button><h3>Все награды</h3>'+levelRewards(garage).map(item=>
- `<button type="button" class="garage-reward-slot" data-shelf-key="${esc(item.key)}">${esc(item.title)} <small>${item.unlocked?'✓ ':''}${item.target} ур.</small></button>`).join('');
+ list.innerHTML='<button type="button" aria-label="Закрыть">×</button><h3>Награды за уровни</h3>'+
+  '<p>Новые детали доступны в мастерской сразу после повышения уровня.</p>'+groupedRewards(garage);
  list._garage=garage;
  document.body.append(list);
  list.querySelector('button').onclick=()=>list.close();
  list.addEventListener('close',()=>list.remove());
  list.showModal();
+ list.querySelector('details[open]')?.scrollIntoView({block:'nearest'});
 }
 document.addEventListener('click',e=>{
  const all=e.target.closest('[data-all-rewards]');
  if(all){e.preventDefault();e.stopImmediatePropagation();showRewards(all.closest('.garage-shelf-inventory')._garage);return;}
  const slot=e.target.closest('.garage-reward-slot[data-shelf-key]');if(!slot)return;
  e.preventDefault();e.stopImmediatePropagation();
- const item=G.items.find(i=>i.key===slot.dataset.shelfKey);if(!item)return;
- const descriptions={vinyl:'Декоративный рисунок на дне и бортах машины.',wheels:'Диски меняют рисунок и отделку колёс.',cards:'Декоративные карты на передней части машины.',sideSkirts:'Боковые обвесы устанавливаются между колёсами вдоль кузова.',fenders:'Крылья закрывают верхнюю часть колёс.',windshield:'Защитное стекло устанавливается перед рулём.',headlights:'Фары меняют оформление переднего света.',suspension:'Пружины изменяют высоту посадки машины.'};
- const character=['hair','body','hat','helmet','suit','pants','shoes','patch','glasses','watch','necklace','ring','bracelet','gloves','carry','belt'].includes(item.kind);
- const dialog=document.createElement('dialog');dialog.className='garage-reward-dialog';
- dialog.innerHTML='<button type="button" aria-label="Закрыть">×</button><small>'+esc(G.groups[item.kind])+'</small><h3>'+esc(item.title)+'</h3><canvas role="img" aria-label="'+esc(item.title)+'"></canvas><p>'+esc(descriptions[item.kind]||('Меняет оформление '+(character?'персонажа':'машины')+'.'))+'</p><strong>Откроется на '+item.target+' уровне</strong><p>После открытия можно выбрать в настройках '+(character?'персонажа':'машины')+'.</p>';
- document.body.append(dialog);const source=slot.querySelector('canvas'),canvas=dialog.querySelector('canvas');if(source){canvas.width=source.width;canvas.height=source.height;canvas.getContext('2d').drawImage(source,0,0);}
  const garage=slot.closest('.garage-collection,.garage-shelf-inventory')?._garage;
- if(garage&&item.target<=garage.stats.level){dialog.querySelector('strong').textContent='Открыто · '+item.target+' уровень';dialog.querySelector('p:last-child').remove();}
- if(!source&&garage){canvas.width=canvas.height=512;canvas.dataset.shelfArt=item.kind;paintShelf(dialog,{...garage,rewardSlots:null},[{kind:item.kind,selected:item}]);}
+ const item=G.allLevelRewards(garage?.stats).find(i=>i.key===slot.dataset.shelfKey);
+ if(!item)return;
+ const character=G.characterFields.includes(item.kind);
+ const vehicle=item.kind==='vehicle';
+ const description=item.slot==='finish'?'Один стиль для двух комнат. В зале и в гараже нажми «Интерьер». Оформление можно менять по отдельности.':
+  item.kind==='special'?item.action+(item.slot==='cue'?' в бильярдной.':' · Зал достижений → Мои награды.'):vehicle?item.detail:item.outfit?'Цельный образ. После открытия вещи можно носить по отдельности.':
+  'Меняет оформление '+(character?'персонажа':'машины')+'.';
+ const dialog=document.createElement('dialog');dialog.className='garage-reward-dialog';
+ dialog.innerHTML='<button type="button" aria-label="Закрыть">×</button><small>'+esc(vehicle?'Транспорт':item.outfit?'Образ':item.caption||G.groups[item.kind])+'</small><h3>'+esc(item.title)+'</h3><canvas role="img" aria-label="'+esc(item.title)+'"></canvas><p>'+esc(description)+'</p><strong>Откроется на '+item.target+' уровне</strong><p>После открытия можно выбрать '+(vehicle?'в гараже':character?'в гардеробе':'в мастерской')+'.</p>';
+ document.body.append(dialog);const source=slot.querySelector('canvas'),canvas=dialog.querySelector('canvas');if(source){canvas.width=source.width;canvas.height=source.height;canvas.getContext('2d').drawImage(source,0,0);}
+ if(item.kind==='special')dialog.querySelector('p:last-child').hidden=true;
+ if(garage&&item.unlocked){dialog.querySelector('strong').textContent=item.personalized?'Именной подарок':'Открыто · '+item.target+' уровень';dialog.querySelector('p:last-child').remove();}
+ if(item.slot==='finish'&&item.garagePreview){
+  const pair=document.createElement('div');
+  pair.className='garage-interior-pair';
+  pair.innerHTML=`<figure><img alt="" src="${esc(item.image)}"><figcaption>Зал</figcaption></figure>
+   <figure><img alt="" src="${esc(item.garagePreview)}"><figcaption>Гараж</figcaption></figure>`;
+  canvas.replaceWith(pair);
+ }else if(item.outfit&&garage){
+  // Only render the full outfit when the player opens it, not for each shelf thumbnail.
+  const look=G.outfitLoadout({...G.defaults,body:garage.loadout?.body||G.defaults.body},item.outfit);
+  Promise.all([wardrobeSource.decode(),G.loadWardrobe(look)]).then(()=>{
+   if(!canvas.isConnected)return;
+   const art=G.renderCharacter(wardrobeSource,look);
+   canvas.width=512;
+   canvas.height=Math.round(art.height*canvas.width/art.width);
+   canvas.getContext('2d').drawImage(art,0,0,canvas.width,canvas.height);
+  }).catch(()=>{if(!source)canvas.hidden=true;});
+ }else if((!source||vehicle)&&garage){
+  canvas.width=canvas.height=512;canvas.dataset.shelfArt=item.kind;
+  paintShelf(dialog,{...garage,rewardSlots:null},[{kind:item.kind,selected:item}]);
+ }
  dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
 },true);
 // Use the same vehicle model for the saved room view and the customizer.
@@ -303,11 +378,9 @@ window.pokerPrepareHallCharacter=function(garage){
  return pending;
 };
 window.pokerPaintGarageRoom=function(world,garage){if(!world)return;const room=world.closest('.player-hall__room');const fit=()=>{if(!world.isConnected){if(world._garageResize)world._garageResize.disconnect();return;}const scale=Math.min(.76,Math.max(.5,(room.clientWidth-32)/(world.offsetWidth*.44)));const scaleValue=String(scale),panValue=(-43+2.5*scale)+'%';if(room.style.getPropertyValue('--garage-scale')!==scaleValue)room.style.setProperty('--garage-scale',scaleValue);if(room.style.getPropertyValue('--garage-pan')!==panValue)room.style.setProperty('--garage-pan',panValue);};fit();if(!world._garageResize&&typeof ResizeObserver!=='undefined'){world._garageResize=new ResizeObserver(fit);world._garageResize.observe(room);}const look=G.savedLoadout(garage&&garage.loadout,garage&&garage.stats);if(room.dataset.space==='garage'){
- const scene=world.querySelector('.player-hall__garage-scene')
- if(scene&&look.villaKit?.interior===8){
-   scene.style.background='center / cover no-repeat url("./villa-collections/sunset.webp")'
- }
- const paintGarage=()=>{if(!world.isConnected||room.dataset.space!=='garage')return;const shelf=world.querySelector('.garage-shelf-inventory'),shelfKey=JSON.stringify({progress:room.dataset.levelProgress,loadout:look,stats:garage&&garage.stats});if(shelf&&shelf._garagePaintKey!==shelfKey){shelf._garagePaintKey=shelfKey;shelf._garage=garage;const slots=G.rewardShelfSlots({...garage,loadout:{}}).slice(0,3);shelf.innerHTML=window.pokerGarageShelf(garage,Number(room.dataset.levelProgress),slots);paintShelf(shelf,{...garage,rewardSlots:slots});}const slot=room.dataset.garageVehicle;
+ if(look.villaKit?.interior===8)room.dataset.garageSunset='true';
+ else delete room.dataset.garageSunset;
+ const paintGarage=()=>{if(!world.isConnected||room.dataset.space!=='garage')return;const shelf=world.querySelector('.garage-shelf-inventory'),shelfKey=JSON.stringify({progress:room.dataset.levelProgress,loadout:look,stats:garage&&garage.stats});if(shelf&&shelf._garagePaintKey!==shelfKey){shelf._garagePaintKey=shelfKey;shelf._garage=garage;const slots=G.rewardShelfSlots({stats:garage?.stats},{displayCompleted:true}).slice(0,3);shelf.innerHTML=window.pokerGarageShelf(garage,Number(room.dataset.levelProgress),slots);paintShelf(shelf,{...garage,rewardSlots:slots});}const slot=room.dataset.garageVehicle;
  const imported=room.dataset.adminGarage==='true'&&({'1':'mustang-gt500','2':'bmw-e60'})[slot];
  const canvas=world.querySelector('.player-hall__parked-kart');
  if(imported)paintSavedVehicle(canvas,{...G.defaults,...garage?.importedCars?.[imported],roadLevel:look.roadLevel},{transport:imported});
@@ -641,6 +714,30 @@ function updateSave(){
  if(reset)reset.disabled=pending||!changed();
  save.textContent=pending?'Сохраняем…':lock?'🔒 '+condition(lock):invalid?'Проверьте надпись':'Сохранить';
 }
+// An entry award starts a fitting, never a save. Keep the original loadout
+// so cancelling, switching sets and reverting work just like a manual fitting.
+root.previewLevelReward=plan=>{
+ if(!self||pending||kind!==plan.focus)return;
+ if(kind==='paint'){
+  const reward=catalog.find(i=>i.kind==='paint'&&i.key===plan.wearable?.key&&i.unlocked);
+  if(!reward)return;
+  draft={...draft,paint:reward.id};
+  if(reward.personalized)Object.assign(orbit,{yaw:.19,pitch:.16,zoom:1.28});
+  notice='Предпросмотр · цвет ещё не сохранён';
+  render();
+  root.querySelector('[data-choice="'+reward.key+'"]')?.scrollIntoView({block:'nearest',inline:'center'});
+  return;
+ }
+ if(category!=='character')return;
+ if(plan.outfit)outfitBefore=Object.fromEntries(G.characterFields.map(k=>[k,original[k]]));
+ draft=G.previewLevelReward(original,stats,plan);
+ filterMode='all';clothingType='';outfitPage='outfits';watchDetail=true;
+ notice='Примерка · изменения ещё не сохранены';
+ render();
+ const choice=plan.wearable?.key||'outfits:'+plan.outfit?.outfit;
+ const selectedButton=Array.from(root.querySelectorAll('[data-choice]')).find(el=>el.dataset.choice===choice);
+ selectedButton?.scrollIntoView({block:'nearest',inline:'center'});
+};
 function trySet(set){
  if(!self||pending)return;
  Object.assign(draft,set.pieces);
