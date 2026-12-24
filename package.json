@@ -72,7 +72,6 @@
     "assets:home-art": "node scripts/generate-home-responsive-art.js",
     "check:build-tools": "node scripts/check-build-tools.js",
     "test:pwa-update": "node scripts/test-pwa-update.js",
-    "check:hero": "node scripts/check-hero-catalog.js",
     "smoke:startup-layout": "node scripts/smoke-startup-layout.js",
     "smoke:network": "node scripts/smoke-network-loading.cjs",
     "smoke:news-render": "node scripts/smoke-news-render.js",

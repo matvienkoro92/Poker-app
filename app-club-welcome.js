@@ -1,15 +1,6 @@
-// First visit and character setup.
+// First visit and club card setup.
 (() => {
   "use strict";
-  const characters = [
-    ["pokermanki","ПокерМанки",""],
-    ["waaar","Ваар","waaar-"],
-    ["cooler","Кулер","cooler-"]
-  ];
-  const outfits = [
-    ["club-classic","Клубный костюм"], ["quiet-grinder","Худи и наушники"],
-    ["old-school","Старая школа"], ["final-table","За финальным столом"], ["evening-poker21","Вечерний"]
-  ];
   const rooms = [
     ["Гостиная",45,41,"./assets/player-hall/living-ocean-v1.webp","Здесь можно сыграть в шахматы или нарды с друзьями."],
     ["Бильярдная",72,43,"./assets/player-hall/billiards-table-classic-v4.webp","За этим столом играют в русский бильярд и пул."],
@@ -47,7 +38,7 @@
   function begin(draft={}, welcome=false) {
     close();
 
-    state = {character:0,outfit:0,name:"",room:0,...draft};
+    state = {name:"",room:0,...draft};
     dialog = el(document.body,"dialog","club-welcome");
     dialog.setAttribute("aria-labelledby","cw-title");
     dialog.oncancel = event => { event.preventDefault(); if(stages.indexOf(dialog.dataset.page)>=2)leave(); };
@@ -102,14 +93,11 @@
     }
     translate();
   }
-  function portrait(character,outfit) {
-    return "./assets/hero-poker/outfits-v1/"+characters[character][2]+outfits[outfit][0]+".webp";
-  }
   async function saveAppearance() {
     const current = state;
     const body = {action:"club-card"};
     body.chatDisplayName = state.name.trim();
-    body.look = {character:characters[state.character][0],outfit:outfits[state.outfit][0]};
+    body.issueCard = true;
     const status = dialog.querySelector(".cw-status") || el(dialog,"p","cw-status");
     status.setAttribute("role","status");
     status.textContent = "Сохраняю профиль…";
@@ -130,8 +118,6 @@
       state.accountId=data.accountId;
       state.card = data.card;
       state.name = data.card.name;
-      state.character = Math.max(0,characters.findIndex(c=>c[0]===data.card.character));
-      state.outfit = Math.max(0,outfits.findIndex(o=>o[0]===data.card.outfit));
       {
         window.pokerClearProfileUserInfoCache?.();
         window.__pokerChatDisplayName = state.name;
@@ -155,8 +141,8 @@
     const previous=root.dataset.page;
     {
       if(previous&&stages.indexOf(page)===stages.indexOf(previous)+1)tour.track(previous,"done");
-      const {name,character,outfit,card,accountId,room}=state;
-      tour.enter(page,{name,character,outfit,card,accountId,room});
+      const {name,card,accountId,room}=state;
+      tour.enter(page,{name,card,accountId,room});
     }
     root.dataset.page = page;
     const nav = el(root,"header","cw-nav");
@@ -198,9 +184,9 @@
       const pass=button(panel,"Продолжить без подписки",()=>render("look"),"cw-link");
     } else if (page==="look") {
       const art = el(scene,"img","cw-person");
-      const label = el(scene,"span","cw-character-name");
-      label.setAttribute("aria-live","polite");
-      title("Создай свой образ");
+      art.src="./assets/player-hall/profile-crest-v2.webp";
+      art.alt="Два туза";
+      title("Как тебя называть?");
       el(panel,"label","cw-nick","Твой ник").htmlFor="clubTourNick";
       const name = el(panel,"input","");
       name.id="clubTourNick";
@@ -210,65 +196,11 @@
       name.autocomplete = "off";
       name.value = state.name;
       name.oninput = ()=>{state.name=name.value;tour.draft({name:state.name});name.setCustomValidity("");};
-      const rack = el(panel,"div","cw-rack");
-      rack.setAttribute("role","group");
-      rack.setAttribute("aria-label","Одежда");
-      const caption = el(panel,"small","cw-outfit");
-      caption.setAttribute("aria-live","polite");
-      const items = outfits.map(([,text],i)=>{
-        const thumb=button(rack,"",()=>{state.outfit=i;update();},"cw-thumb");
-        thumb.ariaLabel=text;
-        const img=el(thumb,"img","");
-        img.alt="";
-        img.src=portrait(state.character,i);
-        return thumb;
-      });
-      function update() {
-        const available=state.wardrobe?.[characters[state.character][0]]||[];
-        if(state.wardrobe&&!available.includes(outfits[state.outfit]?.[0]))state.outfit=0;
-        items.forEach((item,i)=>item.disabled=!available.includes(outfits[i][0]));
-        submit.disabled=!available.includes(outfits[state.outfit][0]);
-        tour.draft({character:state.character,outfit:state.outfit});
-        label.textContent=characters[state.character][1];
-        caption.textContent=outfits[state.outfit][1];
-        art.src=portrait(state.character,state.outfit);
-        art.alt=label.textContent+" · "+caption.textContent;
-        art.dataset.suit=outfits[state.outfit][0];
-        items.forEach((item,i)=>{item.firstChild.src=portrait(state.character,i);item.setAttribute("aria-pressed",String(i===state.outfit));});
-      }
-      for (const delta of [-1,1]) {
-        const arrow=button(scene,delta<0?"‹":"›",()=>{
-          state.character=(state.character+delta+characters.length)%characters.length;
-          update();
-        },"cw-arrow");
-        arrow.ariaLabel=delta<0?"Герой назад":"Герой вперёд";
-      }
       el(panel,"small","","Этот ник увидят в чате.");
       const submit = button(panel,"Это я!",()=>{
         if (!name.value.trim()) { name.setCustomValidity("Введи ник"); name.reportValidity(); return; }
         saveAppearance();
       });
-      update();
-      const signal=pageEvents.signal;
-      async function loadWardrobe(){
-        caption.textContent="Загружаем гардероб…";
-        retry.hidden=true;
-        try{
-          const res=await fetch(getApiBase()+"/api/users",{method:"POST",headers:{"Content-Type":"application/json"},
-            body:JSON.stringify(pokerApiAuthJsonBody({action:"club-wardrobe"})),signal:AbortSignal.timeout(10000)});
-          const data=await res.json();
-          if(signal.aborted)return;
-          if(!res.ok||!data.wardrobe)throw Error();
-          state.wardrobe=data.wardrobe;update();
-        }catch{
-          if(signal.aborted)return;
-          caption.textContent="Не удалось загрузить гардероб.";
-          retry.hidden=false;
-        }
-      }
-      const retry=button(panel,"Повторить",loadWardrobe,"cw-link cw-retry");
-      retry.hidden=true;
-      if(!state.wardrobe)loadWardrobe();
       name.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)submit.click();};
     } else if (page==="map") {
       const map = el(scene,"div","cw-map");

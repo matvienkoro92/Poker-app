@@ -513,31 +513,6 @@
     setView("club-reviews");
   };
 
-  // A reused profile card may switch players while the editor is downloading.
-  var pendingHeroes = new WeakMap();
-  window.addEventListener("poker-telegram-auth", function () { pendingHeroes = new WeakMap(); });
-  window.pokerRenderProfileHero = function renderOnDemand(root, data) {
-    if (!root) return;
-    if (!data) { pendingHeroes.delete(root); return; }
-    var token = {};
-    pendingHeroes.set(root, token);
-    ensureDomain("hero-editor").then(function () {
-      if (pendingHeroes.get(root) !== token) return;
-      pendingHeroes.delete(root);
-      if (window.pokerRenderProfileHero !== renderOnDemand) window.pokerRenderProfileHero(root, data);
-    }).catch(function (error) { console.warn("Profile hero", error); });
-  };
-  document.addEventListener("click", function (event) {
-    var button = event.target.closest && event.target.closest("[data-profile-hero-open]");
-    if (!button || window.pokerOpenHero || button.disabled) return;
-    button.disabled = true;
-    ensureDomain("hero-editor").then(function () {
-      if (button.isConnected && button.getClientRects().length) return window.pokerOpenHero();
-    }).catch(function () {
-      if (button.isConnected) button.textContent = "Повторить загрузку героя";
-    }).finally(function () { button.disabled = false; });
-  });
-
   var newsIntent = 0;
   var pendingNewsButton = null;
   function showNewsButton(target) {

@@ -161,6 +161,8 @@ if (!fs.existsSync(publicDir)) {
   fs.mkdirSync(publicDir, { recursive: true });
 }
 
+require('esbuild').buildSync({entryPoints:[path.join(root,'garage-jewels.mjs')],outfile:path.join(publicDir,'garage-jewels.mjs'),bundle:true,minify:true,format:'esm',target:'es2020'});
+
 // Remove obsolete generated code from earlier builds; assets are managed below.
 for (const name of fs.readdirSync(publicDir)) {
   if (/^(?:app.*\.js|styles.*\.css)$/.test(name) && !toCopy.includes(name)) fs.unlinkSync(path.join(publicDir, name));

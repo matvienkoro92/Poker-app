@@ -103,8 +103,8 @@ async function main() {
       "/assets/home-deal-aces.avif",
     ], "The mobile home must download only the selected mobile deal illustration");
     assert.deepEqual(startup.resources.filter(resource =>
-      /\/(?:app-club-reviews|hand-share|app-hero-builder)\.js(?:\?|$)/.test(resource.name)
-    ), [], "Reviews, hand sharing and the hero editor must stay off the mobile startup path");
+      /\/(?:(?:app-club-reviews|hand-share)\.js|garage-jewels\.mjs)(?:\?|$)/.test(resource.name)
+    ), [], "Reviews, hand sharing and 3D jewelry must stay off the mobile startup path");
     assert.ok(startup.overlayHiddenMs && startup.navHitTestMs >= startup.overlayHiddenMs,
       "The startup overlay must release the Play tab to touch input");
     assert.equal(startup.earlySng, false);

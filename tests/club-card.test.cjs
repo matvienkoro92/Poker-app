@@ -47,6 +47,14 @@ test("card reads are scoped to the member, and editing preserves the issue date"
   assert.equal(next.number,first.number);
   assert.equal((await card("ID000001",look,[["HSET","names","ID000001","Катя"]])).number,"000002");
   assert.equal((await card("ID123456")).number,first.number);
+  const updated=await card("ID123456",{version:2},names);
+  assert.equal(updated.number,first.number);
+  assert.equal(updated.joined,first.joined);
+  assert.equal(updated.outfit,next.outfit);
+  const fresh=await card("ID000002",{version:2},[["HSET","names","ID000002","Лена"]]);
+  assert.equal(fresh.name,"Лена");
+  assert.equal(fresh.number,"000003");
+  assert.equal(fresh.outfit,undefined);
 });
 
 test("first Telegram registration records eligibility in the password transaction only once",async()=>{

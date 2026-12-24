@@ -3,8 +3,8 @@
   "globals": [
     {"name": "fetch", "domain": "network", "exportedBy": ["app-network.js"], "consumedBy": ["app-profile.js","app-daily-poker.js","app-club-social.js"]},
     {"name": "__pokerTelegramAuth", "domain": "auth", "exportedBy": ["app-network.js"], "consumedBy": ["app-pwa-auth-restore.js"]},
-    {"name": "pokerActivityMode", "domain": "analytics", "exportedBy": ["app-analytics.js"], "consumedBy": ["app-chat-user-modal.js", "app-view-router.js", "app-garage-workshop.js", "app-hero-builder.js", "app-player-hall.js"]},
-    {"name": "pokerClubActivity", "domain": "analytics", "exportedBy": ["app-analytics.js"], "consumedBy": ["app-club-tour.js", "app-chat-user-modal.js", "app-garage-workshop.js", "app-hero-builder.js", "app-billiards.js", "app-villa-darts.js", "app-player-hall.js", "app-board-games.js"]},
+    {"name": "pokerActivityMode", "domain": "analytics", "exportedBy": ["app-analytics.js"], "consumedBy": ["app-chat-user-modal.js", "app-view-router.js", "app-garage-workshop.js", "app-player-hall.js"]},
+    {"name": "pokerClubActivity", "domain": "analytics", "exportedBy": ["app-analytics.js"], "consumedBy": ["app-club-tour.js", "app-chat-user-modal.js", "app-garage-workshop.js", "app-billiards.js", "app-villa-darts.js", "app-player-hall.js", "app-board-games.js"]},
     {"name": "pokerHallSpotlight", "domain": "club-hints", "exportedBy": ["app-club-hints.js"], "consumedBy": ["app-player-hall.js"]},
     {"name": "pokerClubHint", "domain": "club-hints", "exportedBy": ["app-club-hints.js"], "consumedBy": ["app-garage-showcase.js", "app-home-friend-news.js", "app-garage-workshop.js", "app-player-hall.js"]},
     {"name": "clubTour", "domain": "club-tour", "exportedBy": ["app-club-tour.js"], "consumedBy": ["app-pwa-auth-entry-screen.js", "app-club-welcome.js", "app-welcome-bonus.js", "app-club-hints.js"]},
@@ -2046,7 +2046,6 @@
         "app-lazy-loader.js"
       ],
       "consumedBy": [
-        "app-hero-builder.js",
         "app-lazy-loader.js"
       ]
     },
@@ -2524,7 +2523,6 @@
         "app-analytics.js",
         "app-home-deeplinks.js",
         "app-home-friend-news.js",
-        "app-hero-builder.js",
         "app-my-summary.js",
         "app-club-reviews.js"
       ]
@@ -2582,7 +2580,6 @@
       "consumedBy": [
         "app-club-social.js",
         "app-profile-appearance.js",
-        "app-hero-builder.js",
         "app-club-reviews.js"
       ]
     },
@@ -2595,32 +2592,6 @@
       "consumedBy": [
         "app-club-social.js",
         "app-club-reviews.js"
-      ]
-    },
-    {
-      "name": "pokerRenderProfileHero",
-      "domain": "home",
-      "exportedBy": ["app-hero-builder.js", "app-lazy-loader.js"],
-      "consumedBy": ["app-profile-appearance.js", "app-hero-builder.js"]
-    },
-    {
-      "name": "pokerMountHeroEditor",
-      "domain": "home",
-      "exportedBy": [
-        "app-hero-builder.js"
-      ],
-      "consumedBy": [
-        "app-hero-builder.js"
-      ]
-    },
-    {
-      "name": "pokerOpenHero",
-      "domain": "home",
-      "exportedBy": [
-        "app-hero-builder.js"
-      ],
-      "consumedBy": [
-        "app-hero-builder.js"
       ]
     },
     {
