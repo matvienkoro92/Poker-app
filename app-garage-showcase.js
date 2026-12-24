@@ -62,6 +62,12 @@ async function characterArt(look,detail=false){
    art.getContext('2d').drawImage(rendered,Math.round(size*.5-x),Math.round(size*.51-y));
    return art;
   }
+  // The workshop can reuse the original while it is resident. Never pin
+  // a full-size canvas for every profile, chat or news portrait.
+  if(typeof WeakRef==='function'&&rendered.width===1024&&rendered.height===1536&&
+     (renderer===window.PokerGarage||window.innerWidth<=600&&navigator.maxTouchPoints)){
+   characterArt.fullFrame={look:{...look},compact:renderer===window.PokerGarage?renderer.compactHallArt:true,ref:new WeakRef(rendered)};
+  }
   art.width=600;art.height=Math.round(600*rendered.height/rendered.width);art.getContext('2d').drawImage(rendered,0,0,art.width,art.height);window.pokerGaragePreviewCache?.write(key,art);return art;
  })();characters.set(key,pending);const portraitLimit=window.matchMedia?.('(max-width: 760px), (pointer: coarse)')?.matches?8:24;while(characters.size>portraitLimit)characters.delete(characters.keys().next().value);pending.catch(()=>{if(characters.get(key)===pending)characters.delete(key);});return pending;
 }
