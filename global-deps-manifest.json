@@ -4,7 +4,7 @@
     {"name": "fetch", "domain": "network", "exportedBy": ["app-network.js"], "consumedBy": ["app-profile.js","app-daily-poker.js","app-club-social.js"]},
     {"name": "__pokerTelegramAuth", "domain": "auth", "exportedBy": ["app-network.js"], "consumedBy": ["app-pwa-auth-restore.js"]},
     {"name": "pokerActivityMode", "domain": "analytics", "exportedBy": ["app-analytics.js"], "consumedBy": ["app-chat-user-modal.js", "app-view-router.js", "app-garage-workshop.js", "app-hero-builder.js", "app-player-hall.js"]},
-    {"name": "pokerClubActivity", "domain": "analytics", "exportedBy": ["app-analytics.js"], "consumedBy": ["app-club-tour.js", "app-chat-user-modal.js", "app-profile-appearance.js", "app-garage-workshop.js", "app-hero-builder.js", "app-billiards.js", "app-villa-darts.js", "app-player-hall.js", "app-board-games.js"]},
+    {"name": "pokerClubActivity", "domain": "analytics", "exportedBy": ["app-analytics.js"], "consumedBy": ["app-club-tour.js", "app-chat-user-modal.js", "app-garage-workshop.js", "app-hero-builder.js", "app-billiards.js", "app-villa-darts.js", "app-player-hall.js", "app-board-games.js"]},
     {"name": "pokerHallSpotlight", "domain": "club-hints", "exportedBy": ["app-club-hints.js"], "consumedBy": ["app-player-hall.js"]},
     {"name": "pokerClubHint", "domain": "club-hints", "exportedBy": ["app-club-hints.js"], "consumedBy": ["app-garage-showcase.js", "app-home-friend-news.js", "app-garage-workshop.js", "app-player-hall.js"]},
     {"name": "clubTour", "domain": "club-tour", "exportedBy": ["app-club-tour.js"], "consumedBy": ["app-pwa-auth-entry-screen.js", "app-club-welcome.js", "app-welcome-bonus.js", "app-club-hints.js"]},
@@ -2523,7 +2523,6 @@
         "app-tournament-day.js",
         "app-analytics.js",
         "app-home-deeplinks.js",
-        "app-profile-appearance.js",
         "app-home-friend-news.js",
         "app-hero-builder.js",
         "app-my-summary.js",
@@ -2537,8 +2536,7 @@
         "app-chat-user-modal.js"
       ],
       "consumedBy": [
-        "app-chat-user-modal.js",
-        "app-profile-appearance.js"
+        "app-chat-user-modal.js"
       ]
     },
     {
@@ -2572,7 +2570,6 @@
       ],
       "consumedBy": [
         "app-club-social.js",
-        "app-profile-appearance.js",
         "app-club-reviews.js"
       ]
     },
@@ -3987,6 +3984,17 @@
       "domain": "sng-champions",
       "exportedBy": ["app-sng-champions.js"],
       "consumedBy": ["app-news-archive-view.js"]
-    }
+    },
+    {"name": "poker21RefreshIfStale", "domain": "auth", "exportedBy": ["app-auth.js"], "consumedBy": ["app-profile-pokerplus.js"]},
+    {"name": "pokerMonthHonorArt", "domain": "club-honors", "exportedBy": ["app-club-honors.js"], "consumedBy": [], "standaloneApi": "Resolve the personalized monthly winner ring image."},
+    {"name": "pokerWeeklyPortrait", "domain": "garage-showcase", "exportedBy": ["app-garage-showcase.js"], "consumedBy": ["app-garage-workshop.js", "app-home-cups.js"]},
+    {"name": "pokerInspectRoyal", "domain": "garage-workshop", "exportedBy": ["app-garage-workshop.js"], "consumedBy": ["app-player-hall.js"]},
+    {"name": "pokerWeeklyDialogOpen", "domain": "home-cups", "exportedBy": ["app-home-cups.js"], "consumedBy": ["app-villa-entry.js"]},
+    {"name": "pokerPresentWeeklyAwards", "domain": "home-cups", "exportedBy": ["app-home-cups.js"], "consumedBy": ["app-villa-entry.js"]},
+    {"name": "pokerOpenMyCups", "domain": "home-cups", "exportedBy": ["app-home-cups.js"], "consumedBy": [], "standaloneApi": "Open the current player’s cup collection."},
+    {"name": "pokerOpenPrizeCollection", "domain": "player-hall", "exportedBy": ["app-player-hall.js"], "consumedBy": ["app-villa-entry.js"]},
+    {"name": "pokerPresentNewPrizes", "domain": "player-hall", "exportedBy": ["app-player-hall.js"], "consumedBy": ["app-villa-entry.js"]},
+    {"name": "pokerReplayHonor", "domain": "villa-entry", "exportedBy": ["app-villa-entry.js"], "consumedBy": ["app-player-hall.js"]},
+    {"name": "PokerWeeklyMotors", "domain": "weekly-motors", "exportedBy": ["app-weekly-motors.js"], "consumedBy": ["app-city-game.js", "app-garage-showcase.js"]}
   ]
 }

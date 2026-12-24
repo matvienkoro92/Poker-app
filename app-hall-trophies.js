@@ -55,6 +55,8 @@ function key(name){return String(name||'').normalize('NFKC').toLowerCase().repla
 function existingFamily(n){if(n==='прогрессив'||n==='нокаут прогрессив')return 'sunday';if(n==='нокаут')return 'friday';if(/аддон|адоник|адонник|addon|add on/.test(n))return 'addon';if(/rebuy|re buy|ребай/.test(n))return 'rebuy';if(/месяц/.test(n))return 'month';if(/fantastic/.test(n))return 'fantastic';if(/big boss/.test(n))return 'boss';if(/пятихат/.test(n))return 'fivehundred';if(/crazy/.test(n))return 'crazy';if(/^(мок|mok)( |$)/.test(n))return 'mok';if(/freeroll|фриролл/.test(n))return 'freeroll';if(/четверг|магия тракториста/.test(n))return 'thursday';if(/понедельник|monday|меджик/.test(n))return 'monday';if(/вторник|трактор/.test(n))return 'tuesday';if(/сред|косарь/.test(n))return 'wednesday';if(/пятниц/.test(n))return 'friday';if(/суббот|saturday/.test(n))return 'saturday';if(/воскрес/.test(n))return 'sunday';if(/классическ|classic/.test(n))return 'classic';return '';}
 // Match tournament series independently of prize guarantees and emoji.
 var series = [
+  ['castle', /^турбина 300/],
+  ['battle', /^boom evening( |$)/],
   ['twenty-one', /потяни 21/],
   ['hok-magic', /^(hok|нок) magic/],
   ['sun-clock', /^(0?[6-9]|1[0-6]) [0-9]{2}$/],
@@ -90,6 +92,7 @@ var series = [
 // Historical imports did not retain the screenshot colour. Prefer the
 // explicit source on new results, then recognize the archived blue series.
 var blueSeries = [
+  /^(rematch pko|magic lite|трын трава|надо федя|винимор|чародеи|джентльмены)( |$)/,
   /co ok/,
   /wplo5/,
   /lucky slot/,

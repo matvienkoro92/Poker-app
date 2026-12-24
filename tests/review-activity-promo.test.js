@@ -16,7 +16,7 @@ function harness({free=false,special=false,welcome=false,owner='ID1',offline=fal
   const now=new Date().toISOString(),state={baseAttemptUsed:!free,baseAttemptsUsed:free?0:2,baseAttemptAt:free?'':now,extraAttemptGranted:false,extraAttemptUsed:false,ticketlessStreak:6,ticketlessStreakAt:now,updatedAt:now};
   values.set('state:ID1',JSON.stringify(state));
   values.set(activity.stateKey('ID1'),JSON.stringify({...activity.emptyState(),actions:5,publicationActions:5,spinsEarned:1,spinsAvailable:welcome?0:1,welcomeSpins:welcome?3:0,bonusEarned:10}));
-  const ctx={welcomeAccess,...daily,...ledger,playerDailyPokerLevelError,console,Date,JSON,Number,Math,String,
+  const ctx={recentWins:require("../lib/daily-poker-recent"),welcomeAccess,...daily,...ledger,playerDailyPokerLevelError,console,Date,JSON,Number,Math,String,
     BOT_TOKEN:'test',ROMAN_DAILY_POKER_LIMIT:100,TICKETLESS_STREAK_MIN_LEVEL:1,
     reviewActivity:{...activity,readState:async()=>JSON.parse(values.get(activity.stateKey('ID1')))},
     accountIdFromAuth:async()=> 'ID1',rememberUsername:async()=>{},pokerPlusIdForAccount:async()=> '123',
@@ -65,7 +65,13 @@ function harness({free=false,special=false,welcome=false,owner='ID1',offline=fal
     apiError:(res,status,error,extra)=>res.status(status).json({error,...extra})
   };
   for(const name of ['DAILY_POKER_LOCK_PREFIX','DAILY_POKER_GAME_PREFIX','DAILY_POKER_GAMES_USER_PREFIX','DAILY_POKER_SPIN_COUNTS_PREFIX','DAILY_POKER_USERS_KEY','DAILY_POKER_PLAYED_COUNT_KEY','DAILY_POKER_LAST_GAME_AT_KEY','DAILY_POKER_TICKET_PREFIX','DAILY_POKER_TICKETS_USER_PREFIX','DAILY_POKER_TICKET_COUNT_KEY'])ctx[name]=name+':';
-  vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('async function handlePlay('),source.indexOf('\nmodule.exports = async function handler')),ctx);
+  vm.createContext(ctx);
+  for (const name of ['function safeInteger','function dailyPokerPrizeTotals','async function indexRecentWins']) {
+    const start=source.indexOf(name+'(');
+    assert.ok(start>=0,name);
+    vm.runInContext(source.slice(start,source.indexOf('\n}',start)+2),ctx);
+  }
+  vm.runInContext(source.slice(source.indexOf('async function handlePlay('),source.indexOf('\nmodule.exports = async function handler')),ctx);
   async function play(id){const res={statusCode:200,status(n){this.statusCode=n;return this;},json(body){this.body=body;return this;}};await ctx.handlePlay({},res,{deviceId:'test',idempotencyKey:id},{memberId:'1',identity:{}});return res;}
   return {play,values,locks,writes,state,balance:()=>balance};
 }
