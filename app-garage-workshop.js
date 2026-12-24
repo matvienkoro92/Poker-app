@@ -266,7 +266,7 @@ window.pokerPaintSavedGarageVehicle=paintSavedVehicle;
 // The hall already paints a full-size character. Retain the source instead of
 // decoding the scaled profile thumbnail or fetching the wardrobe a second time.
 const fittingFrames=new Map(), fittingWrites=new Set();
-const frameVersion='salon-stage7-v9';
+const frameVersion='salon-stage7-v10';
 function frameKey(look){
  return JSON.stringify([frameVersion,G.compactHallArt,G.characterFields.map(k=>look[k]??G.defaults[k]),
   look.ownerNickname,look.giftKeys,look.villaKit,look.villaJewels,look.honorGear,look.outfitCups]);
@@ -574,6 +574,7 @@ function drawFittingStill(canvas,source){
 function salonDetail(source,slot){
  const hand=['watch','ring','bracelet'].includes(slot);
  const band=hand?[0,1]:slot==='shoes'?[.72,1]:slot==='pants'?[.38,.95]:
+  slot==='carry'?[.35,1]:['gloves','belt'].includes(slot)?[.28,.78]:
   ['hat','hair','helmet','glasses'].includes(slot)?[0,.34]:[.06,.62];
  const {width:w,height:h}=source,top=Math.floor(h*band[0]),height=Math.ceil(h*band[1])-top;
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
@@ -1023,7 +1024,8 @@ function closet(){
   alert.textContent=lock.title+' · '+(lock.condition||condition(lock));stage.append(alert)
  }
  const detail=watchDetail&&['watch','ring','bracelet'].includes(kind);
- const focus=detail?'hand':!watchDetail?'all':kind==='shoes'?'feet':['hat','glasses','hair','helmet'].includes(kind)?'face':kind==='pants'?'legs':'chest';
+ const focus=detail?'hand':!watchDetail?'all':kind==='shoes'?'feet':['hat','glasses','hair','helmet'].includes(kind)?'face':kind==='pants'?'legs':
+  kind==='carry'&&draft.carry==='spadeCane'?'cane':['carry','gloves','belt'].includes(kind)?kind:'chest';
  const camera=$('.garage-character-photo');
  stage.dataset.focus=camera?.dataset.lens||'all';
  // Commit the crop with the matching texture, including the independent hand camera.
