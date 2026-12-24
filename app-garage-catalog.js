@@ -2356,10 +2356,10 @@ function petName(value){
 }
 // Each milestone grants one design for both rooms. A garage override is optional.
 const villaInteriors=[
- {id:'jade',level:25,title:'Зелёный салон',garageImage:'./assets/player-hall/garage-jade.webp',garagePreview:'./assets/player-hall/garage-jade-preview.webp'},
- {id:'sapphire',level:50,title:'Сапфировый кабинет',garageImage:'./assets/player-hall/garage-sapphire.webp',garagePreview:'./assets/player-hall/garage-sapphire-preview.webp'},
- {id:'claret',level:75,title:'Бордовый бархат',garageImage:'./assets/player-hall/garage-claret.webp',garagePreview:'./assets/player-hall/garage-claret-preview.webp'},
- {id:'onyx',level:100,title:'Чёрный мрамор',garageImage:'./assets/player-hall/garage-onyx.webp',garagePreview:'./assets/player-hall/garage-onyx-preview.webp'}
+ {id:'jade',level:10,title:'Зелёный салон',garageImage:'./assets/player-hall/garage-jade.webp',garagePreview:'./assets/player-hall/garage-jade-preview.webp'},
+ {id:'sapphire',level:15,title:'Сапфировый кабинет',garageImage:'./assets/player-hall/garage-sapphire.webp',garagePreview:'./assets/player-hall/garage-sapphire-preview.webp'},
+ {id:'claret',level:20,title:'Бордовый бархат',garageImage:'./assets/player-hall/garage-claret.webp',garagePreview:'./assets/player-hall/garage-claret-preview.webp'},
+ {id:'onyx',level:30,title:'Чёрный мрамор',garageImage:'./assets/player-hall/garage-onyx.webp',garagePreview:'./assets/player-hall/garage-onyx-preview.webp'}
 ];
 const levelStyles=[
  {slot:'pet',id:'kitten',level:10,title:'Рыжий котёнок',image:'./assets/player-hall/study-kitten.webp',poses:'./assets/player-hall/study-kitten-poses.webp'},
