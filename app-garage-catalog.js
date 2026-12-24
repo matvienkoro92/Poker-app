@@ -895,6 +895,78 @@ function fitFront(im,id,b,legacy,waist){
    }
   }
  }
+ // Restore keyed-out fabric from the opposite shoulder before processing
+ // the weave. Only sample inside the garment; preserve logos and pockets.
+ if(!legacy&&[12,43,52,56].includes(id)){
+  const axis=[167,170,170][b];
+  for(let y=28*s;y<90*s;y++){
+   const limit=[57,68,82][b]*Math.min(1,.54+(y/s-28)/39);
+   for(let dx=20*s;dx<limit*s;dx++){
+    const l=4*(y*w+axis*s-dx),r=4*(y*w+axis*s+dx);
+    const dst=d[l+3]<d[r+3]?l:r,src=dst===l?r:l;
+    if(d[dst+3]<225&&d[src+3]>245){
+     for(let k=0;k<4;k++)d[dst+k]=d[src+k];
+    }
+   }
+  }
+ }
+ if(!legacy&&([12,43,52,56,86].includes(id)||tank)){
+  const bottom=id===86?194:95;
+  for(let y=27*s;y<bottom*s;y++)for(const side of [0,1]){
+   let last=-1;
+   for(let x=30*s;x<160*s;x++){
+    const p=(y*w+(side?w-1-x:x))*4;
+    if(d[p+3]<205)continue;
+    if(last>=0&&x-last<(y<91*s?44:9)*s){
+     const prev=p-(side?-4:4)*(x-last);
+     for(let q=last+1;q<x;q++){
+      const i=prev+(side?-4:4)*(q-last),t=(q-last)/(x-last);
+      for(let k=0;k<3;k++)d[i+k]=d[prev+k]*(1-t)+d[p+k]*t;
+      d[i+3]=255;
+     }
+    }
+    last=x;
+   }
+  }
+ }
+ // The keyed studio wall is a low-contrast, warm grey. Follow only long
+ // connected strips in the elbow openings, never isolated fabric highlights.
+ if(!legacy&&![3,4,43,86].includes(id)&&(b<2||tank||id===12||id===37)){
+  const lo=[109,89,69][b]*s,hi=[137,126,104][b]*s;
+  for(const side of [0,1]){
+   const at=(x,y)=>(y*w+(side?w-1-x:x))*4;
+   const wall=p=>{
+    const r=d[p],g=d[p+1],u=d[p+2];
+    return r>=77&&r<=139&&r-g>=5&&r-g<=21&&g-u>=0&&g-u<=16;
+   };
+   const rows=[];
+   let span=0;
+   for(let y=(tank?87:id===12?153:100)*s;y<199*s;y++){
+    let first=-1,end=-1,best=0;
+    for(let x=lo;x<hi;){
+     if(!wall(at(x,y))){x++;continue}
+     const start=x;let smooth=0;
+     while(x<hi&&wall(at(x,y))){
+      const p=at(x++,y);
+      if(Math.abs(d[p]-d[p+4])<4&&Math.abs(d[p]-d[p+w*4])<4)smooth++;
+     }
+     if(smooth>best){first=start;end=x;best=smooth}
+    }
+    if(best>=2*s){rows.push([y,first,end]);span+=best}
+   }
+   if(rows.length<10*s||span<72*s*s)continue;
+   for(let n=0;n<rows.length;n++){
+    const [y,left,right]=rows[n],prev=rows[n-1];
+    if(n&&y-prev[0]>8*s&&(!rows[n+1]||rows[n+1][0]-y>3*s))continue;
+    const count=prev&&y-prev[0]<=6*s?y-prev[0]:1;
+    for(let j=0;j<count;j++){
+     const l=Math.round(left+(count>1?j*(prev[1]-left)/count:0));
+     const r=Math.round(right+(count>1?j*(prev[2]-right)/count:0));
+     for(let x=l;x<r;x++)d[at(x,y-j)+3]=0;
+    }
+   }
+  }
+ }
  // Unmatte remnants of the warm studio backdrop between the elbow and waist.
  if(!legacy&&!tank&&![3,5,7,9,11,16,28,39,44,46,55].includes(id)){
   for(let y=107*s;y<202*s;y++)for(let side=0;side<2;side++){
@@ -1407,9 +1479,42 @@ function fitLegs(hi,original,region,b){
  c.drawImage(hi,0,0,240,h/3);
  return cv;
 }
+// Small vertical breaks in a single trouser leg or shoe, in plate coordinates.
+const repairedPlates=new WeakMap();
+function mendPlate(source,x0,x1,y0,y1,gap){
+ if(repairedPlates.has(source))return repairedPlates.get(source);
+ const cv=document.createElement('canvas'),w=cv.width=source.width,h=cv.height=source.height;
+ const c=cv.getContext('2d');c.drawImage(source,0,0);
+ const im=c.getImageData(0,0,w,h),d=im.data;
+ for(let x=x0*3;x<Math.min(w,x1*3);x++){
+  let last=-1;
+  for(let y=y0*3;y<Math.min(h,y1*3);y++){
+   const p=(y*w+x)*4;
+   if(d[p+3]<(y0===0?226:150))continue;
+   if(last>=0&&y-last<=gap*3){
+    const from=(last*w+x)*4;
+    for(let j=last+1;j<y;j++){
+     const i=(j*w+x)*4,t=(j-last)/(y-last);
+     for(let k=0;k<3;k++)d[i+k]=d[from+k]*(1-t)+d[p+k]*t;
+     d[i+3]=255;
+    }
+   }
+   last=y;
+  }
+ }
+ c.putImageData(im,0,0);repairedPlates.set(source,cv);return cv;
+}
+// Some narrow cuts lose half a trainer. Fit the intact pair of the same
+// model to the original ankle centres without changing the saved outfit.
+function shoePlateBody(id,b){
+ return !b&&[14,27,30,32,36,45,49,60,63,64,67,71,74,83].includes(id)?1:b;
+}
 function composeAtelier(canvas,rows,ids,b,layers){
- const [head,original,lower,shoes,hands,face]=layers;
- const pants=ids[2]===10?gardenLegs(lower):fitLegs(lower,layers[9],legRepair(ids[2],b),b);
+ const [head,original,lower,footwear,hands,face]=layers;
+ const shoes=[6,8,9,14,27,30,31,32,34,35,36,37,41,43,44,45,49,52,54,58,60,61,62,63,64,65,66,67,71,74,79,83,86].includes(ids[3])
+  ?mendPlate(footwear,62,280,0,ids[3]===86?54:39,ids[3]===86?29:16):footwear;
+ let pants=ids[2]===10?gardenLegs(lower):fitLegs(lower,layers[9],legRepair(ids[2],b),b);
+ if([12,43,86].includes(ids[2]))pants=mendPlate(pants,140,225,106,220,22);
  const shirt=dressSleeves(original,ids[1],b,false,rows[ids[1]][2][b][0]);
  const ctx=canvas.getContext('2d');
  ctx.setTransform(canvas.width/342,0,0,canvas.height/522,0,0);ctx.imageSmoothingQuality='high';
@@ -1423,9 +1528,16 @@ function composeAtelier(canvas,rows,ids,b,layers){
  // The golf shoe has a recessed opening on the full figure.
  const end=mixed?foot+Math.max(6,...leg.map((v,j)=>v[7]+boot[j][8]+5)):foot+(ids[2]===11&&b===2?2:0);
  for(let side=0;side<2;side++){
+  const donor=shoePlateBody(ids[3],b);
+  const offset=boot[side][6]-rows[ids[3]][2][donor][3][side][6];
   const delta=mixed&&!covered?Math.max(-24,Math.min(24,leg[side][5]-boot[side][6])):0;
   const scale=shoes.width/342;
-  ctx.drawImage(shoes,side*171*scale,0,171*scale,shoes.height,side*171+delta,foot,171,shoes.height/scale);
+  const inset=ids[3]===3?Math.max(0,foot-460):0;
+  ctx.drawImage(shoes,side*171*scale,0,171*scale,shoes.height,side*171+delta+offset,foot-inset,171,shoes.height/scale+inset);
+ }
+ if(covered&&ids[3]===3){
+  // Continue the inner robe through the gap between the sandal plates.
+  ctx.drawImage(shirt,144*3,367*3,54*3,30*3,144,433,54,37);
  }
  if(!covered){
   ctx.save();ctx.translate(0,start);ctx.scale(1,(end-start)/(ankle-oldWaist));
@@ -1561,7 +1673,7 @@ function loadAtelier(v){
  const frame={};
  if(!atelierTable)atelierTable=fetch(base+'catalog.json').then(r=>r.json()).catch(e=>{atelierTable=null;throw e});
  const parts=[[ids[0],0],[ids[1],5],[ids[2],lowerLayer(ids[2])],[ids[3],7]].map(([i,s])=>{
-  const img=new Image();img.src=base+i+'-'+b+'-'+s+'.webp';return img.decode().then(()=>img);
+  const img=new Image();img.src=base+i+'-'+(s===7?shoePlateBody(i,b):b)+'-'+s+'.webp';return img.decode().then(()=>img);
  });
  frame.hasHeadwear=ids[0]===3||!!atelierBrims[ids[0]];
  frame.bodyIndex=b;frame.ready=Promise.all([Promise.all([loadPalm(),prepareSleeves()]),atelierTable,...parts,null,loadWholeHead().then(()=>wholeHead),null,
