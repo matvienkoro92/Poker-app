@@ -890,6 +890,41 @@ function fitFront(im,id,b,legacy,waist){
    }
   }
  }
+ // Some neutral knits were keyed out as background. Bridge only enclosed
+ // runs within a single sleeve or torso, never across the arm/torso gap.
+ if(!legacy&&[23,32,38,39,43,72,74,79,84].includes(id)){
+  const limit=[55,66,87][b];
+  for(let y=27*s;y<196*s;y++){
+   const split=y<94*s?0:limit;
+   let left=-1;
+   for(let x=28*s;x<314*s;x++){
+    if(split&&Math.abs(x-171*s)===split*s)left=-1;
+    const p=(y*w+x)*4;
+    if(d[p+3]<45)continue;
+    if(left>=0&&x-left>1&&x-left<=s*(Math.abs(x-171*s)<limit*s?45:22)){
+     const start=(y*w+left)*4;
+     for(let q=start+4;q<p;q+=4){
+      const t=(q-start)/(p-start);
+      for(let k=0;k<3;k++)d[q+k]=d[start+k]*(1-t)+d[p+k]*t;
+      d[q+3]=255;
+     }
+    }
+    left=x;
+   }
+  }
+  for(let y=30*s;y<191*s;y++)for(let x=28*s;x<314*s;x++){
+   const p=(y*w+x)*4;
+   if(d[p+3]>35){d[p+3]=Math.min(255,d[p+3]*4);continue}
+   const stride=w*4;
+   let start=p-stride,end=p+stride;
+   while(p-start<=stride*s*15&&d[start+3]<80)start-=stride;
+   while(end-p<=stride*s*15&&d[end+3]<80)end+=stride;
+   if(end-start>stride*s*15)continue;
+   const t=(p-start)/(end-start);
+   for(let k=0;k<3;k++)d[p+k]=d[start+k]*(1-t)+d[end+k]*t;
+   d[p+3]=255;
+  }
+ }
  const start=legacy?61:38*s,end=legacy?(short?246:503):(short?111:195)*s;
  const special=[8,9,10,12,15,18,19,20,21,22,23,26,29,35,50,68,69,85].includes(id);
  const width=(legacy?2.85:s)*[24,32,39][b]*(short?1.13:1);
@@ -1039,10 +1074,11 @@ function dressSleeves(layer,id,b,legacy=false,waist=268,background=false){
  }
  return cv;
 }
-function palmFit(b,side,arm){
+function palmFit(b,side,arm,top){
  const sx=[20,23,27][b]/145,sy=[59,63,67][b]/430,dir=side?1:-1;
  const x=Math.max([103,83,60][b],Math.min([111,95,72][b],side?342-arm[0]:arm[0]));
- const center=side?342-x:x;
+ // The gardener's bare forearms end off-centre relative to the old cuffs.
+ const center=top===10?[[104,230],[78,252],[61,279]][b][side]:side?342-x:x;
  return {center,sx,sy,dir,wrist:273,ringX:center+dir*21*sx,ringY:273+190*sy};
 }
 function bareWrist(id){
@@ -1058,7 +1094,7 @@ function drawPalm(c,img,f,id){
  const bare=bareWrist(id),x=f.center;
  c.save();c.beginPath();
  // The hand starts just inside the original sleeve, following its curved opening.
- const y=bare?261:id===5?261:264;
+ const y=id===84||id===43?255:bare||id===5?261:264;
  c.moveTo(x-22,y+3);c.quadraticCurveTo(x,y-4,x+22,y+3);
  c.lineTo(x+22,338);c.lineTo(x-22,338);c.closePath();c.clip();
  relaxedHand(c,img,f);
@@ -1092,7 +1128,7 @@ function wristSurface(art,watch=false,row=-1){
 }
 function metalAnchor(look,side,ring=false){
  const frame=look.atelier&&!hasVillaOutfit(look)&&atelierFrames.get(atelierKey(look));
- const f=frame?.canvas?palmFit(frame.bodyIndex,side,frame.arms[side]):standingPalm(look.body,side);
+ const f=frame?.canvas?palmFit(frame.bodyIndex,side,frame.arms[side],frame.top):standingPalm(look.body,side);
  const x=frame?.canvas?1024/342:1,y=frame?.canvas?1536/522:1;
  return {x:x*(f.center+(ring?f.dir*19*f.sx:0)),y:y*(f.wrist+(ring?187:12)*f.sy),
   width:x*f.sx*(ring?43:151),angle:f.dir*(ring?.17:.115)};
@@ -1188,6 +1224,16 @@ function atelierFloor(c,b,legs){
 // Recover continuous folds from the same material below the former hand.
 function finishAtelierHem(cv,id,b){
  const long=[3,16,17,20,23,24].includes(id);
+ if(id===10&&b!==0){
+  const c=cv.getContext('2d'),s=cv.width/342;
+  const x=b===1?193:222,y=b===1?166:167,width=b===1?38:34;
+  const axis=b===1?334:342;
+  c.save();c.scale(s,s);c.translate(axis,0);c.scale(-1,1);
+  const u=axis-x-width;
+  c.clearRect(u,y,width,35);
+  c.drawImage(cv,u*s,y*s,width*s,35*s,u,y,width,35);c.restore();
+  return;
+ }
  if(id===55){
   const c=cv.getContext('2d'),s=cv.width/342,half=[44,53,80][b];
   const hem=[188,194,204][b];
@@ -1259,8 +1305,85 @@ function prepareAtelierTop(layer,id,b,rows){
  return dressSleeves(layer,id,b,false,rows[id][2][b][0],true);
 }
 const atelierBrims={0:44,1:42,6:43,7:42,8:46,10:43,11:41,12:41,13:43,15:43,16:40,18:43,24:38,86:43};
+// The spare glove spans two independent plates. Reuse the clean pocket
+// and trouser leg on the opposite side, keeping the fly and centre seam.
+function gardenLegs(source){
+ const cv=document.createElement('canvas'),w=cv.width=source.width,h=cv.height=source.height;
+ const c=cv.getContext('2d');
+ c.drawImage(source,0,0);
+ const mid=w/2;
+ c.beginPath();c.moveTo(mid+55,0);c.lineTo(mid+55,160);
+ c.lineTo(mid,225);c.lineTo(mid,h);c.lineTo(w,h);c.lineTo(w,0);c.closePath();c.clip();
+ c.clearRect(mid,0,mid,h);
+ c.translate(w,0);c.scale(-1,1);
+ c.drawImage(source,0,0);
+ return cv;
+}
+// A few enlarged trouser plates contain horizontal holes where the
+// background mask cut through the cloth. Use the original silhouette for
+// these parts only. Retain the high-resolution fabric wherever available.
+function legRepair(id,b){
+ if(id===76&&b===0)return 'slimCardigan';
+ if([9,49,73,74,76].includes(id))return 'legs';
+ if(b===2&&id===43)return 'knee';
+ if([26,57,60,66].includes(id)||b===2&&[5,48].includes(id))return 'inside';
+ return '';
+}
+function fitLegs(hi,original,region,b){
+ if(!original||!region)return hi;
+ const cv=document.createElement('canvas'),w=cv.width=hi.width,h=cv.height=hi.height;
+ const c=cv.getContext('2d');
+ c.drawImage(hi,0,0);
+ const plate=document.createElement('canvas');
+ plate.width=240;plate.height=h/3;
+ const g=plate.getContext('2d');
+ g.drawImage(original,-51,0);
+ const pixels=g.getImageData(0,0,240,plate.height),d=pixels.data;
+ // Recover the interior of each leg separately, preserving the space between them.
+ for(let y=42;y<plate.height-3;y++){
+  for(const start of [0,120]){
+   let left=-1;
+   for(let x=start;x<start+120;x++){
+    const p=(y*240+x)*4;
+    if(d[p+3]<25)continue;
+    if(left>=0&&x-left<33){
+     const prev=(y*240+left)*4;
+     for(let q=prev+4;q<p;q+=4){
+      const t=(q-prev)/(p-prev);
+      for(let k=0;k<3;k++)d[q+k]=d[prev+k]*(1-t)+d[p+k]*t;
+      d[q+3]=255;
+     }
+    }
+    d[p+3]=Math.min(255,d[p+3]*6);
+    left=x;
+   }
+  }
+ }
+ g.putImageData(pixels,0,0);
+ c.scale(3,3);
+ c.beginPath();
+ if(region==='inside')c.rect(87,48,66,139);
+ else if(region==='knee')c.rect(160,105,80,85);
+ else{
+  // Cut away the old hands and follow the flare below the hips.
+  const hip=[35,47,69][b];
+  if(region==='slimCardigan')c.clearRect(0,42,240,76);
+  c.moveTo(120-hip,42);c.lineTo(120+hip,42);
+  c.lineTo(121+hip,80);c.lineTo(141+hip,118);c.lineTo(240,150);
+  c.lineTo(240,h/3-4);c.lineTo(0,h/3-4);c.lineTo(0,150);
+  c.lineTo(99-hip,118);c.lineTo(119-hip,80);c.closePath();
+ }
+ c.clip();
+ c.clearRect(0,0,240,h/3);
+ c.drawImage(plate,0,0);
+ c.globalCompositeOperation='source-atop';
+ c.globalAlpha=.5;
+ c.drawImage(hi,0,0,240,h/3);
+ return cv;
+}
 function composeAtelier(canvas,rows,ids,b,layers){
- const [head,original,pants,shoes,hands,face]=layers;
+ const [head,original,lower,shoes,hands,face]=layers;
+ const pants=ids[2]===10?gardenLegs(lower):fitLegs(lower,layers[9],legRepair(ids[2],b),b);
  const shirt=dressSleeves(original,ids[1],b,false,rows[ids[1]][2][b][0]);
  const ctx=canvas.getContext('2d');
  ctx.setTransform(canvas.width/342,0,0,canvas.height/522,0,0);ctx.imageSmoothingQuality='high';
@@ -1310,7 +1433,7 @@ function composeAtelier(canvas,rows,ids,b,layers){
 
  lightAtelierTop(ctx,b,ids[1]);
  atelierFloor(ctx,b,leg);
- if(layers[6])for(const side of [0,1])drawPalm(ctx,layers[6],palmFit(b,side,rows[ids[1]][2][b][3][side]),ids[1]);
+ if(layers[6])for(const side of [0,1])drawPalm(ctx,layers[6],palmFit(b,side,rows[ids[1]][2][b][3][side],ids[1]),ids[1]);
  else if(hands)ctx.drawImage(hands,0,220);
  // The original collar follows the shirt even when the hat changes.
  const collar=layers[7]||head;
@@ -1397,7 +1520,7 @@ function loadPalm(){
  const image=palmImage;
  return image.decode().catch(error=>{if(palmImage===image)palmImage=null;throw error});
 }
-function partsForCollar(base,id,b,slot=0){
+function loadAtelierPlate(base,id,b,slot=0){
  const img=new Image();img.src=base+id+'-'+b+'-'+slot+'.webp';return img.decode().then(()=>img);
 }
 function loadAtelier(v){
@@ -1416,7 +1539,8 @@ function loadAtelier(v){
  });
  frame.hasHeadwear=ids[0]===3||!!atelierBrims[ids[0]];
  frame.bodyIndex=b;frame.ready=Promise.all([Promise.all([loadPalm(),prepareSleeves()]),atelierTable,...parts,null,loadWholeHead().then(()=>wholeHead),null,
-  ids[0]===ids[1]?parts[0]:partsForCollar(base,ids[1],b),ids[1]===17?partsForCollar(base,17,b,8):null]).then(([,rows,...layers])=>{
+  ids[0]===ids[1]?parts[0]:loadAtelierPlate(base,ids[1],b),ids[1]===17?loadAtelierPlate(base,17,b,8):null,
+  legRepair(ids[2],b)?loadAtelierPlate(base,ids[2],b,2).catch(()=>null):null]).then(([,rows,...layers])=>{
   const cv=document.createElement('canvas');cv.width=1024;cv.height=1536;
   frame.top=ids[1];frame.arms=rows[ids[1]][2][b][3];
   frame.canvas=composeAtelier(cv,rows,ids,b,layers);
@@ -1465,11 +1589,13 @@ function wearAtelier(c,look,frame){
   }
  }
  for(const side of [0,1]){
-  const f=palmFit(frame.bodyIndex,side,arms[side]);
+  const f=palmFit(frame.bodyIndex,side,arms[side],frame.top);
   const glove=look.gloves!=='none'&&fashionArt('gloves',look.gloves);
   if(glove){
    const part=footwearFit(glove)[side],s=460*f.sy/part.height;
-   c.save();c.shadowColor='#190b0680';c.shadowBlur=4;c.shadowOffsetY=4;c.drawImage(glove,part.left,part.top,part.width,part.height,f.center-(part.ankle-part.left)*s,262,part.width*s,part.height*s);c.restore();
+   // Overlap the forearm, retaining the original fingertip position.
+   const overlap=[10,43,84].includes(frame.top)?9:6;
+   c.save();c.shadowColor='#190b0680';c.shadowBlur=4;c.shadowOffsetY=4;c.drawImage(glove,part.left,part.top,part.width,part.height,f.center-(part.ankle-part.left)*s,262-overlap,part.width*s,part.height*s+overlap);c.restore();
   }else drawPalm(c,palmImage,f,frame.top);
   wearMetal(c,look,side,f);
  }
@@ -1542,7 +1668,7 @@ function atelierArt(v,zoom){
   }
  }
  if(!zoom){
-  const [left,right]=frame.arms.map((arm,i)=>palmFit(frame.bodyIndex,i,arm));
+  const [left,right]=frame.arms.map((arm,i)=>palmFit(frame.bodyIndex,i,arm,frame.top));
   cv.motionHands=[left.center,right.center,left.wrist,right.ringY];
  }
  if(signature)lastAtelierPortrait={signature,base,canvas:cv};
@@ -3323,7 +3449,7 @@ function drawHandPreview(canvas,look,slot){
  const frame=look.atelier&&requestedFrame(look);
  if(frame?.canvas&&!hasVillaOutfit(look)){
   const side=slot==='bracelet'||(slot==='ring'&&look.ring==='monthChampion'&&look.villaJewels?.ring==null)?0:1;
-  const f=palmFit(frame.bodyIndex,side,frame.arms[side]);
+  const f=palmFit(frame.bodyIndex,side,frame.arms[side],frame.top);
   const full=atelierArt(look,{x:(slot==='ring'?f.ringX:f.center)*1024/342,y:(slot==='ring'?f.ringY:286)*1536/522});
   if(full){canvas.width=660;canvas.height=840;canvas.getContext('2d').drawImage(full,0,0);return}
  }
@@ -3469,7 +3595,7 @@ function renderCharacter(image,v,detailScale=1,ringDetail=false){
   else c.drawImage(face,365,0,294,294);
   c.restore();
  }
- if(v.hair!=='hairNatural'&&!(face?.naturalWidth&&v.hair==='hairBuzz')&&v.hat==='none'&&v.helmet==='none'){
+ if(v.hair!=='hairNatural'&&v.hat==='none'&&v.helmet==='none'){
   const hair=fashionArt('hair',v.hair);
   const base=wardrobeImage('summer-shavedHead-v2');
   if(hair&&base?.naturalWidth&&standing&&face?.naturalWidth&&(v.hair==='hairBald'||v.hair==='hairProfessor')){

@@ -266,7 +266,7 @@ window.pokerPaintSavedGarageVehicle=paintSavedVehicle;
 // The hall already paints a full-size character. Retain the source instead of
 // decoding the scaled profile thumbnail or fetching the wardrobe a second time.
 const fittingFrames=new Map(), fittingWrites=new Set();
-const frameVersion='salon-stage7-v4';
+const frameVersion='salon-stage7-v5';
 function frameKey(look){
  return JSON.stringify([frameVersion,G.compactHallArt,G.characterFields.map(k=>look[k]??G.defaults[k]),
   look.ownerNickname,look.giftKeys,look.villaKit,look.villaJewels,look.honorGear,look.outfitCups]);
@@ -1170,7 +1170,7 @@ function mountWardrobeFilter(){
   }
   function thumbnail(el,id){
    const img=new Image();img.alt='';img.decoding='async';el.prepend(img);
-   img.dataset.src='./assets/player-hall/wardrobe/summer/previews/look-'+id+'.webp';
+   img.dataset.src='./assets/player-hall/wardrobe/summer/previews/look-'+id+'.webp'+'?v=2';
    if(!window.IntersectionObserver){img.src=img.dataset.src;return}
    root._lookObserver??=new IntersectionObserver(entries=>{
     for(const entry of entries)if(entry.isIntersecting&&entry.target.isConnected){
