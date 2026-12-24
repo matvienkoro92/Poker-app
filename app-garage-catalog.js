@@ -878,6 +878,23 @@ function fitFront(im,id,b,legacy,waist){
   }
  }
 }
+ // Agent jacket: exclude the studio background between sleeves and torso.
+ // Each row gives y and the inner/outer boundaries for both openings.
+ if(!legacy&&id===4&&b<2){
+  const edges=b===0?
+   [[101,124,124,205,205],[120,121,128,202,209],[140,118,130,201,212],[165,115,128,204,215],[190,113,127,207,218],[202,113,126,207,218]]:
+   [[107,112,112,221,221],[120,108,116,218,226],[140,103,119,216,231],[165,99,116,220,236],[190,96,114,224,239],[202,96,113,224,239]];
+  for(let n=1;n<edges.length;n++){
+   const a=edges[n-1],z=edges[n];
+   for(let y=a[0]*s;y<z[0]*s;y++){
+    const t=(y/s-a[0])/(z[0]-a[0]);
+    for(const k of [1,3]){
+     const left=(a[k]+t*(z[k]-a[k]))*s,right=(a[k+1]+t*(z[k+1]-a[k+1]))*s;
+     for(let x=Math.floor(left);x<right;x++)d[4*(y*w+x)+3]*=Math.max(0,1-Math.min(x+1-left,right-x));
+    }
+   }
+  }
+ }
  // Unmatte remnants of the warm studio backdrop between the elbow and waist.
  if(!legacy&&!tank&&![3,5,7,9,11,16,28,39,44,46,55].includes(id)){
   for(let y=107*s;y<202*s;y++)for(let side=0;side<2;side++){
@@ -1078,7 +1095,7 @@ function palmFit(b,side,arm,top){
  const sx=[20,23,27][b]/145,sy=[59,63,67][b]/430,dir=side?1:-1;
  const x=Math.max([103,83,60][b],Math.min([111,95,72][b],side?342-arm[0]:arm[0]));
  // The gardener's bare forearms end off-centre relative to the old cuffs.
- const center=top===10?[[104,230],[78,252],[61,279]][b][side]:side?342-x:x;
+ const center=top===4&&b===0&&side?228:top===10?[[104,230],[78,252],[61,279]][b][side]:side?342-x:x;
  return {center,sx,sy,dir,wrist:273,ringX:center+dir*21*sx,ringY:273+190*sy};
 }
 function bareWrist(id){
@@ -1223,6 +1240,15 @@ function atelierFloor(c,b,legs){
 // Some old plates contain fingers from the original pose inside the hem.
 // Recover continuous folds from the same material below the former hand.
 function finishAtelierHem(cv,id,b){
+ if(id===4&&b===0){
+  // The slim right cuff ends in a step. Continue its own leather down to the wrist.
+  const c=cv.getContext('2d'),s=cv.width/342;
+  c.save();c.scale(s,s);
+  c.beginPath();c.moveTo(217,186);c.lineTo(239,186);c.lineTo(239,199);
+  c.quadraticCurveTo(228,196,217,199);c.closePath();c.clip();
+  c.drawImage(cv,217*s,175*s,22*s,14*s,217,175,22,24);
+  c.restore();return;
+ }
  const long=[3,16,17,20,23,24].includes(id);
  if(id===10&&b!==0){
   const c=cv.getContext('2d'),s=cv.width/342;
@@ -1414,6 +1440,11 @@ function composeAtelier(canvas,rows,ids,b,layers){
    ctx.shadowBlur=canvas.width/147;ctx.shadowOffsetY=canvas.height/(shorts?240:150);
    ctx.drawImage(pants,51,y,240,pants.height/3);ctx.restore();
    }
+   if(ids[1]===4&&ids[2]===4&&b===0){
+    // Keep the square upper corner of the trousers under the narrow jacket.
+    ctx.beginPath();ctx.moveTo(51,y);ctx.lineTo(206,y);ctx.lineTo(211,14);
+    ctx.lineTo(291,24);ctx.lineTo(291,522);ctx.lineTo(51,522);ctx.closePath();ctx.clip();
+   }
    ctx.drawImage(pants,51,y,240,pants.height/3);
   }else{
 
@@ -1456,11 +1487,6 @@ function composeAtelier(canvas,rows,ids,b,layers){
    ctx.rect(96,lip,axis-124,57-lip);ctx.rect(axis+28,lip,218-axis,57-lip);
   }
   ctx.clip();ctx.shadowColor='#180d0699';ctx.shadowBlur=4;ctx.shadowOffsetY=3;ctx.drawImage(head,0,0);ctx.restore();
- }
- if([2,4,15].includes(hat)){
-  ctx.save();ctx.translate(172,53);ctx.scale(.93,.93);ctx.beginPath();
-  for(const x of [-11,11]){ctx.moveTo(x+11,0);ctx.ellipse(x,0,11,9,0,0,Math.PI*2)}
-  ctx.rect(-4,-5,8,3);ctx.clip();ctx.shadowColor='#13090599';ctx.shadowBlur=3;ctx.shadowOffsetY=2;ctx.drawImage(head,-171,-53);ctx.restore();
  }
  return canvas;
 }
@@ -1586,6 +1612,16 @@ function wearAtelier(c,look,frame){
     c.save();c.globalCompositeOperation='source-atop';
     c.drawImage(scalp,144,19,54,22);c.restore();
    }
+  }
+ }
+ // Use the entire selected frame, including the bridge, instead of donor eye patches.
+ if([2,4,15].includes(Number(look.atelier.split(',')[0]))){
+  const glasses=fashionArt('glasses',look.glasses);
+  if(glasses){
+   const ratio=Math.min(48/glasses.width,18/glasses.height);
+   const w=glasses.width*ratio,h=glasses.height*ratio;
+   c.save();c.shadowColor='#170c0680';c.shadowBlur=3;c.shadowOffsetY=2;
+   c.drawImage(glasses,171-w/2,53-h/2,w,h);c.restore();
   }
  }
  for(const side of [0,1]){

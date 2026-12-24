@@ -266,7 +266,7 @@ window.pokerPaintSavedGarageVehicle=paintSavedVehicle;
 // The hall already paints a full-size character. Retain the source instead of
 // decoding the scaled profile thumbnail or fetching the wardrobe a second time.
 const fittingFrames=new Map(), fittingWrites=new Set();
-const frameVersion='salon-stage7-v5';
+const frameVersion='salon-stage7-v6';
 function frameKey(look){
  return JSON.stringify([frameVersion,G.compactHallArt,G.characterFields.map(k=>look[k]??G.defaults[k]),
   look.ownerNickname,look.giftKeys,look.villaKit,look.villaJewels,look.honorGear,look.outfitCups]);
@@ -475,7 +475,7 @@ function createFittingGPU(){
    float fingers=smoothstep(hand.z+20.,hand.z+50.,y);
    joint.y-=fingers*(1.6+sin((p.x-wrist)*.48))*(.55+flick+reach);
    p+=arm*(joint+vec2(side*(1.6*flick+4.*reach),1.2*flick-12.*reach));
-   p.x+=pose.y*stance*(4.4-1.6*smoothstep(130.,270.,y))+x*chest*(.012*pose.x+.012*action.z);
+   p.x+=pose.y*stance*(1.2-.4*smoothstep(130.,270.,y))+x*chest*(.012*pose.x+.012*action.z);
    p.y+=(-2.2*pose.x-2.*action.z)*lift+.011*x*pose.y*chest+1.15*abs(pose.y)*stance;
    vec2 neck=vec2(171.,99.);
    p+=skull*((rotate(pose.z)*(point*vec2(342.,522.)-neck))-(point*vec2(342.,522.)-neck)+vec2(.8*face.z,action.x*2.7));
@@ -552,7 +552,7 @@ function createFittingGPU(){
   const reaction=Math.sin(Math.PI*Math.min(1,t/2.5))**2;
   const gaze=.73*Math.tanh(3*sin(1.43*t))*(1.-reaction)+1.15*side*reaction;
   const blink=Math.max(...[1.33,4.87,8.94,9.34,13.4,16.57].map(x=>Math.max(0,1-Math.abs(t%19-x)/.145)));
-  gl.uniform4f(loc.pose,breath,weight,.031*sin(1.14*t)+.063*side*reaction,t);
+  gl.uniform4f(loc.pose,breath,weight,.009*sin(1.14*t),t);
   gl.uniform4f(loc.face,...eyes,gaze,Math.min(1,blink*1.55));
   gl.uniform4f(loc.action,side?reaction:0,side,tailor?reaction:0,close?1:0);
   gl.clear(gl.COLOR_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,triangles.length,gl.UNSIGNED_SHORT,0);
@@ -583,7 +583,7 @@ function fitMotion(canvas,source,look,slot,close=false){
  const worn=k=>look[k]&&look[k]!=='none';
  const hide=close||worn('helmet')||worn('glasses')||[2,4,15].includes(Number(look.atelier?.split(',')[0]));
  const eyes=[hide?0:art?9.8:11.6,art?53:37];
- const side=slot==='bracelet'||(slot==='ring'&&look.ring==='monthChampion')?-1:['watch','ring'].includes(slot)?1:0;
+ const side=!close?0:slot==='bracelet'||(slot==='ring'&&look.ring==='monthChampion')?-1:['watch','ring'].includes(slot)?1:0;
  const metals=['bracelet','watch','ring'].map(k=>+!!(worn(k)&&(!close||slot===k)));
  if(close){hands[0]=175;hands[1]=170;hands[2]=195;hands[3]=261}
  const state={id:Symbol(),canvas,source,eyes,hands,metals:[...metals,+metals.some(Boolean)],side,tailor:slot==='suit',close};
