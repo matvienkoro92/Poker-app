@@ -47,8 +47,31 @@ const assert = require("node:assert/strict"),
         map.set(v, k);
         return v;
       };
+      const upload = gl.texSubImage2D;
+      gl.texSubImage2D = function (...args) {
+        const image = args.at(-1),
+          original = document.querySelector(
+            ".garage-character-photo"
+          )?.fittingSource;
+        if (original && image instanceof HTMLCanvasElement) {
+          if (image === original) motion.restored = true;
+          else if (image.height < original.height)
+            motion.armFrames = (motion.armFrames || 0) + 1;
+        }
+        return upload.apply(this, args);
+      };
       gl.uniform4f = function (loc, ...values) {
         if (map.has(loc)) window.motion[map.get(loc)] = values;
+        // Hold one actual contact frame so screenshot latency cannot capture the return instead.
+        if (
+          map.get(loc) === "pose" &&
+          values[3] >= 0.85 &&
+          motion.armFrames &&
+          !motion.held
+        ) {
+          motion.held = true;
+          document.querySelector(".garage-character-photo").motionPaused = true;
+        }
         return set.call(this, loc, ...values);
       };
       window.motion = {};
@@ -110,6 +133,7 @@ const assert = require("node:assert/strict"),
         "shoes",
         "glasses",
         "watch",
+        "necklace",
         "bracelet",
         "ring",
       ]) {
@@ -139,7 +163,7 @@ const assert = require("node:assert/strict"),
               ? pose[2] < -0.015
               : k === "suit"
               ? a[2] > 0.18
-              : k === "shoes"
+              : k === "shoes" || k === "necklace"
               ? a[0] > 0.18 && a[1] === 0
               : a[0] > 0.18 &&
                 Math.abs(a[1]) === 1 &&
@@ -148,6 +172,35 @@ const assert = require("node:assert/strict"),
           kind,
           { timeout: 6000 }
         );
+        if (["glasses", "suit", "watch", "necklace"].includes(kind)) {
+          await p.waitForFunction(() => motion.pose?.[3] >= 0.85, null, {
+            timeout: 6000,
+          });
+          assert.ok(
+            await p.evaluate(() => motion.armFrames > 1),
+            body + " " + kind + " did not move"
+          );
+          await p.screenshot({
+            path:
+              "output/wardrobe-audit/gestures/" +
+              body +
+              "-reach-" +
+              kind +
+              ".png",
+          });
+          await p.evaluate(() => {
+            document.querySelector(
+              ".garage-character-photo"
+            ).motionPaused = false;
+          });
+          await p.waitForFunction(() => motion.pose?.[3] > 2.12, null, {
+            timeout: 6000,
+          });
+          assert.ok(
+            await p.evaluate(() => motion.restored),
+            body + " " + kind + " did not return to rest"
+          );
+        }
         console.log(
           body,
           id,

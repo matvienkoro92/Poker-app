@@ -14,7 +14,7 @@ async function main() {
   const entryHtml = fs.readFileSync(path.join(output, "index.html"), "utf8");
   const entryScripts = new Set(Array.from(entryHtml.matchAll(/<script defer src="\.\/(app[\w-]*\.js)(?:\?[^"]*)?"/g), m => m[1]));
   const navigationScripts = new Set(["app-garage-catalog.js", "app-garage-workshop.js", "app-garage-showcase.js",
-    "app-player-hall.js", "app-player-lounge.js", "app-profile.js", "app-hall-fame.js"]);
+    "app-player-hall.js", "app-player-lounge.js", "app-profile-avatar.js", "app-profile.js", "app-hall-fame.js"]);
   let before = 0, after = 0;
   for (const name of fs.readdirSync(output)) {
     if (!/^(?:app.*\.js|styles.*\.css)$/.test(name)) continue;
@@ -41,7 +41,7 @@ async function main() {
       loader: name.endsWith(".css") ? "css" : "js",
       minifyWhitespace: true,
       minifyIdentifiers: entryScripts.has(name) || navigationScripts.has(name) || name === "app-home-friend-news.js",
-      minifySyntax: name === "app-garage-catalog.js" || name === "app-garage-workshop.js",
+      minifySyntax: ["app-garage-catalog.js", "app-garage-workshop.js", "app-player-hall.js"].includes(name),
       legalComments: "inline", sourcefile: name,
     });
     if (result.warnings.length) throw new Error(name + ": " + result.warnings.map(w => w.text).join("; "));

@@ -548,6 +548,13 @@ function createFittingGPU(){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
    gl.uniform4fv(loc.gear,metals);gl.uniform4fv(loc.hand,hands);
   }
+  if(state.reach){
+   const frame=t<2.1?state.reach(t):source;
+   gl.texSubImage2D(gl.TEXTURE_2D,0,frame===source?0:state.reach.left,0,gl.RGBA,gl.UNSIGNED_BYTE,frame);
+   // Highlights are bound to resting wrist coordinates.
+   gl.uniform4fv(loc.gear,frame===source?metals:[0,0,0,0]);
+   if(frame===source)state.reach=null;
+  }
   const sin=Math.sin,breath=sin(t*1.63+.14*sin(.7*t)),weight=.78*sin(.94*t)+.21*sin(t*1.8);
   // Lead with the eyes, settle the shoulders and wrist a moment later.
   const pulse=u=>sin(Math.PI*Math.min(1,Math.max(0,u)))**2;
@@ -598,6 +605,119 @@ function salonDetail(source,slot){
  ctx.putImageData(im,0,top);
  return cv;
 }
+// Split a posed sleeve at the actual transparent seam. Keep the cuff and
+// fingers rigid, foreshorten the forearm as the elbow folds toward the viewer.
+function fittingReach(source,look,slot,hands,art){
+ const glasses=slot==='glasses'&&look.glasses!=='none';
+ const collar=slot==='necklace'&&look.necklace!=='none';
+ const watch=slot==='watch'&&look.watch!=='none';
+ const front=slot==='suit'&&look.suit!=='none';
+ if(!(glasses||front||collar||watch)||look.villaKit?.outfit!=null||
+    (look.carry&&look.carry!=='none')||(look.gloves&&look.gloves!=='none'))return;
+ const make=(w,h)=>{
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const c=cv.getContext('2d');c.imageSmoothingQuality='high';return c;
+ };
+ const probe=make(342,522);
+ probe.drawImage(source,0,0,342,522);
+ const pixels=probe.getImageData(0,0,342,522).data;
+ const arms=[],s=source.width/342,r=source.height/522;
+ for(const dir of glasses||watch?[1]:[1,-1]){
+  const alpha=(x,y)=>pixels[4*(y*342+(dir===1?x:341-x))+3];
+  const wrist=hands[2],cx=dir===1?hands[1]:342-hands[0];
+  const seams=[];let gap=0;
+  const elbow=glasses?165:181;
+  const half=art?({bodySlim:12,bodyNormal:16,bodyBelly:19}[look.body]):20;
+  // Follow the channel between hip and sleeve rather than the gaps between fingers.
+  const outside=y=>{
+   let x=Math.min(341,Math.round(cx+42));
+   while(x>cx-11&&alpha(x,y)<48)x--;
+   return x;
+  };
+  let bottom=wrist+20;
+  while(bottom<339&&outside(bottom)>cx-8)bottom++;
+  if(bottom<wrist+27||bottom>=339)return;
+  bottom+=2;
+  const ex=outside(elbow)-half+1,radius=half;
+  if(Math.abs(ex-cx)>30)return;
+  let cut=cx-half-4;
+  for(let y=bottom+3;y>=elbow-32;y--){
+   const aim=Math.min(cx-half-2, outside(Math.min(y,wrist))-2*half-1);
+   let best=Infinity,next=cut;
+   for(let x=Math.round(aim)-12;x<=Math.round(aim)+9;x++){
+    if(x>cx-half+(y>wrist+6?-2:1))continue;
+    const cost=Math.abs(x-aim)+Math.abs(x-cut)*.55+alpha(x,y)*.32+(alpha(x-1,y)+alpha(x+1,y))*.06;
+    if(cost<best){best=cost;next=x}
+   }
+   cut=next;seams[y]=cut;
+   if(y>wrist-12&&y<wrist+14&&alpha(cut,y)<64)gap++;
+  }
+  if(gap<5)return;
+  // Restore a continuous trouser edge where a thumb touches the hip.
+  let edge=Math.round(cx-half);
+  while(edge>171&&alpha(edge,bottom+1)<45)edge--;
+  for(let y=wrist+5;y<=bottom+3;y++)seams[y]=Math.min(seams[y],edge+1);
+  // Don't pick up the bottom of the jacket with the thumb.
+  for(let y=wrist-18;y<=wrist+5;y++)seams[y]=Math.min(seams[y],seams[wrist-19]+2);
+  for(let y=elbow;y>=elbow-32;y--)seams[y]=Math.max(seams[y],ex-radius);
+  for(let y=elbow-14;y<wrist+5;y++)seams[y]=Math.min(seams[y],seams[y-1]+1);
+  for(let y=wrist+4;y>elbow-15;y--)seams[y]=Math.min(seams[y],seams[y+1]+1);
+  const boundary=new Path2D();
+  boundary.moveTo(342,elbow-32);
+  for(let y=elbow-32;y<=bottom+3;y++)boundary.lineTo(seams[y]||cut,y);
+  boundary.lineTo(342,bottom+3);boundary.closePath();
+  const origin=Math.floor((ex-radius-30)*s);
+  const arm=make(source.width-origin,Math.ceil((bottom+4)*r));
+  arm.translate(-origin,0);
+  arm.scale(s,r);arm.clip(boundary);
+  arm.beginPath();arm.arc(ex,elbow,radius,Math.PI,2*Math.PI);
+  arm.lineTo(ex+radius+7,elbow+24);arm.lineTo(342,elbow+24);
+  arm.lineTo(342,346);arm.lineTo(171,346);arm.lineTo(171,elbow+24);
+  arm.lineTo(ex-radius-7,elbow+24);arm.clip();
+  if(dir<0){arm.translate(342,0);arm.scale(-1,1)}
+  arm.drawImage(source,0,0,342,522);
+  // Exclude the faint rectangular matte outside the moving hand.
+  const part=arm.getImageData(0,0,arm.canvas.width,arm.canvas.height);
+  for(let i=3;i<part.data.length;i+=4)if(part.data[i]<36)part.data[i]=0;
+  arm.putImageData(part,0,0);
+  arms.push({dir,elbow,ex,cx,radius,boundary,arm:arm.canvas,bottom,wrist,origin:origin/s});
+ }
+ // Upload only the moving region. The original texture retains the legs and feet.
+ const left=glasses?Math.floor(70*s):0;
+ const c=make(source.width-left,Math.ceil(350*r));
+ const render=t=>{
+  c.setTransform(1,0,0,1,-left,0);c.clearRect(0,0,source.width,source.height);c.drawImage(source,0,0);
+  for(const {dir,elbow,ex,cx,radius,boundary,arm,bottom,wrist,origin} of arms){
+   const u=Math.min(1,Math.max(0,Math.min(t,2.1-t)*1.28)),f=u*u*(3-2*u);
+   if(!f)continue;
+   const press=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.78)/.54)))**2;
+   const tx=glasses?(art?193:189)-press*2:watch?162:collar?192-press*4:174-press*3;
+   const ty=glasses?(art?55:40)-press*3:watch?148-press*6:
+    collar?(art?111:99)-press*4:214+(dir===1?-13:13)-press*4;
+   const joint=wrist-10,palm=bottom-joint;
+   const rest=Math.atan2(ex-cx,joint-elbow);
+   const length=Math.hypot(cx-ex,joint-elbow);
+   const angle=Math.atan2(ex-tx,ty-elbow);
+   const swing=rest+(angle-rest)*f;
+   const depth=Math.max(.16,1+((Math.hypot(ex-tx,ty-elbow)-palm)/length-1)*f-.36*Math.sin(Math.PI*f));
+   c.save();c.scale(s,r);
+   if(dir<0){c.translate(342,0);c.scale(-1,1)}
+   c.save();c.clip(boundary);c.beginPath();
+   c.arc(ex,elbow,radius,Math.PI,0,true);
+   c.lineTo(ex+radius+7,elbow-18);c.lineTo(342,elbow-18);
+   c.lineTo(342,346);c.lineTo(171,346);c.lineTo(171,elbow);c.clip();c.clearRect(0,0,342,522);c.restore();
+   c.translate(ex,elbow);c.rotate(swing);
+   c.save();c.scale(1,depth);c.rotate(-rest);
+   c.drawImage(arm,0,0,arm.width,joint*r,origin-ex,-elbow,342-origin,joint);c.restore();
+   c.translate(0,length*depth);c.rotate(rest*(f-1));
+   c.drawImage(arm,0,(joint-1)*r,arm.width,arm.height-(joint-1)*r,origin-cx,-1,342-origin,arm.height/r-joint+1);
+   c.restore();
+  }
+  return c.canvas;
+ };
+ render.left=left;
+ return render;
+}
 function fitMotion(canvas,source,look,slot,close=false,gesture=slot){
  canvas.stopFitting?.();
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -616,6 +736,10 @@ function fitMotion(canvas,source,look,slot,close=false,gesture=slot){
  const nod=['shoes','pants','belt'].includes(slot)?1:slot==='necklace' ? .55 : 0;
  const turn=['glasses','hair','hat','helmet'].includes(slot)?(slot==='glasses'?-1:1):0;
  const state={id:Symbol(),canvas,source,eyes,hands,metals:[...metals,+metals.some(Boolean)],side,nod,turn,tailor:['suit','body','outfits','gloves'].includes(slot),close};
+ if(!close&&gesture&&source instanceof HTMLCanvasElement){
+  try{state.reach=fittingReach(source,look,gesture,hands,art)}
+  catch(e){console.warn('Sleeve rig unavailable',e)}
+ }
  let raf,start,last=-Infinity;
  function stop(){cancelAnimationFrame(raf);delete canvas.stopFitting;releaseIdleFitting()}
  canvas.stopFitting=stop;
