@@ -2007,7 +2007,7 @@ function wearAtelier(c,look,frame){
    const ratio=Math.min(48/glasses.width,18/glasses.height);
    const w=glasses.width*ratio,h=glasses.height*ratio;
    c.save();c.shadowColor='#170c0680';c.shadowBlur=3;c.shadowOffsetY=2;
-   c.drawImage(glasses,171-w/2,53-h/2,w,h);c.restore();
+   c.drawImage(glasses,172-w/2,58-h/2,w,h);c.restore();
   }
  }
  // Paint the grip below the live fingers. A fixed notch leaves a hole

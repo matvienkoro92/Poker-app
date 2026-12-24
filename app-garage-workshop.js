@@ -266,7 +266,7 @@ window.pokerPaintSavedGarageVehicle=paintSavedVehicle;
 // The hall already paints a full-size character. Retain the source instead of
 // decoding the scaled profile thumbnail or fetching the wardrobe a second time.
 const fittingFrames=new Map(), fittingWrites=new Set();
-const frameVersion='salon-stage7-v11';
+const frameVersion='salon-stage7-v12';
 function frameKey(look){
  return JSON.stringify([frameVersion,G.compactHallArt,G.characterFields.map(k=>look[k]??G.defaults[k]),
   look.ownerNickname,look.giftKeys,look.villaKit,look.villaJewels,look.honorGear,look.outfitCups]);
@@ -692,7 +692,7 @@ function fittingReach(source,look,slot,hands,art){
    if(!f)continue;
    const press=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.78)/.54)))**2;
    const tx=glasses?(art?193:189)-press*2:watch?162:collar?192-press*4:174-press*3;
-   const ty=glasses?(art?55:40)-press*3:watch?148-press*6:
+   const ty=glasses?(art?60:40)-press*3:watch?148-press*6:
     collar?(art?111:99)-press*4:214+(dir===1?-13:13)-press*4;
    const joint=wrist-10,palm=bottom-joint;
    const rest=Math.atan2(ex-cx,joint-elbow);
@@ -730,7 +730,7 @@ function fitMotion(canvas,source,look,slot,close=false,gesture=slot){
  const hands=close?[175,170,195,261]:source.motionHands||[left,342-left,art?273:258,art?301:287];
  const worn=k=>look[k]&&look[k]!=='none';
  const hide=close||worn('helmet')||worn('glasses')||[2,4,15].includes(Number(look.atelier?.split(',')[0]));
- const eyes=[hide?0:art?9.8:11.6,art?53:37];
+ const eyes=[hide?0:art?9.8:11.6,art?58:37];
  const side=!gesture||!worn(slot)||worn('gloves')?0:slot==='bracelet'||(slot==='ring'&&look.ring==='monthChampion')?-1:['watch','ring'].includes(slot)?1:0;
  const metals=['bracelet','watch','ring'].map(k=>+!!(worn(k)&&(!close||slot===k)));
  const nod=['shoes','pants','belt'].includes(slot)?1:slot==='necklace' ? .55 : 0;

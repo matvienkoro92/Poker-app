@@ -22,6 +22,28 @@ const assert = require('node:assert/strict');
       const winter = G.outfitSets.find(o => o.id === 'new_sovietWinter');
       const results = [];
       for (const body of ['bodySlim', 'bodyNormal', 'bodyBelly']) {
+        // Compare both lenses against the same bare face at native portrait resolution.
+        async function eyes(glasses) {
+          const heads = G.themedOutfits.filter(o => !o.hidden).sort((a,b) => b.level - a.level);
+          const id = glasses === 'none' ? 37 : heads.findIndex(o => o.pieces.glasses === glasses);
+          const hat = heads[id]?.pieces.hat || 'none';
+          const look = { ...G.defaults, ...G.outfitSets[11].pieces, body, glasses, hat, atelier: id + ',37,37,37' };
+          await G.loadWardrobe(look);
+          const canvas = G.renderCharacter(null, look);
+          return canvas.getContext('2d').getImageData(435, 115, 160, 110).data;
+        }
+        const bare = await eyes('none');
+        const fitted = await eyes('aviatorGold');
+        for (const pupil of [50, 110]) {
+          const rows = [];
+          for (let y = 0; y < 110; y++) {
+            const i = (160 * y + pupil) * 4;
+            if (Math.abs(bare[i] - fitted[i]) > 25) rows.push(y + 115);
+          }
+          // The cap also changes pixels above the eyes. Measure only the lower rim.
+          const rim = rows.at(-1);
+          if (!(Math.abs(rim - 195) <= 5)) throw Error(JSON.stringify({ body, pupil, rim }));
+        }
         for (const hat of [false, true]) {
           async function portrait(hair) {
             const look = { ...G.defaults, ...(hat ? winter : don).pieces, body, hair, hat: 'none',
