@@ -2048,10 +2048,11 @@ navItems.forEach(function (item) {
           if (typeof window.pokerEnsureLazyDomains === "function") {
             await window.pokerEnsureLazyDomains(["villa"], { styles: true, scripts: true });
           }
-          if (shell && !shell.open) return;
+          if (item._villaOpenAttempt !== attempt || (shell && !shell.open)) return;
           if (typeof window.pokerOpenPlayerHall !== "function") throw new Error("Не удалось открыть виллу. Попробуйте ещё раз.");
           await window.pokerOpenPlayerHall(undefined, entry);
         }).catch(function (error) {
+          if (item._villaOpenAttempt !== attempt || (shell && !shell.open)) return;
           var message = error.message || "Не удалось открыть виллу. Попробуйте ещё раз.";
           if (shell && typeof window.pokerFailVillaLoading === "function") window.pokerFailVillaLoading(shell, message);
           else window.alert(message);

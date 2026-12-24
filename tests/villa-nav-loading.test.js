@@ -27,3 +27,21 @@ test('explicit Play navigation closes the villa before selecting the page',()=>{
  vm.runInNewContext(code,{navItems:[item],pokerMeasurePlayOpen(){},window:{pokerVillaDialog:shell},setView:(name)=>{assert.equal(shell.open,false);selected=name;}});
  click({});assert.equal(selected,'download');
 });
+for(const failed of [false,true])test('reopening villa ignores an earlier '+(failed?'error':'success'),async()=>{
+ let click,closed,opens=0,errors=0;
+ const shell={open:false,addEventListener:(_,fn)=>{closed=fn;}};
+ const item={dataset:{viewTarget:'player-hall'},classList:{add(){},remove(){}},setAttribute(){},removeAttribute(){},addEventListener:(_,fn)=>{click=fn;}};
+ const requests=[];
+ vm.runInNewContext(code,{navItems:[item],window:{
+  pokerShowVillaLoading(){shell.open=true;return shell;},
+  pokerEnsureLazyDomains:()=>new Promise((resolve,reject)=>requests.push({resolve,reject})),
+  pokerOpenPlayerHall(){opens++;},pokerFailVillaLoading(){errors++;}
+ }});
+ const tap=()=>click({preventDefault(){},stopImmediatePropagation(){}});
+ tap();await flush();shell.open=false;closed();tap();await flush();
+ if(failed)requests[0].reject(Error('stale'));else requests[0].resolve();
+ await flush();
+ assert.equal(opens,0);assert.equal(errors,0);assert.equal(item.disabled,true);
+ requests[1].resolve();await flush();
+ assert.equal(opens,1);assert.equal(item.disabled,false);
+});
