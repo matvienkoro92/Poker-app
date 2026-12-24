@@ -14,7 +14,7 @@ async function verify(engine) {
     await page.route('https://salon.test/**', route => {
       const file = new URL(route.request().url()).pathname;
       if (file === '/') return route.fulfill({ contentType: 'text/html', body:
-        '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><dialog class="player-hall-dialog"><section class="player-hall__section-panel"><div class="garage-workshop" data-focus="body"></div></section></dialog>' });
+        '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><dialog class="player-hall-dialog"><section class="player-hall__section-panel player-hall__garage-panel player-hall__garage-panel--workshop"><div data-garage-workshop data-focus="body"></div></section></dialog>' });
       return route.fulfill({ path: path.join(root, file) });
     });
     for (const missing of [true, false]) {
@@ -25,7 +25,7 @@ async function verify(engine) {
       for (const module of ['catalog', 'workshop']) await page.addScriptTag({url:'/app-garage-' + module + '.js'});
       await page.evaluate(() => {
         document.querySelector('dialog').showModal();
-        pokerMountGarageWorkshop(document.querySelector('.garage-workshop'),
+        pokerMountGarageWorkshop(document.querySelector('[data-garage-workshop]'),
           {stats:{level:81},loadout:{...PokerGarage.defaults,body:'bodyNormal'}}, true, async () => ({}));
       });
       await page.locator('[data-choice="body:bodyBelly"]').click({timeout:5000});

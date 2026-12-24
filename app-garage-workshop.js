@@ -833,6 +833,7 @@ function closet(){
  const stage=root.querySelector('.garage-character-stage');
  if(!stage)return;
  const $=s=>root.querySelector(s);
+ root.classList.add('garage-workshop');
  root.dataset.salon=notebook.room;
  ensureSalonStyle();
  root.classList.toggle('folded',folded);
