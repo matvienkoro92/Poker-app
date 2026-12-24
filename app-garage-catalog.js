@@ -1171,7 +1171,7 @@ function palmFit(b,side,arm,top){
  const sx=[20,23,27][b]/145,sy=[59,63,67][b]/430,dir=side?1:-1;
  const x=Math.max([103,83,60][b],Math.min([111,95,72][b],side?342-arm[0]:arm[0]));
  // The gardener's bare forearms end off-centre relative to the old cuffs.
- const center=top===4&&b===0&&side?228:top===10?[[104,230],[78,252],[61,279]][b][side]:side?342-x:x;
+ const center=top===14?[[102,232],[84,254],[60,281]][b][side]:top===4&&b===0&&side?228:top===10?[[104,230],[78,252],[61,279]][b][side]:side?342-x:x;
  return {center,sx,sy,dir,wrist:273,ringX:center+dir*21*sx,ringY:273+190*sy};
 }
 function bareWrist(id){
@@ -1188,29 +1188,35 @@ function drawPalm(c,img,f,id){
  c.save();c.beginPath();
  // The hand starts just inside the original sleeve, following its curved opening.
  const y=id===84||id===43?255:bare||id===5?261:264;
- c.moveTo(x-22,y+3);c.quadraticCurveTo(x,y-4,x+22,y+3);
+ if(id===14){
+  c.moveTo(x-22,257);c.quadraticCurveTo(x,267,x+22,257);
+ }else{c.moveTo(x-22,y+3);c.quadraticCurveTo(x,y-4,x+22,y+3)}
  c.lineTo(x+22,338);c.lineTo(x-22,338);c.closePath();c.clip();
  relaxedHand(c,img,f);
  if(!bare){
   c.globalCompositeOperation='source-atop';
-  const shadow=c.createLinearGradient(0,y-1,0,y+4);
+  const edge=id===14?261:y;
+  const shadow=c.createLinearGradient(0,edge-1,0,edge+4);
   shadow.addColorStop(0,'#1c0c05a0');shadow.addColorStop(1,'#1c0c0500');
-  c.fillStyle=shadow;c.fillRect(x-22,y-1,44,5);
+  c.fillStyle=shadow;c.fillRect(x-22,edge-1,44,5);
  }
  c.restore();
 }
 // Map flat artwork to the visible half of the wrist. The dial stays circular.
 const wrappedMetal=new WeakMap();
-function wristSurface(art,watch=false,row=-1){
+function wristSurface(art,watch=false,row=-1,dayDate=false){
  let cache=wrappedMetal.get(art);
  if(!cache){cache=new Map();wrappedMetal.set(art,cache)}
- const key=watch+':'+row;
+ const key=watch+':'+row+':'+dayDate;
  if(cache.has(key))return cache.get(key);
  const cv=document.createElement('canvas'),w=cv.width=420,h=cv.height=watch?294:150;
  const c=cv.getContext('2d'),y=row<0?0:row,ah=row<0?art.height:300,aw=row<0?art.width:1254;
  for(let x=0;x<w;x++){
   const u=(x+.5)/w*2-1,t=u*u,edge=watch?Math.max(0,(Math.abs(u)-.54)/.46)**2:t;
-  const sx=(1+u*(1-.12*(1-t)*(watch?edge:1)))*.5*aw;
+  // The Day-Date dial is at 63% of the plate. Shift the case intact,
+  // absorbing the offset in the links on either side.
+  const shift=dayDate ? .085*Math.min(1,(1-Math.abs(u))/.4):0;
+  const sx=((1+u*(1-.12*(1-t)*(watch?edge:1)))*.5+shift)*aw;
   c.drawImage(art,Math.max(0,sx-aw/w*.55),y,aw/w*1.12,ah,x,h*(watch?.045:.10)*(1-edge),1.1,h*(watch?.94:.81)*(1-.13*edge));
  }
  c.globalCompositeOperation='source-atop';
@@ -1236,11 +1242,13 @@ function wearMetal(c,look,side,f){
   const art=fitted?.naturalWidth?fitted:fashionArt(watch?'watch':'bracelet',watch?look.watch:look.bracelet);
   if(art){
    const front=band&&braceletFront(art,look.bracelet);
-   c.save();c.translate(0,watch?-2:-3);c.rotate(.115*f.dir);
+   const dayDate=watch&&look.watch==='rolexDayDate'&&!!fitted?.naturalWidth;
+   c.save();c.translate(0,dayDate?-9:watch?-2:-3);c.rotate(dayDate?-.055:.115*f.dir);
    c.shadowColor='#210d05db';c.shadowBlur=6*scale;c.shadowOffsetY=6*scale;
    if(watch){
     const h=Math.min(143,174*art.height/art.width);
-    c.drawImage(wristSurface(art,true),-81,-h*.55,162,h);
+    if(dayDate)c.drawImage(wristSurface(art,true,-1,true),-69,-h*.55,146,h);
+    else c.drawImage(wristSurface(art,true),-81,-h*.55,162,h);
    }else{
     const h=Math.min(118,168*art.height/art.width),tex=wristSurface(front||art);
     if(front)c.drawImage(tex,-78,-h*.65,156,h);
@@ -1316,6 +1324,17 @@ function atelierFloor(c,b,legs){
 // Some old plates contain fingers from the original pose inside the hem.
 // Recover continuous folds from the same material below the former hand.
 function finishAtelierHem(cv,id,b){
+ if(id===14){
+  const c=cv.getContext('2d'),s=cv.width/342;
+  c.save();c.scale(s,s);
+  for(const x of [[102,232],[84,254],[60,281]][b]){
+   const r=[12,15,19][b];
+   c.beginPath();c.moveTo(x-r,194);c.quadraticCurveTo(x,201,x+r,194);
+   c.lineTo(x+r,212);c.lineTo(x-r,212);c.closePath();
+   c.globalCompositeOperation='destination-out';c.fill();
+  }
+  c.restore();return;
+ }
  if(id===4&&b===0){
   // The slim right cuff ends in a step. Continue its own leather down to the wrist.
   const c=cv.getContext('2d'),s=cv.width/342;
@@ -1515,6 +1534,32 @@ function shoePlateBody(id,b){
  if(id===14)return 2;
  return !b&&[27,30,32,36,45,49,60,63,64,67,71,74,83].includes(id)?1:b;
 }
+// The intact trainer plate includes a strip of the donor ankle and floor.
+// Trace the welt and tongue in source pixels, then align to the jogger cuffs.
+function drawClubTrainers(ctx,shoes,b,foot){
+ const radius=[.79,.86,1][b];
+ for(const side of [0,1]){
+  const center=[[132,200],[121,213],[111,228]][b][side];
+  atelierLight(ctx,center+(side?5:-5),foot+33,31*radius,5,studioShade,.82);
+  ctx.save();
+  ctx.translate(center,foot-6);
+  ctx.scale((side?-1:1)*radius/3,.36);
+  ctx.translate(-326,0);
+  ctx.beginPath();
+  ctx.moveTo(274,16);ctx.quadraticCurveTo(277,9,292,13);
+  ctx.bezierCurveTo(309,5,329,10,342,17);
+  ctx.quadraticCurveTo(350,20,363,12);
+  ctx.quadraticCurveTo(374,20,375,43);
+  ctx.lineTo(376,78);ctx.lineTo(346,92);
+  ctx.quadraticCurveTo(346,111,330,111);
+  ctx.lineTo(246,108);ctx.quadraticCurveTo(237,107,241,88);
+  ctx.quadraticCurveTo(244,75,261,61);
+  ctx.quadraticCurveTo(274,43,274,16);ctx.closePath();
+  ctx.clip();
+  ctx.drawImage(shoes,0,0);
+  ctx.restore();
+ }
+}
 function composeAtelier(canvas,rows,ids,b,layers){
  const [head,original,lower,footwear,hands,face]=layers;
  const shoes=[6,8,9,14,27,30,31,32,34,35,36,37,41,43,44,45,49,52,54,58,60,61,62,63,64,65,66,67,71,74,79,83,86].includes(ids[3])
@@ -1533,7 +1578,8 @@ function composeAtelier(canvas,rows,ids,b,layers){
  const start=ids[1]===ids[2]?waist:Math.min(waist-9,279);
  // The golf shoe has a recessed opening on the full figure.
  const end=mixed?foot+Math.max(6,...leg.map((v,j)=>v[7]+boot[j][8]+5)):foot+(ids[2]===11&&b===2?2:0);
- for(let side=0;side<2;side++){
+ const trainers=ids[3]===14&&ids[2]===14;
+ if(!trainers)for(let side=0;side<2;side++){
   const donor=shoePlateBody(ids[3],b);
   const offset=boot[side][6]-rows[ids[3]][2][donor][3][side][6];
   const delta=mixed&&!covered?Math.max(-24,Math.min(24,leg[side][5]-boot[side][6])):0;
@@ -1582,6 +1628,7 @@ function composeAtelier(canvas,rows,ids,b,layers){
  ctx.drawImage(shirt,0,65,342,original.height);ctx.restore();
  ctx.drawImage(shirt,0,65,342,original.height);
 
+ if(trainers)drawClubTrainers(ctx,shoes,b,foot);
  lightAtelierTop(ctx,b,ids[1]);
  atelierFloor(ctx,b,leg);
  if(layers[6])for(const side of [0,1])drawPalm(ctx,layers[6],palmFit(b,side,rows[ids[1]][2][b][3][side],ids[1]),ids[1]);
