@@ -264,7 +264,7 @@ window.pokerPaintSavedGarageVehicle=paintSavedVehicle;
 // The hall already paints a full-size character. Retain the source instead of
 // decoding the scaled profile thumbnail or fetching the wardrobe a second time.
 const fittingFrames=new Map(), fittingWrites=new Set();
-const frameVersion='salon-stage7-v2';
+const frameVersion='salon-stage7-v3';
 function frameKey(look){
  return JSON.stringify([frameVersion,G.compactHallArt,G.characterFields.map(k=>look[k]??G.defaults[k]),
   look.ownerNickname,look.giftKeys,look.villaKit,look.villaJewels,look.honorGear,look.outfitCups]);

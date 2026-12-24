@@ -1302,6 +1302,7 @@ function finishAtelierHem(cv,id,b){
 function prepareAtelierTop(layer,id,b,rows){
  return dressSleeves(layer,id,b,false,rows[id][2][b][0],true);
 }
+const atelierBrims={0:44,1:42,6:43,7:42,8:46,10:43,11:41,12:41,13:43,15:43,16:40,18:43,24:38,86:43};
 function composeAtelier(canvas,rows,ids,b,layers){
  const [head,original,pants,shoes,hands,face]=layers;
  const shirt=dressSleeves(original,ids[1],b,false,rows[ids[1]][2][b][0]);
@@ -1359,7 +1360,7 @@ function composeAtelier(canvas,rows,ids,b,layers){
  const collar=layers[7]||head;
  ctx.save();ctx.beginPath();ctx.rect(134,77,74,25);ctx.clip();ctx.drawImage(collar,0,0);ctx.restore();
  // A fixed face under the separately clipped crown and brim.
- const hat=ids[0],brim={0:44,1:42,6:43,7:42,8:46,10:43,11:41,12:41,13:43,15:43,16:40,18:43,24:38,86:43}[hat];
+ const hat=ids[0],brim=atelierBrims[hat];
  ctx.save();
  ctx.shadowColor='#12090696';ctx.shadowBlur=canvas.width/170;ctx.shadowOffsetY=canvas.height/250;
  drawSeriesHead(ctx,face,132,23,78,86);ctx.restore();
@@ -1458,6 +1459,7 @@ function loadAtelier(v){
  const parts=[[ids[0],0],[ids[1],5],[ids[2],lowerLayer(ids[2])],[ids[3],7]].map(([i,s])=>{
   const img=new Image();img.src=base+i+'-'+b+'-'+s+'.webp';return img.decode().then(()=>img);
  });
+ frame.hasHeadwear=ids[0]===3||!!atelierBrims[ids[0]];
  frame.bodyIndex=b;frame.ready=Promise.all([Promise.all([loadPalm(),prepareSleeves()]),atelierTable,...parts,null,loadWholeHead().then(()=>wholeHead),null,
   ids[0]===ids[1]?parts[0]:partsForCollar(base,ids[1],b),ids[1]===17?partsForCollar(base,17,b,8):null]).then(([,rows,...layers])=>{
   const cv=document.createElement('canvas');cv.width=1024;cv.height=1536;
@@ -1467,13 +1469,32 @@ function loadAtelier(v){
  }).catch(e=>{atelierFrames.delete(key);throw e});
  atelierFrames.set(key,frame);return frame.ready;
 }
+// Crop above the ears and eyebrows of the donor portrait. Feather the
+// hairline into the atelier head without changing its silhouette.
+let shavedCrown;
+function atelierScalp(){
+ if(shavedCrown)return shavedCrown;
+ const source=wardrobeImage('summer-shavedHead-v2');
+ if(!source?.naturalWidth)return;
+ const w=source.naturalWidth,h=source.naturalHeight;
+ const cv=document.createElement('canvas');cv.width=216;cv.height=88;
+ const ctx=cv.getContext('2d');
+ ctx.drawImage(source,w*.26,h*.08,w*.46,h*.13,0,0,216,88);
+ ctx.globalCompositeOperation='destination-in';
+ ctx.scale(108,88);
+ const fade=ctx.createRadialGradient(1,0,0,1,0,1);
+ fade.addColorStop(0,'black');fade.addColorStop(.58,'#000e');fade.addColorStop(1,'transparent');
+ ctx.fillStyle=fade;ctx.fillRect(0,0,2,1);
+ shavedCrown=cv;
+ return cv;
+}
 function wearAtelier(c,look,frame){
  const arms=frame.arms;
  const scaleX=1024/342,scaleY=1536/522;
  const left=arms[0],right=arms[1];
  const photo=(name)=>wardrobeImage(name);
  c.save();c.scale(scaleX,scaleY);
- if(look.hair&&look.hair!=='hairNatural'&&look.hat==='none'){
+ if(look.hair&&look.hair!=='hairNatural'&&look.hat==='none'&&!frame.hasHeadwear){
   const hair=fashionArt('hair',look.hair);
   if(hair&&look.hair!=='hairBald'){
    const [w,h,anchor]=hairOverlayFits[look.hair]||[252,164,92];
@@ -1481,9 +1502,11 @@ function wearAtelier(c,look,frame){
    const width=w*.24, height=Math.min(56,h*.24);
    c.save();c.shadowColor='#1008038c';c.shadowOffsetY=3;c.shadowBlur=6;c.drawImage(hair,171-width/2,Math.max(1,41-cut*height/h),width,height);c.restore();
   }else if(look.hair==='hairBald'){
-   c.save();c.beginPath();c.ellipse(171,36,26,18,0,0,Math.PI*2);c.clip();
-   const bald=wardrobeImage('summer-shavedHead-v2');
-   if(bald?.naturalWidth)c.drawImage(bald,131,15,80,86);c.restore();
+   const scalp=atelierScalp();
+   if(scalp){
+    c.save();c.globalCompositeOperation='source-atop';
+    c.drawImage(scalp,144,19,54,22);c.restore();
+   }
   }
  }
  for(const side of [0,1]){
