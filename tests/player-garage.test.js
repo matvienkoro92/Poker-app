@@ -179,7 +179,7 @@ test('removed striped collection cannot be selected and old saved pieces fall ba
 });
 
 test('summer separates and hats save independently at their exact levels',()=>{
- for(const [level,suit,pants,hat]of [[0,'palmTank','sandShorts','strawSun'],[2,'flamingoTank','oceanShorts','duckBucket'],[4,'bananaTank','flamingoShorts','propellerCap']]){
+ for(const [level,suit,pants,hat]of [[0,'palmTank','sandShorts','strawSun'],[2,'flamingoTank','oceanShorts','none'],[22,'flamingoTank','oceanShorts','duckBucket'],[4,'bananaTank','flamingoShorts','propellerCap']]){
   const look={...G.defaults,suit,pants,hat};
   const saved=Garage.choose(look,{stats:{level}});
   assert.equal(saved.suit,suit);assert.equal(saved.pants,pants);assert.equal(saved.hat,hat);
@@ -286,14 +286,16 @@ test('brand wardrobe sprites are distinct and stay below the per-item budget',()
 
 test('replacement hairstyles use individual hair-only sprites within the size budget',()=>{
  const fs=require('node:fs'),path=require('node:path'),hashes=new Set();let total=0;
- assert.equal(Object.keys(G.hairOverlayFits).length,15);
+ const overlays=G.items.filter(i=>i.kind==='hair').map(i=>i.id).filter(id=>!['hairNatural','hairBald'].includes(id));
+ assert.ok(overlays.includes('hairBlue'));
+ assert.deepEqual(Object.keys(G.hairOverlayFits).sort(),overlays.sort());
  for(const [id,[width,height]]of Object.entries(G.hairOverlayFits)){
-  assert.ok(G.hairStyles.some(([hair])=>hair===id));assert.ok(width>=220&&width<=320);assert.ok(height>0&&height<=240);
+  assert.ok(G.items.some(i=>i.kind==='hair'&&i.id===id));assert.ok(width>=220&&width<=320);assert.ok(height>0&&height<=240);
   const bytes=fs.readFileSync(path.join(__dirname,'../assets/player-hall/wardrobe/summer',G.wardrobeSourceFor('hair',id).slice(7)+'.webp'));
   assert.ok(bytes.length<160000,id+' exceeds sprite budget');total+=bytes.length;
   hashes.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
  }
- assert.equal(hashes.size,15);assert.ok(total<1500000);
+ assert.equal(hashes.size,overlays.length);assert.ok(total<1500000);
 });
 
 test('custom wheel paint persists independently of wheel geometry and accepts any RGB color',()=>{
@@ -367,6 +369,12 @@ test('saved vehicle stays identical across clients with different current unlock
  const saved=Garage.choose({...G.defaults,chassis:'aeroPrototype',paint:'champagne'},{stats:{level:100}});
  const desktop=Garage.view({garage:saved},{stats:{level:100}}),telegram=Garage.view({garage:saved},{stats:{level:1}});
  assert.deepEqual(telegram.loadout,desktop.loadout);
+ assert.deepEqual(desktop.loadout,saved);
+ for(const client of [telegram,desktop]){
+  const art=G.savedLoadout(client.loadout,client.stats);
+  assert.equal(art.roadLevel,client.stats.level);
+  assert.equal(Object.hasOwn(client.loadout,'roadLevel'),false);
+ }
  assert.equal(telegram.catalog.find(i=>i.kind==='chassis'&&i.id==='aeroPrototype').unlocked,false);
  assert.throws(()=>Garage.choose(saved,{stats:{level:1}}),/не открыта/);
  assert.equal(G.savedLoadout(telegram.loadout,telegram.stats).chassis,'aeroPrototype');

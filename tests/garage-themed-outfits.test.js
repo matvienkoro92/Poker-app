@@ -31,7 +31,7 @@ test('all themed and club outfits unlock at their listed levels with wearable pi
    }else assert.ok(item.target<=o.level,id);
    const source=G.wardrobeSourceFor(kind,id);
    const asset=source.startsWith('brand-')?'branded/'+id+'-v1':
-    source.startsWith('summer-')?'summer/'+source.slice(7):'items/'+kind+'/'+id;
+    source.startsWith('summer-')?'summer/'+source.slice(7):'items/'+kind+'/'+source.slice(('item-'+kind+'-').length);
    assert.ok(fs.statSync(path.join(__dirname,'../assets/player-hall/wardrobe',asset+'.webp')).size>1000,id);
    const mixed={...saved,[kind]:'none'};assert.equal(G.outfitSelected(mixed,o.id),false);
   }
@@ -44,4 +44,18 @@ test('individual outfit pieces mix independently and vehicle saves retain gloves
  const saved=Garage.choose(look,{stats:{level:60}});assert.equal(saved.shoes,look.shoes);assert.equal(saved.suit,look.suit);
  const vehicle=Garage.chooseScoped(G.defaults,{stats:{level:60}},saved,'vehicle');assert.equal(vehicle.gloves,look.gloves);
  assert.throws(()=>G.outfitLoadout(G.defaults,'missing'),/Неизвестный/);
+});
+
+test('formalwear changes cut without replacing level reward IDs',()=>{
+ for(const [id,trousers,shoe] of [
+  ['acesLegend','charcoalBusinessPants','blackOxford'],
+  ['don','navyBusinessPants','blackOxford'],
+  ['miami',null,'brownLoafers'],['emir',null,'brownLoafers']
+ ]){
+  const look=G.outfitLoadout(G.defaults,id);
+  assert.equal(look.shoes,'final_'+id+'_shoes');
+  assert.equal(look.pants,'final_'+id+'_pants');
+  assert.equal(G.wardrobeSourceFor('shoes',look.shoes),G.wardrobeSourceFor('shoes',shoe));
+  if(trousers)assert.equal(G.wardrobeSourceFor('pants',look.pants),G.wardrobeSourceFor('pants',trousers));
+ }
 });

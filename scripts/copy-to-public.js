@@ -294,6 +294,7 @@ function copyReferencedAssets() {
     }
   }
   if (fs.existsSync(path.join(assetDir, 'city-interior'))) addInteriorAssets('city-interior');
+  addInteriorAssets('player-hall/atelier');
   addWardrobeAssets('player-hall/wardrobe/summer');
   addWardrobeAssets('player-hall/wardrobe/branded');
   addWardrobeAssets('player-hall/wardrobe/items');

@@ -20,7 +20,7 @@ test('simple equipment arrives before prestige and Formula remains at fifty',()=
  assert.ok(level('suit:monclerMaya')>=60);
  assert.ok(level('suit:lvVarsity')>=85);
  assert.ok(level('watch:rolexDayDate')>=70);
- assert.equal(level('watch:diamondRoyal'),100);
+ assert.equal(level('watch:diamondRoyal'),99);
 });
 test('reward shelves and metadata use final catalogue levels',()=>{
  for(const [kind,table]of [['glassTint',G.glassTints],['steering',G.steeringDesigns],['headlights',G.streetHeadlights]])
