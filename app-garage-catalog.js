@@ -858,7 +858,9 @@ function fitFront(im,id,b,legacy,waist){
    const a=(fit[q]-128)*dx*pull,z=(fit[q+1]-128)*dx*pull;
    const ix=Math.floor(a),iy=Math.floor(z),fx=a-ix,fy=z-iy;
    const j=p+ix*4+iy*stride;
-   if(source[j+3]<110||source[j+stride+7]<90)continue;
+   // All four bilinear taps must belong to fabric, including at the hem.
+   if(j<2*stride||j+2*stride+3>=source.length||
+      Math.min(source[j+3],source[j+7],source[j+stride+3],source[j+stride+7])<110)continue;
    const tx=(Math.floor(x+a)+640+id*7)%638,ty=Math.floor(y+z+id*13)%958;
    const grain=weave[swatch+(tx<320?tx:638-tx)+(ty<480?ty:958-ty)*960]-128;
    // Preserve the photographed knit and print. The drape map supplies shape only.
@@ -873,7 +875,8 @@ function fitFront(im,id,b,legacy,waist){
     const value=(n+(source[o+4]-n)*fx)*(1-fy)+(m+(source[o+stride+4]-m)*fx)*fy;
     // Keep fine lines and lapel edges crisp without sharpening the cutout.
     const edge=value-(source[o-8]+source[o+8]+source[o-2*stride]+source[o+2*stride])*.25;
-    d[p+k]=value+(value+32)*illum+fade*Math.max(-13,Math.min(13,edge*seam))+detail*(.45+Math.min(.8,value/118));
+    const lit=value+(value+32)*illum+fade*Math.max(-13,Math.min(13,edge*seam))+detail*(.45+Math.min(.8,value/118));
+    d[p+k]=Math.max(value*.78,lit);
    }
   }
  }
@@ -1066,7 +1069,8 @@ function fitFront(im,id,b,legacy,waist){
    if(src[p+3]<250||src[p+3-offset]<250||src[p+3+offset]<250||src[p+3-stride]<250||src[p+3+stride]<250)continue;
    const q=p+1;
    const detail=src[q]-(src[q-offset]+src[q+offset]+src[q-stride]+src[q+stride])*.25;
-   const gain=Math.max(-17,Math.min(17,detail*.68));
+   // Taper negative halos on dark cloth instead of clipping the shadows to black.
+   const gain=Math.max(-Math.min(17,src[q]*.21),Math.min(17,detail*.68));
    d[p]+=gain;d[q]+=gain;d[p+2]+=gain;
   }
  }
@@ -1507,7 +1511,9 @@ function mendPlate(source,x0,x1,y0,y1,gap){
 // Some narrow cuts lose half a trainer. Fit the intact pair of the same
 // model to the original ankle centres without changing the saved outfit.
 function shoePlateBody(id,b){
- return !b&&[14,27,30,32,36,45,49,60,63,64,67,71,74,83].includes(id)?1:b;
+ // Only the wide cut has two intact sneaker soles.
+ if(id===14)return 2;
+ return !b&&[27,30,32,36,45,49,60,63,64,67,71,74,83].includes(id)?1:b;
 }
 function composeAtelier(canvas,rows,ids,b,layers){
  const [head,original,lower,footwear,hands,face]=layers;
@@ -1532,8 +1538,10 @@ function composeAtelier(canvas,rows,ids,b,layers){
   const offset=boot[side][6]-rows[ids[3]][2][donor][3][side][6];
   const delta=mixed&&!covered?Math.max(-24,Math.min(24,leg[side][5]-boot[side][6])):0;
   const scale=shoes.width/342;
-  const inset=ids[3]===3?Math.max(0,foot-460):0;
-  ctx.drawImage(shoes,side*171*scale,0,171*scale,shoes.height,side*171+delta+offset,foot-inset,171,shoes.height/scale+inset);
+  const inset=ids[3]===14?5:ids[3]===3?Math.max(0,foot-460):0;
+  const widthRatio=ids[3]===14?[.79,.86,1][b]:1;
+  const x=side*171+delta+offset+(boot[side][6]-offset-side*171)*(1-widthRatio);
+  ctx.drawImage(shoes,side*171*scale,0,171*scale,shoes.height,x,foot-inset,171*widthRatio,shoes.height/scale+inset);
  }
  if(covered&&ids[3]===3){
   // Continue the inner robe through the gap between the sandal plates.

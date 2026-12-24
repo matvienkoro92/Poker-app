@@ -266,7 +266,7 @@ window.pokerPaintSavedGarageVehicle=paintSavedVehicle;
 // The hall already paints a full-size character. Retain the source instead of
 // decoding the scaled profile thumbnail or fetching the wardrobe a second time.
 const fittingFrames=new Map(), fittingWrites=new Set();
-const frameVersion='salon-stage7-v7';
+const frameVersion='salon-stage7-v8';
 function frameKey(look){
  return JSON.stringify([frameVersion,G.compactHallArt,G.characterFields.map(k=>look[k]??G.defaults[k]),
   look.ownerNickname,look.giftKeys,look.villaKit,look.villaJewels,look.honorGear,look.outfitCups]);
@@ -569,6 +569,30 @@ function drawFittingStill(canvas,source){
   if(canvas.fittingSource===source)canvas.getContext('bitmaprenderer').transferFromImageBitmap(bitmap);
   else bitmap.close();
  });
+}
+// Apply once to the close-up only. Never write into a saved portrait or a shared frame.
+function salonDetail(source,slot){
+ const hand=['watch','ring','bracelet'].includes(slot);
+ const band=hand?[0,1]:slot==='shoes'?[.72,1]:slot==='pants'?[.38,.95]:
+  ['hat','hair','helmet','glasses'].includes(slot)?[0,.34]:[.06,.62];
+ const {width:w,height:h}=source,top=Math.floor(h*band[0]),height=Math.ceil(h*band[1])-top;
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ cv.motionHands=source.motionHands;
+ const ctx=cv.getContext('2d');ctx.drawImage(source,0,0);
+ const im=ctx.getImageData(0,top,w,height),d=im.data,src=d.slice();
+ const r=hand?1:2,dx=4*r,dy=w*dx;
+ for(let y=r;y<height-r;y++){
+  const fade=Math.min(1,y/20,(height-y)/20);
+  for(let p=y*w*4+dx,end=(y+1)*w*4-dx;p<end;p+=4){
+   if(Math.min(src[p+3],src[p+3-dx],src[p+3+dx],src[p+3-dy],src[p+3+dy])<250)continue;
+   const q=p+1,v=src[q];
+   const edge=v-(src[q-dx]+src[q+dx]+src[q-dy]+src[q+dy])*.25;
+   const gain=fade*Math.max(-10,-v*.14,Math.min(10,(255-v)*.2,edge*(hand?.3:.52)));
+   d[p]+=gain;d[q]+=gain;d[p+2]+=gain;
+  }
+ }
+ ctx.putImageData(im,0,top);
+ return cv;
 }
 function fitMotion(canvas,source,look,slot,close=false){
  canvas.stopFitting?.();
@@ -953,7 +977,7 @@ function closet(){
    if(!stage.isConnected)return;
    if(watchDetail&&['watch','ring','bracelet'].includes(kind))G.paintHandPreview(cv,look,kind);
    else{const im=G.renderCharacter(wardrobeSource,look);cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0)}
-   stage.append(cv);el.disabled=false;el.textContent='К примерке';
+   stage.append(watchDetail?Object.assign(salonDetail(cv,kind),{className:cv.className}):cv);el.disabled=false;el.textContent='К примерке';
   }catch{cv.remove();el.textContent='Сравнить';notice='Не удалось загрузить сохранённый образ';render()}
  },'ac-compare');
  before.disabled=!changed();
@@ -1123,7 +1147,7 @@ if(detail){
  const detailArt=document.createElement('canvas');
  G.paintHandPreview(detailArt,look,kind);
 
- fitMotion(characterCanvas,detailArt,look,kind,true);
+ fitMotion(characterCanvas,salonDetail(detailArt,kind),look,kind,true);
  const wearing=look[kind]&&look[kind]!=='none';
  const label=kind==='bracelet'?'Правая рука с выбранным браслетом':kind==='watch'?'Рука с выбранными часами':'Рука с выбранным перстнем';
  const description=kind==='ring'&&look.gloves!=='none'?'Рука в перчатке':wearing?label:'Рука';
@@ -1134,7 +1158,7 @@ if(detail){
   rememberFrame(signature,art);
   if(saved&&garage.accountId)persistFrame(signature,art);
  }
- fitMotion(characterCanvas,art,look,kind);characterCanvas.setAttribute('aria-label','Персонаж в выбранной одежде');}}).catch(()=>{if(characterCanvas.isConnected&&revision===characterRevision){const status=root.querySelector('[role="status"]');if(status)status.textContent='Не удалось загрузить изображение персонажа';}});return;}++characterRevision;const host=root.querySelector('.garage-3d-stage');if(!host)return;if(viewer&&viewerHost===host){viewer.update(previewLook());return;}if(viewerLoading)return;viewerLoading=true;host.textContent='Загружаем 3D-машину…';loadViewer().then(()=>window.pokerPrepareGarageVehicle?.(previewLook())).then(()=>{viewerLoading=false;if(!root.isConnected||token!==sequence)return;const current=root.querySelector('.garage-3d-stage');if(!current)return;if(viewer)viewer.dispose();viewerHost=current;current.textContent='';viewer=window.pokerCreateGarage3D(current,previewLook(),orbit);}).catch(e=>{viewerLoading=false;if(host.isConnected)host.textContent=e.message;});}
+ fitMotion(characterCanvas,watchDetail?salonDetail(art,kind):art,look,kind);characterCanvas.setAttribute('aria-label','Персонаж в выбранной одежде');}}).catch(()=>{if(characterCanvas.isConnected&&revision===characterRevision){const status=root.querySelector('[role="status"]');if(status)status.textContent='Не удалось загрузить изображение персонажа';}});return;}++characterRevision;const host=root.querySelector('.garage-3d-stage');if(!host)return;if(viewer&&viewerHost===host){viewer.update(previewLook());return;}if(viewerLoading)return;viewerLoading=true;host.textContent='Загружаем 3D-машину…';loadViewer().then(()=>window.pokerPrepareGarageVehicle?.(previewLook())).then(()=>{viewerLoading=false;if(!root.isConnected||token!==sequence)return;const current=root.querySelector('.garage-3d-stage');if(!current)return;if(viewer)viewer.dispose();viewerHost=current;current.textContent='';viewer=window.pokerCreateGarage3D(current,previewLook(),orbit);}).catch(e=>{viewerLoading=false;if(host.isConnected)host.textContent=e.message;});}
 function plateFeedback(){const info=G.plateAvailability(draft.number,draft.region,stats.level);return '<p class="'+(info.allowed?'garage-plate-check--available':'garage-plate-check--blocked')+'">'+esc(info.message)+'</p><span>Ваш уровень: '+info.currentLevel+'. Например, доступен <strong>'+esc(info.example.number)+' · '+esc(info.example.region)+'</strong>.</span><button type="button" data-plate-example '+(!self?'disabled':'')+'>Использовать этот номер</button>';}
 function targetCard(){const slot=G.rewardShelfSlots({stats,loadout:draft})[0],chosen=slot?.isTarget,t=slot?.selected;if(!t)return '<div class="garage-next"><strong>Все награды за уровни открыты</strong><p>Значки за достижения открываются отдельно.</p></div>';return '<div class="garage-next"><span>'+(chosen?'Твоя цель':'Ближайшее открытие')+'</span><strong>'+esc(t.title)+'</strong><p>'+esc(t.kind==='vehicle'?'Транспорт':t.outfit?'Образ':t.caption||G.groups[t.kind])+' · Уровень '+t.target+'</p><small>Сейчас уровень '+stats.level+' · осталось '+(t.target-stats.level)+' '+((t.target-stats.level)===1?'уровень':'ур.')+'</small></div>';}
 
