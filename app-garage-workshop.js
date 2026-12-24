@@ -618,7 +618,7 @@ function fitMotion(canvas,source,look,slot,close=false){
  function tick(now){
   if(!canvas.isConnected){stop();return}
   if(reduce.matches){drawFittingStill(canvas,source);stop();return}
-  if(!document.hidden && now-last>=32 && canvas.getClientRects().length){
+  if((!canvas.motionPaused||start===undefined) && !document.hidden && now-last>=32 && canvas.getClientRects().length){
    const dialogs=document.querySelectorAll('dialog[open]');
    if(dialogs.length&&!dialogs[dialogs.length-1].contains(canvas.getRootNode().host||canvas)){raf=requestAnimationFrame(tick);return}
    clearTimeout(releaseFittingTimer);
@@ -952,6 +952,86 @@ function mountJewelView(){
   load();
  };
 }
+// Display-only looks. Never route a runway selection through draft or onSave.
+function showCollection(ui){
+ const modal=document.createElement('dialog');
+ modal.className='ac-panel ac-runway';
+ modal.setAttribute('aria-label','Показ образов');
+ modal.innerHTML='<div></div><div><canvas></canvas></div><div><span role="status"></span></div><div></div>';
+ root.append(modal);
+ const [top,scene,nav,sizes]=modal.children,cv=scene.firstChild,title=nav.firstChild;
+ const outfits=[null,...recipes,...G.outfitSets],reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const current={...draft},owner=root.closest('dialog');
+ let body=current.body,index=0,revision=0,movie,light,playing=!reduce.matches;
+ const close=()=>modal.close();
+ const detach=new MutationObserver(()=>{if(!modal.isConnected)close()});
+ detach.observe(root,{childList:true});
+ function sync(){
+  const run=playing&&!document.hidden;
+  if(!run&&movie&&!movie.currentTime)movie.currentTime=1250;
+  for(const a of [movie,light])if(a)run?a.play():a.pause();
+  cv.motionPaused=!run;
+  toggle.textContent=playing?'Ⅱ Пауза':'▶ Пуск';
+ }
+ const toggle=ui(top,'',()=>{playing=!playing;sync()});
+ ui(top,'Закрыть',close);
+ function move(delta){
+  index=(index+delta+outfits.length)%outfits.length;
+  load();
+ }
+ nav.prepend(ui(nav,'‹',()=>move(-1)));
+ nav.firstChild.setAttribute('aria-label','Предыдущий образ');
+ ui(nav,'›',()=>move(1)).setAttribute('aria-label','Следующий образ');
+ for(const [id,label] of G.bodyTypes)ui(sizes,id==='bodyBelly'?'Плотный':label,()=>{body=id;load()});
+ function stop(){
+  movie?.cancel();light?.cancel();movie=light=null;
+  cv.stopFitting?.();
+ }
+ function motionChange(){playing=!reduce.matches;load()}
+ modal.onclose=()=>{
+  stop();detach.disconnect();owner?.removeEventListener('close',close);
+  document.removeEventListener('visibilitychange',sync);
+  reduce.removeEventListener('change',motionChange);
+  modal.remove();
+ };
+ owner?.addEventListener('close',close);
+ document.addEventListener('visibilitychange',sync);
+ reduce.addEventListener('change',motionChange);
+ modal.showModal();
+ load();
+ async function load(){
+  const token=++revision,set=outfits[index];
+  const id=index<=recipes.length?index-1:26+G.outfitSets.indexOf(set);
+  const look=set?{...G.defaults,...set.pieces,atelier:Array(4).fill(id).join(','),body}:{...current,body};
+  stop();sync();cv.style.visibility='hidden';
+  title.textContent='Загружаем…';
+  title.onclick=null;
+  G.bodyTypes.forEach(([key],i)=>sizes.children[i].setAttribute('aria-pressed',String(key===body)));
+  const live=()=>modal.open&&modal.isConnected&&revision===token;
+  try{
+   await Promise.all([wardrobeSource.decode(),G.loadWardrobe(look),look.helmet!=='none'?G.loadHelmet(true,look.visor,true,look.helmet).decode():null]);
+   if(!live())return;
+   const art=G.renderCharacter(wardrobeSource,look);
+   cv.style.visibility='';
+   fitMotion(cv,art,look,'');
+   title.textContent=set?index+' / '+(outfits.length-1)+' · '+set.title:'Текущая примерка';
+   // Pan the whole composed frame. Coordinates are relative to the actual bitmap.
+   const wrist=look.watch&&look.watch!=='none'&&look.gloves==='none';
+   const x=art.motionHands?.[1]/342||({bodySlim:.80,bodyNormal:.81,bodyBelly:.84}[body]);
+   const lens=wrist?'scale(2.2) translateX('+((.5-x)*100)+'%)':index%2?'scale(1.55) translateY(18%)':'scale(1.75) translateY(-27%)';
+   const wide={transform:'none',opacity:1},zoom={transform:lens,opacity:1};
+   movie=cv.animate(reduce.matches?[wide,wide]:[{...wide,opacity:0}, {...wide,offset:.06},{...wide,offset:.22},zoom,{...zoom,offset:.67},{...wide,offset:.9},{...wide,opacity:0}],{duration:7000,easing:'ease-in-out',fill:'both'});
+   if(!reduce.matches)light=scene.animate([{filter:'brightness(1)'},{filter:'brightness(1.09)'},{filter:'brightness(1)'}],7000);
+   movie.onfinish=()=>{if(live()&&playing)move(1)};
+   sync();
+  }catch{
+   if(live()){
+    stop();title.textContent='Не загрузилось';
+    ui(title,'Повторить',load);
+   }
+  }
+ }
+}
 function closet(){
  const stage=root.querySelector('.garage-character-stage');
  if(!stage)return;
@@ -968,6 +1048,8 @@ function closet(){
  };
  const layer=document.createElement('div');layer.className='ac-tools';stage.append(layer);
  const btn=ui(layer,roomNames[notebook.room]+'  ›',()=>show('room'),'ac-room');
+ const header=$('.garage-workshop__header');
+ header.querySelector('[data-garage-close]').before(ui(header,'▶ Показ',()=>showCollection(ui),'ac-show'));
  const before=ui(layer,'Сравнить',async el=>{
   const prior=stage.querySelector('.ac-prior');
   if(prior){prior.remove();el.textContent='Сравнить';return}

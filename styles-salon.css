@@ -134,3 +134,12 @@ dialog.ac-panel{margin:auto;padding:0;width:min(92vw,410px);max-height:80dvh;ove
 .garage-character-stage[data-focus=belt]{--lens:translateY(-4%) scale(2.12)}
 .garage-workshop[data-salon] .garage-character-stage:has(.ac-fold) button.wardrobe-set{left:50%!important;transform:translateX(-50%);bottom:10px}
 .garage-workshop[data-salon].folded .garage-character-stage button.wardrobe-set{bottom:60px!important}
+dialog.ac-runway[open]{display:grid;grid-template-rows:auto minmax(0,1fr) 58px auto;height:92dvh;max-height:92dvh;overflow:hidden}
+.ac-runway>div{display:flex;align-items:center;justify-content:space-between;padding:8px;gap:3px}
+.ac-runway>div:nth-child(2){overflow:hidden;padding:0;justify-content:center;background:var(--rooms) var(--pos) center/300% 100%}
+.ac-runway canvas{width:auto;height:auto;max-height:100%;max-width:100%;object-fit:contain;transform-origin:center;filter:drop-shadow(0 6px 9px #0007)}
+.ac-runway span{text-align:center;font:16px Georgia;color:var(--gold)}
+.ac-runway>div:last-child button{flex:1;padding:5px}
+.ac-runway button[aria-pressed=true]{background:var(--gold)!important;color:var(--ink)!important}
+
+.garage-workshop[data-salon] .garage-workshop__header .ac-show{width:auto!important;padding:5px 10px!important;border-radius:20px!important;font:600 13px system-ui!important}
