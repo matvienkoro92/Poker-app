@@ -143,3 +143,4 @@ dialog.ac-runway[open]{display:grid;grid-template-rows:auto minmax(0,1fr) 58px a
 .ac-runway button[aria-pressed=true]{background:var(--gold)!important;color:var(--ink)!important}
 
 .garage-workshop[data-salon] .garage-workshop__header .ac-show{width:auto!important;padding:5px 10px!important;border-radius:20px!important;font:600 13px system-ui!important}
+.garage-workshop[data-salon] .garage-character-stage[data-focus=all]:has(.ac-fold) button.wardrobe-set{left:10px!important;top:54px;bottom:auto!important;transform:none;max-width:24%;padding:5px 3px}

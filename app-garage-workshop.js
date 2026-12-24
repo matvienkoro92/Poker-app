@@ -471,14 +471,14 @@ function createFittingGPU(){
    float reach=action.x*max(0.,action.y*side);
    float flick=sin(pose.w*1.72+side)*.5;
    vec2 pivot=vec2(wrist,hand.z);
-   vec2 joint=rotate(side*(.047*flick+.20*reach))*(p-pivot)-(p-pivot);
+   vec2 joint=rotate(side*(.047*flick+.12*reach))*(p-pivot)-(p-pivot);
    float fingers=smoothstep(hand.z+20.,hand.z+50.,y);
    joint.y-=fingers*(1.6+sin((p.x-wrist)*.48))*(.55+flick+reach);
-   p+=arm*(joint+vec2(side*(1.6*flick+4.*reach),1.2*flick-12.*reach));
+   p+=arm*(joint+vec2(side*(1.6*flick+4.*reach),1.2*flick-7.*reach));
    p.x+=pose.y*stance*(1.2-.4*smoothstep(130.,270.,y))+x*chest*(.012*pose.x+.012*action.z);
    p.y+=(-2.2*pose.x-2.*action.z)*lift+.011*x*pose.y*chest+1.15*abs(pose.y)*stance;
    vec2 neck=vec2(171.,99.);
-   p+=skull*((rotate(pose.z)*(point*vec2(342.,522.)-neck))-(point*vec2(342.,522.)-neck)+vec2(.8*face.z,action.x*2.7));
+   p+=skull*((rotate(pose.z)*(point*vec2(342.,522.)-neck))-(point*vec2(342.,522.)-neck)+vec2(.8*face.z,action.x*3.6));
   }
   gl_Position=vec4(p.x/171.-1.,1.-p.y/261.,0.,1.);
  }`);
@@ -541,7 +541,7 @@ function createFittingGPU(){
  return draw;
  function draw(state,t){
   if(gl.isContextLost())return false;
-  const {source,canvas,eyes,hands,metals,side,tailor,close}=state;
+  const {source,canvas,eyes,hands,metals,side,tailor,close,nod,turn}=state;
   if(current!==state.id){
    current=state.id;
    surface.width=canvas.width;surface.height=canvas.height;gl.viewport(0,0,canvas.width,canvas.height);
@@ -549,12 +549,15 @@ function createFittingGPU(){
    gl.uniform4fv(loc.gear,metals);gl.uniform4fv(loc.hand,hands);
   }
   const sin=Math.sin,breath=sin(t*1.63+.14*sin(.7*t)),weight=.78*sin(.94*t)+.21*sin(t*1.8);
-  const reaction=Math.sin(Math.PI*Math.min(1,t/2.5))**2;
-  const gaze=.73*Math.tanh(3*sin(1.43*t))*(1.-reaction)+1.15*side*reaction;
+  // Lead with the eyes, settle the shoulders and wrist a moment later.
+  const pulse=u=>sin(Math.PI*Math.min(1,Math.max(0,u)))**2;
+  const reaction=pulse((t-.09)/1.65),glance=pulse(t/1.26);
+  const down=nod*reaction,tilt=turn*glance;
+  const gaze=.73*Math.tanh(3*sin(1.43*t))*(1.-glance)+1.15*(side*glance+tilt);
   const blink=Math.max(...[1.33,4.87,8.94,9.34,13.4,16.57].map(x=>Math.max(0,1-Math.abs(t%19-x)/.145)));
-  gl.uniform4f(loc.pose,breath,weight,.009*sin(1.14*t),t);
+  gl.uniform4f(loc.pose,breath,weight,.009*sin(1.14*t)+.042*tilt+.026*side*reaction,t);
   gl.uniform4f(loc.face,...eyes,gaze,Math.min(1,blink*1.55));
-  gl.uniform4f(loc.action,side?reaction:0,side,tailor?reaction:0,close?1:0);
+  gl.uniform4f(loc.action,side?reaction:down,side,tailor?reaction:0,close?1:0);
   gl.clear(gl.COLOR_BUFFER_BIT);gl.drawElements(gl.TRIANGLES,triangles.length,gl.UNSIGNED_SHORT,0);
   const output=surface.transferToImageBitmap&&canvas.getContext('bitmaprenderer');
   if(output)output.transferFromImageBitmap(surface.transferToImageBitmap());
@@ -595,7 +598,7 @@ function salonDetail(source,slot){
  ctx.putImageData(im,0,top);
  return cv;
 }
-function fitMotion(canvas,source,look,slot,close=false){
+function fitMotion(canvas,source,look,slot,close=false,gesture=slot){
  canvas.stopFitting?.();
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  canvas.fittingSource=source;canvas.commitLens?.();canvas.dispatchEvent(new Event('portrait-ready'));
@@ -604,14 +607,15 @@ function fitMotion(canvas,source,look,slot,close=false){
  const body=['bodySlim','bodyNormal','bodyBelly'].indexOf(look.body);
  const art=!!source.motionHands||source.width===1026;
  const left=art?[106,91,67][body]:[67,66,59][body];
- const hands=source.motionHands||[left,342-left,art?273:258,art?301:287];
+ const hands=close?[175,170,195,261]:source.motionHands||[left,342-left,art?273:258,art?301:287];
  const worn=k=>look[k]&&look[k]!=='none';
  const hide=close||worn('helmet')||worn('glasses')||[2,4,15].includes(Number(look.atelier?.split(',')[0]));
  const eyes=[hide?0:art?9.8:11.6,art?53:37];
- const side=!close?0:slot==='bracelet'||(slot==='ring'&&look.ring==='monthChampion')?-1:['watch','ring'].includes(slot)?1:0;
+ const side=!gesture||!worn(slot)||worn('gloves')?0:slot==='bracelet'||(slot==='ring'&&look.ring==='monthChampion')?-1:['watch','ring'].includes(slot)?1:0;
  const metals=['bracelet','watch','ring'].map(k=>+!!(worn(k)&&(!close||slot===k)));
- if(close){hands[0]=175;hands[1]=170;hands[2]=195;hands[3]=261}
- const state={id:Symbol(),canvas,source,eyes,hands,metals:[...metals,+metals.some(Boolean)],side,tailor:slot==='suit',close};
+ const nod=['shoes','pants','belt'].includes(slot)?1:slot==='necklace' ? .55 : 0;
+ const turn=['glasses','hair','hat','helmet'].includes(slot)?(slot==='glasses'?-1:1):0;
+ const state={id:Symbol(),canvas,source,eyes,hands,metals:[...metals,+metals.some(Boolean)],side,nod,turn,tailor:['suit','body','outfits','gloves'].includes(slot),close};
  let raf,start,last=-Infinity;
  function stop(){cancelAnimationFrame(raf);delete canvas.stopFitting;releaseIdleFitting()}
  canvas.stopFitting=stop;
@@ -748,7 +752,8 @@ function mountCollection(){
  if(!set||count(set)===Object.keys(set.pieces).length)return;
  const btn=document.createElement('button');
  btn.className='wardrobe-set';
- btn.textContent='♠ Примерить комплект ›';
+ btn.textContent=watchDetail?'♠ Примерить комплект ›':'Комплект ›';
+ btn.setAttribute('aria-label','Примерить комплект');
  btn.onclick=()=>trySet(set);
  root.querySelector('.garage-character-stage').append(btn);
 }
@@ -1217,7 +1222,7 @@ function styleWardrobe(){
 }
 
 function familyMenu(){return '<nav class="garage-car-families" aria-label="Основные категории машины">'+Object.entries(carFamilies).map(([id,f])=>'<button type="button" data-car-family="'+id+'" aria-pressed="'+(carFamily===id)+'">'+f.title+'</button>').join('')+'</nav>';}
-let viewer=null,viewerHost=null,viewerLoading=false;const orbit={previewScale:.8742},characterOrbit={};let characterRevision=0,characterKey="";
+let viewer=null,viewerHost=null,viewerLoading=false;const orbit={previewScale:.8742},characterOrbit={};let characterRevision=0,characterKey="",lastFitting;
 function previewLook(){return imported?{...draft,transport:imported.transport}:draft;}
 function paint(){const characterCanvas=root.querySelector('.garage-character-photo');if(characterCanvas){if(viewer){viewer.dispose();viewer=null;viewerHost=null;}const revision=++characterRevision,look={...draft};if(kind==='hair'&&!look.atelier&&(watchDetail||draft.hair!==original.hair)){look.hat='none';look.helmet='none'}if(kind==='body'&&bodyPreview&&!look.atelier){look.suit='none';look.pants='boxers';look.shoes='none';}
 const full=!['hair','glasses','hat'].includes(kind)&&!(['watch','ring','bracelet'].includes(kind)&&watchDetail);
@@ -1227,11 +1232,15 @@ const load=()=>{const sourceReady=wardrobeSource.naturalWidth?Promise.resolve():
 const hit=full&&existingFrame(signature);
 const ready=hit?Promise.resolve(hit):saved?restoreOrRender(signature,load):load();
 ready.then(result=>{if(!characterCanvas.isConnected||revision!==characterRevision)return;const detail=['watch','ring','bracelet'].includes(kind)&&watchDetail;
+// Compare the accepted frame only. Category navigation and stale decodes must not replay a gesture.
+const gesture=lastFitting&&(draft[kind]!==lastFitting[kind]?kind:
+ G.characterFields.some(k=>lastFitting[k]!==draft[k])?'outfits':'');
+lastFitting={...draft};
 if(detail){
  const detailArt=document.createElement('canvas');
  G.paintHandPreview(detailArt,look,kind);
 
- fitMotion(characterCanvas,salonDetail(detailArt,kind),look,kind,true);
+ fitMotion(characterCanvas,salonDetail(detailArt,kind),look,kind,true,gesture);
  const wearing=look[kind]&&look[kind]!=='none';
  const label=kind==='bracelet'?'Правая рука с выбранным браслетом':kind==='watch'?'Рука с выбранными часами':'Рука с выбранным перстнем';
  const description=kind==='ring'&&look.gloves!=='none'?'Рука в перчатке':wearing?label:'Рука';
@@ -1242,7 +1251,7 @@ if(detail){
   rememberFrame(signature,art);
   if(saved&&garage.accountId)persistFrame(signature,art);
  }
- fitMotion(characterCanvas,watchDetail?salonDetail(art,kind):art,look,kind);characterCanvas.setAttribute('aria-label','Персонаж в выбранной одежде');}}).catch(()=>{if(characterCanvas.isConnected&&revision===characterRevision){const status=root.querySelector('[role="status"]');if(status)status.textContent='Не удалось загрузить изображение персонажа';}});return;}++characterRevision;const host=root.querySelector('.garage-3d-stage');if(!host)return;if(viewer&&viewerHost===host){viewer.update(previewLook());return;}if(viewerLoading)return;viewerLoading=true;host.textContent='Загружаем 3D-машину…';loadViewer().then(()=>window.pokerPrepareGarageVehicle?.(previewLook())).then(()=>{viewerLoading=false;if(!root.isConnected||token!==sequence)return;const current=root.querySelector('.garage-3d-stage');if(!current)return;if(viewer)viewer.dispose();viewerHost=current;current.textContent='';viewer=window.pokerCreateGarage3D(current,previewLook(),orbit);}).catch(e=>{viewerLoading=false;if(host.isConnected)host.textContent=e.message;});}
+ fitMotion(characterCanvas,watchDetail?salonDetail(art,kind):art,look,gesture);characterCanvas.setAttribute('aria-label','Персонаж в выбранной одежде');}}).catch(()=>{if(characterCanvas.isConnected&&revision===characterRevision){const status=root.querySelector('[role="status"]');if(status)status.textContent='Не удалось загрузить изображение персонажа';}});return;}++characterRevision;const host=root.querySelector('.garage-3d-stage');if(!host)return;if(viewer&&viewerHost===host){viewer.update(previewLook());return;}if(viewerLoading)return;viewerLoading=true;host.textContent='Загружаем 3D-машину…';loadViewer().then(()=>window.pokerPrepareGarageVehicle?.(previewLook())).then(()=>{viewerLoading=false;if(!root.isConnected||token!==sequence)return;const current=root.querySelector('.garage-3d-stage');if(!current)return;if(viewer)viewer.dispose();viewerHost=current;current.textContent='';viewer=window.pokerCreateGarage3D(current,previewLook(),orbit);}).catch(e=>{viewerLoading=false;if(host.isConnected)host.textContent=e.message;});}
 function plateFeedback(){const info=G.plateAvailability(draft.number,draft.region,stats.level);return '<p class="'+(info.allowed?'garage-plate-check--available':'garage-plate-check--blocked')+'">'+esc(info.message)+'</p><span>Ваш уровень: '+info.currentLevel+'. Например, доступен <strong>'+esc(info.example.number)+' · '+esc(info.example.region)+'</strong>.</span><button type="button" data-plate-example '+(!self?'disabled':'')+'>Использовать этот номер</button>';}
 function targetCard(){const slot=G.rewardShelfSlots({stats,loadout:draft})[0],chosen=slot?.isTarget,t=slot?.selected;if(!t)return '<div class="garage-next"><strong>Все награды за уровни открыты</strong><p>Значки за достижения открываются отдельно.</p></div>';return '<div class="garage-next"><span>'+(chosen?'Твоя цель':'Ближайшее открытие')+'</span><strong>'+esc(t.title)+'</strong><p>'+esc(t.kind==='vehicle'?'Транспорт':t.outfit?'Образ':t.caption||G.groups[t.kind])+' · Уровень '+t.target+'</p><small>Сейчас уровень '+stats.level+' · осталось '+(t.target-stats.level)+' '+((t.target-stats.level)===1?'уровень':'ур.')+'</small></div>';}
 

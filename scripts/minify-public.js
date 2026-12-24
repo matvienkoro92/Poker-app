@@ -13,7 +13,7 @@ async function main() {
   // shortens local bindings only. Include the heavy navigation scripts.
   const entryHtml = fs.readFileSync(path.join(output, "index.html"), "utf8");
   const entryScripts = new Set(Array.from(entryHtml.matchAll(/<script defer src="\.\/(app[\w-]*\.js)(?:\?[^"]*)?"/g), m => m[1]));
-  const navigationScripts = new Set(["app-garage-catalog.js", "app-garage-workshop.js",
+  const navigationScripts = new Set(["app-garage-catalog.js", "app-garage-workshop.js", "app-garage-showcase.js",
     "app-player-hall.js", "app-player-lounge.js", "app-profile.js", "app-hall-fame.js"]);
   let before = 0, after = 0;
   for (const name of fs.readdirSync(output)) {
