@@ -33,3 +33,15 @@ test('API includes current billiards artwork without obsolete full-size table re
   for (const file of files) assert.ok(packed.has(file.slice(2)), file);
   assert.ok(![...packed].some(file => /billiards-table-.*-v[23]\.webp$/.test(file)));
 });
+
+test('club photos include prize vehicles, outfit layers, jewelry and mobile models', () => {
+  const packed = new Set(fs.globSync(includeFiles, { cwd: require('node:path').resolve(__dirname, '..') }));
+  const villa = ['hands', 'metal', 'insignia', 'royal', 'weekly-hd-rings', 'knockout-500',
+    'knockout-glove', 'fast-track-hd-0', 'fast-track-hd-10', 'fast-track-hd-12', 'car-7', 'motors', ...require('../app-garage-catalog').levelVehicles.map(v => 'level-' + v.id)];
+  for (const id of [0, 1, 2, 3, 5, 6, 8]) villa.push('look-' + id);
+  for (let id = 0; id < 7; id++) villa.push('seriesBand-' + id, 'seriesChain-' + id);
+  const models = ['bicycle-v1', 'scooter-v1', 'skyboard-v1', 'bmw-m5-e60-v5-mobile', 'mustang-shelby-gt500-v1-mobile'];
+  for (const file of [...villa.map(name => 'villa-collections/' + name + '.webp'),
+    ...models.map(name => 'assets/garage/models/' + name + '.glb'),
+    'assets/player-hall/standing-monkey-underwear-v1.webp']) assert.ok(packed.has(file), 'Missing: ' + file);
+});
