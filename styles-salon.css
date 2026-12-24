@@ -132,3 +132,5 @@ dialog.ac-panel{margin:auto;padding:0;width:min(92vw,410px);max-height:80dvh;ove
 .garage-character-stage[data-focus=cane]{--lens:translate(29%,-30%) scale(1.45)}
 .garage-character-stage[data-focus=gloves]{--lens:translateY(-9%) scale(1.32)}
 .garage-character-stage[data-focus=belt]{--lens:translateY(-4%) scale(2.12)}
+.garage-workshop[data-salon] .garage-character-stage:has(.ac-fold) button.wardrobe-set{left:50%!important;transform:translateX(-50%);bottom:10px}
+.garage-workshop[data-salon].folded .garage-character-stage button.wardrobe-set{bottom:60px!important}
