@@ -5,6 +5,7 @@
  */
 
 const fs = require('fs');
+const retiredWardrobeAsset = require('./retired-wardrobe-assets');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
@@ -284,6 +285,7 @@ function copyReferencedAssets() {
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
       const child = path.posix.join(rel, entry.name);
       if (entry.isDirectory()) addWardrobeAssets(child);
+      else if (retiredWardrobeAsset(child)) continue;
       else if (entry.name.endsWith('.webp') || (rel === 'player-hall/wardrobe/summer/portrait' && entry.name.endsWith('.avif')) || (child.startsWith('board-games/nards/') && entry.name.endsWith('.svg'))) refs.add(child);
     }
   }
@@ -331,7 +333,7 @@ function copyReferencedAssets() {
   for (const item of chessEquipment.PIECES.filter(item => item.level > 1)) for (const type of ['king-white','knight-black']) refs.add('board-games/chess/' + item.id + '-' + type + '.svg');
   // Sculpted wardrobe geometry and albedo URLs are assembled at runtime.
   addWardrobeAssets('player-hall/character-3d/sculpt');
-  for (const name of ['head', 'face','face-v2', 'hand-left', 'hand-right', 'shirt-tee', 'shirt-jacket', 'shirt-tank', 'shorts', 'pants', 'helmet-shell']) {
+  for (const name of ['head', 'face-v2', 'hand-left', 'hand-right', 'shirt-tee', 'shirt-jacket', 'shirt-tank', 'shorts', 'pants', 'helmet-shell']) {
     refs.add('player-hall/character-3d/sculpt/' + name + '.bin');
   }
   // Rating preview URLs are assembled at runtime, so static scanning misses them.
