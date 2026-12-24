@@ -20,8 +20,8 @@ test('hall request starts alongside CSS and does not wait for the race garage', 
   });
   vm.runInContext(code, ctx);
   const done = ctx.open('');
-  assert.deepEqual(calls, ['player-hall-dialog--immersive,player-hall-dialog--picker', 'art', 'awards-study-lite.webp', 'get', 'start-room']);
+  assert.deepEqual(calls, ['player-hall-dialog--immersive,player-hall-dialog--picker', 'art', 'get', 'start-room']);
   stylesReady();
   await done;
-  assert.deepEqual(calls, ['player-hall-dialog--immersive,player-hall-dialog--picker', 'art', 'awards-study-lite.webp', 'get', 'start-room', 'render']);
+  assert.deepEqual(calls, ['player-hall-dialog--immersive,player-hall-dialog--picker', 'art', 'get', 'start-room', 'render']);
 });

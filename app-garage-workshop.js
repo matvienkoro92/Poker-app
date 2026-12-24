@@ -278,7 +278,8 @@ function idleFrame(fn){
  if(window.requestIdleCallback)window.requestIdleCallback(fn,{timeout:2000});
  else setTimeout(fn,250);
 }
-async function diskFrame(key){
+const frameReads=new Map();
+async function diskFrame(key,state){
  try{
   if(!window.caches||!crypto.subtle||!window.createImageBitmap||!localStorage.getItem(frameVersion))return;
   const request=await previewRequest(key);
@@ -287,9 +288,11 @@ async function diskFrame(key){
   if(!response){localStorage.removeItem(request.url);return}
   const hands=JSON.parse(response.headers.get('X-Motion-Hands')||'null');
   const blob=await response.blob();
+  if(state.expired)return;
+  state.decoding=true;
   const bitmap=await createImageBitmap(blob);
   try{
-   if(bitmap.width!==1024||![1536,1616].includes(bitmap.height))return;
+   if(state.expired||bitmap.width!==1024||![1536,1616].includes(bitmap.height))return;
    const canvas=document.createElement('canvas');
    canvas.width=bitmap.width;canvas.height=bitmap.height;
    canvas.getContext('2d').drawImage(bitmap,0,0);
@@ -300,11 +303,26 @@ async function diskFrame(key){
  }catch{}
 }
 async function restoreOrRender(key,render){
- // A blocked or unusually slow cache must never stall navigation.
- let timer;
- const deadline=new Promise(resolve=>{timer=setTimeout(resolve,80)});
- const art=await Promise.race([diskFrame(key),deadline]);
- clearTimeout(timer);
+ // Share only the disk lookup. Fitting and villa use different render callbacks.
+ let read=frameReads.get(key);
+ if(!read){
+  const state={};
+  let timer;
+  const deadline=new Promise(resolve=>{
+   timer=setTimeout(()=>{
+    // Give a confirmed hit one extra interval to finish decoding.
+    if(state.decoding)timer=setTimeout(resolve,80);
+    else resolve();
+   },80);
+  });
+  read=Promise.race([diskFrame(key,state),deadline]).finally(()=>{
+   clearTimeout(timer);
+   state.expired=true;
+   frameReads.delete(key);
+  });
+  frameReads.set(key,read);
+ }
+ const art=await read;
  return art||render();
 }
 function persistFrame(key,art){

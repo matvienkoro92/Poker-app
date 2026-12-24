@@ -1558,7 +1558,11 @@ function loadWardrobe(look){
   const key=atelierKey(look);
   pendingAtelierPaint.set(consumer,{key,frame:atelierFrames.get(key)});
  }
- return Promise.all([atelier?null:loadWholeHead(),atelier?null:loadPalm(),atelier?null:prepareSleeves(),atelier,loadSeriesJewelry(look?.villaKit),loadGrandGear(look),loadWardrobeLayers(look)])
+ // Villa portraits include their own hands and sleeves. Custom tailoring loads its own materials.
+ const separate=!atelier&&!hasVillaOutfit(look);
+ const bareHands=!look?.gloves||look.gloves==='none';
+ const needsFabric=!look||look.suit!=='none';
+ return Promise.all([atelier?null:loadWholeHead(),separate&&bareHands?loadPalm():null,separate&&needsFabric?prepareSleeves():null,atelier,loadSeriesJewelry(look?.villaKit),loadGrandGear(look),loadWardrobeLayers(look)])
 }
 function loadWardrobeLayers(look){
  if(hasVillaOutfit(look)){
@@ -1651,7 +1655,18 @@ function tankThumbnailArt(art,id){
  for(let y=0;y<h;y++){const row=bounds(y);if(!row.width)continue;const progress=y/h,straight=chest*(1-.04*Math.max(0,(progress-.36)/.64));const scale=progress<.32?1.08:progress<.4?1.08+(straight/row.width-1.08)*(progress-.32)/.08:straight/row.width;const width=w*Math.min(1.3,scale);ctx.drawImage(art,0,y,w,1,(out.width-width)/2,y,width,1);}
  wardrobeCrops.set(key,out);return out;
 }
-function paintWardrobePreview(canvas,kind,look,onError=()=>{}){if(kind==='hair'){paintHairPreview(canvas,look.hair,look.glasses,onError);return true;}if((!fashionRows[kind]&&kind!=='carry')||fashionIndex(kind,look[kind])<0&&look[kind]!=='none')return false;const paint=()=>{if(!canvas.isConnected)return;canvas.width=canvas.height=512;const x=canvas.getContext('2d');if(look[kind]==='none'){x.fillStyle='#acb8c1';x.textAlign='center';x.font='28px Arial';x.fillText(item(kind,'none').title,256,265);return;}let art=kind==='ring'?ringArt(look[kind]):kind==='necklace'?necklaceArt(look[kind],look.patchText||look.ownerNickname):fashionArt(kind,look[kind]);if(kind==='suit'&&fittedTankIds.has(look[kind]))art=tankThumbnailArt(art,look[kind]);if(!art){onError();return;}const scale=Math.min(450/art.width,450/art.height);x.drawImage(art,(512-art.width*scale)/2,(512-art.height*scale)/2,art.width*scale,art.height*scale);};loadWardrobeLayers({[kind]:look[kind]}).then(paint).catch(onError);return true;}
+function paintWardrobePreview(canvas,kind,look,onError=()=>{},original=false){
+ if(!original&&kind==='suit'&&fittedTankIds.has(look.suit)){
+  const preview=new Image();
+  preview.onload=()=>{
+   canvas.width=canvas.height=256;
+   canvas.getContext('2d').drawImage(preview,0,0);
+  };
+  preview.onerror=()=>paintWardrobePreview(canvas,kind,look,onError,true);
+  preview.src='./assets/player-hall/wardrobe/summer/previews/'+look.suit+'-fitted-v4.webp';
+  return true;
+ }
+ if(kind==='hair'){paintHairPreview(canvas,look.hair,look.glasses,onError);return true;}if((!fashionRows[kind]&&kind!=='carry')||fashionIndex(kind,look[kind])<0&&look[kind]!=='none')return false;const paint=()=>{if(!canvas.isConnected)return;canvas.width=canvas.height=512;const x=canvas.getContext('2d');if(look[kind]==='none'){x.fillStyle='#acb8c1';x.textAlign='center';x.font='28px Arial';x.fillText(item(kind,'none').title,256,265);return;}let art=kind==='ring'?ringArt(look[kind]):kind==='necklace'?necklaceArt(look[kind],look.patchText||look.ownerNickname):fashionArt(kind,look[kind]);if(kind==='suit'&&fittedTankIds.has(look[kind]))art=tankThumbnailArt(art,look[kind]);if(!art){onError();return;}const scale=Math.min(450/art.width,450/art.height);x.drawImage(art,(512-art.width*scale)/2,(512-art.height*scale)/2,art.width*scale,art.height*scale);};loadWardrobeLayers({[kind]:look[kind]}).then(paint).catch(onError);return true;}
 const footwearFits=new WeakMap();
 function footwearFit(art){if(!art.getContext){const cached=wardrobeCrops.get('foot-canvas:'+art.src);if(cached)return footwearFit(cached);const c=document.createElement('canvas');c.width=art.naturalWidth;c.height=art.naturalHeight;c.getContext('2d').drawImage(art,0,0);wardrobeCrops.set('foot-canvas:'+art.src,c);return footwearFit(c);}if(footwearFits.has(art))return footwearFits.get(art);const d=art.getContext('2d').getImageData(0,0,art.width,art.height).data,half=art.width/2,feet=[];for(let foot=0;foot<2;foot++){let left=art.width,right=0,top=art.height,bottom=0;for(let y=0;y<art.height;y++)for(let x=Math.ceil(foot*half);x<Math.floor((foot+1)*half);x++)if(d[(y*art.width+x)*4+3]>40){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}let sum=0,count=0;for(let y=top;y<top+(bottom-top)*.18;y++)for(let x=left;x<=right;x++)if(d[(y*art.width+x)*4+3]>80){sum+=x;count++;}feet.push({left,top,width:right-left+1,height:bottom-top+1,ankle:count?sum/count:(left+right)/2});}footwearFits.set(art,feet);return feet;}
 // Each tank owns three separately drawn fits; panel artwork is never stretched between physiques.
