@@ -26,7 +26,7 @@ assert.equal(await p.evaluate(()=>window.saved.bracelet),await p.evaluate(()=>wi
 await p.evaluate(()=>{window.saved=null});
 await p.locator('[data-wardrobe-family="outfits"]').click();
 await p.locator('[data-choice="outfits:fisherman"]').click();
-await p.locator('[data-wardrobe-family="gear"]').click();
+await p.locator('[data-wardrobe-family="jewelry"]').click();
 await p.locator('.wardrobe-subtabs [data-kind="gloves"]').click();
 await p.locator('[data-choice="gloves:none"]').click();
 await p.locator('[data-save]').click();

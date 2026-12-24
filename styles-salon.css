@@ -97,3 +97,20 @@ dialog.ac-panel{margin:auto;padding:0;width:min(92vw,410px);max-height:80dvh;ove
 .garage-workshop[data-salon] .garage-glove-hint button {
   color:#261b09; background:#f1d29a; border:0; border-radius:8px; font:inherit; min-height:36px; padding:4px 12px;
 }
+
+.garage-workshop[data-salon] .garage-options.look-strip{
+ display:flex!important;align-items:stretch!important;overflow-x:auto!important;overflow-y:hidden!important;
+}
+.garage-workshop[data-salon] .look-card{
+ display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;gap:3px!important;flex:0 0 clamp(104px,30vw,138px);min-width:0!important;align-items:stretch!important;
+ min-height:0;padding:4px 5px 7px!important;scroll-snap-align:start;overflow:hidden;
+ border:1px solid #dfbe7540;border-radius:13px;color:#ffefcf;
+ background:radial-gradient(ellipse at 50% 30%,#e0bd7230,transparent 70%),var(--sheet);
+}
+.garage-workshop[data-salon] .look-card[aria-pressed=true]{border-color:#f8cc69;box-shadow:inset 0 0 14px #efd28c30}
+.garage-workshop[data-salon] .look-card :is(img,canvas){grid-row:1;width:100%;height:100%;min-height:0;object-fit:contain}
+.garage-workshop[data-salon] .look-card b{grid-row:2;font:650 12px/1.1 system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.garage-workshop[data-salon] .look-card small{display:block!important;grid-row:3;font:550 11px/1.2 system-ui;color:#98dfbb}
+.garage-workshop[data-salon] .look-card[data-open=false] small{color:#ffda8b}
+.garage-workshop[data-salon] .look-card b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.garage-workshop[data-salon][data-wardrobe-kind=outfits] .garage-categories .wardrobe-subtabs button{padding-inline:1vw!important;font-size:clamp(10px,2.95vw,14px)!important}

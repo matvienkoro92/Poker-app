@@ -38,3 +38,12 @@ test('locked favorites are bookmarks only and never grant equipment',()=>{
  for(const change of [{room:3},{stars:['bad']},{looks:[...book.looks,...book.looks]}])
   assert.throws(()=>validate({...book,...change},stats),{status:400});
 });
+
+test('named looks retain earned tournament outfits and reject unearned replacements',()=>{
+ const next=prize=>({...book,looks:[{...book.looks[0],prize}]});
+ const owner={...stats,grants:['0:outfit']};
+ const saved=validate(next(0),owner);
+ assert.equal(saved.looks[0].prize,0);
+ assert.throws(()=>validate(next(7),owner,saved));
+ assert.throws(()=>validate(next('0'),owner));
+});

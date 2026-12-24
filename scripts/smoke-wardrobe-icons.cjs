@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
         pokerMountGarageWorkshop(document.querySelector('.garage-workshop'), { stats: { level: 100 }, loadout: PokerGarage.defaults }, true, async () => ({}));
       });
       let checked = 0;
-      for (const family of ['clothes', 'body', 'jewelry', 'gear', 'outfits']) {
+      for (const family of ['clothes', 'body', 'jewelry', 'outfits', 'rewards']) {
         await page.locator('[data-wardrobe-family="' + family + '"]').click();
         const active = page.locator('[data-wardrobe-family="'+family+'"][aria-pressed=true]');
         const icon = active.locator('svg');

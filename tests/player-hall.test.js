@@ -255,3 +255,19 @@ test('unselected transport uses the monthly cup or most frequent weekday in hall
   }
  }
 });
+
+test('wardrobe checks the award and changes only the outfit slot',async()=>{
+ const rewards=require('../lib/villa-rewards');
+ let raw=JSON.stringify({version:0,nick:'waaar',villaKit:{outfit:1,platinum:1,vehicle:1},items:[]});
+ const hall=mock('lib/player-hall.js',{
+  './club-social':{memberProfile:async()=>({...profile,level:100}),redis:async cmds=>cmds.map(c=>c[0]==='GET'?raw:c[0]==='SMEMBERS'?[]:c[0]==='EVAL'?(raw=c[5],1):null)},
+  './villa-rewards':{...rewards,account:()=>({...rewards.account(profile,0,{}),...rewards.grantsFor(2,[1,1,0,0,0,0,0,0]),kit:JSON.parse(raw).villaKit})},
+  './player-hall-tournament-results.json':[],'./profile-achievement-catalog.json':{waaar:stats},'./player-hall-seasons.json':{}
+ });
+ const save=wardrobePrize=>hall.save('ID1',{version:JSON.parse(raw).version,featured:[],theme:'walnut',goal:'wins',garageScope:'character',garage:{...require('../app-garage-catalog').defaults,wardrobePrize}});
+ await assert.rejects(save(7),/не открыт/);
+ await save(0);
+ assert.deepEqual(JSON.parse(raw).villaKit,{vehicle:1,outfit:0});
+ await save(null);
+ assert.deepEqual(JSON.parse(raw).villaKit,{vehicle:1});
+});

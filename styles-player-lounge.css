@@ -1072,6 +1072,7 @@
     transform:translate(-50%,-50%);scale:1;
   }
   &[data-garage-vehicle="5"] .player-hall__parked-kart {width:39%;height:32%}
+  &[data-garage-vehicle="7"] .player-hall__parked-kart {width:32%;height:23%}
   & .player-hall__garage-object--kart {left:5%;width:90%;top:calc(var(--garage-car-center,65%) - 16%);height:32%}
   & .garage-game-passages {left:5.5%;top:17.5%;width:30%;gap:3.5cqw;align-items:center}
   & .garage-game-passages>button {position:relative;inset:auto;white-space:nowrap;box-sizing:border-box}
@@ -1634,4 +1635,40 @@ dialog.study-selector {
  .study-selector [data-mode=garageFinish] {gap:6px}
  .study-selector [data-mode=garageFinish] button {padding-bottom:6px;gap:3px}
  .study-selector [data-mode=garageFinish] img {height:15.5dvh;margin-bottom:3px}
+}
+
+/* Keep the parked vehicle and studio camera in place behind the action sheet. */
+.player-hall-dialog .player-hall__room .garage-sheet {
+  position:absolute;inset:0;z-index:90;max-height:none;display:flex;justify-content:flex-end;backdrop-filter:none;
+  padding:0;border:0;border-radius:0;background:none;overflow:hidden;
+}
+.player-hall-dialog .garage-sheet>button.garage-sheet-shade {
+  position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;
+  background:linear-gradient(transparent 25%,#03091326 57%,#030913c9);box-shadow:none;
+}
+.garage-sheet-body {
+  position:relative;max-height:90%;overflow:auto;margin:0 10px max(10px,env(safe-area-inset-bottom));
+  padding:14px;border:1px solid #d5e5ff66;border-radius:24px;
+  background:linear-gradient(155deg,#1b3353,#081321 72%);box-shadow:0 10px 38px #0009;
+  color:#fff6e3;font:600 clamp(13px,3.55cqw,16px)/1.2 system-ui;
+}
+.garage-sheet-body header {margin:0 0 12px;padding:0 0 0 4px}
+.garage-sheet-body header h3 {font:750 clamp(17px,5cqw,23px)/1.2 system-ui;color:#fff7e6;overflow-wrap:anywhere}
+.garage-sheet-body button {
+  display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:44px;
+  padding:0 10px;border:0;border-radius:14px;color:inherit;background:transparent;font:inherit;cursor:pointer;
+}
+.garage-sheet-body header button {flex:none;width:40px;height:40px;min-height:40px;justify-content:center;border-radius:50%;background:#ffffff12;font:24px system-ui}
+.garage-sheet-main {display:grid;grid-template-columns:1fr 1.35fr;gap:8px}
+.garage-sheet-main button {background:#ffffff12;border:1px solid #a6c8f05c;justify-content:center;padding:0 4px;min-height:50px}
+.garage-sheet-main button:first-child {background:linear-gradient(#ffe69e,#dfae53);color:#182238;border-color:#ffe8b1;font-weight:750}
+.garage-sheet-main span {display:none}
+.garage-sheet-links {margin-top:7px}
+.garage-sheet-links button {width:100%;color:#e2ebfa}
+.garage-sheet-links button+button {border-top:1px solid #ffffff1f;border-radius:0}
+.garage-sheet-links span {font:24px/1 system-ui;color:#ffda8b}
+.garage-sheet-body button:active {filter:brightness(.85)}
+@media(prefers-reduced-motion:no-preference){
+ .garage-sheet-body {animation:garage-sheet-rise .18s ease-out}
+ @keyframes garage-sheet-rise {from{transform:translateY(22px);opacity:0}}
 }

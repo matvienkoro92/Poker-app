@@ -48,7 +48,7 @@ if(width===390){
   await p.waitForFunction(()=>document.querySelector('.garage-character-photo').getAttribute('aria-label')?.includes('браслетом'));
   await p.screenshot({path:'output/wardrobe-audit/mobile/'+body+'-bracelet.png'});
   assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource').filter(e=>e.name.endsWith('/summer/hand-detail-v3.webp')).length),1);
-  await p.locator('[data-wardrobe-family="gear"]').click();
+  await p.locator('[data-wardrobe-family="jewelry"]').click();
   await tab('Перчатки').click();
   await tryItem('gloves','outfit_fisherman_gloves');
   await p.locator('[data-wardrobe-family="jewelry"]').click();

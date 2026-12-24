@@ -1,5 +1,65 @@
-const fs=require('fs'),path=require('path'),{webkit:chromium}=require('playwright');
-(async()=>{const browser=await chromium.launch();try {const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const root=process.cwd();await page.route('http://hall.test/**',async route=>{const p=path.join(root,new URL(route.request().url()).pathname);if(fs.existsSync(p)&&fs.statSync(p).isFile())await route.fulfill({path:p});else await route.fulfill({body:'<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body></body></html>',contentType:'text/html'});});await page.goto('http://hall.test/');
-for(const file of ['styles-base.css','styles-player-hall.css','styles-player-lounge.css'])await page.addStyleTag({path:file});
-await page.addScriptTag({path:'app-garage-catalog.js'});await page.evaluate(()=>{PokerGarage.canAccessHall=()=>true;window.pokerEnsureLazyDomains=async()=>{};window.pokerSocialRequest=async()=>({hall:{accountId:'me',name:'ПокерМанки',nick:'ПокерМанки',self:true,featured:[],items:[],themes:[],goals:[],achievementProgress:[],wins:14,theme:'walnut',garage:{stats:{level:75},loadout:{...PokerGarage.defaults}},levelProgress:{xp:57562,target:60000}}});document.body.innerHTML='<button data-player-hall-open>Открыть зал</button>';});
-await page.evaluate(()=>{Math.random=()=>.01;});await page.addScriptTag({path:'app-hall-card-pick.js'});await page.addScriptTag({path:'app-hall-table.js'});await page.addScriptTag({path:'app-garage-radio.js'});await page.addScriptTag({path:'app-player-hall.js'});await page.click('[data-player-hall-open]');await page.waitForSelector('.hall-table');await page.addScriptTag({path:'app-garage-workshop.js'});await page.locator('[data-hall-space="garage"]').click();await page.waitForTimeout(1200);for(const [width,height]of [[390,844],[320,568],[490,757]]){await page.setViewportSize({width,height});const sizes=[];for(let n=0;n<5;n++){const index=await page.locator('.player-hall__room').getAttribute('data-garage-vehicle');if(index!==String(n))throw Error('Wrong vehicle '+index);if(n){await page.waitForFunction(()=>{const i=document.querySelector('.garage-locked-vehicle>img');return i.complete&&i.naturalWidth>0});const r=await page.locator('.garage-locked-vehicle>img').boundingBox();sizes.push(r.width);if(n>=3&&(r.x<0||r.x+r.width>width+1))throw Error('Vehicle clipped');await page.locator('[data-garage-locked]').first().click();}const counter=await page.locator('.garage-vehicle-switch small').textContent();if(!counter.includes((n+1)+' / 5'))throw Error('Wrong counter '+counter);await page.screenshot({path:'output/wardrobe-fit/garage-vehicle-'+width+'-'+n+'.png'});await page.locator('[data-garage-vehicle="next"]').click();}if(sizes[2]>=sizes[0]||sizes[3]>=sizes[2])throw Error('Motorcycle scale wrong');if(await page.locator('.player-hall__room').getAttribute('data-garage-vehicle')!=='0')throw Error('Cycle did not wrap');await page.locator('[data-garage-vehicle="prev"]').click();if(await page.locator('.player-hall__room').getAttribute('data-garage-vehicle')!=='4')throw Error('Reverse cycle failed');await page.locator('[data-garage-vehicle="next"]').click();console.log('PASS five vehicles, motorcycle sizes, locks, forward/back cycle '+width);} }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+'use strict';
+// Regression: the garage used to include two locked motorcycle placeholders.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const hall=require('../lib/player-hall');
+const rewards=require('../lib/villa-rewards');
+const profile={accountId:'test',bound:true,level:81,nick:'Luck_is_Suck',name:'Test'};
+let saved={selectedTransport:'kart'};
+const read=()=>hall.view({profile,saved,items:[],stats:{},garage:{stats:{level:81}},lounge:{friends:[],available:false}},true,true);
+(async()=>{
+ const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+ try{
+  const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',r=>{
+   const url=new URL(r.request().url());
+   if(url.host!=='garage.test')return r.abort();
+   if(url.pathname==='/')return r.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width"><body></body>'});
+   const file=path.join(process.cwd(),url.pathname);return require('node:fs').existsSync(file)?r.fulfill({path:file}):r.fulfill({status:404});
+  });
+  await p.goto('https://garage.test/');
+  for(const name of ['base','player-hall','player-lounge','garage-technical-menu'])await p.addStyleTag({path:'styles-'+name+'.css'});
+  for(const name of ['bicycle-catalog','scooter-catalog','garage-catalog','garage-workshop','player-hall'])await p.addScriptTag({path:'app-'+name+'.js'});
+  await p.exposeFunction('requestHall',body=>{
+   if(body.action==='save')saved=hall.withProfileVehicle(saved,rewards.account(profile,0,saved),81,true,body.profileVehicle,profile.nick.toLowerCase());
+   return {hall:{...read(),adminGameAccess:true}};
+  });
+  await p.evaluate(()=>{
+   window.__pokerTelegramAuth={status:'verified'};
+   window.pokerPrepareHallCharacter=async()=>null;
+   window.pokerEnsureLazyDomains=async()=>{};
+   window.pokerSocialRequest=(_,body)=>requestHall(body);
+   return pokerOpenPlayerGarage();
+  });
+  const button=p.locator('[data-garage-vehicle=next]');
+  const ready=()=>p.waitForSelector('.player-hall__parked-kart[data-vehicle-renderer="3d"]');
+  await ready();
+  const counter=p.locator('.garage-vehicle-switch small');
+  const total=Number((await counter.innerText()).split(' ').at(-1));
+  assert.ok(total>4);
+  const keys=[];
+  for(let i=0;i<total;i++){
+   if(i===0)await button.click();else await button.evaluate(b=>b.click());
+   const key=await p.locator('.player-hall__room').getAttribute('data-preview-vehicle');
+   keys.push(key);
+   if(i===0){
+    await ready();
+    assert.ok((await p.locator('.player-hall__parked-kart').getAttribute('data-vehicle-loadout')).includes('"vehicle":'+key.split(':')[0]));
+    await p.locator('[data-garage-use]').click();
+    await p.waitForSelector('[data-garage-use][aria-pressed=true]',{state:'attached'});
+    assert.equal(saved.villaKit.vehicle,Number(key.split(':')[0]));
+   }
+  }
+  assert.equal(new Set(keys).size,total);
+  assert.equal(keys.at(-1),'kart');
+  assert.equal(await p.locator('.garage-locked-vehicle').count(),0);
+  await p.locator('[data-garage-vehicle=prev]').click();
+  await ready();
+  assert.equal(await p.locator('.player-hall__room').getAttribute('data-preview-vehicle'),'hoverboard');
+  assert.deepEqual(errors,[]);
+  console.log('PASS',keys);
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

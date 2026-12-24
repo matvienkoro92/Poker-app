@@ -6,6 +6,7 @@ const root=path.resolve(__dirname,'..');
  const browser=await chromium.launch();
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true});
+  page.setDefaultTimeout(7500);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('http://villa.test/**',route=>{
    const pathname=new URL(route.request().url()).pathname;
@@ -15,9 +16,14 @@ const root=path.resolve(__dirname,'..');
    return route.fulfill({contentType:type,body:fs.readFileSync(file)});
   });
   await page.goto('http://villa.test/');
+  await page.addScriptTag({url:'/app-hall-table.js'});
   await page.addScriptTag({url:'/app-garage-catalog.js'});
   await page.evaluate(()=>{
    window.__pokerTelegramAuth={status:'verified',adminAccess:true};window.pokerCityAdminAllowed=true;window.pokerMountGarageWorkshop=(root,garage,self,save,options)=>{root.textContent='Мастерская '+options.transport;};
+   window.pokerPaintGarageRoom=world=>{
+    world.querySelector('.player-hall__parked-kart').dataset.vehicleRenderer='3d';
+    world.querySelector('.player-hall__garage-scene').dataset.wallReady='yes';
+   };
    window.testAccount='ID100001';window.testRooms={};window.testFailSave=false;
    window.pokerSocialRequest=async(name,body)=>{
     if(body.action==='start-room'){
@@ -30,12 +36,15 @@ const root=path.resolve(__dirname,'..');
   });
   await page.addScriptTag({url:'/app-player-hall.js'});
   for(const transport of ['mustang-gt500','bmw-e60','kart']){
-   await page.evaluate(t=>{window.testTransport=t;return pokerOpenPlayerHall();},transport);
-   await page.locator('[data-hall-space="garage"]:visible').click();
+   await page.evaluate(t=>{window.testTransport=t;return pokerOpenPlayerGarage();},transport);
    assert.equal(await page.locator('.garage-imported-upgrades').count(),0);
    const hit=page.locator('.player-hall__garage-object--kart');
+   const parked=page.locator('.player-hall__parked-kart');
+   const rect=await parked.boundingBox();
    await hit.click();
    const menu=page.locator('.garage-car-menu');await menu.waitFor();
+   assert.deepEqual(await parked.boundingBox(),rect);
+   assert.equal(await menu.evaluate(e=>getComputedStyle(e).backdropFilter),'none');
    assert.equal(await menu.locator('[data-villa-city]').count(),1);
    assert.equal(await menu.locator('[data-hall-garage="kart"]').count(),1);
    if(transport!=='kart'){
