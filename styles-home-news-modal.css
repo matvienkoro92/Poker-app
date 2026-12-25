@@ -3532,11 +3532,15 @@ body .home-friend-news-modal.home-friend-news-modal--club .home-friend-news-moda
   small {display:block;font:600 3.35cqw/1.15 Arial,sans-serif;color:#e3ceb5;}
   small span {display:block;margin-top:.3cqw;color:#ffdb78;font-weight:800;}
   em {color:#fff7e9;font-weight:900;font-style:normal;overflow-wrap:anywhere;}
-  .home-friend-news-modal__achievement-promo-side {position:static;border-left:1px solid #996736;padding:2cqw 1cqw 1cqw 3cqw;display:grid;align-content:center;justify-items:start;}
+  .home-friend-news-modal__achievement-promo-side {position:static;border-left:1px solid #996736;padding:1cqw 10.4cqw 1cqw 2cqw;min-width:0;display:grid;align-content:center;justify-items:start;}
   .home-friend-news-modal__achievement-promo-runner {text-align:left;font-size:3cqw;}
   .home-friend-news-modal__achievement-promo-runner em {display:block;font-size:3.45cqw;max-width:20cqw;}
   .home-friend-news-modal__achievement-promo-action {position:absolute;inset:0;width:100%;height:100%;background:none;border:none;box-shadow:none;color:transparent;z-index:2;}
-  .awards-bell {position:absolute;top:1.6cqw;right:1.6cqw;z-index:3;}
+  .awards-bell {position:absolute;top:50%;right:1.6cqw;transform:translateY(-50%);z-index:3;display:grid;gap:max(6px,1.8cqw);}
+  .awards-bell :is(label,.awards-copy) {box-sizing:border-box;width:7.5cqw;height:7.5cqw;}
+  .awards-copy {display:grid;place-items:center;padding:0;min-height:0;border:1px solid #b67a33;border-radius:1.55cqw;color:#ffd878;background:linear-gradient(#41230e,#211007);cursor:pointer;}
+  .awards-copy svg {width:62%;pointer-events:none;}
+  .awards-copy:active {background:#663a17;}
   label {display:grid;place-items:center;position:relative;width:7.5cqw;aspect-ratio:1;border:1px solid #b67a33;border-radius:50%;color:#ffd878;background:#211007;}
   svg {width:54%;}
   input {appearance:none;position:absolute;inset:-5px;margin:0;cursor:pointer;width:auto;height:auto;}

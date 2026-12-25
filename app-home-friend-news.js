@@ -1152,11 +1152,11 @@
     });
   }
 
-  function clubHeroStandingHtml(standing) {
+  function clubHeroStandingHtml(standing, compact) {
     if (!standing) return "";
     var winsWord = standing.wins === 1 ? "раз" : standing.wins >= 2 && standing.wins <= 4 ? "раза" : "раз";
     var reward = Number(standing.reward).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
-    return '<em>' + esc(standing.nick) + '</em><span>' + standing.wins + ' ' + winsWord + ' · ' + esc(reward) + '</span>';
+    return '<em>' + esc(standing.nick) + '</em><span>' + standing.wins + ' ' + winsWord + (compact ? '<br>' : ' · ') + esc(reward) + '</span>';
   }
 
   function clubCurrentMonthHeroEvents(rows) {
@@ -3078,10 +3078,12 @@
           '<strong>' + ([11, 12].includes(clubCurrentHeroMonth().month) && clubCurrentHeroMonth().year === 2026 ? '30 000' : clubCurrentHeroMonth().month === 10 && clubCurrentHeroMonth().year === 2026 ? '35 000' : clubCurrentHeroMonth().month === 9 && clubCurrentHeroMonth().year === 2026 ? '25 000' : '15 000') + ' ₽</strong>' +
           '<small class="home-friend-news-modal__achievement-promo-leader">' + (heroStandings[0] ? 'Лидирует ' + clubHeroStandingHtml(heroStandings[0]) : 'Награда лидеру месяца') + '</small></span>' +
           '<span class="home-friend-news-modal__achievement-promo-side">' +
-          (heroStandings[1] ? '<small class="home-friend-news-modal__achievement-promo-runner">2-е место ' + clubHeroStandingHtml(heroStandings[1]) + '</small>' : '') +
+          (heroStandings[1] ? '<small class="home-friend-news-modal__achievement-promo-runner">2-е место ' + clubHeroStandingHtml(heroStandings[1], true) + '</small>' : '') +
           '<button type="button" class="home-friend-news-modal__achievement-promo-action" data-home-news-achievements-open aria-label="К победам"></button></span>' +
         '<div class="awards-bell"><label><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0q5 1 5 9l2 3v2H3v-2l2-3q0-8 5-9M9 19h6a3 3 0 0 1-6 0"/></svg><input type="checkbox" role="switch" data-day-hero-push aria-label="Пуши о героях дня"' +
           (dayHeroPushEnabled === true ? ' checked' : '') + (dayHeroPushBusy || dayHeroPushEnabled === null ? ' disabled' : '') + '></label>' +
+          '<button type="button" class="awards-copy" data-copy-wins-link aria-label="Скопировать ссылку на победы" title="Скопировать ссылку">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg></button>' +
           '</div></aside>' + (dayHeroPushError ? '<small role="status">' + esc(dayHeroPushError) + '</small>' : '')
       : "";
     var hasRealRows = Array.isArray(rows) && rows.some(function (row) { return row && row.id !== "empty"; });
@@ -3260,7 +3262,7 @@
     if (title) title.textContent = newsModalMode === "club" ? "Новости клуба" : "Новости друзей";
     if (eyebrow) eyebrow.textContent = newsModalMode === "club" ? "Клуб · итоги игровых дней" : "Друзья и клуб";
     if (modal) modal.classList.toggle("home-friend-news-modal--club", newsModalMode === "club");
-    if (copy) copy.hidden = newsModalMode !== "club";
+    if (copy) copy.hidden = newsModalMode !== "club" || clubNewsTab === "wins";
   }
 
   function copyClubNewsLink(tab) {
@@ -3559,6 +3561,11 @@
         }
         if (event.target.closest("[data-home-friend-news-close]")) {
           closeModal();
+          return;
+        }
+        if (event.target.closest("[data-copy-wins-link]")) {
+          event.stopPropagation();
+          copyClubNewsLink("wins");
           return;
         }
         var imageShareButton = event.target.closest("[data-home-news-share-image]");
