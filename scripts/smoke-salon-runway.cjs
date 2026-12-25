@@ -153,11 +153,21 @@ const assert = require("node:assert/strict"),
               0.001
           )
             throw Error("Distortion");
-          const target = zoom.top + zoom.height * (j % 2 === 0 ? 0.91 : 0.16);
+          const G = PokerGarage;
+          const sets = G.themedOutfits.filter(o => !o.hidden)
+            .sort((a,b) => b.level-a.level).concat(G.outfitSets);
+          const look = {...G.defaults, ...sets[j-1].pieces};
+          const watch = look.watch !== "none" && look.gloves === "none";
+          const chain = look.necklace !== "none";
+          const shoes = !watch && !chain && j % 3 === 2;
+          const target = zoom.top + zoom.height *
+            (watch ? .518 : chain ? .30 : shoes ? .91 : .16);
+          const targetX = zoom.left + zoom.width * (watch ? .81 : .5);
           if (
             target < box.top ||
             target > box.bottom ||
-            (j % 2 === 0 && zoom.bottom > box.bottom + 1)
+            targetX < box.left || targetX > box.right ||
+            (shoes && zoom.bottom > box.bottom + 1)
           )
             throw Error("Zoom target out of frame " + j);
           if (Math.abs(frame.width / frame.height - 2 / 3) > 0.002)

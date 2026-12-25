@@ -27,3 +27,18 @@ test('Mixed suit survives, mismatched and preview-only variants cannot be persis
  for(const atelier of ['0,1,1,0','0,0,16,0','0,0,24,0','0,0,01,0','0,0,1,123'])assert.ok(!save({...mixed,atelier}).atelier);
  assert.throws(()=>P.chooseScoped(mixed,{stats:{level:1}},{},'character'));
 });
+test('Eyewear and helmets keep fitted clothing through a save without unlocking items',()=>{
+ const save=v=>P.chooseScoped(v,{stats},{},'character');
+ for(const [body] of G.bodyTypes){
+  const base={...G.defaults,...looks[37].pieces,body,atelier:'37,37,37,37'};
+  for(const [kind,id] of [['glasses','aviatorGold'],['helmet','club']]){
+   const value=save({...base,[kind]:id});
+   const restored=G.savedLoadout(JSON.parse(JSON.stringify(value)),stats);
+   assert.equal(restored[kind],id);
+   assert.equal(restored.atelier,base.atelier);
+   assert.equal(restored.body,body);
+  }
+  assert.throws(()=>save({...base,glasses:'invalid-frame'}));
+  assert.ok(!save({...base,atelier:'14,37,37,37'}).atelier);
+ }
+});

@@ -21,6 +21,8 @@ async function main() {
     const file = path.join(output, name);
     let source = fs.readFileSync(file, "utf8");
     if (name === "app-garage-workshop.js") {
+      // Strip indentation without merging shader lines or preprocessor directives.
+      source = source.replace(/shader\(gl\.\w+_SHADER,`[^`]+`/g, block => block.replace(/^ +/gm, ""));
       const css = fs.readFileSync(path.join(output, "styles-salon.css"), "utf8");
       const sheet = await transform(css, {loader: "css", minifyWhitespace: true});
       if (!source.includes("'__SALON_CSS__'") || !sheet.code.includes("--poker-salon-ready")) {
@@ -39,9 +41,10 @@ async function main() {
     }
     const result = await transform(source, {
       loader: name.endsWith(".css") ? "css" : "js",
+      charset: ["app-garage-catalog.js", "app-garage-workshop.js", "app-garage-showcase.js", "app-player-hall.js", "app-profile-avatar.js", "app-profile.js", "app-hall-fame.js", "app-profile-friends.js"].includes(name) ? "utf8" : "ascii",
       minifyWhitespace: true,
       minifyIdentifiers: entryScripts.has(name) || navigationScripts.has(name) || name === "app-home-friend-news.js",
-      minifySyntax: ["app-garage-catalog.js", "app-garage-workshop.js", "app-player-hall.js"].includes(name),
+      minifySyntax: ["app-garage-catalog.js", "app-garage-workshop.js", "app-garage-showcase.js", "app-player-hall.js", "styles-player-hall.css", "styles-garage-showcase.css"].includes(name),
       legalComments: "inline", sourcefile: name,
     });
     if (result.warnings.length) throw new Error(name + ": " + result.warnings.map(w => w.text).join("; "));

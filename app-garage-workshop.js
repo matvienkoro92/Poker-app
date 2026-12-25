@@ -266,7 +266,7 @@ window.pokerPaintSavedGarageVehicle=paintSavedVehicle;
 // The hall already paints a full-size character. Retain the source instead of
 // decoding the scaled profile thumbnail or fetching the wardrobe a second time.
 const fittingFrames=new Map(), fittingWrites=new Set();
-const frameVersion='salon-stage7-v12';
+const frameVersion='salon-stage7-v21';
 function frameKey(look){
  return JSON.stringify([frameVersion,G.compactHallArt,G.characterFields.map(k=>look[k]??G.defaults[k]),
   look.ownerNickname,look.giftKeys,look.villaKit,look.villaJewels,look.honorGear,look.outfitCups]);
@@ -486,6 +486,9 @@ function createFittingGPU(){
  in vec2 uv;
  out vec4 result;
  uniform sampler2D photo;
+ vec3 metal(float m){
+  return m>2.5?vec3(.78,.89,1.):m>1.5?vec3(1.,.79,.39):vec3(.84,.9,.94);
+ }
  float flash(vec2 delta,float size){
   vec2 d=abs(delta)/size;
   return exp(-dot(d,d)*2.)+.38*exp(-min(d.x,d.y)*12.-max(d.x,d.y)*.9);
@@ -512,7 +515,23 @@ function createFittingGPU(){
    if(gear.x>0.)shine+=flash(p-vec2(hand.x-4.+sin(t*3.)*2.,hand.z),1.6)*pow(max(0.,sin(2.4*t)),8.);
    if(gear.y>0.)shine+=flash(p-vec2(hand.y-4.,hand.z-2.),2.1)*pow(max(0.,sin(2.4*t+.45)),8.);
    if(gear.z>0.)shine+=flash(p-vec2(hand.y+3.,hand.w),1.45)*pow(max(0.,sin(2.9*t-1.)),10.);
-   col.rgb+=vec3(.85,.78,.62)*shine*col.a;
+   bool ring=gear.z>0.&&abs(p.y-hand.w)<10.;
+   float m=ring?gear.z:p.x<171.?gear.x:gear.y;
+   col.rgb+=metal(m)*shine*col.a;
+   if(action.w>0.&&(gear.z>0.||gear.x>0.)){
+    vec2 d=p-vec2(171.,gear.z>0.?261.:hand.z);
+    vec2 q=d/(gear.z>0.?vec2(20.,18.):vec2(69.,12.));
+    float sweep=q.x+q.y*.38-1.6*sin(t*1.52-.6);
+    float gate=(1.-smoothstep(.42,1.,length(q)))*smoothstep(.2,.82,max(col.r,col.b));
+    col.rgb+=metal(max(gear.z,gear.x))*gate*exp(-sweep*sweep*26.)*.28;
+    if(gear.z>0.)col.rgb+=vec3(.66,.83,1.)*flash(d-vec2(-7.,-6.),2.3)*pow(max(0.,sin(t*2.9+.7)),16.);
+   }
+  }
+  bool lens=face.x<0.&&abs(p.y-58.)<7.;
+  if(lens||gear.y>0.&&abs(p.y-hand.z+2.)<7.){
+   vec2 d=lens?vec2(p.x-172.-sign(p.x-172.)*10.,p.y-58.):p-hand.yz+vec2(0,2);
+   float k=d.x+.42*d.y-11.*sin(.94*pose.w-.8);
+   col.rgb+=vec3(.13,.15,.17)*exp(-k*k*.22)*(1.-smoothstep(4.,7.,length(d)))*col.a;
   }
   result=col;
  }`);
@@ -547,6 +566,11 @@ function createFittingGPU(){
    surface.width=canvas.width;surface.height=canvas.height;gl.viewport(0,0,canvas.width,canvas.height);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
    gl.uniform4fv(loc.gear,metals);gl.uniform4fv(loc.hand,hands);
+  }
+  if(source.pendant&&!state.reach){
+   const {paint,left,top}=source.pendant;
+   const angle=.049*Math.sin(1.63*t-.42)+.018*Math.sin(2.83*t);
+   gl.texSubImage2D(gl.TEXTURE_2D,0,left,top,gl.RGBA,gl.UNSIGNED_BYTE,paint(angle));
   }
   if(state.reach){
    const frame=t<2.1?state.reach(t):source;
@@ -588,17 +612,21 @@ function salonDetail(source,slot){
   ['hat','hair','helmet','glasses'].includes(slot)?[0,.34]:[.06,.62];
  const {width:w,height:h}=source,top=Math.floor(h*band[0]),height=Math.ceil(h*band[1])-top;
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
- cv.motionHands=source.motionHands;
+ cv.motionHands=source.motionHands;cv.pendant=source.pendant;
  const ctx=cv.getContext('2d');ctx.drawImage(source,0,0);
  const im=ctx.getImageData(0,top,w,height),d=im.data,src=d.slice();
+ const micro=slot==='shoes'?.61:['suit','pants','hat','belt'].includes(slot)?.43:hand?.08:.2;
  const r=hand?1:2,dx=4*r,dy=w*dx;
  for(let y=r;y<height-r;y++){
   const fade=Math.min(1,y/20,(height-y)/20);
   for(let p=y*w*4+dx,end=(y+1)*w*4-dx;p<end;p+=4){
    if(Math.min(src[p+3],src[p+3-dx],src[p+3+dx],src[p+3-dy],src[p+3+dy])<250)continue;
+   if(!hand&&Math.min(src[p-1],src[p+7],src[p+3-w*4],src[p+3+w*4])<250)continue;
    const q=p+1,v=src[q];
    const edge=v-(src[q-dx]+src[q+dx]+src[q-dy]+src[q+dy])*.25;
-   const gain=fade*Math.max(-10,-v*.14,Math.min(10,(255-v)*.2,edge*(hand?.3:.52)));
+   // Enhance local weave, seams and laces without creating halos at cutouts.
+   const coarse=v-(src[q-4]+src[q+4]+src[q-w*4]+src[q+w*4])*.25;
+   const gain=fade*Math.max(-12,-v*.14,Math.min(12,(255-v)*.19,edge*(hand?.34:.53)+coarse*micro));
    d[p]+=gain;d[q]+=gain;d[p+2]+=gain;
   }
  }
@@ -609,10 +637,9 @@ function salonDetail(source,slot){
 // fingers rigid, foreshorten the forearm as the elbow folds toward the viewer.
 function fittingReach(source,look,slot,hands,art){
  const glasses=slot==='glasses'&&look.glasses!=='none';
- const collar=slot==='necklace'&&look.necklace!=='none';
  const watch=slot==='watch'&&look.watch!=='none';
  const front=slot==='suit'&&look.suit!=='none';
- if(!(glasses||front||collar||watch)||look.villaKit?.outfit!=null||
+ if(!(glasses||front||watch)||look.villaKit?.outfit!=null||
     (look.carry&&look.carry!=='none')||(look.gloves&&look.gloves!=='none'))return;
  const make=(w,h)=>{
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;
@@ -656,10 +683,10 @@ function fittingReach(source,look,slot,hands,art){
   // Restore a continuous trouser edge where a thumb touches the hip.
   let edge=Math.round(cx-half);
   while(edge>171&&alpha(edge,bottom+1)<45)edge--;
-  for(let y=wrist+5;y<=bottom+3;y++)seams[y]=Math.min(seams[y],edge+1);
+  for(let y=wrist+5;y<=bottom+3;y++)if(alpha(seams[y],y)>45)seams[y]=Math.min(seams[y],edge+1);
   // Don't pick up the bottom of the jacket with the thumb.
   for(let y=wrist-18;y<=wrist+5;y++)seams[y]=Math.min(seams[y],seams[wrist-19]+2);
-  for(let y=elbow;y>=elbow-32;y--)seams[y]=Math.max(seams[y],ex-radius);
+  for(let y=elbow+32;y>=elbow-32;y--)seams[y]=Math.max(seams[y],ex-radius-Math.max(0,y-elbow)*.27);
   for(let y=elbow-14;y<wrist+5;y++)seams[y]=Math.min(seams[y],seams[y-1]+1);
   for(let y=wrist+4;y>elbow-15;y--)seams[y]=Math.min(seams[y],seams[y+1]+1);
   const boundary=new Path2D();
@@ -679,6 +706,18 @@ function fittingReach(source,look,slot,hands,art){
   // Exclude the faint rectangular matte outside the moving hand.
   const part=arm.getImageData(0,0,arm.canvas.width,arm.canvas.height);
   for(let i=3;i<part.data.length;i+=4)if(part.data[i]<36)part.data[i]=0;
+  // Model the rounded cross-section using the actual sleeve and palm contours.
+  const {width,data}=part;
+  for(let y=Math.floor((elbow-radius)*r);y<part.height;y++){
+   let a=y*width,b=a+width-1;
+   while(a<b&&!data[a*4+3])a++;
+   while(b>a&&!data[b*4+3])b--;
+   for(let j=a;j<b;j++){
+    const x=2*(j-a)/(b-a)-1;
+    const light=1.09-.46*x*x+.16*x;
+    for(let i=j*4;i<j*4+3;i++)data[i]*=light;
+   }
+  }
   arm.putImageData(part,0,0);
   arms.push({dir,elbow,ex,cx,radius,boundary,arm:arm.canvas,bottom,wrist,origin:origin/s});
  }
@@ -691,9 +730,9 @@ function fittingReach(source,look,slot,hands,art){
    const u=Math.min(1,Math.max(0,Math.min(t,2.1-t)*1.28)),f=u*u*(3-2*u);
    if(!f)continue;
    const press=Math.sin(Math.PI*Math.min(1,Math.max(0,(t-.78)/.54)))**2;
-   const tx=glasses?(art?193:189)-press*2:watch?162:collar?192-press*4:174-press*3;
+   const tx=glasses?(art?193:189)-press*2:watch?162:174-press*3;
    const ty=glasses?(art?60:40)-press*3:watch?148-press*6:
-    collar?(art?111:99)-press*4:214+(dir===1?-13:13)-press*4;
+    214+(dir===1?-13:13)-press*4;
    const joint=wrist-10,palm=bottom-joint;
    const rest=Math.atan2(ex-cx,joint-elbow);
    const length=Math.hypot(cx-ex,joint-elbow);
@@ -706,11 +745,12 @@ function fittingReach(source,look,slot,hands,art){
    c.arc(ex,elbow,radius,Math.PI,0,true);
    c.lineTo(ex+radius+7,elbow-18);c.lineTo(342,elbow-18);
    c.lineTo(342,346);c.lineTo(171,346);c.lineTo(171,elbow);c.clip();c.clearRect(0,0,342,522);c.restore();
+   c.shadowColor='rgba(20,9,3,'+.32*f+')';c.shadowBlur=4*s*f;c.shadowOffsetY=5*r*f;
    c.translate(ex,elbow);c.rotate(swing);
    c.save();c.scale(1,depth);c.rotate(-rest);
    c.drawImage(arm,0,0,arm.width,joint*r,origin-ex,-elbow,342-origin,joint);c.restore();
-   c.translate(0,length*depth);c.rotate(rest*(f-1));
-   c.drawImage(arm,0,(joint-1)*r,arm.width,arm.height-(joint-1)*r,origin-cx,-1,342-origin,arm.height/r-joint+1);
+   c.translate(0,length*depth);c.shadowColor='rgba(20,9,3,'+.57*f+')';c.rotate(rest*(f-1));c.scale(1-.12*f,1);
+   c.drawImage(arm,0,(joint-4)*r,arm.width,arm.height-(joint-4)*r,origin-cx,-4,342-origin,arm.height/r-joint+4);
    c.restore();
   }
   return c.canvas;
@@ -727,12 +767,20 @@ function fitMotion(canvas,source,look,slot,close=false,gesture=slot){
  const body=['bodySlim','bodyNormal','bodyBelly'].indexOf(look.body);
  const art=!!source.motionHands||source.width===1026;
  const left=art?[106,91,67][body]:[67,66,59][body];
- const hands=close?[175,170,195,261]:source.motionHands||[left,342-left,art?273:258,art?301:287];
+ const hands=close?[175,170,slot==='bracelet'?208:195,261]:source.motionHands||[left,342-left,art?273:258,art?301:287];
  const worn=k=>look[k]&&look[k]!=='none';
  const hide=close||worn('helmet')||worn('glasses')||[2,4,15].includes(Number(look.atelier?.split(',')[0]));
- const eyes=[hide?0:art?9.8:11.6,art?58:37];
+ // Negative eye spacing selects the aviator reflections instead of eyelids.
+ const eyes=[!close&&source.motionHands&&['aviatorGold','wayfarerBlack','tortoise','final_miami_glasses'].includes(look.glasses)?-1:hide?0:art?9.8:11.6,art?58:37];
  const side=!gesture||!worn(slot)||worn('gloves')?0:slot==='bracelet'||(slot==='ring'&&look.ring==='monthChampion')?-1:['watch','ring'].includes(slot)?1:0;
- const metals=['bracelet','watch','ring'].map(k=>+!!(worn(k)&&(!close||slot===k)));
+ const metals=['bracelet','watch','ring'].map(k=>{
+  if(close&&slot!==k)return 0;
+  let id=look[k];
+  if(k==='ring'&&look.villaJewels?.ring!=null)id=look.villaJewels.gold?'gold':'silver';
+  if(k==='bracelet'&&look.villaKit?.seriesBand!=null)id='gold';
+  if(!id||id==='none'||/bath_bracelet|garden_bracelet|fisherman_bracelet/.test(id))return 0;
+  return /gold|ruby|emerald|month|bronze|rose|royal|DayDate/i.test(id)?2:/silver|diamond|polaris/i.test(id)?3:1;
+ });
  const nod=['shoes','pants','belt'].includes(slot)?1:slot==='necklace' ? .55 : 0;
  const turn=['glasses','hair','hat','helmet'].includes(slot)?(slot==='glasses'?-1:1):0;
  const state={id:Symbol(),canvas,source,eyes,hands,metals:[...metals,+metals.some(Boolean)],side,nod,turn,tailor:['suit','body','outfits','gloves'].includes(slot),close};
@@ -946,8 +994,10 @@ function atelierSelection(){
  const index=list.findIndex(o=>o&&o.pieces.suit===draft.suit);
  if(index<0)return null;
  return ['hat','suit','pants','shoes'].map(field=>{
-  const matches=o=>o&&(o.pieces[field]||'none')===draft[field]&&(field!=='hat'||(o.pieces.glasses||'none')===draft.glasses);
-  const found=matches(list[index])?index:list.findIndex(matches);
+  const matches=o=>o&&(o.pieces[field]||'none')===draft[field];
+  // A bare head must not inherit the level of a different themed outfit.
+  const neutral=field==='hat'&&draft.hat==='none'?list.findIndex((o,i)=>i>=26&&matches(o)):-1;
+  const found=matches(list[index])?index:neutral>=0?neutral:list.findIndex(matches);
   return found<0?index:found;
  });
 }
@@ -1147,10 +1197,17 @@ function showCollection(ui){
    // Pan the whole composed frame. Coordinates are relative to the actual bitmap.
    const wrist=look.watch&&look.watch!=='none'&&look.gloves==='none';
    const x=art.motionHands?.[1]/342||({bodySlim:.80,bodyNormal:.81,bodyBelly:.84}[body]);
-   const lens=wrist?'scale(2.2) translateX('+((.5-x)*100)+'%)':index%2?'scale(1.55) translateY(18%)':'scale(1.75) translateY(-27%)';
-   const wide={transform:'none',opacity:1},zoom={transform:lens,opacity:1};
-   movie=cv.animate(reduce.matches?[wide,wide]:[{...wide,opacity:0}, {...wide,offset:.06},{...wide,offset:.22},zoom,{...zoom,offset:.67},{...wide,offset:.9},{...wide,opacity:0}],{duration:7000,easing:'ease-in-out',fill:'both'});
-   if(!reduce.matches)light=scene.animate([{filter:'brightness(1)'},{filter:'brightness(1.09)'},{filter:'brightness(1)'}],7000);
+   const target=wrist?[x,.518,2.18]:look.necklace!=='none'?[.5,.30,1.9]:
+    index%3===2?[.5,.79,1.64]:[.5,.26,1.68];
+   const [cx,cy,z]=target;
+   const view=k=>'scale('+k+') translate('+((.5-cx)*100)+'%,'+((.5-cy)*100)+'%)';
+   const wide={transform:'none',opacity:1},ease='cubic-bezier(.32,0,.19,1)';
+   movie=cv.animate(reduce.matches?[wide,wide]:[
+    {...wide,opacity:0},{...wide,offset:.06},{...wide,offset:.21,easing:ease},
+    {transform:view(z),offset:.47},{transform:view(z*1.035),offset:.68,easing:ease},
+    {...wide,offset:.91},{...wide,opacity:0}
+   ],{duration:7000,fill:'both'});
+   if(!reduce.matches)light=scene.animate([{filter:'brightness(1)'},{filter:'brightness(1.07) saturate(1.05)',offset:.47},{filter:'brightness(1)'}],7000);
    movie.onfinish=()=>{if(live()&&playing)move(1)};
    sync();
   }catch{
@@ -1243,8 +1300,9 @@ function closet(){
  if(camera)camera.commitLens=()=>{
   const old=camera.dataset.lens;camera.dataset.lens=focus;
   stage.dataset.focus=focus;
-  if(old&&old!==focus&&focus==='hand'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-   camera.animate([{scale:'.84',opacity:.8},{scale:'1',opacity:1}],{duration:320,easing:'ease-out'});
+  camera.reveal?.cancel();
+  if(focus!=='all'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   camera.reveal=camera.animate([{scale:old===focus?'.975':'.91',opacity:.86},{scale:'1',opacity:1}],{duration:460,easing:'cubic-bezier(.2,.7,.21,1)'});
  };
  function show(page){
   const panel=document.createElement('dialog');panel.className='ac-panel';panel.dataset.salon=notebook.room;
@@ -1354,7 +1412,7 @@ const signature=full&&frameKey(look);
 const saved=full&&self&&signature===frameKey(original);
 const load=()=>{const sourceReady=wardrobeSource.naturalWidth?Promise.resolve():new Promise((resolve,reject)=>{wardrobeSource.addEventListener('load',resolve,{once:true});wardrobeSource.addEventListener('error',reject,{once:true});});const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const image=G.loadHelmet(true,look.visor,true,look.helmet);if(image.naturalWidth)return resolve();image.addEventListener('load',resolve,{once:true});image.addEventListener('error',reject,{once:true});});return Promise.all([sourceReady,G.loadWardrobe({...look,detailBody:look.suit==='none'&&['hair','glasses','hat'].includes(kind),detailHand:['watch','ring','bracelet'].includes(kind)&&watchDetail}),helmetReady]);};
 const hit=full&&existingFrame(signature);
-const ready=hit?Promise.resolve(hit):saved?restoreOrRender(signature,load):load();
+const ready=hit?Promise.resolve(hit):saved&&!/Pendant|Bling|silverTag|spadeDiamond/.test(look.necklace)?restoreOrRender(signature,load):load();
 ready.then(result=>{if(!characterCanvas.isConnected||revision!==characterRevision)return;const detail=['watch','ring','bracelet'].includes(kind)&&watchDetail;
 // Compare the accepted frame only. Category navigation and stale decodes must not replay a gesture.
 const gesture=lastFitting&&(draft[kind]!==lastFitting[kind]?kind:
@@ -1534,7 +1592,7 @@ function render(){
   const candidate=next?next.join(','):'';
   draft.atelier=G.atelierIds({...draft,atelier:candidate})?candidate:'';
  }
- if(draft.atelier&&(draft.helmet!=='none'||draft.patch!=='none'))draft.atelier='';
+ if(draft.atelier&&draft.patch!=='none')draft.atelier='';
  if(renderedKind!==kind)watchDetail=!['suit','body','outfits'].includes(kind);if(!imported&&category==='car'&&stats.level<G.CAR_UNLOCK_LEVEL){root.innerHTML='<header class="garage-workshop__header"><h3>Машина · с '+G.CAR_UNLOCK_LEVEL+'-го уровня</h3><button data-garage-close aria-label="Закрыть">×</button></header><p>Пока доступны велосипед и самокат.</p>';return;}root._wardrobeFilterResize?.disconnect();const oldStage=root.querySelector('.garage-3d-stage'),oldCharacter=root.querySelector('.garage-character-photo');const panel=root.closest('.player-hall__section-panel'),panelY=panel?panel.scrollTop:0,options=root.querySelector('.garage-options'),categories=root.querySelector('.garage-categories'),optionsX=options&&renderedKind===kind?options.scrollLeft:0,categoriesX=categories?categories.scrollLeft:0,categoriesY=categories?categories.scrollTop:0,optionsY=options&&renderedKind===kind?options.scrollTop:0,roadmap=root.querySelector('.garage-progression'),roadmapOpen=!!(roadmap&&roadmap.open);const boardMode=section==='chips';renderedKind=kind;root.classList.toggle('garage-workshop--fitted',!boardMode);root.classList.toggle('garage-workshop--car',category==='car'&&!boardMode);root.classList.toggle('garage-workshop--wardrobe',category==='character'&&!boardMode);root.dataset.wardrobeFocus=['watch','ring','bracelet'].includes(kind)&&!watchDetail?kind+'-full':kind;root.innerHTML='<header class="garage-workshop__header">'+(category==='car'&&!boardMode&&window.pokerGarageMusicButtonHtml?window.pokerGarageMusicButtonHtml():'')+'<div><span>POKER21 · TWO ACES</span><h3>'+(boardMode?'Рекорды и цели':category==='character'?'Ваш персонаж':esc(imported?.title||'Апгрейд машины'))+'</h3></div>'+(self&&!boardMode?'<button type="button" data-garage-defaults title="Вернуть базовые настройки" aria-label="Вернуть базовые настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8 M4 4v6h6"/></svg></button>':'')+'<button data-garage-close aria-label="Закрыть настройки гаража">×</button></header>'+ (boardMode?board():'<div class="garage-customizer-layout" data-category="'+category+'">'+(category==='character'?'<div class="garage-character-stage"><canvas class="garage-character-photo" role="img" aria-label="Персонаж в выбранной одежде"></canvas><button type="button" class="garage-watch-back" data-watch-back>'+ (watchDetail?'← Весь персонаж':'↗ Увеличить') +'</button><nav class="garage-body-hotspots" aria-label="Быстрый выбор экипировки"><button type="button" data-kind="helmet">Шлемы <i></i></button><button type="button" data-kind="suit">Верх <i></i></button><button type="button" data-kind="pants">Низ <i></i></button><button type="button" data-kind="watch">Часы <i></i></button><button type="button" data-kind="shoes">Обувь <i></i></button></nav><p class="garage-orbit-hint">Примеряйте вещи и сохраняйте образ</p></div>':'<div class="garage-preview garage-preview--3d"><div class="garage-3d-stage" tabindex="0" aria-label="Повернуть машину перетаскиванием"></div><div class="garage-zoom" role="group" aria-label="Масштаб машины"><button type="button" data-car-zoom="out" aria-label="Уменьшить машину">−</button><button type="button" data-car-zoom="reset" aria-label="Исходный масштаб"><span data-car-zoom-value>100%</span></button><button type="button" data-car-zoom="in" aria-label="Увеличить машину">+</button></div><p class="garage-orbit-hint">Потяни, чтобы повернуть · ракурс сохранится</p></div>')+(category==='car'?familyMenu():wardrobeFamilyMenu())+'<nav class="garage-categories" aria-label="Что изменить"><small class="garage-categories-hint">Листайте меню вниз ↓</small>'+Object.entries(category==='character'?{hair:G.groups.hair,body:G.groups.body,suit:'Верх',pants:G.groups.pants,shoes:G.groups.shoes,helmet:G.groups.helmet,glasses:G.groups.glasses,carry:'В руку',necklace:'На шею',watch:G.groups.watch,ring:G.groups.ring,bracelet:G.groups.bracelet,gloves:G.groups.gloves,belt:G.groups.belt,outfits:'Готовые образы',hat:G.groups.hat,patch:G.groups.patch}:carMenu()).filter(([k])=>category!=='character'||wardrobeFamilies[wardrobeFamily()].kinds.includes(k)).map(([k,title])=>'<button data-kind="'+k+'" aria-pressed="'+(kind===k)+'">'+'<span class="garage-category-icon">'+upgradeIcon(k)+'</span><span>'+title+'</span>'+'</button>').join('')+'</nav></div>'+(kind==='helmet'?'<div class="garage-visor-tabs" role="group" aria-label="Положение визора">'+[['open','Открытый'],['closed','Закрытый']].map(([id,title])=>'<button type="button" data-visor="'+id+'" aria-pressed="'+(draft.visor===id)+'" '+(!self||draft.helmet==='none'?'disabled':'')+'>'+title+'</button>').join('')+'</div>':'')+(!imported&&kind==='glassTint'?'<div class="garage-tint-hint">'+(draft.windshield==='none'?'Сначала установите ветровое стекло, чтобы увидеть тонировку. <button type="button" data-kind="windshield">Выбрать стекло →</button>':'Тонировка применяется к выбранному ветровому стеклу.')+'</div>':'')+(kind==='plates'?'':'<nav class="garage-options-nav" aria-label="Листать вещи по уровням"><button type="button" data-options-scroll="prev" aria-label="Предыдущие вещи">←</button><span>Листайте вещи по уровням</span><button type="button" data-options-scroll="next" aria-label="Следующие вещи">→</button></nav><div class="garage-options">'+(!imported&&kind==='wheels'?'<article class="garage-option garage-wheel-color"><label>Цвет дисков <input type="color" data-wheel-color value="'+esc(G.wheelPaintColor(draft))+'" '+(!self?'disabled':'')+'></label><label>HEX <input data-wheel-hex value="'+esc(G.wheelPaintColor(draft))+'" maxlength="7" spellcheck="false" aria-label="Цвет дисков HEX" '+(!self?'disabled':'')+'></label><button type="button" data-wheel-color-reset '+(!self?'disabled':'')+'>Исходный цвет</button></article>':'')+(kind==='outfits'?[]:catalog).filter(i=>i.kind===kind&&(imported||G.compatiblePart(i.kind,i.id,draft))&&visibleChoice(i)).sort((a,b)=>(a.metric==='achievement'?Infinity:Number(a.target)||0)-(b.metric==='achievement'?Infinity:Number(b.target)||0)||Number(b.id==='none')-Number(a.id==='none')).map(i=>'<article class="garage-option '+(!i.unlocked?'garage-option--locked':'')+'"><button data-choice="'+i.key+'" '+(!self?'disabled':'')+' aria-pressed="'+(selected(i))+'"><span class="garage-option-art" style="--swatch:'+i.color+'">'+(i.kind==='helmet'&&i.id==='none'?'<span class="garage-option-none">Без шлема</span>':'<canvas width="512" height="512" data-option-art="'+i.key+'" data-shelf-art="'+i.kind+'" aria-hidden="true"></canvas>')+'<span class="garage-option-level" aria-label="'+(i.personalized?'Именной подарок':['achievement','honor'].includes(i.metric)?'За достижение':'Доступно с '+Math.max(1,Number(i.target)||0)+' уровня')+'">'+(!i.unlocked?'<span aria-hidden="true">🔒</span> ':'')+(i.personalized?'♠ Именной':['achievement','honor'].includes(i.metric)?(i.metric==='honor'?'За звание':'За ачивку'):Math.max(1,Number(i.target)||0)+' ур.')+'</span></span><strong>'+esc(i.title)+'</strong>'+'<small>'+(selected(i)?(i.unlocked?(installed(i)?'Установлено':'Примерка'):['achievement','honor'].includes(i.metric)?'🔒 Только примерка':'🔒 Примерка · '+i.target+' ур.'):i.unlocked?(i.target===0?'Бесплатно · примерить':'Примерить'):['achievement','honor'].includes(i.metric)?'🔒 За достижение':'🔒 '+i.target+' ур.')+'</small>'+(i.unlocked?'<small class="garage-option-availability">✓ Доступно · '+(['achievement','honor'].includes(i.metric)?'за достижение':i.target===0?'с первого уровня':'открыто на '+i.target+' уровне')+'</small>':'')+(!boardMode?'<span class="garage-option-action">'+(selected(i)?(installed(i)?'✓ Установлено':'✓ Примерка'):'Примерить')+'</span>':'')+'</button>'+(!i.unlocked?'<p>'+esc(i.condition)+' · можно примерить</p>'+(i.metric==='level'&&i.key===catalog.filter(x=>x.kind===kind&&!x.unlocked).sort((a,b)=>a.target-b.target)[0]?.key?'<progress aria-label="До открытия ближайшей вещи" value="'+Math.min(i.value,i.target)+'" max="'+i.target+'"></progress>':'')+'<button class="garage-target" data-target="'+i.key+'" '+(!self?'disabled':'')+'>'+(draft.target===i.key?'Цель выбрана':'Выбрать целью')+'</button>':'')+'</article>').join('')+'</div>')+(kind==='vinyl'&&draft.vinyl==='name'?'<label class="garage-patch-name">Слово на машине<input data-vinyl-text maxlength="16" autocomplete="off" spellcheck="false" placeholder="ТВОЁСЛОВО" value="'+esc(draft.vinylText)+'" '+(!self?'disabled':'')+'><small>Одно слово · 1–16 букв или цифр</small></label>':'')+((kind==='patch'&&draft.patch==='name'||kind==='necklace'&&draft.necklace==='nicknameBling')?'<label class="garage-patch-name">'+(kind==='necklace'?'Ник на кулоне':'Слово на нашивке')+'<input data-patch-text maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ВашНик" value="'+esc(draft.patchText)+'" '+(!self?'disabled':'')+'><small>Одно слово · 1–12 букв или цифр</small><small data-patch-count>'+Array.from(draft.patchText).length+' / 12</small></label>':'')+ (kind==='plates'?'<section class="garage-plate-editor" aria-label="Настройка номера машины"><div class="garage-number"><label>Номер машины<input data-plate-number maxlength="6" value="'+esc(draft.number)+'" '+(!self?'disabled':'')+' aria-label="Буква, три цифры, две буквы"></label><label>Регион<input data-plate-region inputmode="numeric" maxlength="3" value="'+esc(draft.region)+'" '+(!self?'disabled':'')+' aria-label="Регион, две или три цифры"></label><span>А123ВС · регион 54 или 154<br>Буквы: А В Е К М Н О Р С Т У Х</span></div><div class="garage-plate-check" data-plate-feedback aria-live="polite">'+plateFeedback()+'</div><details class="garage-plate-levels"><summary>Редкие номера · открываются по уровням</summary><p>12 — обычные и зеркальные номера (121)<br>20 — круглые сотни (200)<br>30 — три одинаковые буквы<br>50 — три одинаковые цифры (555)<br>75 — 001, 007, АМР, ЕКХ, СКР<br>100 — 777 с тремя одинаковыми буквами</p><small>Если совпало несколько условий, нужен самый высокий уровень. Обычные номера доступны вместе с машиной с 12-го уровня.</small></details></section>':''))+'<footer class="garage-workshop__footer"><p role="status" class="'+(/^(Снято из примерки|Нельзя|На кузове три места|🔒)/.test(notice)?'garage-notice--warning':'')+'">'+esc(notice||(!imported&&kind==='glassTint'&&draft.windshield==='none'?'Установите ветровое стекло, чтобы увидеть тонировку.':kind==='glasses'&&draft.helmet!=='none'&&draft.visor==='closed'?'Очки будут видны с открытым визором или без шлема.':self?(boardMode?'Выбери цель и следи за прогрессом.':''):'Коллекция владельца · только просмотр'))+'</p>'+(self?'<div>'+(category==='character'&&outfitBefore?'<button type="button" data-outfit-remove '+(pending?'disabled':'')+'>Снять образ</button>':'')+'<button data-reset '+(pending?'disabled':'')+'>Сбросить примерку</button><button class="garage-save" data-save '+(pending?'disabled':'')+'>'+(pending?'Сохраняем…':boardMode?'Сохранить цель':'Сохранить')+'</button></div>':'')+'</footer>'+(imported?'<small class="garage-model-credit">Модель <a href="https://sketchfab.com/3d-models/'+esc(imported.source[0])+'" target="_blank" rel="noopener noreferrer">'+esc(imported.source[1])+'</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></small>':'');if(category==='character'&&!boardMode){styleWardrobe();const visor=root.querySelector('.garage-visor-tabs'),menu=root.querySelector('.garage-categories');if(visor&&menu){if(draft.helmet==='none')visor.remove();else root.querySelector('.garage-character-stage').append(visor);}mountWardrobeFilter();const settings=document.createElement('div');settings.className='garage-wardrobe-settings';const list=root.querySelector('.garage-options');if(list){list.before(settings);for(const node of [...root.children])if(node.matches('.garage-visor-tabs,.garage-body-preview,.garage-subcategories,.garage-patch-name'))settings.append(node);if(!settings.children.length)settings.remove();}}const saveStatus=root.querySelector('.garage-workshop__footer [role="status"]'),orbitHint=root.querySelector('.garage-orbit-hint');if(saveStatus&&orbitHint&&!boardMode){const dirty=JSON.stringify(draft)!==JSON.stringify(original);saveStatus.classList.add('garage-orbit-hint','garage-save-status');saveStatus.setAttribute('aria-live','polite');saveStatus.textContent=pending?'Сохраняем…':saveStatus.textContent||(self?(dirty?'Есть несохранённые изменения':category==='character'?'Изменений нет':'Потяни, чтобы повернуть · изменений нет'):'Коллекция владельца · только просмотр');if(category==='character'&&['Изменений нет','Примерка · изменения ещё не сохранены','Есть несохранённые изменения'].includes(saveStatus.textContent))saveStatus.hidden=true;orbitHint.replaceWith(saveStatus);}const newStage=root.querySelector('.garage-3d-stage');if(oldStage&&newStage&&oldStage.classList.contains('garage-character-3d')===newStage.classList.contains('garage-character-3d'))newStage.replaceWith(oldStage);const nextCharacter=root.querySelector('.garage-character-photo');if(oldCharacter&&nextCharacter)nextCharacter.replaceWith(oldCharacter);const nextOptions=root.querySelector('.garage-options'),nextCategories=root.querySelector('.garage-categories'),nextRoadmap=root.querySelector('.garage-progression');if(nextRoadmap)nextRoadmap.open=roadmapOpen;if(nextOptions&&filterMode!=='archive'&&garage.grandSlam&&['ring','bracelet'].includes(kind)){
  const option=document.createElement('button')
  option.type='button';option.className='garage-save'
@@ -1575,5 +1633,5 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
    portrait.animate([{filter:'brightness(.76)'},{filter:'brightness(1.13)',offset:.52},{filter:'brightness(1)'}],{duration:1200,easing:'ease-out'});
   },{once:true});
  }
-}return;}if(b.dataset.choice){const i=catalog.find(i=>i.key===b.dataset.choice);if(i){if(i.kind==='badge'){if(i.id==='none')draft.badges=[];else if(draft.badges.includes(i.id))draft.badges=draft.badges.filter(id=>id!==i.id);else if(draft.badges.length<3)draft.badges=[...draft.badges,i.id];else{notice='На кузове три места. Снимите один значок, чтобы поставить другой.';if(!boardModeNow())window.alert(notice);render();return;}}else {if(i.kind==='chassis')draft=G.switchChassis(draft,i.id,chassisDrafts);else draft[i.kind]=i.id;if(['hat','suit','pants','shoes','glasses','helmet','patch'].includes(i.kind)){equipPrize(null);fitClothes()}if(i.kind==='hat'&&i.id!=='none')draft.helmet='none';if(i.kind==='helmet'&&i.id!=='none')draft.hat='none';}if(i.kind==='chassis')draft=G.fitChassisParts(draft);notice=i.unlocked?'Примерка · изменения ещё не сохранены':['achievement','honor'].includes(i.metric)?'🔒 '+G.groups[i.kind]+': '+i.title+' · '+i.condition+' · пока только примерка':'🔒 Откроется на уровне '+i.target+' · пока только примерка';render();}return;}if(b.dataset.target){draft.target=b.dataset.target;notice='Цель выбрана · сохраните настройки';render();return;}if(b.hasAttribute('data-garage-defaults')){const character=category==='character';if(!window.confirm('Вернуть '+(character?'персонажа':'машину')+' к базовым настройкам? Текущая примерка будет сброшена. Для применения нажмите «Сохранить».'))return;if(character){outfitBefore=null;equipPrize(null)}if(!character)for(const key of Object.keys(chassisDrafts))delete chassisDrafts[key];const base=G.normalize(G.defaults,stats),keys=character?['hair','body','hat','helmet','visor','suit','pants','shoes','glasses','watch','necklace','ring','bracelet','gloves','carry','belt','patch','patchText']:Object.values(carFamilies).flatMap(f=>f.kinds).filter(k=>k!=='plates').concat(['wheelColor','vinylText','badges','number','region']);for(const key of keys)draft[key]=base[key];notice='Базовые настройки восстановлены · нажмите «Сохранить»';render();return;}if(b.hasAttribute('data-reset')){if(category==='car')for(const key of Object.keys(chassisDrafts))delete chassisDrafts[key];draft={...original};outfitBefore=null;notice='Примерка сброшена';render();return;}if(b.hasAttribute('data-save')){if(category==='character'&&(!changed()||blocked()))return;const plateInfo=G.plateAvailability(draft.number,draft.region,stats.level);if(!imported&&category!=='character'&&!plateInfo.allowed){notice='Нельзя сохранить: '+plateInfo.message+' Сейчас доступен, например, '+plateInfo.example.number+' · '+plateInfo.example.region+'.';if(!boardModeNow())window.alert(notice);render();return;}const locked=catalog.filter(i=>!i.unlocked&&selected(i)&&(!importedKinds||importedKinds.includes(i.kind)&&i.id!==G.defaults[i.kind])&&(G.characterFields.includes(i.kind)===(category==='character')));if(locked.length){notice='Снято из примерки: '+locked.map(i=>(G.groups[i.kind]||i.kind)+': «'+i.title+'» — '+(['achievement','honor'].includes(i.metric)?i.condition:'нужен '+i.target+' уровень')).join('; ')+'. Остальные изменения оставлены. Нажмите «Сохранить» ещё раз.';for(const i of locked){if(i.kind==='badge')draft.badges=draft.badges.filter(id=>id!==i.id);else draft[i.kind]=original[i.kind];}if(!boardModeNow())window.alert(notice);render();return;}try{if(!imported)draft={...G.normalize(draft,stats,true),honorGear:draft.honorGear,villaKit:draft.villaKit};}catch(e){notice=e.message;if(!boardModeNow())window.alert(notice);render();return;}pending=true;render();try{const result=await onSave(importedKinds?Object.fromEntries(importedKinds.map(k=>[k,draft[k]])):{...draft,...(category==='character'&&prizeChanged()?{wardrobePrize:draft.villaKit?.outfit??null}:{})},category==='character'?'character':'vehicle');if(!root.isConnected||token!==sequence)return;outfitBefore=null;if(result?.loadout)delete original.villaKit;Object.assign(original,result&&result.loadout||draft);draft={...original};notice=boardModeNow()?'Цель сохранена':'Сохранено · образ обновлён';}catch(e){notice=e.message||'Не удалось сохранить. Попробуйте ещё раз.';if(!boardModeNow())window.alert(notice);}finally{pending=false;if(root.isConnected)render();}}});root.addEventListener('input',e=>{if(!self)return;if(e.target.matches('[data-wheel-color],[data-wheel-hex]')){draft.wheelColor=e.target.value.trim();const valid=/^#[0-9a-f]{6}$/i.test(draft.wheelColor);e.target.setAttribute('aria-invalid',String(!valid));const status=root.querySelector('[role="status"]');if(status)status.textContent=valid?'Цвет дисков изменён · сохраните настройки':'Введите HEX-код цвета: #AABBCC';if(valid){paint();const other=root.querySelector(e.target.matches('[data-wheel-color]')?'[data-wheel-hex]':'[data-wheel-color]');if(other)other.value=draft.wheelColor;}return;}if(e.target.matches('[data-vinyl-text]')){draft.vinylText=e.target.value;paint();const status=root.querySelector('[role="status"]');if(status)status.textContent=/^[\p{L}\p{N}]{1,16}$/u.test(draft.vinylText.trim())?'':'Введите одно слово: 1–16 букв или цифр';return;}if(e.target.matches('[data-patch-text]')){draft.patchText=e.target.value;const counter=root.querySelector('[data-patch-count]');if(counter)counter.textContent=Array.from(draft.patchText).length+' / 12';const valid=/^[\p{L}\p{N}]{1,12}$/u.test(draft.patchText.trim());e.target.setAttribute('aria-invalid',String(!valid));updateSave();paint();for(const c of root.querySelectorAll('[data-option-art="patch:name"]'))G.drawUpgradePreview(c,'patch',draft);for(const c of root.querySelectorAll('[data-option-art="necklace:nicknameBling"]'))G.paintWardrobePreview(c,'necklace',{...draft,necklace:'nicknameBling'});const status=root.querySelector('[role="status"]');if(status)status.textContent=valid?'Примерка · изменения ещё не сохранены':'Введите одно слово: 1–12 букв или цифр, без пробелов и символов';return;}if(e.target.matches('[data-plate-number]'))draft.number=e.target.value.toUpperCase();else if(e.target.matches('[data-plate-region]'))draft.region=e.target.value;else return;const info=G.plateAvailability(draft.number,draft.region,stats.level);const feedback=root.querySelector('[data-plate-feedback]');if(feedback)feedback.innerHTML=plateFeedback();notice='';const status=root.querySelector('[role="status"]');if(status)status.textContent=info.allowed?'Номер доступен · можно сохранить':info.message;if(info.allowed)paint();});render();};
+}return;}if(b.dataset.choice){const i=catalog.find(i=>i.key===b.dataset.choice);if(i){if(i.kind==='badge'){if(i.id==='none')draft.badges=[];else if(draft.badges.includes(i.id))draft.badges=draft.badges.filter(id=>id!==i.id);else if(draft.badges.length<3)draft.badges=[...draft.badges,i.id];else{notice='На кузове три места. Снимите один значок, чтобы поставить другой.';if(!boardModeNow())window.alert(notice);render();return;}}else {if(i.kind==='chassis')draft=G.switchChassis(draft,i.id,chassisDrafts);else draft[i.kind]=i.id;if(i.kind==='hat'&&i.id!=='none')draft.helmet='none';if(i.kind==='helmet'&&i.id!=='none')draft.hat='none';if(['hat','suit','pants','shoes','glasses','helmet','patch'].includes(i.kind)){equipPrize(null);fitClothes()}}if(i.kind==='chassis')draft=G.fitChassisParts(draft);notice=i.unlocked?'Примерка · изменения ещё не сохранены':['achievement','honor'].includes(i.metric)?'🔒 '+G.groups[i.kind]+': '+i.title+' · '+i.condition+' · пока только примерка':'🔒 Откроется на уровне '+i.target+' · пока только примерка';render();}return;}if(b.dataset.target){draft.target=b.dataset.target;notice='Цель выбрана · сохраните настройки';render();return;}if(b.hasAttribute('data-garage-defaults')){const character=category==='character';if(!window.confirm('Вернуть '+(character?'персонажа':'машину')+' к базовым настройкам? Текущая примерка будет сброшена. Для применения нажмите «Сохранить».'))return;if(character){outfitBefore=null;equipPrize(null)}if(!character)for(const key of Object.keys(chassisDrafts))delete chassisDrafts[key];const base=G.normalize(G.defaults,stats),keys=character?['hair','body','hat','helmet','visor','suit','pants','shoes','glasses','watch','necklace','ring','bracelet','gloves','carry','belt','patch','patchText']:Object.values(carFamilies).flatMap(f=>f.kinds).filter(k=>k!=='plates').concat(['wheelColor','vinylText','badges','number','region']);for(const key of keys)draft[key]=base[key];notice='Базовые настройки восстановлены · нажмите «Сохранить»';render();return;}if(b.hasAttribute('data-reset')){if(category==='car')for(const key of Object.keys(chassisDrafts))delete chassisDrafts[key];draft={...original};outfitBefore=null;notice='Примерка сброшена';render();return;}if(b.hasAttribute('data-save')){if(category==='character'&&(!changed()||blocked()))return;const plateInfo=G.plateAvailability(draft.number,draft.region,stats.level);if(!imported&&category!=='character'&&!plateInfo.allowed){notice='Нельзя сохранить: '+plateInfo.message+' Сейчас доступен, например, '+plateInfo.example.number+' · '+plateInfo.example.region+'.';if(!boardModeNow())window.alert(notice);render();return;}const locked=catalog.filter(i=>!i.unlocked&&selected(i)&&(!importedKinds||importedKinds.includes(i.kind)&&i.id!==G.defaults[i.kind])&&(G.characterFields.includes(i.kind)===(category==='character')));if(locked.length){notice='Снято из примерки: '+locked.map(i=>(G.groups[i.kind]||i.kind)+': «'+i.title+'» — '+(['achievement','honor'].includes(i.metric)?i.condition:'нужен '+i.target+' уровень')).join('; ')+'. Остальные изменения оставлены. Нажмите «Сохранить» ещё раз.';for(const i of locked){if(i.kind==='badge')draft.badges=draft.badges.filter(id=>id!==i.id);else draft[i.kind]=original[i.kind];}if(!boardModeNow())window.alert(notice);render();return;}try{if(!imported)draft={...G.normalize(draft,stats,true),honorGear:draft.honorGear,villaKit:draft.villaKit};}catch(e){notice=e.message;if(!boardModeNow())window.alert(notice);render();return;}pending=true;render();try{const result=await onSave(importedKinds?Object.fromEntries(importedKinds.map(k=>[k,draft[k]])):{...draft,...(category==='character'&&prizeChanged()?{wardrobePrize:draft.villaKit?.outfit??null}:{})},category==='character'?'character':'vehicle');if(!root.isConnected||token!==sequence)return;outfitBefore=null;if(result?.loadout)delete original.villaKit;Object.assign(original,result&&result.loadout||draft);draft={...original};notice=boardModeNow()?'Цель сохранена':'Сохранено · образ обновлён';}catch(e){notice=e.message||'Не удалось сохранить. Попробуйте ещё раз.';if(!boardModeNow())window.alert(notice);}finally{pending=false;if(root.isConnected)render();}}});root.addEventListener('input',e=>{if(!self)return;if(e.target.matches('[data-wheel-color],[data-wheel-hex]')){draft.wheelColor=e.target.value.trim();const valid=/^#[0-9a-f]{6}$/i.test(draft.wheelColor);e.target.setAttribute('aria-invalid',String(!valid));const status=root.querySelector('[role="status"]');if(status)status.textContent=valid?'Цвет дисков изменён · сохраните настройки':'Введите HEX-код цвета: #AABBCC';if(valid){paint();const other=root.querySelector(e.target.matches('[data-wheel-color]')?'[data-wheel-hex]':'[data-wheel-color]');if(other)other.value=draft.wheelColor;}return;}if(e.target.matches('[data-vinyl-text]')){draft.vinylText=e.target.value;paint();const status=root.querySelector('[role="status"]');if(status)status.textContent=/^[\p{L}\p{N}]{1,16}$/u.test(draft.vinylText.trim())?'':'Введите одно слово: 1–16 букв или цифр';return;}if(e.target.matches('[data-patch-text]')){draft.patchText=e.target.value;const counter=root.querySelector('[data-patch-count]');if(counter)counter.textContent=Array.from(draft.patchText).length+' / 12';const valid=/^[\p{L}\p{N}]{1,12}$/u.test(draft.patchText.trim());e.target.setAttribute('aria-invalid',String(!valid));updateSave();paint();for(const c of root.querySelectorAll('[data-option-art="patch:name"]'))G.drawUpgradePreview(c,'patch',draft);for(const c of root.querySelectorAll('[data-option-art="necklace:nicknameBling"]'))G.paintWardrobePreview(c,'necklace',{...draft,necklace:'nicknameBling'});const status=root.querySelector('[role="status"]');if(status)status.textContent=valid?'Примерка · изменения ещё не сохранены':'Введите одно слово: 1–12 букв или цифр, без пробелов и символов';return;}if(e.target.matches('[data-plate-number]'))draft.number=e.target.value.toUpperCase();else if(e.target.matches('[data-plate-region]'))draft.region=e.target.value;else return;const info=G.plateAvailability(draft.number,draft.region,stats.level);const feedback=root.querySelector('[data-plate-feedback]');if(feedback)feedback.innerHTML=plateFeedback();notice='';const status=root.querySelector('[role="status"]');if(status)status.textContent=info.allowed?'Номер доступен · можно сохранить':info.message;if(info.allowed)paint();});render();};
 })();

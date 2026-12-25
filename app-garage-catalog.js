@@ -667,7 +667,8 @@ function toneCloth(c,hex,strength){
  if(!hex)return;
  c.save();c.globalCompositeOperation='source-atop';c.fillStyle=hex;c.globalAlpha=strength;c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
 }
-function wardrobeSourceFor(kind,id){id=eveningCuts[id]||id;if(id==='clubQuiff')return 'summer-clubQuiff';if(kind==='shoes'&&id==='classic')id='ivoryLow';if(kind==='suit'&&fittedTankIds.has(id))return 'summer-'+id+'-fitted-v4';if(themedPieces.has(id)&&(kind==='gloves'||['outfit_bath_hat','outfit_garden_hat'].includes(id)))return 'summer-'+id+'-worn-v2';if(kind==='hat'&&id==='strawSun')return 'summer-strawSun-worn-v3';if(kind==='suit'&&refreshedTankPrints.has(id))return 'summer-'+id+'-print-v2';if(kind==='body')return 'summer-bodyBase'+({bodySlim:'Slim',bodyNormal:'Normal',bodyBelly:'Belly'}[id]||'Slim')+'-v4';if(kind==='hair'&&hairOverlayFits[id])return 'summer-'+id+'-hair-only-'+(newHairArt.has(id)?'v3':'v2');if(brandedPieces[id]?.[0]===kind)return 'brand-'+id;if(kind==='hair'&&id==='hairBald')return 'summer-shavedHead-v2';id=rewardFashionModels[kind]?.[id]||id;if(summerPieces[id]?.[0]===kind)return 'summer-'+id;const base=seasonalItems.get(kind+':'+id)?.base||id;if(['suit','pants','shoes','glasses','watch'].includes(kind)&&fashionRows[kind]?.some(row=>row[0]===base))return 'item-'+kind+'-'+base;return ['glasses','watch'].includes(kind)?'accessories':kind;}
+const castPendants=new Set(['goldPendant','acesPendant','spadeDiamond','crownPendant']);
+function wardrobeSourceFor(kind,id){if(kind==='necklace'&&castPendants.has(id))return 'summer-pendant-'+id;id=eveningCuts[id]||id;if(id==='clubQuiff')return 'summer-clubQuiff';if(kind==='shoes'&&id==='classic')id='ivoryLow';if(kind==='suit'&&fittedTankIds.has(id))return 'summer-'+id+'-fitted-v4';if(themedPieces.has(id)&&(kind==='gloves'||['outfit_bath_hat','outfit_garden_hat'].includes(id)))return 'summer-'+id+'-worn-v2';if(kind==='hat'&&id==='strawSun')return 'summer-strawSun-worn-v3';if(kind==='suit'&&refreshedTankPrints.has(id))return 'summer-'+id+'-print-v2';if(kind==='body')return 'summer-bodyBase'+({bodySlim:'Slim',bodyNormal:'Normal',bodyBelly:'Belly'}[id]||'Slim')+'-v4';if(kind==='hair'&&hairOverlayFits[id])return 'summer-'+id+'-hair-only-'+(newHairArt.has(id)?'v3':'v2');if(brandedPieces[id]?.[0]===kind)return 'brand-'+id;if(kind==='hair'&&id==='hairBald')return 'summer-shavedHead-v2';id=rewardFashionModels[kind]?.[id]||id;if(summerPieces[id]?.[0]===kind)return 'summer-'+id;const base=seasonalItems.get(kind+':'+id)?.base||id;if(['suit','pants','shoes','glasses','watch'].includes(kind)&&fashionRows[kind]?.some(row=>row[0]===base))return 'item-'+kind+'-'+base;return ['glasses','watch'].includes(kind)?'accessories':kind;}
 // Compact body textures retain the full 1024 x 1536 coordinate system.
 const compactHallArt=typeof window!=='undefined'&&window.innerWidth<=600&&(window.navigator?.maxTouchPoints>0||'ontouchstart' in window);
 function summerWardrobePath(name){
@@ -709,11 +710,12 @@ function wearSeriesJewelry(c,look,outfit){
    :outfit===7?{x:191,y:736,angle:.242,width:92}:metalAnchor(look,0)
   c.save()
   c.translate(wrist.x,wrist.y);c.rotate(wrist.angle)
-  const w=outfit===4?110:wrist.width*1.07,h=w*.46
+  const w=outfit===4?110:wrist.width*(outfit<0?.98:1.07),h=w*.46
   c.translate(0,outfit===4?20:outfit<0?-w*.146:0)
   const {e:x,f:y}=c.getTransform()
   c.canvas.bandCenter={x,y}
   c.shadowColor='#160b04bb';c.shadowBlur=4;c.shadowOffsetY=3
+  c.globalCompositeOperation="source-atop"
   c.drawImage(wristSurface(band),-w/2,-h*.58,w,h)
   c.restore()
  }
@@ -771,7 +773,7 @@ function drawGrandGear(c,look,fit){
  }
  if(gear.ring&&grandImages.ring){
   c.translate(fit.finger.x-22,fit.finger.y-4);c.rotate(fit.finger.angle)
-  drawWornRing(c,grandImages.ring,fit.finger.width*.77)
+  wearSignet(c,grandImages.ring,fit.finger.width*.77)
  }
  c.restore()
 }
@@ -1224,30 +1226,91 @@ function drawPalm(c,img,f,id){
 }
 // Map flat artwork to the visible half of the wrist. The dial stays circular.
 const wrappedMetal=new WeakMap();
-function wristSurface(art,watch=false,row=-1,offsetDial=false){
+// Coordinates in the original watch plates, before wrapping the bracelet.
+function finishDial(c,id){
+ const smart=id==='smartBlack',bath=id==='outfit_bath_watch';
+ if(!smart&&!bath&&id!=='bronzePilot')return;
+ c.save();
+ if(smart){
+  c.translate(394,152);c.rotate(.115);
+  c.textAlign='center';c.textBaseline='middle';
+  c.font='bold 77px Arial';c.fillStyle='#f6fbff';c.fillText('10:08',0,-8);
+  c.fillStyle='#6be4bd';c.font='bold 26px Arial';c.fillText('POKER 21',0,55);
+ }else{
+  if(bath){c.translate(115,193);c.scale(.76,.83)}
+  else{c.translate(403,165);c.transform(1.02,.17,.08,1.1,0,0)}
+  const g=c.createRadialGradient(-39,-58,6,0,0,122);
+  g.addColorStop(0,bath?'#fff5dc':'#39342f');g.addColorStop(1,bath?'#ddc9a6':'#171615');
+  c.fillStyle=g;c.beginPath();c.arc(0,0,121,0,Math.PI*2);c.fill();
+  c.fillStyle=bath?'#342016':'#ffe1b5';c.textAlign='center';c.textBaseline='middle';c.font='bold 24px Arial';
+  for(let i=0;i<=(bath?25:59);i++){
+   const a=bath?(i/25-.5)*Math.PI*1.25:i*Math.PI/30;
+   c.save();c.rotate(a);c.fillRect(-1.5,-117,3,i%5?5:12);c.restore();
+   if(!(i%5))c.fillText(bath?i*4:i/5||12,86*Math.sin(a),-86*Math.cos(a));
+  }
+  if(bath)c.fillText('°C',0,66);
+  c.lineCap='round';
+  for(const [a,len,width] of bath?[[.8,94,5]]:[[-.96,56,8],[1.05,78,6],[3.62,104,2]]){
+   c.strokeStyle=bath?'#bb3020':c.fillStyle;c.lineWidth=width;
+   c.beginPath();c.moveTo(0,0);c.lineTo(len*Math.sin(a),-len*Math.cos(a));c.stroke();
+  }
+  c.beginPath();c.arc(0,0,7,0,Math.PI*2);c.fill();
+ }
+ c.restore();
+}
+function wristSurface(art,watch=false,row=-1,offsetDial=false,id){
+
  let cache=wrappedMetal.get(art);
  if(!cache){cache=new Map();wrappedMetal.set(art,cache)}
- const key=watch+':'+row+':'+offsetDial;
+ const key=watch+':'+row+':'+offsetDial+':'+id;
  if(cache.has(key))return cache.get(key);
- const cv=document.createElement('canvas'),w=cv.width=420,h=cv.height=watch?294:150;
+ const cv=document.createElement('canvas'),w=cv.width=watch?art.width:Math.min(768,art.width),h=cv.height=watch?art.height:Math.min(360,row<0?art.height:300);
  const c=cv.getContext('2d'),y=row<0?0:row,ah=row<0?art.height:300,aw=row<0?art.width:1254;
  for(let x=0;x<w;x++){
-  const u=(x+.5)/w*2-1,t=u*u,edge=watch?Math.max(0,(Math.abs(u)-.54)/.46)**2:t;
+  // Keep the dial or central ornament on one sampling grid. Only wrap the outer links.
+  if(x===Math.ceil(w*.23)){
+   const span=w-2*x;
+   c.drawImage(art,(x/w+(offsetDial?.085:0))*aw,y,span*aw/w,ah,x,h*(watch?.045:.10),span,h*(watch?.94:.81));
+   x+=span-1;continue;
+  }
+  const u=(x+.5)/w*2-1,t=u*u,edge=Math.max(0,(Math.abs(u)-.54)/.46)**2;
   // The fitted dial is at 63% of the plate. Shift the case intact,
   // absorbing the offset in the links on either side.
   const shift=offsetDial ? .085*Math.min(1,(1-Math.abs(u))/.4):0;
-  const sx=((1+u*(1-.12*(1-t)*(watch?edge:1)))*.5+shift)*aw;
+  const sx=((1+u*(1-.12*(1-t)*edge))*.5+shift)*aw;
   c.drawImage(art,Math.max(0,sx-aw/w*.55),y,aw/w*1.12,ah,x,h*(watch?.045:.10)*(1-edge),1.1,h*(watch?.94:.81)*(1-.13*edge));
  }
  c.globalCompositeOperation='source-atop';
  const light=c.createLinearGradient(0,0,w,0);
  ['#160c08e3','#36190c42','#fffce547','#fff7db00','#29140b22','#d5ecff2b','#200d0996','#130906ea'].forEach((v,i)=>light.addColorStop([0,.12,.26,.4,.6,.77,.91,1][i],v));
  c.fillStyle=light;c.fillRect(0,0,w,h);
+ {
+  if(watch){c.save();c.translate(offsetDial?-.085*w:0,.045*h);c.scale(1,.94);finishDial(c,id);c.restore()}
+  const pixels=c.getImageData(0,0,w,h),d=pixels.data,src=d.slice(),stride=w*4;
+  for(let y=2;y<h-2;y++)for(let x=Math.floor(w*.14);x<w*.86;x++){
+   const i=y*stride+x*4;
+   if(d[i+3]<255)continue;
+   const v=src[i+1],k=i+1;
+   const contrast=v-(src[k-8]+src[k+8]+src[k-2*stride]+src[k+2*stride])*.25;
+   const lift=Math.max(-14,Math.min(14,contrast*.52))*Math.min(1,(.36-Math.abs(x/w-.5))*15);
+   for(let j=i;j<i+3;j++)d[j]+=lift;
+  }
+  c.putImageData(pixels,0,0);
+ }
  cache.set(key,cv);return cv;
+}
+// The glove cuff sits above the skin crease. Keep the hand and finger
+// anchors intact for rings, carried props and the pose controller.
+function cuffFit(f,look,top){
+ if(!look.gloves||look.gloves==='none')return f;
+ const width=({outfit_bath_gloves:1.32,outfit_space_gloves:1.39,outfit_garden_gloves:1.33,outfit_enduro_gloves:1.3,outfit_fisherman_gloves:1.25})[look.gloves]||1;
+ const wrist=266-([10,43,84].includes(top)?2:0);
+ return {...f,wrist,sx:f.sx*width,sy:f.sy*width};
 }
 function metalAnchor(look,side,ring=false){
  const frame=look.atelier&&!hasVillaOutfit(look)&&atelierFrames.get(atelierKey(look));
- const f=frame?.canvas?palmFit(frame.bodyIndex,side,frame.arms[side],frame.top):standingPalm(look.body,side);
+ let f=frame?.canvas?palmFit(frame.bodyIndex,side,frame.arms[side],frame.top):standingPalm(look.body,side);
+ if(frame?.canvas&&!ring)f=cuffFit(f,look,frame.top);
  const x=frame?.canvas?1024/342:1,y=frame?.canvas?1536/522:1;
  return {x:x*(f.center+(ring?f.dir*19*f.sx:0)),y:y*(f.wrist+(ring?187:12)*f.sy),
   width:x*f.sx*(ring?43:151),angle:f.dir*(ring?.17:.115)};
@@ -1267,12 +1330,30 @@ function wearMetal(c,look,side,f){
    c.shadowColor='#210d05db';c.shadowBlur=6*scale;c.shadowOffsetY=6*scale;
    if(watch){
     const h=Math.min(143,174*art.height/art.width);
-    if(fittedDial)c.drawImage(wristSurface(art,true,-1,true),-69,-h*.55,146,h);
+    if(look.watch==='outfit_bath_watch'){
+     c.save();c.rotate(-Math.PI/2);
+     c.beginPath();c.roundRect(-29,-73,58,146,14);c.clip();
+     for(const y of [-73,25])c.drawImage(art,100,331,108,76,-29,y,58,48);
+     const shade=c.createLinearGradient(0,-73,0,73);
+     shade.addColorStop(0,'#2a0f06cd');shade.addColorStop(.5,'#fff0');shade.addColorStop(1,'#2a0f06cd');
+     c.shadowColor='transparent';c.fillStyle=shade;c.fillRect(-29,-73,58,146);c.restore();
+     c.translate(-48,-81);c.scale(.42,.405);
+     c.beginPath();c.ellipse(115,193,111,125,0,0,Math.PI*2);c.clip();
+     c.shadowColor='transparent';c.drawImage(art,0,0);finishDial(c,look.watch);
+    }else if(fittedDial)c.drawImage(wristSurface(art,true,-1,true,look.watch),-69,-h*.55,146,h);
     else c.drawImage(wristSurface(art,true),-81,-h*.55,162,h);
    }else{
+    c.globalCompositeOperation='source-atop';
     const h=Math.min(118,168*art.height/art.width),tex=wristSurface(front||art);
-    if(front)c.drawImage(tex,-78,-h*.65,156,h);
-    else c.drawImage(tex,0,tex.height*.46,tex.width,tex.height*.54,-77,-h*.34,154,h*.72);
+    if(front){
+     c.beginPath();c.roundRect(-74,-h*.6,148,h*.96,Math.min(11,h*.16));c.clip();
+     c.drawImage(tex,-76,-h*.65,152,h);
+    }
+    else{
+     const start=look.bracelet.startsWith('outfit_')?.43:.47;
+     c.beginPath();c.roundRect(-74,-h*.34,148,h*.72,Math.min(13,h*.21));c.clip();
+     c.drawImage(tex,0,tex.height*start,tex.width,tex.height*(1-start),-74,-h*.34,148,h*.72);
+    }
    }
    c.restore();
   }
@@ -1282,14 +1363,18 @@ function wearMetal(c,look,side,f){
   const ring=stone?.naturalWidth?stone:ringArt(look.ring);
   if(ring){
    const champ=look.ring==='monthChampion';
-   c.translate(f.dir*19,187);c.rotate(.17*f.dir);
+   c.translate(f.dir*19,187);c.rotate(.17*f.dir);c.scale(.87,.87);
    c.shadowColor='#1c0903ee';c.shadowOffsetX=1.6*scale;c.shadowBlur=4*scale;c.shadowOffsetY=4*scale;
    const gold=/gold|ruby|emerald|month/i.test(look.ring);
    const metal=c.createLinearGradient(-22,0,22,0);
    (gold?['#512d11','#e9ad43','#fff2ab','#b27322','#41240d']:['#292321','#aba39c','#fffefa','#989699','#312720']).forEach((v,i)=>metal.addColorStop(i/4,v));
-   c.fillStyle=metal;c.beginPath();c.roundRect(-22,-11,44,21,6);c.fill();
+   c.fillStyle=metal;c.beginPath();c.roundRect(-20,-10,40,20,7);c.fill();
    c.shadowBlur=2*scale;c.shadowOffsetY=2*scale;
-   c.drawImage(ring,-26,champ?-26:-23,champ?53:47,champ?50:45);
+   if(champ){
+    c.beginPath();c.moveTo(-24,-26);c.lineTo(24,-26);c.lineTo(24,14);
+    c.bezierCurveTo(8,19,-9,7,-24,8);c.closePath();c.clip();
+    c.drawImage(ring,-30,-24,59,48);
+   }else c.drawImage(ring,-26,-23,47,45);
    c.shadowColor='transparent';c.strokeStyle='#fff9e887';c.lineWidth=1.1;
    c.beginPath();c.moveTo(-17,-9);c.quadraticCurveTo(-13,-12,-8,-11);c.stroke();
   }
@@ -1331,11 +1416,28 @@ function lightAtelierTop(c,b,id){
  key.addColorStop(.24,'rgba(255,244,227,'+gloss+')');
  key.addColorStop(1,'rgba(255,244,227,0)');
  c.fillStyle=key;c.fillRect(0,108,342,146);
+ const sheen=c.createLinearGradient(94,142,250,169);
+ sheen.addColorStop(0,'#0000');sheen.addColorStop(.26,'#ffe9c9');sheen.addColorStop(.51,'#0000');
+ sheen.addColorStop(.89,'#a4c7ed');sheen.addColorStop(1,'#0000');
+ c.globalAlpha=gloss;c.fillStyle=sheen;c.fillRect(0,87,342,164);
  c.restore();
 }
 function atelierFloor(c,b,legs){
  const span=Math.abs(legs[1][5]-legs[0][5]);
  c.save();c.globalCompositeOperation='destination-over';
+ // Measure each contact point on the opaque sole, excluding the existing soft shadow.
+ const w=c.canvas.width,h=c.canvas.height,strip=120;
+ const pixels=c.getImageData(0,h-strip,w,strip).data;
+ for(let side=0;side<2;side++){
+  for(let y=strip-1;y>=0;y--){
+   let sum=0,count=0;
+   for(let x=side*w/2;x<(side+1)*w/2;x++)if(pixels[(y*w+x)*4+3]>192){sum+=x;count++}
+   if(count<12)continue;
+   const sole=(h-strip+y)*522/h;
+   atelierLight(c,sum/count*342/w,sole+.55,Math.max(19,count*210/w),3.7,studioShade,.64);
+   break;
+  }
+ }
  atelierLight(c,179,505,span*.55+51,12+b,studioShade,.29);
  atelierLight(c,196,499,span*.56+62,14+b,studioShade,.16,-.042);
  c.restore();
@@ -1344,6 +1446,18 @@ function atelierFloor(c,b,legs){
 // Some old plates contain fingers from the original pose inside the hem.
 // Recover continuous folds from the same material below the former hand.
 function finishAtelierHem(cv,id,b){
+ if(id===1){
+  // The sleeve mask stops above the jacket tails. Keep the dark fabric,
+  // feathering the remaining studio pixels only at the two side edges.
+  const c=cv.getContext('2d'),w=cv.width,y=184*3;
+  const cut=c.getImageData(0,y,w,36*3),d=cut.data;
+  for(let i=0;i<d.length;i+=4){
+   const x=Math.abs(i/4%w-w/2),row=Math.floor(i/4/w);
+   if(x<[34,46,62][b]*3||x>(row<46?[50,64,80]:[62,74,89])[b]*3)continue;
+   d[i+3]*=Math.min(1,Math.max(0,(86-d[i+1])/40));
+  }
+  c.putImageData(cut,0,y);return;
+ }
  if(id===14){
   const c=cv.getContext('2d'),s=cv.width/342;
   c.save();c.scale(s,s);
@@ -1534,7 +1648,7 @@ function fitLegs(hi,original,region,b){
 }
 // Small vertical breaks in a single trouser leg or shoe, in plate coordinates.
 const repairedPlates=new WeakMap();
-function mendPlate(source,x0,x1,y0,y1,gap){
+function mendPlate(source,x0,x1,y0,y1,gap,model){
  if(repairedPlates.has(source))return repairedPlates.get(source);
  const cv=document.createElement('canvas'),w=cv.width=source.width,h=cv.height=source.height;
  const c=cv.getContext('2d');c.drawImage(source,0,0);
@@ -1545,9 +1659,9 @@ function mendPlate(source,x0,x1,y0,y1,gap){
   for(const sign of [-1,1]){
    for(let x=w/2;x>0&&x<w;x+=sign){
     let solid=0;
-    for(let y=0;y<Math.min(h,115);y++)if(d[(y*w+x)*4+3]>155)solid++;
+    for(let y=h-162;y<h-47;y++)if(d[(y*w+x)*4+3]>155)solid++;
     if(solid>=25)break;
-    for(let y=0;y<Math.min(h,87);y++)d[(y*w+x)*4+3]=0;
+    for(let y=h-162;y<h-75;y++)d[(y*w+x)*4+3]=0;
    }
   }
  }
@@ -1567,13 +1681,19 @@ function mendPlate(source,x0,x1,y0,y1,gap){
    last=y;
   }
  }
- c.putImageData(im,0,0);repairedPlates.set(source,cv);return cv;
+ c.putImageData(im,0,0);
+ // Outline the two welts in the original 1026px sneaker plate.
+ if(model===84||model===7){
+  c.globalCompositeOperation='destination-in';
+  c.fill(new Path2D(model===7?'M253 0H780V73L762 88L764 116H659L623 76H403L350 117H254V98L257 94L254 81L268 62H253Z':'M246 0H422L392 54L363 94L354 117H247ZM645 0H800V116H693L665 90L646 75Z'));
+ }
+ repairedPlates.set(source,cv);return cv;
 }
 // Some narrow cuts lose half a trainer. Fit the intact pair of the same
 // model to the original ankle centres without changing the saved outfit.
 function shoePlateBody(id,b){
  // Only the wide cut has two intact sneaker soles.
- if([14,32,83].includes(id))return 2;
+ if([7,14,32,83,84].includes(id))return 2;
  return !b&&[27,30,36,45,49,60,63,64,67,71,74].includes(id)?1:b;
 }
 // The intact trainer plate includes a strip of the donor ankle and floor.
@@ -1605,29 +1725,52 @@ function drawClubTrainers(ctx,shoes,b,foot,centers){
 // A combined outfit must not carry over the previous jacket, shoe tongue
 // or floor. Work on a private plate so returning to the original is lossless.
 const mixedHems=new WeakMap();
-function mixedLegs(source,id,b,waist,ankle,top,changeTop,changeFeet){
- const key=4*b+Number(changeTop)+2*Number(changeFeet);
+function mixedLegs(source,id,b,waist,ankle,top,changeTop,changeFeet,highRise){
+ const key=4*b+Number(changeTop)+2*Number(changeFeet)+(highRise?12:0);
  const cached=mixedHems.get(source);
  if(cached?.[key])return cached[key];
  const cv=document.createElement('canvas'),w=cv.width=720,h=cv.height=(ankle-top)*3;
  const c=cv.getContext('2d',{willReadFrequently:true});
  const shorts=[15,57,58,59,60,61,62,63,64,65,66,68,69,70].includes(id);
- const cut=changeFeet?(shorts?18:id===9?26:id===8?11:id===14?8:id===10?11:0):0;
+ // Some leg plates include laces, a boot shaft or the original tongue.
+ // Crop those only for replacement footwear, before measuring both cuffs.
+ const cut=changeFeet?(shorts?18:({
+  8:11,9:26,10:11,14:8,28:36,30:7,31:14,34:11,35:14,37:8,43:9,
+  44:16,45:9,47:24,51:6,53:8,71:12,72:16,77:7,83:6,84:16
+ })[id]||0):0;
  const start=changeTop?Math.min(waist-top+12,id===86?101:63)*3:0;
  if(id===3){
   // The original robe has an empty leg plate. Its separate silk trousers
   // are the same inventory item used in the ordinary wardrobe.
   const width=[153,184,218][b]*3;
-  c.drawImage(source,(w-width)/2,(waist-top-17)*3,width,h-(waist-top-17)*3);
+  const x=(w-width)/2,y=(waist-top-17)*3;
+  if(highRise){
+   // Move the seam below the hips while keeping the ankles fixed.
+   const split=source.height*.20,front=(h-y)*.34;
+   c.drawImage(source,0,0,source.width,split,x,y,width,front+1);
+   c.drawImage(source,0,split,source.width,source.height-split,x,y+front,width,h-y-front);
+  }else c.drawImage(source,x,y,width,h-y);
  }else{
   c.drawImage(source,0,start,source.width,source.height-start-cut*3,
    0,changeTop?Math.max(0,waist-top-22)*3:0,w,h-(changeTop?Math.max(0,waist-top-22)*3:0));
  }
- if(changeTop&&id!==3){
+ if(id!==3){
   // Fill the vertical split that was hidden by the old hem, only above the crotch.
   const y=Math.max(0,waist-top-22)*3;
-  const depth=id===86?176:165;
+  // A replacement jacket can end above the original belt. Keep the
+  // inseam below the hips even when the new hem sits high.
+  const depth=changeTop?222:192;
   const im=c.getImageData(0,y,w,depth),d=im.data;
+  if(id===49&&b<2)for(let y=0;y<depth;y++){
+   // Exclude the grey matte from the centre seam before bridging the split.
+   for(let x=323;x<397;x++){
+    const p=(y*w+x)*4;
+    if(Math.abs(x-360)<30||d[p]-d[p+2]<20)d[p+3]=0;
+   }
+  }
+  if(changeTop&&id===4)for(let i=0;i<depth*w*4;i+=4){
+   if(Math.abs(i/4%w-360)<28&&d[i]>45)d[i]=d[i+1]=d[i+2]=19;
+  }
   for(let row=0;row<depth;row++){
    const pixel=x=>(row*w+x)*4;
    // The centre seam can be off-axis. Bridge only gaps between two
@@ -1652,13 +1795,20 @@ function mixedLegs(source,id,b,waist,ankle,top,changeTop,changeFeet){
     l=r;
    }
   }
-  c.putImageData(im,0,y);
-  if(id===49&&b===0){
-   // Remove the strips of studio backdrop left between the two chinos.
-   c.save();c.globalCompositeOperation='destination-out';c.beginPath();
-   c.moveTo(348,y+99);c.lineTo(375,y+226);c.lineTo(332,y+226);
-   c.closePath();c.fill();c.restore();
+  // Rebuild the dark notch left by the old fly from nearby weave.
+  // Fade into the original folds before the legs separate.
+  if(changeTop&&([1,4,84].includes(id)||id===49&&b<2)){
+   for(let row=0;row<depth;row++)for(let dx=-50;dx<=50;dx++){
+    const p=(row*w+360+dx)*4;
+    const q=(row*w+360+(dx<0?-1:1)*(76-Math.floor(Math.abs(dx)/2)))*4;
+    if(d[q+3]<220||d[p+3]<180)continue;
+    const blend=Math.min(1,(50-Math.abs(dx))/20,(depth-row)/45);
+    const relief=.97-.21*Math.exp(-Math.abs(dx)/6);
+    for(let k=0;k<3;k++)d[p+k]+=(d[q+k]*relief-d[p+k])*blend;
+   }
   }
+  c.putImageData(im,0,y);
+
  }
  // Measure the actual cuffs after mirroring, trimming and rescaling.
  const band=c.getImageData(0,h-24,w,18).data;
@@ -1698,7 +1848,7 @@ const openHems={
 };
 const closedHems={
  15:[201,205,214],32:[180,184,199],36:[173,176,197],38:[177,182,199],
- 48:[170,180,197],49:[172,178,197],55:[176,181,201],72:[179,187,201],
+ 48:[170,180,197],49:[173,177,198],55:[176,181,201],72:[179,187,201],
  73:[190,193,201],83:[182,187,199]
 };
 function clipNewHem(ctx,id,b){
@@ -1715,7 +1865,7 @@ function clipNewHem(ctx,id,b){
   ctx.lineTo(171+half,395);ctx.lineTo(171-half,395);
   ctx.lineTo(171-half,65+tail);ctx.lineTo(171-flare,65+tail);
  }else{
-  const arch=[4,6,14][b];
+  const arch=(id===49?[13,19,16]:[4,6,14])[b];
   ctx.moveTo(171-half,65+low-arch);
   ctx.quadraticCurveTo(171,65+low+arch,171+half,65+low-arch);
   ctx.lineTo(171+half,340);ctx.lineTo(171-half,340);
@@ -1724,8 +1874,8 @@ function clipNewHem(ctx,id,b){
 }
 function composeAtelier(canvas,rows,ids,b,layers){
  const [head,original,lower,footwear,hands,face]=layers;
- let shoes=[6,8,9,10,13,14,15,27,30,31,32,34,35,36,37,39,41,43,44,45,46,47,49,52,54,55,58,60,61,62,63,64,65,66,67,68,71,74,76,77,78,79,83,86].includes(ids[3])
-  ?mendPlate(footwear,62,280,0,[8,9,86].includes(ids[3])?footwear.height/3-9:39,[8,9,86].includes(ids[3])?29:ids[3]===10?22:16):footwear;
+ let shoes=[0,1,2,6,7,8,9,10,12,13,14,15,27,30,31,32,34,35,36,37,39,41,43,44,45,46,47,49,52,54,55,58,60,61,62,63,64,65,66,67,68,71,74,76,77,78,79,81,83,84].includes(ids[3])
+  ?mendPlate(footwear,62,280,0,[8,9].includes(ids[3])?footwear.height/3-9:39,[8,9].includes(ids[3])?29:ids[3]===10?22:[0,1,2,7,12,81,84].includes(ids[3])?0:16,ids[3]):footwear;
  let pants=ids[2]===10?gardenLegs(lower):fitLegs(lower,layers[9],legRepair(ids[2],b),b);
  if([12,43,86].includes(ids[2]))pants=mendPlate(pants,140,225,106,220,22);
  const shirt=dressSleeves(original,ids[1],b,false,rows[ids[1]][2][b][0]);
@@ -1737,23 +1887,36 @@ function composeAtelier(canvas,rows,ids,b,layers){
  // Each cuff and shoe uses the measured centre of its own silhouette.
  const leg=rows[ids[2]][2][b][3],boot=rows[ids[3]][2][b][3];
  const mixed=ids[2]!==ids[3],covered=ids[1]===3;
- const changeTop=ids[1]!==ids[2];
+ const changeTop=ids[1]!==ids[2]||[1,49].includes(ids[1])||
+  (b<2&&(ids[1]===27||ids[1]===10&&!mixed));
  const newHem=openHems[ids[1]]?.[0][b]??closedHems[ids[1]]?.[b];
- const start=changeTop?(newHem?65+newHem:Math.min(waist-9,279)):waist;
- const fit=!covered&&(mixed||changeTop)?mixedLegs(pants,ids[2],b,oldWaist,ankle,top,changeTop,mixed):null;
+ const hem=changeTop?(newHem?65+newHem:Math.min(waist-9,279)):waist;
+ // Silk has its own complete waistband. Keep the embroidered button
+ // at its original aspect ratio instead of stretching it into a stripe.
+ const start=changeTop&&ids[2]!==3?Math.max(hem,249+4*b):hem;
+ // Narrow centre cutouts also show through when only the hat changes.
+ const mendWaist=[6,8,37].includes(ids[2])||(b===0?[55,57,73,84].includes(ids[2]):b===2&&ids[2]===32);
+ const fit=!covered&&(mixed||changeTop||mendWaist)?mixedLegs(pants,ids[2],b,oldWaist,ankle,top,changeTop,mixed,ids[2]===3&&hem<230):null;
  if(fit)pants=fit.cv;
  const centers=leg.map((v,j)=>fit?.centers[j]??v[5]);
  const slippers=!covered&&ids[3]===3;
- if(mixed&&!slippers)shoes=separateShoes(shoes);
+ if(mixed&&!slippers&&ids[3]!==86)shoes=separateShoes(shoes);
  // The golf shoe has a recessed opening on the full figure.
  const trim=mixed?([0,1,2,5,7,13,26,41,48].includes(ids[3])?13:
   [6,10,11,12,27,29,32,33,36,38,39,42,49,52,54,67,73,74,78,79,80,81,82,86].includes(ids[3])?10:0):0;
  const overlap=trim?trim+3:6;
- const end=slippers?foot+9:ids[2]===32&&ids[3]===32?foot+11:
+ const end=slippers?foot+9:!mixed&&ids[2]===10&&changeTop?foot+13:ids[2]===32&&ids[3]===32?foot+11:
   mixed?foot+Math.max(overlap,...leg.map((v,j)=>v[7]+boot[j][8]+5)):
   foot+(ids[2]===11&&b===2?2:0);
  const trainers=ids[3]===14&&!covered;
- if(slippers){
+ if(ids[3]===86){
+  // Use the intact felt and rubber boots. The coat plate has holes in both toes.
+  const w=[33,38,44][b];
+  for(let side=0;side<2;side++){
+   const h=w*2*shoes.height/shoes.width;
+   ctx.drawImage(shoes,side*shoes.width/2,0,shoes.width/2,shoes.height,(covered?boot[side][6]:centers[side])-w/2,504-h,w,h);
+  }
+ }else if(slippers){
   const w=[33,38,44][b];
   for(let side=0;side<2;side++){
    const x=centers[side];
@@ -1767,7 +1930,7 @@ function composeAtelier(canvas,rows,ids,b,layers){
   const delta=mixed&&!covered?centers[side]-boot[side][6]:0;
   const scale=shoes.width/342;
   const inset=ids[3]===14?5:ids[3]===3?Math.max(0,foot-460):0;
-  const widthRatio=ids[3]===32?[.66,.79,1][b]:[14,83].includes(ids[3])?[.79,.86,1][b]:1;
+  const widthRatio=ids[3]===32?[.66,.79,1][b]:[7,14,83,84].includes(ids[3])?[.79,.86,1][b]:1;
   const x=side*171+delta+offset+(boot[side][6]-offset-side*171)*(1-widthRatio);
   // Discard the original trouser stubs above the clogs and pink trainers.
   const crop=mixed&&!covered?trim:ids[3]===10?8:ids[3]===32?9:0;
@@ -1778,10 +1941,19 @@ function composeAtelier(canvas,rows,ids,b,layers){
   ctx.drawImage(shirt,144*3,367*3,54*3,30*3,144,433,54,37);
  }
  if(!covered){
+  if(changeTop&&start-hem>9){
+   // Continue the waistband behind an open jacket without pulling the
+   // knee and crotch landmarks up with the crop at the front.
+   const band=(oldWaist-top)*3;
+   const half=[38,48,66][b];
+   ctx.save();ctx.beginPath();ctx.rect(171-half,hem-6,half*2,start-hem+9);ctx.clip();
+   ctx.drawImage(pants,0,Math.max(0,band-66),720,30,51,hem-6,240,start-hem-5);
+   ctx.restore();
+  }
   ctx.save();ctx.translate(0,start);ctx.scale(1,(end-start)/(ankle-oldWaist));
   if(changeTop){
    // Hide the square cut of an unrelated waistband above the new hem.
-   const half=[38,48,62][b];
+   const half=(ids[1]===49?[36,46,74]:[38,48,62])[b];
    ctx.beginPath();ctx.moveTo(171-half,-15);ctx.lineTo(171+half,-15);
    ctx.lineTo(171+half+13,13);ctx.lineTo(171+half+32,66);ctx.lineTo(310,350);
    ctx.lineTo(32,350);ctx.lineTo(139-half,66);ctx.lineTo(158-half,13);
@@ -1814,12 +1986,18 @@ function composeAtelier(canvas,rows,ids,b,layers){
   ctx.restore();
  }
 
- ctx.save();if(changeTop)clipNewHem(ctx,ids[1],b);
+ // The embroidered jacket already has a curved edge in finishAtelierHem.
+ ctx.save();if(changeTop&&ids[1]!==27)clipNewHem(ctx,ids[1],b);
  ctx.save();ctx.globalCompositeOperation='source-atop';ctx.shadowColor='#301e123f';
  ctx.shadowBlur=canvas.width/102;ctx.shadowOffsetX=canvas.width/510;ctx.shadowOffsetY=canvas.height/246;
  ctx.drawImage(shirt,0,65,342,original.height);ctx.restore();
  ctx.drawImage(shirt,0,65,342,original.height);ctx.restore();
 
+ if(covered&&[10,32].includes(ids[3])){
+  // Extend only the last folds over the recessed opening. The upper
+  // robe and the natural colour of its original hem stay unchanged.
+  ctx.drawImage(shirt,0,350*3,shirt.width,65*3,0,415,342,74);
+ }
  if(trainers)drawClubTrainers(ctx,shoes,b,foot,mixed?centers:null);
  lightAtelierTop(ctx,b,ids[1]);
  atelierFloor(ctx,b,leg);
@@ -1858,7 +2036,7 @@ function atelierIds(v){
  if(ids.join(',')!==v.atelier)return null;
  return ids.every((id,i)=>{
   const o=atelierRecipes[id],field=['hat','suit','pants','shoes'][i];
-  return o&&(o.pieces[field]||'none')===v[field]&&(i!==0||(o.pieces.glasses||'none')===v.glasses);
+  return o&&(o.pieces[field]||'none')===v[field];
  })?ids:null;
 }
 const atelierFrames=new Map();
@@ -1920,6 +2098,10 @@ function loadAtelier(v){
  const frame={};
  if(!atelierTable)atelierTable=fetch(base+'catalog.json').then(r=>r.json()).catch(e=>{atelierTable=null;throw e});
  const parts=[[ids[0],0],[ids[1],5],[ids[2],lowerLayer(ids[2])],[ids[3],7]].map(([i,s])=>{
+  if(s===7&&i===86){
+   const boots=wardrobeImage('summer-valenki');
+   return boots.decode().then(()=>boots);
+  }
   if(s===7&&i===3&&ids[1]!==3){
    const slippers=wardrobeImage('summer-final_emir_shoes');
    return slippers.decode().then(()=>slippers);
@@ -1989,7 +2171,7 @@ function wearAtelier(c,look,frame){
   const hat=fashionArt('hat',look.hat);
   if(hat){
    const [w,h,y]=headFit;
-   c.save();c.shadowColor='#170c0680';c.shadowBlur=5;c.shadowOffsetY=3;
+   c.save();c.shadowColor='#170c0696';c.shadowBlur=7;c.shadowOffsetY=5;
    if(headId===8){
     // The enduro product photo includes a black insert in the visor.
     c.beginPath();c.rect(110,0,124,120);
@@ -1997,31 +2179,50 @@ function wearAtelier(c,look,frame){
     c.lineTo(198,69);c.lineTo(188,65);c.lineTo(181,65);
     c.lineTo(166,72);c.lineTo(149,66);c.closePath();c.clip('evenodd');
    }
+   if(h<55){
+    c.save();c.shadowColor='transparent';c.globalCompositeOperation='source-atop';
+    atelierLight(c,171,y+h-1,31,6,studioShade,.21);
+    c.restore();
+   }
    c.drawImage(hat,171-w/2,y,w,h);c.restore();
   }
  }
  // Use the entire selected frame, including the bridge, instead of donor eye patches.
- if([2,3,4,5,7,10,12,15].includes(headId)){
+ if(look.glasses!=='none'&&look.hat!=='outfit_space_hat'&&(look.helmet==='none'||look.visor!=='closed')){
   const glasses=fashionArt('glasses',look.glasses);
   if(glasses){
    const ratio=Math.min(48/glasses.width,18/glasses.height);
    const w=glasses.width*ratio,h=glasses.height*ratio;
    c.save();c.shadowColor='#170c0680';c.shadowBlur=3;c.shadowOffsetY=2;
-   c.drawImage(glasses,172-w/2,58-h/2,w,h);c.restore();
+   spectacle(c,glasses,172-w/2,58-h/2,w,h);c.restore();
+  }
+ }
+ if(look.helmet&&look.helmet!=='none'){
+  const shell=helmetArt(true,look,true);
+  if(shell?.naturalWidth){
+   c.save();c.shadowColor='#10080380';c.shadowBlur=6;c.shadowOffsetY=4;
+   c.drawImage(shell,117,look.helmet==='club'?2:6,108,108);c.restore();
   }
  }
  // Paint the grip below the live fingers. A fixed notch leaves a hole
  // whenever palm size or pose changes.
- if(look.carry!=='none'&&look.carry!=='spadeCane'){
+ if(look.carry!=='none'){
   const grip=metalAnchor(look,0,true);
-  const reach=look.carry==='clubCase'||look.carry==='chipCase'?180:120;
+  // The rotated case extends 177 + 4 + 254*sin(.025) pixels left of
+  // the grip. Leave room for antialiasing and the contact shadow.
+  const reach=look.carry==='chipCase'?194:look.carry==='clubCase'?180:look.carry==='havana'?150:120;
   const scale=Math.min(1,(grip.x-4)/reach);
   c.save();c.scale(1/scaleX,1/scaleY);
-  c.translate(grip.x*(1-scale),0);c.scale(scale,1);
+  c.translate(grip.x*(1-scale),grip.y*(1-scale));c.scale(scale,scale);
   paintCarry(c,look,1,1,{...grip,underPalm:true});c.restore();
  }
  for(const side of [0,1]){
   const f=palmFit(frame.bodyIndex,side,arms[side],frame.top);
+  // Cover small transparent notches between the sleeve and the live wrist.
+  // Paint behind the fabric so its cuff edge and highlights stay intact.
+  c.save();c.globalCompositeOperation='destination-over';
+  c.beginPath();c.rect(f.center-61*f.sx,243,122*f.sx,33);c.clip();
+  relaxedHand(c,blendedPalm(palmImage),f);c.restore();
   const glove=look.gloves!=='none'&&fashionArt('gloves',look.gloves);
   if(glove){
    const part=footwearFit(glove)[side],s=460*f.sy/part.height;
@@ -2029,17 +2230,17 @@ function wearAtelier(c,look,frame){
    const overlap=[10,43,84].includes(frame.top)?9:6;
    c.save();c.shadowColor='#190b0680';c.shadowBlur=4;c.shadowOffsetY=4;c.drawImage(glove,part.left,part.top,part.width,part.height,f.center-(part.ankle-part.left)*s,262-overlap,part.width*s,part.height*s+overlap);c.restore();
   }else drawPalm(c,palmImage,f,frame.top);
-  wearMetal(c,look,side,f);
+  wearMetal(c,look,side,cuffFit(f,look,frame.top));
  }
  c.restore();
- if(look.carry==='spadeCane')paintCarry(c,look,1,1,metalAnchor(look,0,true));
+
 
 }
 
 // Use the original weave at display resolution only in the wrist close-up.
 function wristFabric(c,zoom,id){
  if(!tailoringData||bareWrist(id))return;
- const height=Math.min(c.canvas.height,Math.floor((263*1536/522-zoom.y+132)*840/264));
+ const height=Math.min(c.canvas.height,Math.floor(c.canvas.height/2+(263*1536/522-zoom.y)*c.getTransform().d));
  if(height<=0)return;
  const kind=sleeveKind(id),swatch=(kind%3)*320+Math.floor(kind/3)*480*960;
  const cloth=c.getImageData(0,0,c.canvas.width,height),d=cloth.data;
@@ -2056,6 +2257,33 @@ function wristFabric(c,zoom,id){
  }
  c.putImageData(cloth,0,0);
 }
+// Belt centres on garments with built-in buckles, in portrait pixels.
+const atelierBelts={
+ 6:[688,699,769],8:[664,665,726],12:[677,681,704],
+ 31:[574,577,576],37:[704,706,784],43:[578,579,592],49:[681,693,769]
+};
+function wearAtelierBelt(c,id,frame){
+ const art=beltArt(id);
+ if(!art)return;
+ const b=frame.bodyIndex,top=frame.top,champion=id==='yearChampion';
+ const y=atelierBelts[top]?.[b]??(top===3?650:top===9?716:[726,737,775][b]);
+ // Measure the opaque panel at the buckle. Never span the gaps to the arms.
+ if(!frame.beltWidth){
+  const line=frame.canvas.getContext('2d').getImageData(0,y,1024,1).data;
+  let r=[137,171,254][b];
+  for(let i=72;i<r;i++){
+   if(line[(512-i)*4+3]<120||line[(512+i)*4+3]<120){r=i;break}
+  }
+  frame.beltWidth=2*r;
+ }
+ const native=atelierBelts[top];
+ const width=native?[253,320,500][b]:frame.beltWidth;
+ const dx=top===49?[-10,-4,0][b]:top===37?[-13,-6,9][b]:top===8?[-11,-8,4][b]:0;
+ c.save();c.translate(dx,y);
+ if(native&&!champion)c.scale(1,Math.max(1,(top===6||top===37?65:53)/(width*.15)));
+ fittedBelt(c,art,width,-width*.075-(b===2?9:5),champion,b===2);
+ c.restore();
+}
 function atelierArt(v,zoom){
  if(!v?.atelier||hasVillaOutfit(v)||!atelierIds(v))return;
  const key=atelierKey(v),frame=requestedFrame(v);
@@ -2068,9 +2296,9 @@ function atelierArt(v,zoom){
  // invalidates a hit after eviction or a change of the underlying artwork.
  const signature=!zoom&&body?.naturalWidth&&JSON.stringify([characterFields.map(k=>v[k]),v.ownerNickname,v.giftKeys,v.villaJewels,v.villaKit,v.honorGear,v.outfitCups]);
  if(signature&&lastAtelierPortrait?.base===base&&lastAtelierPortrait.signature===signature)return lastAtelierPortrait.canvas;
- const cv=document.createElement('canvas');cv.width=zoom?660:1024;cv.height=zoom?840:1536;
+ const cv=document.createElement('canvas');cv.width=zoom?880:1024;cv.height=zoom?1120:1536;
  const c=cv.getContext('2d');
- if(zoom){c.scale(660/208,840/264);c.translate(104-zoom.x,132-zoom.y)}
+ if(zoom){c.translate(cv.width/2,cv.height/2);c.scale(zoom.factor*cv.width/208,zoom.factor*cv.height/264);c.translate(-zoom.x,-zoom.y)}
  c.imageSmoothingQuality='high';c.drawImage(base,0,0,1024,1536);
  if(zoom)wristFabric(c,zoom,frame.top);
  const look=applyVillaLook({...defaults,...v});
@@ -2079,8 +2307,9 @@ function atelierArt(v,zoom){
   const wide=v.body==='bodyBelly';
   const scale=wide?1.04:v.body==='bodySlim'?.78:.86;
   c.translate(512*(1-scale),66);c.scale(scale,1);
-  paintAccessories(c,body,{...look,gloves:'none',watch:'none',bracelet:'none',ring:'none'},true,1);
+  paintAccessories(c,body,{...look,belt:'none',gloves:'none',watch:'none',bracelet:'none',ring:'none'},true,1);
   c.restore();
+  if(look.belt&&look.belt!=='none')wearAtelierBelt(c,look.belt,frame);
   wearAtelier(c,look,atelierFrames.get(atelierKey(v)));
   paintVillaJewels(c,look,true,1536,1024);
 
@@ -2090,7 +2319,7 @@ function atelierArt(v,zoom){
    c.save();c.translate(0,37);wearPrizes(c,look.villaKit,-1);c.restore();
    if(look.villaKit.watch===8&&insignia?.naturalWidth){
     const p=metalAnchor(look,1);
-    c.save();c.translate(p.x,p.y);c.rotate(p.angle);
+    c.save();c.translate(p.x,p.y-p.width*.13);c.rotate(p.angle);
     c.drawImage(insignia,628,726,626,386,-p.width/2,-p.width*.3,p.width,p.width*.6);c.restore();
    }
   }
@@ -2115,7 +2344,7 @@ function loadWardrobe(look){
  const separate=!atelier&&!hasVillaOutfit(look);
  const bareHands=!look?.gloves||look.gloves==='none';
  const needsFabric=!look||look.suit!=='none';
- return Promise.all([atelier?null:loadWholeHead(),separate&&bareHands?loadPalm():null,separate&&needsFabric?prepareSleeves():null,atelier,loadSeriesJewelry(look?.villaKit),loadGrandGear(look),loadWardrobeLayers(look)])
+ return Promise.all([atelier&&look.helmet&&look.helmet!=='none'?helmetArt(true,look,true).decode():null,atelier?null:loadWholeHead(),separate&&bareHands?loadPalm():null,separate&&needsFabric?prepareSleeves():null,atelier,loadSeriesJewelry(look?.villaKit),loadGrandGear(look),loadWardrobeLayers(look)])
 }
 function loadWardrobeLayers(look){
  if(hasVillaOutfit(look)){
@@ -2138,16 +2367,35 @@ function necklaceArt(id,nickname){if(id==='clubScarf')return fashionArt('necklac
  x.drawImage(image,image.width*spec.left,image.height*spec.top,image.width*spec.width,image.height*spec.height,256-w/2,300,w,h);
  wardrobeCrops.set(key,canvas);return canvas;
  }
- const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),col=item('necklace',id).color,large=['acesPendant','spadeDiamond','crownPendant','poker21Pendant','nicknameBling'].includes(id);
+ const c=document.createElement('canvas');c.width=c.height=512;let x=c.getContext('2d');const col=item('necklace',id).color,large=['acesPendant','spadeDiamond','crownPendant','poker21Pendant','nicknameBling'].includes(id);
  const metal=x.createLinearGradient(0,210,0,460);for(const [t,v] of [[0,'#fff6d2'],[.22,col],[.48,'#735523'],[.62,col],[.8,'#fff7da'],[1,'#8c6a32']])metal.addColorStop(t,v);
  // Continue the side links up behind the neck; keep the chest arc and pendants fixed.
- x.lineCap='round';for(let n=0;n<84;n++){const a=n*Math.PI/83,px=256-Math.cos(a)*181,py=-45+Math.sin(a)*350;x.save();x.translate(px,py);x.rotate(-a);x.shadowColor='#0009';x.shadowBlur=4;x.shadowOffsetY=3;if(id==='blackBeads'||id==='pearl'){const g=x.createRadialGradient(-3,-4,1,0,0,11);g.addColorStop(0,'#fff');g.addColorStop(.35,col);g.addColorStop(1,id==='pearl'?'#a39881':'#121519');x.fillStyle=g;x.beginPath();x.arc(0,0,10,0,Math.PI*2);x.fill();}else{x.strokeStyle='#453a2c';x.lineWidth=large?11:8;x.beginPath();x.ellipse(0,0,large?13:10,n%2?5:8,0,0,Math.PI*2);x.stroke();x.shadowBlur=0;x.strokeStyle=col;x.lineWidth=large?7:5;x.stroke();x.strokeStyle='#fff9';x.lineWidth=1.7;x.stroke();}x.restore();}
+ const beads=id==='blackBeads'||id==='pearl';
+ // Equal arc length keeps the links interlocked along the sides and bottom.
+ const count=beads?83:large?47:61,arc=[0];
+ for(let i=1;i<=180;i++){
+  const t=(i-.5)*Math.PI/180;
+  arc.push(arc[i-1]+Math.hypot(181*Math.sin(t),350*Math.cos(t)));
+ }
+ x.lineCap='round';for(let n=0;n<=count;n++){const a=arc.findIndex(v=>v>=arc[180]*(n/count))*Math.PI/180,px=256-Math.cos(a)*181,py=-45+Math.sin(a)*350;x.save();x.translate(px,py);x.rotate(Math.atan2(350*Math.cos(a),181*Math.sin(a)));x.shadowColor='#0009';x.shadowBlur=4;x.shadowOffsetY=3;if(id==='blackBeads'||id==='pearl'){const g=x.createRadialGradient(-3,-4,1,0,0,11);g.addColorStop(0,'#fff');g.addColorStop(.35,col);g.addColorStop(1,id==='pearl'?'#a39881':'#121519');x.fillStyle=g;x.beginPath();x.arc(0,0,10,0,Math.PI*2);x.fill();}else{x.strokeStyle='#453a2c';x.lineWidth=large?11:8;x.beginPath();x.ellipse(0,0,large?13:10,n%2?5:8,0,0,Math.PI*2);x.stroke();x.shadowBlur=0;x.strokeStyle=col;x.lineWidth=large?7:5;x.stroke();const edge=x.createLinearGradient(-7,-6,5,8);
+ ['#fff',col,'#351f1555','#fff9'].forEach((v,i)=>edge.addColorStop(i/3,v));
+ x.strokeStyle=edge;x.lineWidth=3;x.stroke();}x.restore();}
  if(!['silverChain','goldChain','blackBeads','pearl'].includes(id)){
+ c.links=document.createElement('canvas');c.links.width=c.links.height=512;
+ c.links.getContext('2d').drawImage(c,0,0);
+ c.charm=document.createElement('canvas');c.charm.width=c.charm.height=512;
+ x=c.charm.getContext('2d');
  x.shadowColor='#000b';x.shadowBlur=9;x.shadowOffsetY=6;x.strokeStyle=col;x.lineWidth=8;x.beginPath();x.ellipse(256,312,9,15,0,0,Math.PI*2);x.stroke();x.fillStyle=metal;x.strokeStyle='#fff0bf';x.lineWidth=3;
  if(id==='nicknameBling'||id==='poker21Pendant'){x.beginPath();x.roundRect(id==='nicknameBling'?65:115,330,id==='nicknameBling'?382:282,104,20);x.fill();x.stroke();x.shadowBlur=0;x.fillStyle='#242728';x.beginPath();x.roundRect(id==='nicknameBling'?76:126,341,id==='nicknameBling'?360:260,82,13);x.fill();x.textAlign='center';x.textBaseline='middle';x.font='900 53px Arial';x.strokeStyle=col;x.lineWidth=5;x.strokeText(id==='nicknameBling'?(nickname||'ВАШ НИК'):'POKER21',256,385,id==='nicknameBling'?338:238);x.fillStyle='#f4fbff';x.fillText(id==='nicknameBling'?(nickname||'ВАШ НИК'):'POKER21',256,385,id==='nicknameBling'?338:238);
  }else if(id==='silverTag'){x.beginPath();x.roundRect(211,330,90,125,13);x.fill();x.stroke();x.fillStyle='#65727a';x.font='bold 32px Arial';x.textAlign='center';x.fillText('21',256,403);
- }else{x.textAlign='center';x.textBaseline='middle';x.font=id==='acesPendant'?'bold 94px Georgia':'120px Georgia';const symbol=id==='spadeDiamond'?'♠':id==='crownPendant'?'♛':id==='acesPendant'?'A♠':'♦';x.strokeText(symbol,256,387,200);x.fillText(symbol,256,387,200);}
- x.shadowBlur=0;x.shadowOffsetY=0; if(large){for(let n=0;n<19;n++){const a=n*Math.PI*2/19,px=256+Math.cos(a)*(id==='nicknameBling'?174:78),py=382+Math.sin(a)*39;x.fillStyle=n%3?'#fff':'#a4cadc';x.beginPath();x.arc(px,py,2.5,0,Math.PI*2);x.fill();}for(const [px,py] of [[190,353],[305,413]]){x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.moveTo(px-7,py);x.lineTo(px+7,py);x.moveTo(px,py-7);x.lineTo(px,py+7);x.stroke();}}
+ }else if(castPendants.has(id)){
+  const photo=wardrobeImage('summer-pendant-'+id);
+  if(photo?.naturalWidth){
+   const h=id==='goldPendant'?144:166,w=h*photo.naturalWidth/photo.naturalHeight;
+   x.drawImage(photo,256-w/2,310,w,h);
+  }
+ }
+ c.getContext('2d').drawImage(c.charm,0,0);
  }return c;
 }
 function ringArt(id){
@@ -2845,9 +3093,14 @@ function paintDetailedHands(c,image,look,standing,detailScale,cuffs){
  }
  c.restore();
 }
+function spectacle(c,art,x,y,w,h){
+ // Preserve the clear lens openings and give only the frame a lower edge.
+ c.save();c.globalAlpha=.46;c.filter='brightness(.45)';c.drawImage(art,x,y+h*.035,w,h);c.restore();
+ c.drawImage(art,x,y,w,h);
+}
 function paintCharacterGlasses(c,image,look,standing,detailScale=1){
 c.save();c.scale(c.canvas.width/(standing?1024:1179),image.naturalHeight*detailScale/(standing?1536:1334));
-const glasses=fashionArt('glasses',look.glasses);if(glasses&&look.hat!=='outfit_space_hat'&&(look.helmet==='none'||look.visor!=='closed')){c.save();const enduroGoggles=standing&&look.hat==='outfit_enduro_hat'&&look.glasses==='outfit_enduro_glasses';c.translate(standing?(enduroGoggles?512:518):399,standing?(enduroGoggles?95:123):127);if(!standing)c.rotate(-.22);const frameWidth={final_miami_glasses:220,final_emir_glasses:222,sportMirror:207,aviatorGold:211,wayfarerBlack:212,roundGold:193,rimlessSilver:207,tortoise:209,ovalBlack:200,browline:211}[look.glasses]||180,scale=enduroGoggles?Math.min(280/glasses.width,145/glasses.height):Math.min(frameWidth/glasses.width,77/glasses.height)*.88,w=glasses.width*scale,h=glasses.height*scale;c.shadowColor='#160b0699';c.shadowBlur=3;c.shadowOffsetY=3;c.drawImage(glasses,-w/2,-h/2,w,h);c.restore();}c.restore();
+const glasses=fashionArt('glasses',look.glasses);if(glasses&&look.hat!=='outfit_space_hat'&&(look.helmet==='none'||look.visor!=='closed')){c.save();const enduroGoggles=standing&&look.hat==='outfit_enduro_hat'&&look.glasses==='outfit_enduro_glasses';c.translate(standing?(enduroGoggles?512:518):399,standing?(enduroGoggles?95:123):127);if(!standing)c.rotate(-.22);const frameWidth={final_miami_glasses:220,final_emir_glasses:222,sportMirror:207,aviatorGold:211,wayfarerBlack:212,roundGold:193,rimlessSilver:207,tortoise:209,ovalBlack:200,browline:211}[look.glasses]||180,scale=enduroGoggles?Math.min(280/glasses.width,145/glasses.height):Math.min(frameWidth/glasses.width,77/glasses.height)*.88,w=glasses.width*scale,h=glasses.height*scale;c.shadowColor='#160b0699';c.shadowBlur=3;c.shadowOffsetY=3;spectacle(c,glasses,-w/2,-h/2,w,h);c.restore();}c.restore();
 }
 // Wrap the strap around the waist but preserve the front plate and engraving.
 function fittedBelt(c,art,width,y,champion,belly){
@@ -2897,7 +3150,25 @@ paintFittedRing(c,photo,fit,look.ring,width,height);
 c.shadowColor='#160b08a0';c.shadowBlur=1.4;c.shadowOffsetY=1.1;c.strokeStyle=band;c.lineWidth=3;c.beginPath();c.moveTo(-9,-1);c.bezierCurveTo(-11,4,-6,7,0,7);c.bezierCurveTo(6,7,10,4,9,0);c.stroke();c.shadowBlur=.6;c.shadowOffsetY=.6;
 // The setting is a foreshortened face, not a miniature catalogue ring.
 c.drawImage(art,64,35,130,115,-16,-16,32,28);c.shadowBlur=0;
-c.strokeStyle=silver?'#e9f2f780':'#ffe6aa80';c.lineWidth=.45;c.beginPath();c.moveTo(-8,2);c.quadraticCurveTo(-3,7,5,5);c.stroke();c.restore();}}}if(look.necklace!=='none'){const art=necklaceArt(look.necklace,look.patchText||look.ownerNickname);c.save();if(standing){const worn=document.createElement('canvas');worn.width=1024;worn.height=1536;const nx=worn.getContext('2d');const nw=(look.body==='bodySlim'?.94:look.body==='bodyBelly'?1.09:1)*(look.necklace==='clubScarf'?296:themedPieces.has(look.necklace)&&!['enduro','garden','fisherman'].includes(themedPieces.get(look.necklace).outfit)?155:230);nx.shadowColor='#130b08ce';nx.shadowBlur=6;nx.shadowOffsetX=3;nx.shadowOffsetY=7;nx.drawImage(art,512-nw/2,look.necklace==='clubScarf'?217:263,nw,look.necklace==='clubScarf'?368:nw);nx.globalCompositeOperation='source-atop';const relief=nx.createLinearGradient(512-nw/2,0,512+nw/2,0);['#1b0807a0','#fff3c822','#fff0de00','#1d0e0877'].forEach((col,i)=>relief.addColorStop(i/3,col));nx.fillStyle=relief;nx.fillRect(0,0,1024,1536);nx.shadowBlur=0;nx.shadowColor='transparent';nx.shadowOffsetX=0;nx.shadowOffsetY=0;nx.globalCompositeOperation='destination-out';nx.beginPath();nx.moveTo(375,0);nx.lineTo(644,0);nx.lineTo(654,180);nx.bezierCurveTo(642,224,610,247,544,296);nx.quadraticCurveTo(514,310,484,295);nx.bezierCurveTo(443,277,385,220,370,183);nx.closePath();nx.fill();nx.globalCompositeOperation='destination-in';const fade=nx.createLinearGradient(0,264,0,300);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');nx.fillStyle=fade;nx.fillRect(0,0,1024,1536);c.drawImage(worn,0,0);}else{c.translate(490,322);c.rotate(-.18);c.drawImage(art,-87,-35,174,174);}c.restore();}c.restore();}
+c.strokeStyle=silver?'#e9f2f780':'#ffe6aa80';c.lineWidth=.45;c.beginPath();c.moveTo(-8,2);c.quadraticCurveTo(-3,7,5,5);c.stroke();c.restore();}}}if(look.necklace!=='none'){const art=necklaceArt(look.necklace,look.patchText||look.ownerNickname);c.save();if(standing){const worn=document.createElement('canvas');worn.width=1024;worn.height=1536;const nx=worn.getContext('2d');const nw=(look.body==='bodySlim'?.94:look.body==='bodyBelly'?1.09:1)*(look.necklace==='clubScarf'?296:themedPieces.has(look.necklace)&&!['enduro','garden','fisherman'].includes(themedPieces.get(look.necklace).outfit)?155:230);nx.shadowColor='#130b08ce';nx.shadowBlur=6;nx.shadowOffsetX=3;nx.shadowOffsetY=7;const swing=art.links&&look.atelier&&c.canvas.width===1024&&!look.villaKit?.chain;nx.drawImage(swing?art.links:art,512-nw/2,look.necklace==='clubScarf'?217:263,nw,look.necklace==='clubScarf'?368:nw);nx.globalCompositeOperation='source-atop';const relief=nx.createLinearGradient(512-nw/2,0,512+nw/2,0);['#1b0807a0','#fff3c822','#fff0de00','#1d0e0877'].forEach((col,i)=>relief.addColorStop(i/3,col));nx.fillStyle=relief;nx.fillRect(0,0,1024,1536);nx.shadowBlur=0;nx.shadowColor='transparent';nx.shadowOffsetX=0;nx.shadowOffsetY=0;nx.globalCompositeOperation='destination-out';nx.beginPath();nx.moveTo(375,0);nx.lineTo(644,0);nx.lineTo(654,180);nx.bezierCurveTo(642,224,610,247,544,296);nx.quadraticCurveTo(514,310,484,295);nx.bezierCurveTo(443,277,385,220,370,183);nx.closePath();nx.fill();nx.globalCompositeOperation='destination-in';const fade=nx.createLinearGradient(0,264,0,300);fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');nx.fillStyle=fade;nx.fillRect(0,0,1024,1536);c.drawImage(worn,0,0);
+ if(swing){
+  const m=c.getTransform(),px=m.e+512*m.a,py=m.f+(263+nw*305/512)*m.d;
+  const w=nw*m.a,h=nw*m.d;
+  const left=Math.floor(px-w*.47),top=Math.floor(py-h*.06);
+  const base=document.createElement('canvas');base.width=Math.ceil(w*.94);base.height=Math.ceil(h*.49);
+  base.getContext('2d').drawImage(c.canvas,-left,-top);
+  const charm=document.createElement('canvas');charm.width=base.width;charm.height=base.height;
+  const g=charm.getContext('2d');
+  const paint=angle=>{
+   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,base.width,base.height);g.drawImage(base,0,0);
+   g.translate(px-left,py-top);g.rotate(angle);g.shadowColor='#160904ab';g.shadowBlur=5;g.shadowOffsetY=5;
+   g.drawImage(art.charm,-w/2,-h*305/512,w,h);
+   return charm;
+  };
+  c.save();c.resetTransform();c.drawImage(paint(0),left,top);c.restore();
+  c.canvas.pendant={paint,left,top};
+ }
+ }else{c.translate(490,322);c.rotate(-.18);c.drawImage(art,-87,-35,174,174);}c.restore();}c.restore();}
 
 const defaults={carry:'none',chassis:'classic',wheelColor:'',hair:'hairNatural',body:'bodySlim',hat:'none',glassTint:'original',glasses:'none',watch:'none',ring:'none',bracelet:'none',gloves:'none',belt:'none',necklace:'none',brakes:'stock',nitrous:'none',seat:'none',pedals:'classic',tow:'none',vinyl:'none',vinylText:'',windshield:'none',headlights:'classic',fenders:'none',spoiler:'none',mirrors:'none',frontBumper:'none',rearBumper:'none',sideSkirts:'none',suspension:'standard',steering:'classic',turbine:'classic',exhaust:'classic',badge:'none',badges:[],paint:'classic',wheels:'classic',wheelSize:'standard',tyreWidth:'standard',tyres:'standard',light:'cyan',helmet:'none',visor:'open',suit:'none',pants:'boxers',trim:'classic',upholstery:'classic',cards:'tens',chips:'classic',patch:'none',patchText:'',shoes:'none',number:'А217КМ',region:'54',target:'wheels:silver'};
 // The studio is independent from tournament prizes. Stored IDs are validated
@@ -3410,24 +3681,17 @@ function weeklyRing(id,gold){
  cv.getContext('2d').drawImage(weeklyAtlas,id%4*size,row*size,size,size,0,0,size,size)
  return cv
 }
-// Hide the back of the band behind the finger when worn.
-function drawWornRing(c,jewel,radius){
+function wearSignet(c,jewel,r){
  c.save()
- // The atlas shows the band at an angle. Level it before turning the
- // setting towards the wearer, and center the face on the finger.
- c.scale(radius,radius)
- const scale=Math.hypot(c.getTransform().a,c.getTransform().b)
- c.shadowColor='#210b06bf';c.shadowBlur=scale*.14;c.shadowOffsetY=scale*.11
- c.rotate(Math.PI-.13)
- c.translate(0,.29)
- c.beginPath()
- c.moveTo(-1,-1);c.lineTo(1,-1);c.lineTo(1,.14)
- c.bezierCurveTo(.83,.56,-.83,.56,-1,.14)
- c.closePath()
- c.fillStyle='#391f14'
- const contact=new Path2D();contact.ellipse(0,-.27,.83,.62,0,0,Math.PI*2);c.fill(contact)
- c.clip()
- c.drawImage(jewel,-1,-1,2,2)
+ c.translate(-.21*r,.25*r)
+ const g=jewel.getContext('2d'),w=jewel.width
+ const edge=g.createLinearGradient(0,0,w,0)
+ edge.addColorStop(0,'#170c09ce');edge.addColorStop(.24,'#170c0900')
+ edge.addColorStop(.76,'#170c0900');edge.addColorStop(1,'#170c09ce')
+ g.globalCompositeOperation='source-atop';g.fillStyle=edge;g.fillRect(0,0,w,w)
+ const scale=Math.hypot(c.getTransform().a,c.getTransform().b)*r
+ c.shadowColor='#210a05cb';c.shadowBlur=scale*.14;c.shadowOffsetY=scale*.09
+ c.drawImage(jewel,-r,-r,r*2,r*2)
  c.restore()
 }
 function weeklyFrame(id){
@@ -3474,6 +3738,7 @@ function paintVillaJewels(c,look,standing,bodyHeight,bodyWidth=c.canvas.width){
    if(standing&&clubMetal?.naturalWidth){
     c.filter=metalFinish(v)
     c.shadowColor='#1d0d06be';c.shadowBlur=w*.046;c.shadowOffsetY=w*.044
+    c.globalCompositeOperation="source-atop"
     c.drawImage(wristSurface(clubMetal,false,v===5||v===25?380:80),-w/2,-h*.69,w,h*1.32)
     c.restore();return
    }
@@ -3490,7 +3755,8 @@ function paintVillaJewels(c,look,standing,bodyHeight,bodyWidth=c.canvas.width){
    const {e:x,f:y}=c.getTransform()
    c.canvas.ringCenter={x,y}
    const jewel=weeklyRing(set.ring,set.gold)
-   if(jewel){drawWornRing(c,jewel,r*1.1);c.restore();return}
+   if(jewel){wearSignet(c,jewel,r*.76);c.restore();return}
+   r*=.69;
    if(!set.gold)c.filter='grayscale(1)'
    c.drawImage(clubMetal,245,700,745,535,-r*1.36,-r,2.72*r,2*r)
    if(set.ring!==7){
@@ -3774,7 +4040,7 @@ function royalPortrait(look,scale=1,ringDetail=false){
    c.drawImage(insignia,628,726,626,386,-39,8+gap*stack.length,78,48)
   }else if(watch?.naturalWidth){
    const y=33+gap*stack.length+(stack.length?6:0),w=76+Math.max(0,y-37)*.42,h=w*watch.naturalHeight/watch.naturalWidth
-   c.save();c.globalCompositeOperation='source-atop';c.translate(0,y);c.drawImage(wristSurface(watch,true),-w/2,-h/2,w,h);c.restore()
+   c.save();c.globalCompositeOperation='source-atop';c.translate(0,y);c.drawImage(wristSurface(watch,true,-1,false,look.watch),-w/2,-h/2,w,h);c.restore()
   }
   // The monthly signet keeps its own hand, including with a collection outfit.
   if(!side)drawGrandGear(c,look,{x:0,y:34,angle:0,width:78,finger:{x:-26,y:126,width:28,angle:.19}})
@@ -3787,7 +4053,8 @@ function royalPortrait(look,scale=1,ringDetail=false){
    const {e:x,f:y}=c.getTransform()
    c.canvas.ringCenter={x,y}
    const jewel=weeklyRing(set.ring,set.gold)
-   if(jewel){drawWornRing(c,jewel,16);c.restore();continue}
+   if(jewel){wearSignet(c,jewel,14);c.restore();continue}
+   r*=.69;
    if(!set.gold)c.filter='grayscale(1)'
    c.drawImage(metal,245,700,745,535,-18,-13,36,26)
    if(set.ring!==7){
@@ -3827,7 +4094,12 @@ function paintCarry(c,v,sx,sy,anchor){
    c.rotate(.064);c.fillStyle='#140f0b';c.fillRect(-11,36,22,h-36);
    c.shadowColor='transparent';c.fillStyle='#664630';c.fillRect(-6,45,4,h-53);
    c.fillStyle=gold;c.fillRect(-12,35,24,44);c.fillRect(-11,h-40,22,32);
-   c.fillRect(-10,-50,20,90);c.drawImage(art,-44,-143,88,124);
+   if(hand.underPalm){
+    // Hook the handle around the outside of the palm, behind the knuckles.
+    c.fillRect(-10,-5,20,46);
+    c.beginPath();c.roundRect(-68,-11,94,20,9);c.fill();
+    c.drawImage(art,-106,-102,74,104);
+   }else{c.fillRect(-10,-50,20,90);c.drawImage(art,-44,-143,88,124)}
   }else if(v.carry==='whisky'){
    c.translate(hand.underPalm?-43:-81,18);c.rotate(-.05);c.drawImage(art,-64,-49,128,120);
   }else if(v.carry==='havana'){
@@ -3877,9 +4149,9 @@ function drawHandPreview(canvas,look,slot){
  const frame=look.atelier&&requestedFrame(look);
  if(frame?.canvas&&!hasVillaOutfit(look)){
   const side=slot==='bracelet'||(slot==='ring'&&look.ring==='monthChampion'&&look.villaJewels?.ring==null)?0:1;
-  const f=palmFit(frame.bodyIndex,side,frame.arms[side],frame.top);
-  const full=atelierArt(look,{x:(slot==='ring'?f.ringX:f.center)*1024/342,y:(slot==='ring'?f.ringY:286)*1536/522});
-  if(full){canvas.width=660;canvas.height=840;canvas.getContext('2d').drawImage(full,0,0);return}
+  const f=cuffFit(palmFit(frame.bodyIndex,side,frame.arms[side],frame.top),look,frame.top);
+  const full=atelierArt(look,{factor:slot==='ring'?1.85:slot==='bracelet'?1.32:1,x:(slot==='ring'?f.ringX:f.center)*1024/342,y:(slot==='ring'?f.ringY:slot==='bracelet'?f.wrist+6:f.wrist+13)*1536/522});
+  if(full){canvas.width=full.width;canvas.height=full.height;canvas.getContext('2d').drawImage(full,0,0);return}
  }
  const bracelet=slot==='bracelet',ring=slot==='ring',side=bracelet||(ring&&look.ring==='monthChampion'&&look.villaJewels?.ring==null)?0:1,scale=3;
  const v=characterLook({...look,belt:'none',necklace:'none'});

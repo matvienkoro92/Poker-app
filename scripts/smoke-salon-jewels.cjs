@@ -29,6 +29,28 @@ for(const [kind,id] of [['watch','rolexDayDate'],['ring','monthChampion']]){
  await p.locator('[data-watch-back]').click();await p.waitForTimeout(1000);
  await p.screenshot({path:'output/wardrobe-audit/mobile/'+id+'-full.png'});
 }
+await p.evaluate(async()=>{
+ const G=PokerGarage,base=new Image();
+ base.src=G.characterBasePath;
+ await base.decode();
+ const sets=G.themedOutfits.filter(o=>!o.hidden).sort((a,b)=>b.level-a.level);
+ const i=sets.findIndex(o=>o.id==='agent');
+ for(const body of ['bodySlim','bodyNormal','bodyBelly']){
+  for(const necklace of ['goldPendant','acesPendant','spadeDiamond','crownPendant']){
+   const look={...G.defaults,...sets[i].pieces,body,necklace,carry:'none',atelier:Array(4).fill(i).join(',')};
+   await G.loadWardrobe(look);
+   const plate=G.renderCharacter(base,look);
+   const label=body+' '+necklace;
+   if(!plate.pendant)throw Error('Missing pendant layer '+label);
+   const {paint,left,top}=plate.pendant;
+   const patch=paint(0);
+   if(left<0||top<0||left+patch.width>plate.width||top+patch.height>plate.height)throw Error('Clipped pendant '+label);
+   const center=patch.toDataURL();
+   if(paint(.06).toDataURL()===center)throw Error('Static pendant '+label);
+   if(paint(0).toDataURL()!==center)throw Error('Pendant leaves a trail '+label);
+  }
+ }
+});
 assert.deepEqual(errors,[]);
 console.log('PASS Salon jewelry');
 }finally{await b.close()}})()

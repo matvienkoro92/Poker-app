@@ -172,7 +172,10 @@ const assert = require("node:assert/strict"),
           kind,
           { timeout: 6000 }
         );
-        if (["glasses", "suit", "watch", "necklace"].includes(kind)) {
+        if (kind === "necklace") {
+          await p.waitForFunction(() => motion.pose?.[3] > 2.12, null, { timeout: 6000 });
+          assert.equal(await p.evaluate(() => motion.armFrames || 0), 0, body + " raised hands for necklace");
+        } else if (["glasses", "suit", "watch"].includes(kind)) {
           await p.waitForFunction(() => motion.pose?.[3] >= 0.85, null, {
             timeout: 6000,
           });

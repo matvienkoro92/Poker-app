@@ -11,7 +11,7 @@
  background:linear-gradient(180deg,#0712106e,transparent 28%,transparent 80%,#040c0d55),var(--rooms) var(--pos) center/300% 100% no-repeat!important;
  overflow:hidden!important;isolation:isolate}
 .garage-workshop[data-salon] .garage-character-stage :is(.garage-character-photo,.ac-prior){
- position:absolute!important;inset:0!important;margin:auto!important;height:100%!important;width:100%!important;max-height:none!important;max-width:none!important;object-fit:contain!important;object-position:center!important;transform:var(--lens,none)!important;transform-origin:50% 50%!important;transition:transform .43s ease!important;pointer-events:auto}
+ position:absolute!important;inset:0!important;margin:auto!important;height:100%!important;width:100%!important;max-height:none!important;max-width:none!important;object-fit:contain!important;object-position:center!important;transform:var(--lens,none)!important;transform-origin:50% 50%!important;transition:transform .52s cubic-bezier(.22,.74,.24,1)!important;pointer-events:auto}
 .garage-workshop[data-salon] .garage-character-stage:has(.ac-prior) .garage-character-photo{visibility:hidden}
 .garage-workshop[data-salon] .ac-prior{z-index:2;pointer-events:none!important}
 .garage-character-stage[data-focus=face]{--lens:translateY(111%) scale(3)}
