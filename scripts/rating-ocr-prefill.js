@@ -432,7 +432,7 @@ async function parseOcrFile(file) {
     : dateOnlyMatch
       ? `${dateOnlyMatch[2]}.${dateOnlyMatch[1]}.2026`
       : "??.??.2026";
-  const time = dateMatch
+  let time = dateMatch
     ? dateMatch[3].padStart(5, "0")
     : separateTimeToken
       ? separateTimeToken.text.replace(/^[•·:)\s]*/, "").padStart(5, "0")
@@ -577,6 +577,20 @@ async function parseOcrFile(file) {
     buyin = 1300;
   }
   if (blue && date === "19.12.2026" && time === "19:00" && title === "Трын-трава 250K") buyin = 1000;
+  if (!blue && date === "23.12.2026" && time === "08:00" && buyin === 200 && /^Турбина/i.test(title)) {
+    title = "Турбина 200с ПКО 2/3";
+  }
+  if (blue && date === "24.12.2026" && time === "18:00" && /200[KК].*PLO5 Bounty/i.test(title)) {
+    title = "PLO5 Bounty 200K";
+    buyin = 1000;
+  }
+  if (!blue && date === "24.12.2026" && /^Турбина/i.test(title)) {
+    if (time === "??:??" && buyin === 200) {
+      time = "08:00";
+      title = "Турбина 200с ПКО 2/3";
+    }
+    if (time === "13:00" && buyin === 300) title = "Турбина 300с ПКО 2/3";
+  }
   if (blue && date === "22.12.2026") {
     if (time === "18:00" && title === "Чародеи 600K") buyin = 2000;
     if (time === "19:00" && title === "Джентльмены 200K") buyin = 4000;
@@ -910,6 +924,12 @@ async function parseOcrFile(file) {
     }
     if (blue && date === "21.12.2026" && time === "13:00" && playerId === "4280959") {
       place = 0;
+      needsPlaceCheck = false;
+    }
+    // The ninth-place digits are visible on IMG_3573 and IMG_3577.
+    if (!blue && date === "23.12.2026" && title === "Турбина 500с ПКО 2/3"
+        && ((time === "15:00" && playerId === "225858") || (time === "22:00" && playerId === "120005"))) {
+      place = 9;
       needsPlaceCheck = false;
     }
     // Gold trophy often has no OCR text, but when the list starts from first place this is safe.
