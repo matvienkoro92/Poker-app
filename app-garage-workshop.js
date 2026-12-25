@@ -270,7 +270,7 @@ window.pokerPaintSavedGarageVehicle=paintSavedVehicle;
 // The hall already paints a full-size character. Retain the source instead of
 // decoding the scaled profile thumbnail or fetching the wardrobe a second time.
 const fittingFrames=new Map(), fittingWrites=new Set();
-const frameVersion='salon-stage7-v21';
+const frameVersion='salon-stage7-v22';
 function frameKey(look){
  return JSON.stringify([frameVersion,G.compactHallArt,G.characterFields.map(k=>look[k]??G.defaults[k]),
   look.ownerNickname,look.giftKeys,look.villaKit,look.villaJewels,look.honorGear,look.outfitCups]);
@@ -868,7 +868,7 @@ function visibleChoice(i){
 const sets=G.outfitSets.filter(s=>Object.entries(s.pieces).every(([k,id])=>catalog.some(i=>i.kind===k&&i.id===id)));
 const inSet=i=>sets.some(s=>s.pieces[i.kind]===i.id)||G.themedOutfits.some(s=>s.pieces[i.kind]===i.id);
 function changed(){return prizeChanged()||JSON.stringify(draft.honorGear)!==JSON.stringify(original.honorGear)||G.characterFields.some(k=>draft[k]!==original[k]);}
-function blocked(){if(prizeChanged()&&draft.villaKit?.outfit!=null&&!granted(draft.villaKit.outfit))return {metric:'honor',condition:prizeCondition(draft.villaKit.outfit)};return catalog.find(i=>G.characterFields.includes(i.kind)&&selected(i)&&!i.unlocked&&i.id!==original[i.kind]);}
+function blocked(){if(prizeChanged()&&draft.villaKit?.outfit!=null&&!granted(draft.villaKit.outfit))return {metric:'honor',title:prizeTitles[draft.villaKit.outfit],condition:prizeCondition(draft.villaKit.outfit)};return catalog.find(i=>G.characterFields.includes(i.kind)&&selected(i)&&!i.unlocked&&i.id!==original[i.kind]);}
 function condition(i){return ['achievement','honor'].includes(i.metric)?i.condition||'За достижение':i.target+' ур.';}
 function updateSave(){
  const save=root.querySelector('[data-save]'),reset=root.querySelector('[data-reset]');
@@ -910,6 +910,7 @@ function equipPrize(id,platinum=false){
   if(platinum)draft.villaKit.platinum=id;
  }
 }
+const prizeTitles=['Плащ','Форма','1000','Мантия','Нокаут 500','Гонщик','Шуба','Royal','Кожаная куртка'];
 function prizeCondition(id){return id===8?'10 побед':id===7?'Победа в Royal':'Победа · '+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][id]}
 const granted=id=>garage?.grants?.includes(id+':outfit');
 function prizeChanged(){return ['outfit','platinum'].some(k=>draft.villaKit?.[k]!==original.villaKit?.[k])}
@@ -1522,7 +1523,7 @@ function mountWardrobeFilter(){
   }
   function thumbnail(el,id){
    const img=new Image();img.alt='';img.decoding='async';el.prepend(img);
-   img.dataset.src='./assets/player-hall/wardrobe/summer/previews/look-'+id+'.webp'+'?v=2';
+   img.dataset.src='./assets/player-hall/wardrobe/summer/previews/look-'+id+'.webp'+(id>=17&&id<=25?'?v=3':'?v=2');
    if(!window.IntersectionObserver){img.src=img.dataset.src;return}
    root._lookObserver??=new IntersectionObserver(entries=>{
     for(const entry of entries)if(entry.isIntersecting&&entry.target.isConnected){
@@ -1559,11 +1560,11 @@ function mountWardrobeFilter(){
    }
   }else{
    if(['cups','royal'].includes(outfitPage)){
-    const titles=['Плащ','Форма','1000','Мантия','Нокаут 500','Гонщик','Шуба','Royal','Кожаная куртка'];
+
     for(const id of outfitPage==='royal'?[7]:[0,1,2,3,4,5,6,8]){
      const open=!!granted(id);
      if(!matches(open,true))continue;
-     const el=card(titles[id],open?'Доступно ✓':prizeCondition(id),open,()=>{
+     const el=card(prizeTitles[id],open?'Доступно ✓':prizeCondition(id),open,()=>{
       rememberOutfit();equipPrize(id);notice=open?'Примерка':prizeCondition(id);render();
      });
      el.setAttribute('aria-pressed',String(draft.villaKit?.outfit===id));thumbnail(el,17+id);
