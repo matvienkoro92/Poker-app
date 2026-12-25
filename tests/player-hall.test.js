@@ -201,5 +201,34 @@ test('profile selection persists after reopening without saving other submitted 
  assert.deepEqual(JSON.parse(raw).garage,initial.garage);
  await assert.rejects(hall.save('ID1',{version:3,profileVehicle:'kart'}),/другой вкладке/);
  await hall.save('ID1',{version:4,profileVehicle:'kart'});
+ await assert.rejects(hall.save('ID1',{version:5,rankFrame:85}),/ещё не открыто/);
+ await assert.rejects(hall.save('ID1',{version:5,rankFrame:64}),/ещё не открыто/);
+ const framed=await hall.save('ID1',{version:5,rankFrame:75});
+ assert.equal(framed.rankFrame,75);
+ assert.deepEqual(JSON.parse(raw).garage,initial.garage);
+ assert.equal((await hall.read('ID1',false)).rankFrame,75);
+ await hall.save('ID1',{version:6,rankFrame:0});
+ assert.equal(JSON.parse(raw).rankFrame,0);
  assert.equal((await hall.showcase('ID1',false)).garage.loadout.villaKit?.vehicle,undefined);
+});
+
+test('wearing a level reward persists through reload and leaves transport unchanged',async()=>{
+ const G=require('../app-garage-catalog');
+ let raw=JSON.stringify({version:1,theme:'walnut',featured:[],goal:'wins',garage:{paint:'ruby'},selectedTransport:'bicycle'});
+ const hall=mock('lib/player-hall.js',{
+  './club-social':{memberProfile:async()=>({...profile,level:100}),redis:async cmds=>cmds.map(c=>{
+   if(c[0]==='GET'&&c[1]==='poker_app:player_hall:ID1')return raw;
+   if(c[0]==='SMEMBERS')return [];
+   if(c[0]==='EVAL'&&c[3]==='poker_app:player_hall:ID1'&&c[4]===raw){raw=c[5];return 1;}
+   return null;
+  })},
+  './player-hall-tournament-results.json':[],'./profile-achievement-catalog.json':{waaar:stats},'./player-hall-seasons.json':{}
+ });
+ const h=await hall.read('ID1',true);
+ await hall.save('ID1',{version:h.version,theme:h.theme,goal:h.goal,featured:h.featured,shelves:h.shelves,
+  garageScope:'character',garage:G.outfitLoadout(h.garage.loadout,'acesLegend')});
+ const after=await hall.read('ID1',true);
+ assert.equal(after.garage.loadout.suit,'club_acesLegend');
+ assert.equal(after.garage.loadout.paint,'ruby');
+ assert.equal(after.selectedTransport,'bicycle');
 });

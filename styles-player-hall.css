@@ -1480,3 +1480,121 @@ body:has(.board-games-shell.billiards-shell--overlay[open]) .living-board-focus 
 .player-hall-dialog :is(.villa-billiards-stage,.villa-living-stage) .villa-billiards-heading small{display:none}
 .player-hall-dialog .villa-living-stage .living-table-artframe button span:last-child{padding:6px 7px;border:1px solid #d5ad61;border-radius:20px;background:linear-gradient(#1b392d,#041b13);color:#fff1cc;font:700 clamp(11px,3cqw,16px)/1.2 system-ui;white-space:nowrap}
 .player-hall-dialog .villa-billiards-stage .villa-billiards-table span,.player-hall-dialog .villa-living-stage .villa-living-invite{background:linear-gradient(#ffe8a5,#d29b47);color:#13251b;font:800 17px system-ui;border-radius:24px;padding:10px 24px}
+
+/* Villa visits, fleet and the first outfit */
+.player-hall__room .villa-actions{display:none;position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;z-index:18;gap:6px}
+.player-hall__room:is([data-space=hall],[data-space=garage])[data-camera=wide][data-garage-focus=""]:not(:has(.villa-tour,.player-hall__section-panel)) .villa-actions{display:flex}
+.player-hall__room[data-space=hall] .villa-actions [data-fleet],
+.player-hall__room[data-space=garage] .villa-actions:has([data-fleet]) [data-visits]{display:none}
+.player-hall-dialog .villa-actions button,.villa-sheet button{
+  font:650 13px/1.2 system-ui,sans-serif;color:#ffe4a0;border:1px solid #c69c58;
+  border-radius:20px;background:#08241fee;padding:9px 13px;min-height:38px;cursor:pointer
+}
+.player-hall__room .villa-tour strong{padding:0}
+.player-hall__room .villa-tour p{margin:10px 0}
+.villa-tour>div{display:flex;gap:6px}
+.player-hall-dialog .villa-tour button{padding:8px 12px}
+.player-hall-dialog .villa-tour [data-skip]{border:0;margin:0;color:#e3ddc8;font-size:13px}
+.player-hall-dialog .villa-tour [data-next],.villa-sheet button[aria-pressed=true]{color:#10261e;background:linear-gradient(#ffe69e,#dcb35c)}
+dialog.villa-sheet{
+  position:fixed;inset:0;margin:auto;width:min(94vw,440px);height:fit-content;
+  max-height:86dvh;overscroll-behavior:contain;overflow:auto;box-sizing:border-box;
+  background:linear-gradient(145deg,#113e32,#061c19 62%);color:#fff3d3;
+  font:500 14px/1.4 system-ui,sans-serif;border:1px solid #cda360;border-radius:22px;padding:0 15px 14px
+}
+.villa-sheet::backdrop{background:#000a}
+.villa-sheet header,.villa-sheet .villa-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.villa-sheet header{position:sticky;top:0;background:#10382e;padding:12px 0;z-index:1}
+.villa-sheet h2{margin:0;font-size:21px}
+.villa-sheet h3{margin:15px 0 6px;font-size:16px}
+.villa-sheet nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.villa-sheet nav button{flex:auto;min-height:40px;padding:8px 10px}
+.villa-sheet .villa-row{width:100%;margin:7px 0;text-align:left;padding:12px;box-sizing:border-box;border-radius:13px;border:1px solid #deb76954;background:#0016128c;color:#fff4d8;overflow-wrap:anywhere}
+.villa-sheet .villa-row:disabled{opacity:1;cursor:default}
+.villa-sheet .villa-row small{display:block;color:#bcd3c7;font:500 12px/1.3 system-ui;margin-top:4px;flex:none}
+.villa-sheet .villa-row b{color:#fbd789;flex:none}
+.villa-sheet p:empty{display:none}
+.player-hall__room[data-space=hall]>.villa-tour{bottom:auto;top:13%}
+.player-hall__room[data-space=garage]>.villa-tour{bottom:auto;top:36%;padding:10px 12px}
+.player-hall__room[data-space=garage]>.villa-tour strong{display:none}
+.player-hall__room[data-space=garage]>.villa-tour p{margin:0 0 6px;font-size:13px}
+.villa-sheet .villa-fitting{display:block;width:100%;height:54dvh;object-fit:contain}
+@media(max-width:365px){
+  .player-hall-dialog .villa-actions button{font-size:11px;padding-inline:8px}
+  .player-hall__room[data-space=hall]>.villa-tour{top:10%;font-size:13px}
+}
+
+/* The level path shares the villa's gold trim and uses native disclosure controls. */
+.player-hall-dialog .villa-actions [data-road]{background:linear-gradient(#ffe49b,#e0ad4a);color:#15271f}
+.player-hall__room[data-space=hall] .villa-actions{flex-direction:column-reverse;align-items:end;gap:3px}
+.player-hall__room[data-space=hall] .villa-actions [data-road]{font-size:12px;padding:5px 10px;min-height:32px}
+.villa-trim{display:none;pointer-events:none;position:absolute;inset:3px;z-index:6;border:1px solid var(--metal);box-shadow:inset 0 0 14px color-mix(in srgb,var(--metal) 25%,transparent)}
+.player-hall__room:is([data-space=hall],[data-space=garage])[data-camera=wide][data-garage-focus=""] .villa-trim{display:block}
+.villa-trim[data-tier=major]{border:3px double var(--metal)}
+.villa-trim[data-tier=collection]{border:4px double var(--metal);box-shadow:inset 0 0 32px color-mix(in srgb,var(--metal) 42%,transparent)}
+.villa-trim span,.road-sample{color:var(--metal);background:linear-gradient(#20312b,#081413);border:1px solid var(--metal);font:700 11px/1.3 system-ui;letter-spacing:.04em;border-radius:20px;padding:6px 12px}
+.villa-trim span{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);white-space:nowrap}
+[data-space=garage] .villa-trim span{display:none}
+.road-sample{padding:42px 10px;text-align:center;font-size:16px;box-shadow:inset 0 0 28px color-mix(in srgb,var(--metal) 36%,transparent)}
+.reward-road .road-now{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:12px;gap:8px;background:linear-gradient(115deg,#15493b,#0d241c);border:1px solid #d5b37088;border-radius:16px}
+.road-now strong{font-size:18px;color:#ffe194}
+.road-now span{font-size:12px}
+.road-now progress{width:100%;height:8px;accent-color:#eac062}
+.reward-road .road-now button{width:100%;border:0;border-radius:10px;text-align:left;background:#051e19aa;padding:8px}
+.reward-road small{display:block;font:500 12px/1.35 system-ui;color:#b4cfbf}
+.reward-road .road-now small{padding-left:34px}
+.reward-road summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:11px 6px}
+.reward-road summary::-webkit-details-marker{display:none}
+.reward-road summary span{flex:1;min-width:0;font-weight:650}
+.reward-road summary:after{content:'＋';color:#f3d9a1}
+.reward-road details[open]>summary:after{content:'−'}
+.reward-road summary b,.road-now b{display:inline-grid;place-items:center;min-width:30px;min-height:30px;border-radius:50%;border:1px solid #ba9c67;color:#ffdf92}
+.reward-road details{border-bottom:1px solid #dec37f30}
+.reward-road details:is(.milestone,.collection) summary{color:#ffdc91;background:#73522b40}
+.reward-road details.collection summary b{color:#17342a;background:#ffdd91}
+.reward-road details.current{border:1px solid #5cc69d;border-radius:12px;padding:0 6px}
+.reward-road .road-guide summary{justify-content:space-between;color:#efdbab}
+.reward-road .villa-row small{white-space:normal}
+.reward-road .villa-row b{font-size:12px}
+.reward-road [role=status]:not(:empty){position:sticky;bottom:0;background:#0e332b;padding:8px;margin:0}
+.player-hall-dialog .garage-option[style*="reward-tone"] .garage-option-art{box-shadow:inset 0 -3px var(--reward-tone)}
+.player-hall__room[data-space=hall] .villa-actions{inset:10px 12px auto auto;flex-direction:row;align-items:center}
+.player-hall__room[data-space=hall] .villa-actions [data-road]{position:absolute;right:0;top:calc(100cqh - 54px);white-space:nowrap;min-height:36px}
+.player-hall__room[data-space=hall]:has([data-road]) .villa-trim span{left:6px;transform:none;max-width:calc(100% - 135px);box-sizing:border-box;text-align:center;white-space:normal;padding:6px;font-size:10px}
+.road-vehicle{width:100%;height:auto;display:block;margin:20px auto}
+.reward-road .road-now button{display:grid;grid-template-columns:32px 1fr;gap:3px 7px;align-items:center}
+.reward-road .road-now button b{grid-row:span 2}
+.reward-road .road-now button small{padding-left:0}
+
+/* Continuous track. Only the visible cards receive canvases. */
+.reward-road .road-guide{margin-bottom:14px}
+.reward-road details[data-level]{position:relative;margin:0 0 0 17px;padding:0 0 14px 26px;border:0;border-left:3px dashed #456359;border-radius:0}
+.reward-road details[data-level].earned{border-left:3px solid #e6bf70}
+.reward-road details[data-level]:last-child{border-color:transparent}
+.reward-road details[data-level]>summary{position:relative;display:grid;grid-template-columns:1fr 64px;gap:6px;min-height:68px;box-sizing:border-box;padding:7px 10px 7px 13px;border-radius:16px;border:1px solid #8fcbb437;background:linear-gradient(115deg,#183b32,#09221d);font-size:13px;isolation:isolate}
+.reward-road details[data-level]>summary:after{display:none}
+.reward-road details[data-level]>summary b{position:absolute;left:-47px;top:calc(50% - 17px);background:#12362c;box-shadow:0 0 0 4px #0e2d25;color:#ffdc91}
+.reward-road details[data-level].earned>summary b,.reward-road details[data-level].current>summary b{color:#102f23;background:#ffd979}
+.reward-road details[data-level].current>summary{border-color:#69f3bf;box-shadow:0 0 16px #36ca952e}
+.reward-road details[data-level]>summary i{font:12px system-ui;position:absolute;right:-4px;top:-5px;padding:4px 6px;border-radius:14px;background:#08201b;border:1px solid #668474;color:#98facc}
+.reward-road .road-art{display:grid;place-items:center;min-width:0;height:60px;font:700 23px Georgia;color:var(--tone);background:radial-gradient(closest-side,color-mix(in srgb,var(--tone) 24%,transparent),transparent)}
+.reward-road .road-art>*{width:100%;height:100%;min-height:0;max-height:60px;object-fit:contain;filter:drop-shadow(0 5px 4px #0007)}
+.reward-road details[data-level]:is(.milestone,.collection)>summary{grid-template-columns:1fr 42%;min-height:132px;font-size:16px;color:#fff4d8;border-color:var(--tone);background:radial-gradient(ellipse at 86% 44%,color-mix(in srgb,var(--tone) 32%,transparent),transparent 65%),linear-gradient(120deg,#10271e,#07150f)}
+.reward-road details[data-level].collection>summary{min-height:154px;box-shadow:inset 0 0 0 3px #162219,inset 0 0 0 4px #eac37788}
+.reward-road :is(.milestone,.collection)>summary .road-art{height:124px}
+.reward-road :is(.milestone,.collection)>summary .road-art>*{max-height:124px}
+.reward-road summary .road-tier{color:var(--tone);font-weight:750;margin-bottom:8px}
+.reward-road summary small{margin-top:5px;font-size:11px}
+.reward-road [data-level] .villa-row{gap:7px;padding:9px}
+.reward-road [data-level] .villa-row>span{flex:1}
+.reward-road [data-level] .villa-row .road-art{width:46px;flex:none}
+@media(max-width:365px){
+  .reward-road [data-level] .villa-row{flex-wrap:wrap}
+  .reward-road [data-level] .villa-row b{margin-left:auto}
+  .reward-road details[data-level]:is(.milestone,.collection)>summary{font-size:14px}
+}
+@media(max-width:365px){
+  .reward-road [data-level] button.villa-row:has(.road-art){display:grid;grid-template-columns:46px minmax(0,1fr)}
+  .reward-road [data-level] button.villa-row .road-art{grid-row:span 2}
+  .reward-road [data-level] button.villa-row b{margin:0;text-align:left}
+}
