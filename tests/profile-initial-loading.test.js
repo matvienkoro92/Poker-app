@@ -63,7 +63,7 @@ test('club profile waits for the first scene together, skips warm visits and bou
   assert.equal(visible,true);
 
   next();
-  assert.equal(now,1000);
+  assert.equal(now,40);
   assert.equal(visible,true);
   image.complete=true;
   next();

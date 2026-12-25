@@ -9,10 +9,10 @@ const cues=require('../app-billiards-cues');
 const {cleanEquipment}=require('../lib/billiards-equipment');
 const at=n=>G.levelPresentation(n-1,n,G.levelSummary(n-1,n,inventory(n)));
 
-test('last twenty promotions keep the original boards and highlight twelve prizes',()=>{
+test('last twenty promotions keep the original boards and highlight sixteen prizes',()=>{
  const stops=[];
  for(let n=81;n<=100;n++)if(at(n).variant==='progress')stops.push(n);
- assert.deepEqual(stops,[82,84,86,88,91,93,96,98]);
+ assert.deepEqual(stops,[84,88,93,96]);
  for(const [level,id] of [[81,'royalSkeleton'],[87,'lvTrainer'],[99,'diamondRoyal'],[42,'braceletLagoon'],[57,'polaris']]){
   const i=at(level).primary;
   assert.equal(i.id,id);
@@ -89,7 +89,7 @@ test('garage override survives hall changes and can be reset independently, incl
 test('only the physical display shows earned highlights after the final level',()=>{
  const display=level=>G.rewardShelfSlots({stats:{level}},{displayCompleted:true});
  assert.deepEqual(G.rewardShelfSlots({stats:{level:100}}),[]);
- assert.deepEqual(display(100).map(s=>s.selected.target),[100,99,97]);
+ assert.deepEqual(display(100).map(s=>s.selected.target),[100,99,98]);
  assert.ok(display(100).every(s=>s.selected.unlocked));
  for(const level of [17,25,66,81,98,99])assert.deepEqual(display(level),G.rewardShelfSlots({stats:{level}}));
 });
@@ -214,7 +214,7 @@ test('one upcoming highlight per level, including pets, both gifts, collar and t
  }
  for(const [level,slot] of [[10,'pet'],[21,'pet'],[27,'gift27'],[39,'collar'],[67,'pet'],[68,'gift68'],[97,'cue']])
   assert.equal(shelf(level-1)[0].slot,slot);
- assert.deepEqual(shelf(81).slice(0,3).map(s=>s.target),[83,85,87]);
+ assert.deepEqual(shelf(81).slice(0,3).map(s=>s.target),[82,83,85]);
  assert.equal(shelf(66)[0].id,'raccoon');
  const target=shelf(66)[0].key;
  assert.equal(G.normalize({target},{level:53},true).target,target);

@@ -34,7 +34,11 @@ for(const kit of [{vehicle:0,paint:0},{vehicle:6,edition:6},{vehicle:7,royalCoup
   for(const n of [profilePublicShowcase,profilePublicStatusSection,profileStatusRefreshBtn,profilePublicStatusXp])n.hidden=false;
   profilePublicStatusXp.textContent='74 460 / 100 000 XP';
   window.PokerGarage={levelVehicles:[{id:13}],canAccessHall:()=>true,adminTransport:()=>false,activeOutfit:()=>({title:'test'}),item:()=>({title:'test'})};
-  window.pokerPaintSavedGarageVehicle=async c=>c.dispatchEvent(new Event('roster-vehicle-ready'));
+  let failOnce=true;
+  window.pokerPaintSavedGarageVehicle=async c=>{
+   c.dispatchEvent(new Event(failOnce?'roster-vehicle-error':'roster-vehicle-ready'));
+   failOnce=false;
+  };
   window.calls=[];
   const data={self:true,version:4,selectedTransport:'hoverboard',vehicleSource:'Уровень 7',garage:{loadout:{}},profileVehicles:['bicycle','scooter','hoverboard','kart'].map(key=>({key,source:key==="bicycle"?"Уровень 1":"Уровень 7",transport:key}))};
   data.profileVehicles.at(-1).source='Уровень 12';
@@ -53,6 +57,9 @@ for(const kit of [{vehicle:0,paint:0},{vehicle:6,edition:6},{vehicle:7,royalCoup
  await page.evaluate(()=>pokerMountGarageShowcase(profilePublicShowcase,''));
  const next=page.locator('[data-step="1"]'),prev=page.locator('[data-step="-1"]');
  await next.waitFor();
+ await page.locator('.profile-vehicle-loading button').click();
+ await page.locator('.club-vehicle canvas').waitFor();
+ assert.equal(await page.locator('.profile-vehicle-loading').count(),0);
  for(const width of [320,375,430]){
   await page.setViewportSize({width,height:812});
   const b=await next.boundingBox(),a=await prev.boundingBox(),xp=await page.locator('#profilePublicStatusXp').boundingBox();

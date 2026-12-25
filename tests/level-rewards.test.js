@@ -33,7 +33,7 @@ test('all 99 promotions have a presentation with a real focal reward or a next g
     assert.equal(plan.variant==='milestone',[25,50,75,100].includes(n));
     if(plan.milestone)assert.equal(plan.model.target,n);
   }
-  assert.deepEqual(totals,{progress:23,prize:72,milestone:4});
+  assert.deepEqual(totals,{progress:19,prize:76,milestone:4});
   assert.equal(planAt(17).next.id,'onyxLine');
   assert.equal(planAt(50).model.kind,'chassis');
   assert.equal(planAt(100).model.title,'Formula Legend');
@@ -191,8 +191,8 @@ test('near duplicates enter the archive only once both choices are usable', () =
 function fixture() {
   const calls = [], storage = new Map(), dialogs = [];
   const briefs=[];
-  const node = () => ({style:{},dataset:{},remove(){},setAttribute(){},classList:{add(){},toggle(){}},
-    querySelector(){return null;},querySelectorAll(){return [];},
+  const node = () => ({style:{setProperty(){}},dataset:{},firstElementChild:{replaceWith(){}},before(){},replaceWith(){},insertAdjacentHTML(){},get firstChild(){return node()},remove(){},setAttribute(){},classList:{add(){},toggle(){}},
+    querySelector(){return node();},querySelectorAll(){return [];},
     append(el){if(el?.className==='level-brief')briefs.push(el);},after(){},focus(){},addEventListener(){}});
   function createElement(tag) {
     if (tag !== 'dialog') return node();
@@ -227,22 +227,20 @@ function hall(from,level) {
     collections:{...snapshot(level),levelInventory:inventory(level),grants:[],seen:snapshot(from)}};
 }
 
-test('a workshop-only promotion acknowledges once, without a modal, including after reload', () => {
-  const {scope,calls,dialogs,briefs}=fixture(), source=hall(16,17);
+test('a workshop promotion shows one receipt and acknowledges once, including after reload', () => {
+  const {scope,calls,dialogs}=fixture(), source=hall(16,17);
   assert.equal(at(17).workshop.count,6);
-  assert.equal(scope.pokerPresentNewPrizes(source),false);
-  assert.equal(dialogs.length,0);
-  assert.equal(calls.length,1);
-  assert.equal(briefs.length,1);
-  assert.match(briefs[0].innerHTML,/6 улучшений в мастерской/);
-  assert.match(briefs[0].innerHTML,/18 ур.+Оникс/);
+  assert.equal(scope.pokerPresentNewPrizes(source),true);
+  assert.equal(dialogs.length,1);
+  assert.match(dialogs[0].innerHTML,/Уровень 17/);
+  assert.equal(calls.length,0);
+  dialogs[0].lastElementChild.onclick();
   assert.equal(calls[0].action,'prizes-seen');
   assert.equal(calls[0].snapshot.level,17);
   assert.equal(scope.pokerPresentNewPrizes(source),false);
   assert.equal(calls.length,1);
   assert.equal(scope.pokerPresentNewPrizes(hall(16,17)),false);
-  assert.equal(briefs.length,1);
-  assert.equal(dialogs.length,0);
+  assert.equal(dialogs.length,1);
 });
 
 test('a simultaneous Royal win still gets its own ceremony and acknowledgment', () => {
@@ -251,7 +249,7 @@ test('a simultaneous Royal win still gets its own ceremony and acknowledgment', 
   assert.equal(scope.pokerPresentNewPrizes(source),true);
   assert.equal(dialogs.length,1);
   assert.match(dialogs[0].innerHTML,/<h2>Royal<\/h2>/);
-  assert.match(dialogs[0].innerHTML,/1 из 1/);
+  assert.match(dialogs[0].innerHTML,/1 из 2/);
   assert.equal(calls.length,0);
   dialogs[0].lastElementChild.onclick();
   assert.equal(calls[0].snapshot.level,17);
@@ -327,9 +325,11 @@ test('first login does not replay old unlocks, weekly wins keep their independen
   assert.equal(calls[0].snapshot.level,90);
   const next=hall(90,91);
   next.collections.counts[0]=1;
-  assert.equal(scope.pokerPresentNewPrizes(next),false);
+  assert.equal(scope.pokerPresentNewPrizes(next),true);
+  assert.match(dialogs[0].innerHTML,/Уровень 91/);
+  dialogs[0].lastElementChild.onclick();
   assert.equal(calls[1].snapshot.counts[0],1);
-  assert.equal(dialogs.length,0);
+  assert.equal(dialogs.length,1);
 });
 
 test('garage shelf highlights real models and does not advertise archived or automatic items', () => {

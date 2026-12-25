@@ -1625,10 +1625,12 @@ function initProfilePokerPlus(options) {
     bindBtn.textContent = "Обновить по ключу";
   }
 
+  var activityNeedsRefresh = false;
   function renderActivity(profile, linked) {
     var box = document.getElementById("profileActivity");
     if (!box) return;
     box.hidden = !linked;
+    activityNeedsRefresh = false;
     if (!linked) return;
     var a = profile?.activity;
     var value = document.getElementById("profileActivityValue");
@@ -1646,7 +1648,10 @@ function initProfilePokerPlus(options) {
     value.classList.remove("has-xp");
     label.textContent = "Активность за 30 дней";
     if (!a || a.unavailable) value.textContent = "Нет данных";
-    else if (a.stale || Date.now()-a.at>26*3600000) value.textContent = "Нужно обновить";
+    else if (a.stale || Date.now()-a.at>26*3600000) {
+      activityNeedsRefresh = true;
+      value.textContent = "Нужно обновить";
+    }
     else if (a.xp30 == null) value.textContent = "Нет данных для сравнения";
     else {
       var target = a.target || 5000;
@@ -1677,6 +1682,19 @@ function initProfilePokerPlus(options) {
       if (a.source === "reports") summary.textContent = statusText + " · По отчётам клуба и Poker21 подтверждено не менее " +
         a.xp30.toLocaleString("ru-RU") + " XP за 30 дней. История неполная.";
       summary.hidden = false;
+    }
+    var stamp = Number(a?.at);
+    if (stamp > 0 && Number.isFinite(new Date(stamp).getTime())) {
+      var date = new Date(stamp).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+      var updated = 'Данные на ' + date + ' МСК';
+      summary.textContent = summary.hidden ? updated : summary.textContent + ' · ' + updated;
+      summary.hidden = false;
+      if (activityNeedsRefresh) {
+        var time = document.createElement('small');
+        time.style.cssText = 'display:block;font:500 11px/1.2 system-ui;color:#ffefcc;margin-top:2px';
+        time.textContent = 'На ' + date.slice(0,5) + ' · ' + date.slice(-5) + ' МСК';
+        value.append(time);
+      }
     }
     var btn = document.getElementById("profileActivityRefresh");
     btn.onclick = async function () {
@@ -1971,7 +1989,7 @@ function initProfilePokerPlus(options) {
       section.dataset.bindingState = "loading";
       if (typeof profilePublicShowcaseApplyStatus === "function" && !pokerPlusGameExperience && !(typeof profilePublicShowcaseStatus !== "undefined" && profilePublicShowcaseStatus?.level > 0)) profilePublicShowcaseApplyStatus(null);
     }
-    setProfileStatusLoading(true);
+    if (!silentRefresh || !pokerPlusProfileLinked) setProfileStatusLoading(true);
     var refreshCiphertext = "";
     var owner = pokerPlusOwner();
     if (refresh) {
@@ -2089,7 +2107,7 @@ function initProfilePokerPlus(options) {
 
   function maybeAutoRefreshPokerPlus() {
     if (!pokerPlusBinding && pokerPlusProfileLinked && !pokerPlusProfileLoading &&
-        Date.now() - pokerPlusLastSyncedAt >= POKERPLUS_AUTO_REFRESH_INTERVAL_MS) {
+        (activityNeedsRefresh || Date.now() - pokerPlusLastSyncedAt >= POKERPLUS_AUTO_REFRESH_INTERVAL_MS)) {
       window.poker21RefreshIfStale?.();
     }
   }

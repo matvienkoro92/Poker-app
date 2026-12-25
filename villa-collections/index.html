@@ -251,7 +251,7 @@ async function previewReward(cv,x){
  let portrait,demo=false
  if(k.outfit==null&&actualLook.body&&x.art!=='absolute'){
   try{
-   const base=new Image();base.src='../assets/player-hall/standing-monkey-underwear-v1.webp'
+   const base=new Image();base.src='../assets/player-hall/wardrobe/summer/bodyBaseSlim-v4.webp'
    const fitted=player
    await Promise.all([base.decode(),G.loadWardrobe(fitted)])
    portrait=G.renderCharacter(base,fitted)
@@ -332,7 +332,7 @@ $('out').onclick=e=>{let b=e.target.closest('button');if(!b)return;let d=b.datas
 $('hands').onclick=()=>{tab=1;render()};$('cups').onclick=()=>{tab=0;card=-1;render()}
 const model=new Image()
 model.onload=()=>{if(tab)paint()}
-model.src='../assets/player-hall/standing-monkey-underwear-v1.webp'
+model.src='../assets/player-hall/wardrobe/summer/bodyBaseSlim-v4.webp'
 function characterHandFit(body,side=1){
  const fit={bodySlim:{x:728,y:660,width:180},bodyNormal:{x:721,y:655,width:190},bodyBelly:{x:734,y:646,width:210}}[body]||{x:721,y:655,width:190};
  return {...fit,x:side?fit.x:1024-fit.x-fit.width,height:fit.width*1562/1007,mirrored:!side};
@@ -384,8 +384,8 @@ function paint(){
  if(!atlasReady&&ring!=null&&ring<7&&studio?.loadWeeklyAtlas){
   studio.loadWeeklyAtlas().then(()=>{atlasReady=true;if(drawId===revision)paint()}).catch(()=>{})
  }
- if(Number.isInteger(kit.outfit)&&studio?.royalPortrait){
-  const v={outfitCups:profile[kit.outfit+2],villaKit:kit,villaJewels:{arms,ring,gold:ringStyle(ring)}}
+ if(studio?.renderCharacter){
+  const v={...studio.defaults,...actualLook,outfitCups:profile[kit.outfit+2],villaKit:kit,villaJewels:{arms,ring,gold:ringStyle(ring)}}
   studio.loadWardrobe(v).then(()=>{
    if(drawId!==revision||!cv.isConnected)return
    const art=studio.renderCharacter(model,v,2);if(!art)return
