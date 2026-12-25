@@ -903,7 +903,7 @@ function profileClubSceneReady(root) {
   var cups = root.querySelector("#homeMyCups");
   if (!level || level === "loading" || !cups || cups.hidden || cups.querySelector('[role="status"]')) return false;
   if (level === "ready" && !root.querySelector("#profileActivity:not([hidden]) #profileActivityValue")?.textContent.trim()) return false;
-  // Vehicle rendering starts only once the profile overlay has faded out.
+  // The vehicle paints independently and can retry without blocking the profile.
   if (!root.querySelector("#profilePublicRatingArt.garage-profile-character-ready")) return false;
   return Array.from(cups.querySelectorAll("img")).slice(0, 4).every(function (img) { return img.complete; });
 }
@@ -919,7 +919,7 @@ function waitForProfileClubScene(root) {
   var overlay = document.getElementById("pokerSectionLoadingOverlay");
   if (!overlay || overlay.dataset.loadingView !== "profile") return;
   var deadline = Date.now() + 2500;
-  var timer = setTimeout(check, 1000);
+  var timer = setTimeout(check, 40);
   function cleanup() {
     clearTimeout(timer);
     pokerSectionLoadingStopWaiting = null;
@@ -1002,6 +1002,10 @@ function pokerBeginProgressiveViewNavigation(viewName, navOpts) {
           var loginArt = new Image();
           loginArt.fetchPriority = "high";
           loginArt.src = "./assets/profile-guest-pokermanki-v4.webp";
+        }
+        // The club tab needs activity as well as identity on first paint.
+        if (!guestProfile && window.pokerEnsureLazyDomains) {
+          Promise.resolve(window.pokerEnsureLazyDomains(["profile-pokerplus"])).catch(function () {});
         }
         // The login button is bound by the startup code. Keep the full profile available for session changes.
         scriptsReady = guestProfile ? window.pokerEnsureStyleDomains(["profile-login"]) : window.pokerEnsureViewStyles("profile");

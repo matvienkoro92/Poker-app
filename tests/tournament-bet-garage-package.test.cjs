@@ -43,5 +43,6 @@ test('club photos include prize vehicles, outfit layers, jewelry and mobile mode
   const models = ['bicycle-v1', 'scooter-v1', 'skyboard-v1', 'bmw-m5-e60-v5-mobile', 'mustang-shelby-gt500-v1-mobile'];
   for (const file of [...villa.map(name => 'villa-collections/' + name + '.webp'),
     ...models.map(name => 'assets/garage/models/' + name + '.glb'),
-    'assets/player-hall/standing-monkey-underwear-v1.webp']) assert.ok(packed.has(file), 'Missing: ' + file);
+    'assets/player-hall/atelier/catalog.json', 'assets/player-hall/atelier/0-1-5.webp',
+    'assets/player-hall/wardrobe/summer/bodyBaseSlim-v4.webp']) assert.ok(packed.has(file), 'Missing: ' + file);
 });

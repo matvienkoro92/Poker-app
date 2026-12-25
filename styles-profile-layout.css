@@ -568,3 +568,6 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
   .profile-car-picker span:not(:empty) {position:absolute;bottom:calc(100% + 4px);right:0;white-space:nowrap;color:#ffe4a0;background:#100e0bea;border-radius:8px;font:600 11px/1.6 system-ui;padding:2px 6px}
   .profile-car-picker span button {width:auto;padding:0 10px;font:inherit}
 }
+
+/* The profile has already waited for its visible content. */
+#pokerSectionLoadingOverlay[data-loading-view="profile"] {transition-duration:90ms}

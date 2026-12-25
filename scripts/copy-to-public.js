@@ -294,6 +294,13 @@ function copyReferencedAssets() {
     }
   }
   if (fs.existsSync(path.join(assetDir, 'city-interior'))) addInteriorAssets('city-interior');
+  addInteriorAssets('player-hall/atelier');
+  addInteriorAssets('gift-scenes');
+  addWardrobeAssets('player-hall/wardrobe/vehicles');
+  refs.add('gift-stage.svg');
+  refs.add('player-hall/profile-laurel.svg');
+  // Level gifts resolve these vehicle images dynamically.
+  for (const name of ['garage-kart-two-aces-v2','wardrobe/vehicles/hoverboard','bicycle-basic-v2','scooter-basic-v1']) refs.add('player-hall/' + name + '.webp');
   addWardrobeAssets('player-hall/wardrobe/summer');
   addWardrobeAssets('player-hall/wardrobe/branded');
   addWardrobeAssets('player-hall/wardrobe/items');

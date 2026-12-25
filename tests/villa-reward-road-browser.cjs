@@ -43,9 +43,13 @@ const shot=async name=>{
 const levelData={inventory:require('../lib/villa-level-inventory')(100),bands:require('../lib/chat-profile-status').POKER_PROFILE_LEVEL_BANDS}
 await p.evaluate(({levelData})=>{window.levelData=levelData;for(const k of ['key','hall-hint'])localStorage.setItem('twoaces:villa:'+k+':v1:'+window.testAccount,'1');return pokerOpenPlayerHall()},{levelData})
 await click('[data-road]')
-await p.locator('[data-art="1"] img').waitFor();
+assert.ok(await p.locator('.road-scene.fishing').count());
+assert.match(await p.locator('.road-scene').innerText(),/45\s000 XP/);
+await p.locator('[data-art="38"] canvas').waitFor();
 assert.equal(await p.locator('.reward-road [data-level]').count(),100);
 await shot('track')
+await click('.road-scene');
+await p.locator('[data-level="40"][open] section').waitFor();
 await click('[data-jump="100"]')
 await p.locator('[data-art="100"] canvas').first().waitFor();
 await shot('top')
@@ -57,17 +61,63 @@ await p.evaluate(async()=>{
  hall.garage.stats.level=100;
  hall.garage.catalog=PokerGarage.catalog({level:100});
  hall.linked=true;
- hall.collections={milestones:[],counts:Array(8).fill(0),wins:0,seen:{milestones:[],months:[],counts:Array(8).fill(0),wins:0,level:99}};
+ hall.collections={levelInventory:window.levelData.inventory,milestones:[],counts:Array(8).fill(0),wins:0,seen:{milestones:[],months:[],counts:Array(8).fill(0),wins:0,level:99}};
  window.pokerPresentNewPrizes(hall)
 })
 await p.locator('.gift-art img').waitFor()
 await p.locator('.gift-art img').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+assert.equal(await p.locator('.gift-grid>div').count(),8);
 await shot('gift')
 await click('.gift-wear')
 await p.getByText('Нет сети',{exact:true}).waitFor()
 await click('.gift-wear')
 await p.getByText('Образ сохранён',{exact:true}).waitFor()
 assert.equal(await p.evaluate(()=>window.look.suit),'club_acesLegend')
+assert.equal(await p.evaluate(()=>window.look.hat),'final_acesLegend_hat')
+assert.equal(await p.evaluate(()=>window.look.atelier),undefined)
+assert.ok(await p.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/atelier/0-0-5.webp'))))
+assert.ok(await p.evaluate(async()=>{
+ const G=window.PokerGarage;
+ const garage={stats:{level:100},loadout:window.look};
+ const current=await pokerPrepareHallCharacter(garage);
+ const oldSave={...G.defaults,suit:'club_acesLegend',pants:'charcoalBusinessPants',shoes:'blackOxford'};
+ const restored=await pokerPrepareHallCharacter({...garage,loadout:oldSave});
+ return current===restored&&current===document.querySelector('.gift-art img').src;
+}),'The reward, saved look and pre-Salon save must share the fitted portrait');
+assert.equal(await p.locator('.gift-dialog header span').count(),0);
+const requested=await p.evaluate(()=>performance.getEntriesByType('resource').map(e=>e.name.split('/gift-scenes/')[1]).filter(x=>x&&!x.startsWith('villa-')&&x!=='frame.webp'));
+assert.deepEqual([...new Set(requested)],['acesLegend.webp']);
+assert.ok(await p.locator('.gift-dialog figure').evaluate(el=>getComputedStyle(el).backgroundImage.includes('acesLegend.webp')));
+await click('.gift-action:last-child')
+await p.locator('.gift-dialog').waitFor({state:'detached'})
+const themes=await p.evaluate(()=>Object.fromEntries([
+ ...PokerGarage.themedOutfits.filter(o=>!o.hidden).map(o=>[o.level,o.id]),
+ ...PokerGarage.roadLooks.map(o=>[o.level,'look-'+o.level])
+]));
+for(const level of new Set([2,3,7,12,37,39,99,...Object.keys(themes).map(Number).filter(n=>n<100)])){
+ await p.evaluate(async level=>{
+   const {hall}=await pokerSocialRequest('player-hall',{action:'get'});
+   hall.garage.stats.level=level;
+   hall.garage.catalog=PokerGarage.catalog({level});
+   hall.accountId='test-level-'+level;
+   hall.linked=true;
+   hall.collections={levelInventory:window.levelData.inventory,milestones:[],counts:Array(8).fill(0),wins:0,seen:{milestones:[],months:[],counts:Array(8).fill(0),wins:0,level:level-1}};
+   window.pokerPresentNewPrizes(hall)
+ },level)
+ await p.locator('.gift-dialog[open] .gift-art :is(img,canvas)').waitFor();
+ assert.equal(await p.locator('.gift-dialog[open] h2').innerText(),'Уровень '+level);
+ assert.ok(await p.locator('.gift-dialog[open] .gift-grid>div').count());
+ const scene=(themes[level]||'terrace')+'.webp';
+ const background=await p.locator('.gift-dialog[open] figure').evaluate(el=>getComputedStyle(el).backgroundImage);
+ assert.ok(background.includes('/gift-scenes/'+scene),background);
+ assert.ok(fs.existsSync(path.join(root,'assets/gift-scenes',scene)));
+ if(level===40)await p.locator('.gift-grid img[src$="villa-40.webp"]').evaluate(img=>img.decode());
+ if(level===37||level===99)assert.equal(await p.locator('.gift-wear').count(),0);
+ if(level===40)assert.equal(await p.locator('.gift-wear').count(),1);
+ if(process.env.VILLA_SHOTS){await p.waitForTimeout(1000);await shot('level-'+level)}
+ await click('.gift-dialog[open] header button')
+ await p.locator('.gift-dialog').waitFor({state:'detached'})
+}
 assert.deepEqual(errors,[])
 console.log('PASS',await p.evaluate(()=>window.look.suit))
 }finally{await browser.close()}})()

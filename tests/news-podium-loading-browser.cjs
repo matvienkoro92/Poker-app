@@ -6,11 +6,16 @@ const assert=require('node:assert/strict');
  try {
   const page=await browser.newPage({viewport:{width:390,height:790}});
   let lookups=0;
+  const assets=[];
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async r=>{
     const url=new URL(r.request().url());
     if(url.pathname==='/')return r.fulfill({contentType:'text/html',body:'<main id="homeFriendNewsList"></main>'});
+    if(['/assets/player-hall/wardrobe/vehicles/kart-podium.webp','/villa-collections/previews/0-0.webp','/villa-collections/fleet-1-10.webp','/villa-collections/fleet-2-12.webp'].includes(url.pathname)){
+      assets.push(url.pathname);
+      return r.fulfill({path:'.'+url.pathname});
+    }
     if(url.pathname==='/api/users'){
       lookups++;
       await new Promise(resolve=>setTimeout(resolve,240));
@@ -56,6 +61,19 @@ const assert=require('node:assert/strict');
   await page.evaluate(()=>dispatchEvent(new Event('poker-auth-changed')));
   await ready();
   assert.equal(await page.evaluate(()=>calls.length),4);
+  await page.evaluate(()=>{
+    PokerGarage.defaults={chassis:'classic',number:'А217КМ',paint:'classic',badges:[]};
+    const variants=[{}, {villaKit:{vehicle:0}}, {villaKit:{vehicle:1,paint:1}}, {villaKit:{vehicle:2,edition:2}}, {number:'А777АА'}];
+    window.pokerSocialRequest=async (_,body)=>({showcase:{accountId:body.targetId,garage:{loadout:{...PokerGarage.defaults,...variants[+body.targetId.slice(2)]}},selectedTransport:'kart'}});
+    window.full=[];
+    window.pokerPaintSavedGarageVehicle=(c,look)=>{full.push(look.number);c.dataset.vehicleRenderer='3d'};
+    homeFriendNewsList.innerHTML=variants.map((_,i)=>'<div data-day-rank="'+(i+1)+'" style="height:140px"><div style="width:160px;height:135px">'+pokerGarageNewsShowcaseHtml({},'ID'+i,{inline:true})+'</div></div>').join('');
+    pokerHydrateGarageNews(homeFriendNewsList);
+  });
+  await page.waitForFunction(()=>document.querySelectorAll('[data-vehicle-renderer]').length===5,null,{timeout:5000});
+  assert.deepEqual(await page.evaluate(()=>full),['А777АА']);
+  assert.equal(assets.length,4);
+  assert.equal(await page.locator('[data-news-vehicle="ready"][data-vehicle-renderer="preview"]').count(),4);
   assert.deepEqual(errors,[]);
   console.log('OK: delayed identities, duplicate players, retry, reopen, auth refresh');
  } finally {await browser.close();}

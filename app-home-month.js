@@ -66,7 +66,7 @@ function hallFishRenderHomePlayerMonth(data, summary) {
     var knockout = reward.key === 'pokermankiKnockout';
     var hasConditions = knockout || Boolean(reward.condition);
     var heroSrc = reward.leader && (window.pokerGetClubNewsPersonalArt?.(reward.leader.nick) || reward.leader.art);
-    var fallback = {src:'./assets/player-hall/standing-monkey-underwear-v1-240.webp',kind:'art'};
+    var fallback = {src:'./assets/player-hall/salon-regular-240.webp',kind:'art'};
     var image = heroSrc ? {src:heroSrc,kind:'art'} : reward.leader ?
       (typeof hallFishLevelPlayerImage === 'function' ? hallFishLevelPlayerImage(reward.leader, fallback) : fallback) : null;
     var art = knockout ? '<span class="reward-ace__knockout-art"><img fetchpriority="low" src="./assets/reward-stage-boxing.webp" width="340" height="227" alt="ПокерМанки уворачивается от боксёрской перчатки" decoding="async"></span>' : image ? '<span class="reward-ace__hologram'+(image.kind==='avatar'?' reward-ace__hologram--avatar':'')+'"><img src="'+homeRewardEscape(image.src)+'" alt="Голограмма '+homeRewardEscape(reward.leader.nick)+'" decoding="async"></span>' : '<span class="reward-ace__symbol" aria-hidden="true">'+reward.suit+'</span>';

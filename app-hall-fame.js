@@ -2001,7 +2001,7 @@ function hallFishPlayerMonthCardHtml(spec,active,data,showPrize) {
       return i < winner.value ? '<i class="is-earned"></i>' : '<i></i>';
     }).join('');
     return '<button type="button" class="month-podium" aria-pressed="false" data-hall-fish-achievement-tab="playerMonth" aria-label="Игрок месяца — '+hallFishEsc(winner.nick)+'. Показать подробности">' +
-      '<span class="month-podium__hero"><span class="month-podium__portrait" data-leader-id="'+hallFishEsc(winner.accountId || '')+'" data-leader-nick="'+hallFishEsc(winner.nick)+'"><img src="./assets/player-hall/standing-monkey-underwear-v1-384.webp" alt=""></span>' +
+      '<span class="month-podium__hero"><span class="month-podium__portrait" data-leader-id="'+hallFishEsc(winner.accountId || '')+'" data-leader-nick="'+hallFishEsc(winner.nick)+'"><img src="./assets/player-hall/salon-regular-384.webp" alt=""></span>' +
       '<span class="month-podium__copy"><b>'+crown+' Лидер '+monthName+'</b>' +
       '<strong>'+hallFishEsc(winner.nick)+'</strong><span>'+winner.value+' из '+awardTotal+' наград</span>' +
       '<span class="hall-fish-player-month__progress" aria-hidden="true">'+bars+'</span>' +

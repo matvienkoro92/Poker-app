@@ -3503,7 +3503,8 @@ body .home-friend-news-modal.home-friend-news-modal--club .home-friend-news-moda
   display:block;margin:auto;width:100%;height:100%;object-fit:contain;
 }
 .home-friend-news-modal__icon .home-news-profile-fallback {display:none;}
-.home-friend-news-modal__icon:has(> .garage-showcase--inline[hidden]) > .home-news-profile-fallback.is-loaded {
+.home-friend-news-modal__icon:has(> .garage-showcase--inline[hidden]) > .home-news-profile-fallback.is-loaded,
+#homeFriendNewsList [data-day-rank] .home-friend-news-modal__icon:has(> .garage-showcase--inline:not(.garage-showcase--character-ready)) > .home-news-profile-fallback.is-loaded {
   display:block;width:clamp(42px,60%,88px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;margin:auto;
 }
 .home-friend-news-modal__icon:has(> .garage-showcase--inline[hidden]):has(> .home-news-profile-fallback.is-loaded) > .home-news-stock-character,
@@ -3592,7 +3593,7 @@ body .home-friend-news-modal.home-friend-news-modal--club .home-friend-news-moda
   > .home-friend-news-modal__copy {margin-left:44%;width:56%;padding-left:0;}
   .garage-showcase--inline .garage-showcase__news-open::after {content:none;}
   .garage-showcase--inline .garage-showcase__news-character {width:51.3%;left:22.85%;height:81%;top:19%;}
-  .garage-showcase--inline .garage-showcase__news-art {width:98%;max-width:none;right:2%;bottom:0;height:57%;filter:drop-shadow(0 2px 2px #090303cc);}
+  .garage-showcase--inline .garage-showcase__news-art {width:98%;max-width:none;left:auto;right:2%;bottom:0;height:57%;transform:none;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 2px 2px #090303cc);}
   .home-news-reward-actions {display:flex;align-items:flex-start;justify-content:flex-start;padding:0;margin:0;}
   .home-news-reward-actions > .home-friend-news-modal__title-amount {margin:0;padding:0;line-height:1.16;white-space:nowrap;}
   &.home-friend-news-event--featured-hero {
@@ -3606,7 +3607,7 @@ body .home-friend-news-modal.home-friend-news-modal--club .home-friend-news-moda
 /* Keep the podium in place while the saved player look is loading. */
 #homeFriendNewsList [data-day-rank] .home-friend-news-modal__icon:has([data-showcase-news]:not([hidden]):not(.garage-showcase--character-ready)) {
   .home-news-stock-character { display:none; }
-  &::after {
+  &:not(:has(.home-news-profile-fallback.is-loaded))::after {
     content:"Загрузка…";position:absolute;inset:auto 0 25% 0;text-align:center;filter:none;background:none;opacity:1;z-index:2;height:auto;pointer-events:none;
     font:600 clamp(11px,8cqw,15px)/1.4 Arial,sans-serif;color:#f2cc91;
   }

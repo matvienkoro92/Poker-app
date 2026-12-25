@@ -19,21 +19,47 @@ function prizeVehicle(look){
  const id=look.villaKit?.vehicle
  return Number.isInteger(id)&&id>=7&&id<17&&look.villaKit.paint!==id
 }
+function stockPodiumKart(d,look){
+ const G=garage();
+ if(d?.selectedTransport!=='kart'||look.villaKit?.vehicle!=null||!G?.defaults?.chassis)return false;
+ // Compare the entire vehicle, including custom plates and decals. Clothing can differ.
+ return Object.keys(G.defaults).every(k=>k==='target'||G.characterFields.includes(k)||
+  JSON.stringify(look[k]??G.defaults[k])===JSON.stringify(G.defaults[k]));
+}
+function drawVehiclePreview(c,art){
+ if(!c.isConnected)return;
+ c.width=art.naturalWidth||art.width;c.height=art.naturalHeight||art.height;
+ c.getContext('2d').drawImage(art,0,0);
+ c.dataset.vehicleRenderer='preview';
+ c.dataset.newsVehicle='ready';
+ c.dispatchEvent(new Event('roster-vehicle-ready',{bubbles:true}));
+}
 async function carCanvas(c,look){
- if(prizeVehicle(look)){
-  await ensurePortraitRenderer()
+ const id=look.villaKit?.vehicle;
+ const podium=c.closest('[data-day-rank]');
+ const d=c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
+ if(podium&&stockPodiumKart(d,look)){
+  try{return drawVehiclePreview(c,await image('./assets/player-hall/wardrobe/vehicles/kart-podium.webp'))}
+  catch{} // Fall back to the full renderer if this build is missing the thumbnail.
+ }
+ const weekly=Number.isInteger(id)&&id>=0&&id<7;
+ if(podium&&weekly){
+  const style=look.villaKit.edition===id?12:look.villaKit.paint===id?10:0;
+  const src=style?'fleet-'+id+'-'+style:'previews/'+id+'-0';
+  try{return drawVehiclePreview(c,await image('./villa-collections/'+src+'.webp'))}
+  catch{} // Try the full prize image before reporting failure.
+ }
+ if(prizeVehicle(look)||(weekly&&(podium||c.closest('#profilePublicShowcase')))){
+  await ensurePortraitRenderer();
   if(garage()?.prizeCar){
-   const art=await garage().prizeCar(look.villaKit.vehicle,look.roadLevel,look.villaKit.edition===look.villaKit.vehicle||look.villaKit.royalCoupe===look.villaKit.vehicle,look.villaKit.paint===look.villaKit.vehicle)
-   if(!c.isConnected)return
-   c.width=art.width;c.height=art.height;c.getContext('2d').drawImage(art,0,0)
-   c.dataset.newsVehicle='ready';c.dispatchEvent(new Event('roster-vehicle-ready'));return
+   const art=await garage().prizeCar(id,look.roadLevel,look.villaKit.edition===id||look.villaKit.royalCoupe===id,look.villaKit.paint===id);
+   return drawVehiclePreview(c,art);
   }
  }
  if(!c.isConnected)return;
  if(!window.pokerPaintSavedGarageVehicle)await window.pokerEnsureScriptDomains?.(['news-vehicles']);
  if(!c.isConnected)return;
  if(!window.pokerPaintSavedGarageVehicle)throw Error('Просмотр машины недоступен');
- const d=c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
  await window.pokerPaintSavedGarageVehicle(c,vehicleLook(d,look),{transport:d?.selectedTransport,bicycle:d?.garage?.bicycle?.loadout,scooter:d?.garage?.scooter?.loadout,trim:!!c.closest('.garage-showcase--inline,[data-hall-showcase],#profilePublicShowcase')});
 }
 async function ensurePortraitRenderer(){
@@ -43,7 +69,7 @@ window.pokerWeeklyPortrait=characterArt;
 async function characterArt(look,detail=false){
  const ringDetail=detail===true;
  await ensurePortraitRenderer();
- const fields=garage().characterFields;const key=(detail?'jewelry-detail-v3:'+detail+':':'character-fit-villa-weekly-v11:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ const fields=garage().characterFields;const key=(detail?'jewelry-salon-v4:'+detail+':':'character-salon-v12:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});
@@ -529,20 +555,34 @@ function paintProfileCar(node,holder,d){
   const model=d.selectedTransport||'kart';
   const engineKey=profileEngineKey(model,look.villaKit?.vehicle);
   const preview=car.querySelector('canvas'),scene=holder.parentElement;
-  scene.querySelectorAll(':scope > .club-vehicle,:scope > .profile-vehicle-loading').forEach(el=>el.remove());
+  // Weekly prizes have an exact transparent render for every finish.
+  // Keep the 3D workshop for vehicles with player-specific tuning.
+  const id=look.villaKit?.vehicle;
+  const weekly=Number.isInteger(id)&&id>=0&&id<7;
+  const current=()=>preview.isConnected&&node._showcase===d;
+  const vehicleKey=profileVehicleKey(d);
+  let previous=scene.querySelector(':scope > .club-vehicle');
+  if(previous&&previous.dataset.vehicleKey!==vehicleKey){previous.remove();previous=null;}
+  scene.querySelector(':scope > .profile-vehicle-loading')?.remove();
   const loading=document.createElement('span');
   loading.className='profile-vehicle-loading';
   loading.setAttribute('role','status');
-  loading.style.cssText='position:absolute;right:9%;top:48%;color:#ffe6ab;font:600 13px system-ui;pointer-events:none';
+  loading.style.cssText='position:absolute;z-index:4;right:9%;top:48%;color:#ffe6ab;font:600 13px system-ui;pointer-events:none';
   loading.textContent='Загружаем транспорт…';
   scene.append(loading);
-  preview.addEventListener('roster-vehicle-ready',()=>{
-   if(!preview.isConnected||node._showcase!==d)return;
+  let timer,finished=false;
+  const finish=()=>{
+   if(!current()||finished)return;
+   finished=true;
+   clearTimeout(timer);
+   previous?.remove();
+   scene.querySelector(':scope > .profile-vehicle-fallback')?.remove();
    const vehicle=document.createElement('canvas');
    const stage=document.createElement('div');
    stage.className='club-vehicle';
    stage.dataset.model=model;
-   if(model==='bicycle'||[12,13,14].includes(look.villaKit?.vehicle))stage.classList.add('compact-vehicle');
+   stage.dataset.vehicleKey=vehicleKey;
+   if(model==='bicycle'||[12,13,14].includes(id))stage.classList.add('compact-vehicle');
    if(d.vehicleSource)stage.dataset.source=d.vehicleSource;
    stage.dataset.engine=engineKey;
    stage.setAttribute('aria-hidden','true');
@@ -552,17 +592,41 @@ function paintProfileCar(node,holder,d){
    loading.remove();
    scene.prepend(stage);
    prepareProfileIgnition(stage,look);
-  },{once:true});
+  };
+  const failed=()=>{
+   if(!current()||finished||loading.querySelector('button'))return;
+   clearTimeout(timer);
+   const retry=document.createElement('button');
+   retry.type='button';
+   retry.style.cssText='pointer-events:auto;background:#18150def;color:#ffd47c;border:1px solid #d5ab60;border-radius:14px;padding:8px';
+   retry.textContent='Транспорт · Повторить';
+   retry.onclick=()=>{if(current())paintProfileCar(node,holder,d)};
+   loading.replaceChildren(retry);
+   // Never substitute another player's car or a different model.
+   if(!previous){
+    const src=weekly?'./villa-collections/previews/'+id+'-0.webp':
+     id==null&&['bicycle','scooter','hoverboard','bmw-e60','mustang-gt500','kart'].includes(model)?
+      './assets/player-hall/wardrobe/vehicles/'+(model==='kart'?'kart-classic-v1':model)+'.webp':'';
+    if(src){
+     const fallback=new Image();
+     fallback.alt='Базовый вид транспорта';
+     fallback.style.cssText='position:absolute;right:2%;top:24%;width:55%;height:34%;object-fit:contain;pointer-events:none';
+     fallback.onload=()=>{if(current()&&!finished)loading.before(fallback)};
+     fallback.className='profile-vehicle-fallback';
+     fallback.src=src;
+    }
+   }
+  };
+  scene.querySelector(':scope > .profile-vehicle-fallback')?.remove();
+  preview.addEventListener('roster-vehicle-ready',finish,{once:true});
+  preview.addEventListener('roster-vehicle-error',failed,{once:true});
   node._cancelVehiclePaint?.();
-  node._cancelVehiclePaint=afterProfilePaint(scene,()=>{
-   if(!preview.isConnected||node._showcase!==d)return;
-   try{warmVehicleAudio(model,engineKey)}
-   catch{console.warn('Звук коллекции недоступен')}
-   carCanvas(preview,look).catch(()=>{
-    preview.remove();
-    loading.textContent='Транспорт не загрузился';
-   });
-  });
+  timer=setTimeout(failed,12000);
+  node._cancelVehiclePaint=()=>clearTimeout(timer);
+  carCanvas(preview,look).catch(failed);
+  try{warmVehicleAudio(model,engineKey)}
+  catch{console.warn('Звук коллекции недоступен')}
+
 }
 function compactProfile(node,d){
  restoreProfileActions(node);
@@ -611,7 +675,7 @@ function compactProfile(node,d){
 
 function profileRender(node,d,tab){if(node.parentElement?.id==='profilePublicShowcase'||node.closest('#chatUserModal')){compactProfile(node,d);return;}node._viewer?.dispose();node._viewer=null;const look=d.garage.loadout,car=tab==='car';node._showcase=d;node.innerHTML='<header class="garage-showcase__header"><span><small>ЛИЧНАЯ КОЛЛЕКЦИЯ</small><strong>'+esc(d.self?'Ваш образ':d.nick||d.name||'Образ игрока')+'</strong></span><span class="garage-showcase__edition">TWO ACES</span></header><div class="garage-showcase__tabs" role="tablist" aria-label="Витрина игрока">'+[['character','Персонаж'],['car',transportName(d)]].map(([id,title])=>'<button type="button" role="tab" data-showcase-tab="'+id+'" aria-selected="'+(tab===id)+'">'+title+'</button>').join('')+'</div><div class="garage-showcase__stage '+(!car?'garage-showcase__stage--character':'')+'"><span class="garage-showcase__floor" aria-hidden="true"></span><canvas class="garage-showcase__art" role="img" aria-label="'+(car?transportName(d):'Персонаж')+' '+esc(d.nick||d.name||'игрока')+'"></canvas></div><div class="garage-showcase__details"><strong>'+esc(car?transportDescription(d):garage().activeOutfit(look)?.title||garage().item('suit',look.suit).title)+'</strong><span>'+esc(car?(garage().adminTransport(d.selectedTransport)||d.selectedTransport==='bicycle'||d.selectedTransport==='scooter'?transportName(d):'TWO ACES · '+look.number+' · '+look.region):(garage().activeOutfit(look)?'✦ '+garage().activeOutfit(look).bonus:garage().item('shoes',look.shoes).title))+'</span></div>'+(car&&(!d.selectedTransport||d.selectedTransport==='kart')?'<div class="garage-showcase__badges">'+badgeMarkup(look)+'</div>':'')+(allowed()?'<button type="button" class="garage-showcase__open" data-showcase-focus="'+(car?(d.selectedTransport==='bicycle'||d.selectedTransport==='scooter'?'':'kart'):'suit')+'" data-showcase-open="'+esc(d.accountId)+'"'+(!d.self?' data-showcase-hall':'')+'> '+(d.self?(car?'Выбрать транспорт':'Изменить одежду'):'В зал игрока')+' <span aria-hidden="true">↗</span></button>':'')+'<p class="garage-showcase__status" role="status"></p>';
 paintBadges(node);if(car&&!prizeVehicle(look)&&(!d.selectedTransport||(garage().adminTransport(d.selectedTransport)||['kart','bicycle','scooter','hoverboard'].includes(d.selectedTransport)))&&node.closest('.garage-showcase-dialog')){const stage=node.querySelector('.garage-showcase__stage');stage.innerHTML='<div class="garage-showcase__interactive" tabindex="0" aria-label="Потяните, чтобы повернуть машину"></div>';const host=stage.firstElementChild;window.pokerLoadGarageViewer().then(()=>window.pokerPrepareGarageVehicle?.({...vehicleLook(d,look),transport:d.selectedTransport,bicycle:d.garage.bicycle?.loadout,scooter:d.garage.scooter?.loadout})).then(()=>{if(host.isConnected)node._viewer=window.pokerCreateGarage3D(host,{...vehicleLook(d,look),transport:d.selectedTransport,bicycle:d.garage.bicycle?.loadout,scooter:d.garage.scooter?.loadout},host.closest(".roster-garage") ? {yaw:.81,pitch:.055,manual:true,roster:true,neon:.06} : {yaw:.9,pitch:.3,manual:true});}).catch(()=>{if(host.isConnected)stage.textContent='Не удалось загрузить машину';});return;}(car?carCanvas:characterCanvas)(node.querySelector('.garage-showcase__art'),look).catch(()=>{if(node.isConnected)node.querySelector('[role="status"]').textContent='Не удалось показать образ. Откройте гараж.';});}
-window.pokerMountGarageShowcase=function(root,targetId){if(!root||!garage())return;let node=root.querySelector('.garage-showcase--profile');if(!allowed()){node?.remove();root.querySelector('.profile-month-award')?.remove();root.querySelector('.club-vehicle')?.remove();return;}const holder=root.querySelector('#profilePublicRatingArt, #chatUserModalRatingArt');if(holder){holder.classList.add('garage-profile-character-pending');}const key=String(targetId||'');if(node&&node.dataset.target===key&&Date.now()-Number(node.dataset.requestAt)<60000)return;if(!node){node=document.createElement('section');node.className='garage-showcase garage-showcase--profile';node.setAttribute('data-chat-user-profile-panel','main');const hero=root.querySelector('#profileActivity')||root.querySelector('.chat-user-modal__profile-actions')||root.querySelector('.chat-user-modal__hero');if(hero)hero.insertAdjacentElement('afterend',node);else root.appendChild(node);}if(holder){holder.parentElement.querySelector(".club-vehicle")?.remove();holder.classList.remove('garage-profile-character-ready');holder.querySelector('.garage-profile-character')?.remove();}node.dataset.target=key;node.dataset.requestAt=String(Date.now());node.hidden=false;restoreProfileActions(node);node.innerHTML='<p class="garage-showcase__loading" role="status">Собираем образ игрока…</p>';const stamp=epoch;load(key).then(d=>{if(stamp!==epoch||!allowed()||!node.isConnected||node.dataset.target!==key)return;profileRender(node,d,'character');}).catch(()=>{if(node.dataset.target===key)node.remove();});};
+window.pokerMountGarageShowcase=function(root,targetId){if(!root||!garage())return;let node=root.querySelector('.garage-showcase--profile');if(!allowed()){node?.remove();root.querySelector('.profile-month-award')?.remove();root.querySelector('.club-vehicle')?.remove();return;}const holder=root.querySelector('#profilePublicRatingArt, #chatUserModalRatingArt');if(holder){holder.classList.add('garage-profile-character-pending');}const key=String(targetId||'');if(node&&node.dataset.target===key&&Date.now()-Number(node.dataset.requestAt)<60000)return;if(!node){node=document.createElement('section');node.className='garage-showcase garage-showcase--profile';node.setAttribute('data-chat-user-profile-panel','main');const hero=root.querySelector('#profileActivity')||root.querySelector('.chat-user-modal__profile-actions')||root.querySelector('.chat-user-modal__hero');if(hero)hero.insertAdjacentElement('afterend',node);else root.appendChild(node);}const refreshing=!!(node._showcase&&node.dataset.target===key&&root.id==='profilePublicShowcase');if(holder&&!refreshing){holder.parentElement.querySelector(".club-vehicle")?.remove();holder.classList.remove('garage-profile-character-ready');holder.querySelector('.garage-profile-character')?.remove();}node.dataset.target=key;node.dataset.requestAt=String(Date.now());node.hidden=false;restoreProfileActions(node);if(!refreshing)node.innerHTML='<p class="garage-showcase__loading" role="status">Собираем образ игрока…</p>';const stamp=epoch;load(key).then(d=>{if(stamp!==epoch||!allowed()||!node.isConnected||node.dataset.target!==key)return;profileRender(node,d,'character');}).catch(()=>{if(node.dataset.target===key){if(refreshing)node.dataset.requestAt='0';else node.remove();}});};
 window.pokerGarageNewsShowcaseHtml=function(row,id,options){if(!allowed())return '';const featured=!!options?.featured,inline=!!options?.inline;if((!id&&!options?.nick)||row?._eventKind==='self-bet-result'||!(inline||featured||row?.type==='achievement'||Number(row?.tournamentPlace)===1||Number(row?.prizeAmount)>=50000))return '';return '<span class="garage-showcase garage-showcase--news'+(featured?' garage-showcase--day-hero':'')+(inline?' garage-showcase--inline':'')+'" data-showcase-news="'+esc(id||'')+'"'+(options?.nick?' data-showcase-nick="'+esc(options.nick)+'"':'')+' hidden></span>';};
 let observer;
 window.pokerHydrateGarageNews=function(root){if(!root||!allowed()||!root.querySelector('[data-showcase-news]'))return;
@@ -622,11 +686,14 @@ window.pokerHydrateGarageNews=function(root){if(!root||!allowed()||!root.querySe
    observer.unobserve(entry.target);
    hydrateNews(entry.target);
   }
- },{rootMargin:'160px'});
+ },{rootMargin:'480px 0px'});
  for(const node of nodes){if(!node.classList.contains('garage-showcase--inline')&&chosen.get(node.dataset.showcaseNews)!==node){node.dataset.showcaseSuppressed='1';node.hidden=true;observer.unobserve(node);continue;}delete node.dataset.showcaseSuppressed;if(node.dataset.observed)continue;node.dataset.observed='1';node.hidden=false;observer.observe(node);}};
 function unavailableNewsPortrait(node) {
  node.removeAttribute('aria-busy');
  node.hidden=true;
+ loadNewsAvatar(node);
+}
+function loadNewsAvatar(node){
  const avatar=node.parentElement?.querySelector('[data-profile-avatar]');
  if(avatar && !avatar.hasAttribute('src')){
   avatar.onload=()=>avatar.classList.add('is-loaded');
@@ -668,6 +735,7 @@ async function hydrateNews(node){
  if(!current())return;
  node.setAttribute('aria-busy','true');
  try{
+  if(node.closest('[data-day-rank]'))loadNewsAvatar(node);
   // Resolve the identity and load the drawing code concurrently.
   const identity=node.dataset.showcaseNews || (node.dataset.showcaseNick?newsIdentity(node.dataset.showcaseNick):'');
   const profile=Promise.resolve(identity).then(id=>{
@@ -758,7 +826,7 @@ window.addEventListener('weekly-kit-saved',e=>{
   compactProfile(node,{...old,garage:{...old.garage,...e.detail.garage},selectedTransport:e.detail.selectedTransport})
  }
 })
-function clear(){document.querySelectorAll('.profile-month-award,.weekly-frame').forEach(x=>x.remove());document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle, .profile-vehicle-loading, .profile-car-picker').forEach(n=>n.remove());epoch++;cache.clear();newsIdentities.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n.dataset.portraitRetried;n.removeAttribute('aria-busy');delete n._showcase;});}
+function clear(){document.querySelectorAll('.profile-month-award,.weekly-frame').forEach(x=>x.remove());document.querySelectorAll('.garage-profile-character-ready').forEach(n=>n.classList.remove('garage-profile-character-ready'));document.querySelectorAll('.garage-profile-character, .club-vehicle, .profile-vehicle-fallback, .profile-vehicle-loading, .profile-car-picker').forEach(n=>n.remove());epoch++;cache.clear();newsIdentities.clear();characters.clear();ratingIdentityCache.clear();observer?.disconnect();hallObserver?.disconnect();document.querySelectorAll('.garage-showcase-dialog').forEach(d=>d.close());document.querySelectorAll('.garage-showcase--profile').forEach(n=>{restoreProfileActions(n);n.remove();});document.querySelectorAll('[data-showcase-news]').forEach(n=>{n.innerHTML='';n.hidden=true;n.classList.remove('garage-showcase--character-ready');delete n.dataset.observed;delete n.dataset.portraitRetried;n.removeAttribute('aria-busy');delete n._showcase;});}
 function refreshNewsAccess(){
  clear();
  const list=document.getElementById('homeFriendNewsList');

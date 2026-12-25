@@ -119,7 +119,7 @@
   function shelf(kind){var ids=selection.shelves[kind].slice(0,kind==='achievements'?3:5);return '<section class="player-hall__display-shelf player-hall__display-shelf--'+kind+(kind==='cups'?' player-hall__display-shelf--museum':'')+'"><h3><button class="player-hall__shelf-label" data-hall-camera="'+(kind==='cups'?'cabinet':'shelves')+'" data-hall-section="'+kind+'">'+(kind==='cups'?'Кубки':'Достижения')+'</button></h3><div>'+ids.map(function(id,n){var item=data.items.find(function(i){return i.id===id;});return '<article class="player-hall__display-slot player-hall__display-slot--'+n+'">'+(item?'<button class="player-hall__cabinet-object" '+(data.self?'data-hall-edit="'+kind+'" data-slot="'+n+'"':'data-hall-item="'+esc(id)+'"')+' aria-label="'+(data.self?'Редактировать: ':'')+esc(item.title)+'">'+art(item)+'</button>':(data.self?'<button class="player-hall__slot-add" data-hall-edit="'+kind+'" data-slot="'+n+'" aria-label="Добавить '+labels[kind]+', место '+(n+1)+'"><span aria-hidden="true">+</span></button>':'<span class="player-hall__slot-empty">'+(n+1)+'</span>'))+'<span class="player-hall__slot-title">'+(item?'<span>'+esc(studyCaption(item))+'</span>'+(kind==='cups'?'<strong class="player-hall__slot-prize">'+esc(money(prize(item)))+'</strong>':kind==='achievements'&&achievementMetric(item)?'<strong class="player-hall__achievement-metric">'+esc(studyMetric(item))+'</strong>':''):(data.self?(kind==='cups'?'Поставить кубок':'Добавить награду'):''))+'</span>'+(data.self&&item?'<button class="player-hall__slot-edit" data-hall-edit="'+kind+'" data-slot="'+n+'" aria-label="Редактировать '+labels[kind]+', место '+(n+1)+'">✎</button>':'')+'</article>';}).join('')+'</div>'+(kind==='cups'?'<button type="button" class="hall-cups-view-all" data-hall-shelf="cups"><span>Все кубки ·</span><span class="hall-cups-view-all__count">'+data.items.filter(function(item){return item.kind==='cups';}).length+' <span aria-hidden="true">›</span></span></button>':'')+'</section>';}
   function shelfPicker(kind,n){editingShelf={kind:kind,slot:n,before:JSON.parse(JSON.stringify(selection))};tab='edit';dialog.scrollTop=0;render();}
   function picker(){var edit=editingShelf,ids=selection.shelves[edit.kind];return '<h3>'+labels[edit.kind]+' · Место '+(edit.slot+1)+'</h3><p class="player-hall__hint">Выберите полученную награду для этого места. Соседние места сохранятся.</p><button data-hall-pick="">Оставить место пустым</button><div class="player-hall__collection">'+categoryItems(edit.kind).map(function(i){return '<article><button class="player-hall__trophy" data-hall-pick="'+esc(i.id)+'" aria-pressed="'+(ids[edit.slot]===i.id)+'">'+art(i)+'<span>'+esc(objectCaption(i))+'</span></button><p>'+esc(i.kind==='achievements'&&i.condition?i.condition:i.origin)+'</p></article>';}).join('')+(edit.kind==='achievements'?(data.achievementProgress||[]).filter(function(i){return !i.unlocked;}).map(lockedCard).join(''):'')+'</div><footer class="player-hall__picker-actions"><p role="status" id="playerHallStatus"></p><div><button data-hall-picker-back>← Назад</button><button class="player-hall__primary" data-hall-save>Применить</button></div></footer>';}
-  var hallCharacters={monkey:{src:'./assets/player-hall/standing-monkey-underwear-v1.webp',alt:'Манки в выбранной одежде'}};
+  var hallCharacters={monkey:{src:'./assets/player-hall/salon-regular-768.webp',alt:'Манки в выбранной одежде'}};
   var neonPrefs={lamps:140,garage:150};
   try{var savedNeon=JSON.parse(localStorage.getItem('poker-hall-neon-v1'));['lamps','garage'].forEach(function(k){if(savedNeon&&Number.isFinite(savedNeon[k]))neonPrefs[k]=Math.max(0,Math.min(200,savedNeon[k]));});}catch(e){}
   window.pokerGarageNeonBrightness=function(){return neonPrefs.garage/100;};
@@ -578,7 +578,7 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
         send(response)
       }catch(err){send({error:err.message||'Ошибка сохранения'})}finally{busy=false}
     }
-    f.src='./villa-collections/index.html?v=weekly-5'
+    f.src='./villa-collections/index.html?v=salon-6'
     d.append(f,close);document.body.append(d);window.addEventListener('message',receive)
     d.addEventListener('close',()=>{window.removeEventListener('message',receive);d.remove()},{once:true});d.showModal()
   }
@@ -694,8 +694,6 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
     if(now.level>old.level){
       const items=(source.garage.catalog||window.PokerGarage.catalog(source.garage.stats)).filter(x=>x.target>old.level&&x.target<=now.level&&window.PokerGarage?.visibleReward(x))
       const looks=(window.PokerGarage?.themedOutfits||[]).filter(o=>!o.hidden&&o.level>old.level&&o.level<=now.level&&items.some(x=>x.outfit===o.id))
-      const names=looks.map(o=>o.title)
-      const other=items.filter(x=>!looks.some(o=>o.id===x.outfit)).map(x=>x.title)
       const gates=[[3,'Самокат'],[7,'Ховерборд'],[12,'Первая машина'],[20,'Номера с двумя нулями в конце'],[30,'Номера с тремя одинаковыми буквами'],[50,'Номера с тремя одинаковыми цифрами'],[75,'Особые серии номеров'],[100,'Номера 777 с тремя одинаковыми буквами']]
       const access=gates.filter(([n])=>old.level<n&&n<=now.level).map(([,name])=>name)
       const G=window.PokerGarage
@@ -715,17 +713,20 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       for(const v of window.PokerGarage?.roadVehicles||[]){
         if(v.level==null&&!source.collections.grants?.includes(v.id+':vehicle')&&!(source.adminGameAccess&&window.PokerGarage.adminTransport(v.id)))continue
         const n=v.steps.filter(n=>old.level<n&&n<=now.level).at(-1)
-        if(n)equipment.push({title:v.title,names:['До '+window.PokerGarage.roadStats(v.id,n).speed+' км/ч']})
+        if(n)equipment.push({title:v.title,vehicle:v.id,names:['До '+window.PokerGarage.roadStats(v.id,n).speed+' км/ч']})
       }
-      const count=items.length+equipment.reduce((sum,row)=>sum+row.names.length,0)
-      const villa=villaUpgrades.filter(([n])=>old.level<n&&n<=now.level).map(([,name])=>'Вилла в городе · '+name)
-      for(const v of window.PokerGarage?.levelVehicles||[])if(old.level<v.level&&v.level<=now.level)villa.unshift('Гараж · '+v.title)
-      for(const style of window.PokerGarage?.rankStyles||[])if(old.level<style.level&&style.level<=now.level)villa.push('Оформление · '+style.title)
-      for(const preset of window.PokerGarage?.roadLooks||[])if(old.level<preset.level&&preset.level<=now.level)villa.push('Комплект · '+preset.title)
-      const highlights=[...villa,...names.filter(name=>name!==gift?.title),...access,...other].filter(name=>name!==gift?.title)
-      const details=equipment.map(row=>row.title+' · '+row.names.join(', '))
-      if(highlights.length>5)details.unshift(...highlights.splice(4))
-      if(count||access.length||villa.length)list.push({title:'Уровень '+now.level,gift,rewardLevel:now.level,caption:gift?gift.title:'Награды · '+(count+access.length+villa.length),level:true,look:gift?.outfit,text:highlights.join(' · '),details})
+      const earned=n=>old.level<n&&n<=now.level
+      const cards=[
+        ...G.levelVehicles.filter(v=>earned(v.level)).map(v=>({title:v.title,group:'Гараж',vehicle:v.id})),
+        ...villaUpgrades.filter(([n])=>earned(n)).map(([level,title])=>({title,group:'Вилла в городе',icon:'villa',level})),
+        ...G.rankStyles.filter(v=>earned(v.level)).map(v=>({title:v.title,group:'Оформление',icon:'frame'})),
+        ...looks.map(o=>({title:o.title,group:'Образ',outfit:o.id})),
+        ...G.roadLooks.filter(v=>earned(v.level)).map(v=>({title:v.title,group:'Комплект',preset:v.level})),
+        ...access.map(title=>({title,group:'Доступ',icon:title.startsWith('Номера')?'plate':'access',vehicle:({Самокат:'scooter',Ховерборд:'hoverboard','Первая машина':'kart'})[title]})),
+        ...items.filter(i=>!looks.some(o=>o.id===i.outfit)).map(i=>({title:i.title,key:i.key,group:G.groups[i.kind]})),
+        ...equipment.flatMap(row=>row.names.map((title,i)=>({title,group:row.title,preview:row.previews?.[i],vehicle:row.vehicle})))
+      ]
+      if(cards.length)list.push({title:'Уровень '+now.level,gift,rewardLevel:now.level,caption:gift?.title||'Новые награды',level:true,look:gift?.outfit,cards})
     }
     return list
   }
@@ -767,7 +768,7 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
     d.style.cssText='padding:0;color:#ffefcf;border:1px solid #aa8749;border-radius:22px;width:min(410px,94vw);max-height:92dvh;background:#0a1716;text-align:center;overflow:auto'
     d.innerHTML=`<style>
     .aces-celebrate::backdrop{background:#010809d9}
-    .aces-celebrate article{padding:24px 18px;background:radial-gradient(ellipse at 50% 28%,#4e4934,transparent 58%)}
+    .aces-celebrate article{outline:none;padding:24px 18px;background:radial-gradient(ellipse at 50% 28%,#4e4934,transparent 58%)}
     .aces-celebrate small{letter-spacing:2px;color:#edce8f;font:12px system-ui}
     .aces-celebrate h2{overflow-wrap:anywhere;font:30px Georgia;margin:9px auto}
     .aces-celebrate p{white-space:pre-line;font:15px/1.45 system-ui;color:#eee8d8;margin:14px 0}
@@ -779,15 +780,49 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
     .aces-celebrate .ride{width:75%;height:53%;bottom:0;right:0;animation:acesRide 1s .85s both}
     .aces-celebrate .winner{height:94%;width:48%;left:-1%;bottom:0;animation:acesRise .55s .45s both}
     .aces-celebrate .group .cup{left:36%;height:55%}
-    .aces-celebrate .level-gift{background:radial-gradient(ellipse at 50% 33%,color-mix(in srgb,var(--glow) 23%,transparent),transparent 57%),#071c18}
-    .level-gift .gift-grade{display:block;color:var(--glow);font:700 13px/1.5 system-ui;letter-spacing:1.6px;margin-top:8px;text-transform:uppercase}
-    .aces-celebrate .level-gift figure{height:min(38dvh,310px);isolation:isolate}
-    .level-gift figure:before,.level-gift figure:after{content:'';position:absolute;inset:0;background:repeating-conic-gradient(from 6deg,var(--glow) 0deg,transparent 4deg 15deg);mask-image:radial-gradient(closest-side,#000,transparent);opacity:.38;animation:giftSun 18s linear infinite}
-    .level-gift figure:after{inset:10% auto 10% 50%;height:80%;aspect-ratio:1;transform:translateX(-50%);border:1px solid var(--glow);border-radius:50%;box-shadow:0 0 28px var(--glow),inset 0 0 36px var(--glow);background:none;mask-image:none;animation:giftReveal .8s ease-out}
-    .level-gift .gift-art{inset:0;z-index:1;display:grid;place-items:center;font-size:74px;color:var(--glow)}
-    .level-gift .gift-art>*{width:90%;height:100%;min-height:0;max-height:min(38dvh,310px);object-fit:contain;animation:giftReveal .75s cubic-bezier(.15,.83,.26,1.24) both;filter:drop-shadow(0 7px 9px #0007)}
-    .aces-celebrate button.gift-wear{width:95%;background:linear-gradient(#fff6d8,var(--glow));color:#171509;box-shadow:0 3px 20px color-mix(in srgb,var(--glow) 27%,transparent)}
-    .level-gift [role=status]{font:600 14px system-ui;color:var(--glow);margin-top:8px}
+    dialog.gift-dialog{width:min(100vw,450px)!important;max-width:100vw;max-height:100dvh!important;border:0!important;scrollbar-width:none;container-type:inline-size}
+    .aces-celebrate .level-gift{padding:5px 7px 15px;font:700 14px/1.2 system-ui;background:#001d17;color:#fff0d4}
+    .level-gift header,.gift-brand,.level-gift h3,.level-gift .gift-grade{display:flex;align-items:center;gap:12px}
+    .level-gift header{padding:0 6px;font-size:13px;color:#ffe1a0}
+    .gift-brand{margin-right:auto;gap:0;letter-spacing:2px;color:#ffce6b}
+    .gift-brand i{font:800 11px Georgia;border:2px solid;border-radius:4px;padding:3px;height:22px;transform:rotate(-16deg)}
+    .gift-brand i+i{transform:rotate(14deg);margin-left:-6px;background:#00241d}
+    .gift-brand b{border-left:1px solid #cbad6b99;padding-left:10px;margin-left:12px;font-size:15px}
+    .gift-brand b small{display:block;font:700 8px system-ui}
+    .aces-celebrate .level-gift header button{background:#00251d;border:1px solid #edba58;border-radius:50%;width:34px;height:34px;padding:0;font:22px system-ui;color:#ffd675}
+    .level-gift h2{margin:4px auto 0;font:900 8.6cqw/1.08 system-ui;background:linear-gradient(#fffac4 15%,#ffdd77 48%,#ce8714 78%,#ffe47d);background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px #f3982444)}
+    .level-gift h2:before,.level-gift h2:after{content:'';display:inline-block;width:9cqw;height:9cqw;background:url('./assets/player-hall/profile-laurel.svg') center/contain no-repeat;vertical-align:middle;transform:rotate(16deg);margin:0 2cqw}
+    .level-gift h2:after{transform:scaleX(-1) rotate(16deg)}
+    .level-gift h2+small{font:800 min(4.5cqw,20px)/1.2 system-ui;color:inherit;letter-spacing:0}
+    .level-gift .gift-grade{justify-content:center;color:var(--glow);font:800 13px/1.4 system-ui;letter-spacing:1.6px;margin:3px 14% 0;text-transform:uppercase}
+    .level-gift h3{margin:10px 6px 7px;font-size:min(4.6cqw,20px)}
+    .level-gift h3:before,.level-gift h3:after,.gift-grade:before,.gift-grade:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#ffc355)}
+    .level-gift h3:after,.gift-grade:after{transform:scaleX(-1)}
+    .aces-celebrate .level-gift figure{height:min(75cqw,39dvh);margin:0 -7px;isolation:isolate;background:linear-gradient(#001d17,transparent 24%,#00100e18 64%,#001d17),var(--scene) center 60%/cover}
+    .level-gift figure:before,.level-gift figure:after{content:'';position:absolute;left:50%;top:43%;translate:-50% -50%;height:92%;aspect-ratio:1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 33%,#13112a77),#20163933 56%,color-mix(in srgb,var(--glow) 60%,transparent) 70%,transparent 93%);filter:blur(7px)}
+    .level-gift figure:after{height:67%;background:conic-gradient(transparent 5%,var(--glow),#fff 22%,transparent 34%,var(--glow) 54%,transparent 68%,#fff 81%,var(--glow),transparent);mask-image:radial-gradient(closest-side,transparent 72%,#000 89%,transparent 100%);filter:blur(3px);animation:giftSun 14s linear infinite}
+    .level-gift .gift-base{inset:76% 18% 2%;background:url('./assets/gift-stage.svg') center/100% 100% no-repeat;filter:drop-shadow(0 6px 6px #000b) drop-shadow(0 0 7px var(--glow));z-index:1}
+    .gift-base:after{content:'';position:absolute;inset:6% 23% 45%;background:radial-gradient(ellipse closest-side,#000d,transparent);filter:blur(2px)}
+    .gift-base.feet:after{background:radial-gradient(ellipse 20% 27% at 29% 56%,#000 24%,transparent),radial-gradient(ellipse 20% 27% at 71% 56%,#000 24%,transparent),radial-gradient(ellipse closest-side,#000b,transparent)}
+    .level-gift .gift-art{inset:0 0 15%;z-index:2;display:grid;place-items:center;font-size:72px;color:var(--glow);filter:none}
+    .level-gift .gift-art>*{width:88%;height:100%;min-height:0;object-fit:contain;animation:giftReveal .75s cubic-bezier(.15,.83,.26,1.24) both;filter:drop-shadow(0 0 2px #e4caff) drop-shadow(0 0 6px #963cffab) drop-shadow(0 5px 5px #0007)}
+    .level-gift .gift-art.part>*{height:78%}
+    .aces-celebrate button.gift-wear{width:76%;padding:10px 5px;background:linear-gradient(#fff4bd,#f3c561 60%,#d2922c);border:1px solid #ffe990;color:#211805;font-size:min(4.5cqw,19px);box-shadow:0 0 17px #e2a33050,inset 0 0 0 2px #c38939}
+    .gift-wear:not(:disabled):before{content:'♠　│　'}
+    .level-gift [role=status]:not(:empty){font:600 14px system-ui;color:var(--glow);margin-top:8px}
+    .gift-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 1px 9px}
+    .gift-grid>div{display:grid;grid-template-columns:46% 1fr;align-items:center;min-height:clamp(62px,15cqw,72px);border-radius:13px;border:1px solid #34725a;background:linear-gradient(145deg,#144338,#03251e 75%);box-shadow:inset 0 1px #fff1,0 3px 6px #0004;overflow:hidden}
+    .gift-grid>div:only-child{grid-column:1/-1;width:80%;justify-self:center}
+    .gift-grid span{text-wrap:balance;hyphens:manual;text-align:left;padding:6px 5px 6px 7px;font-size:clamp(11px,2.95cqw,14px);overflow-wrap:anywhere}
+    .gift-grid span small{display:block;font:600 10px/1.2 system-ui;letter-spacing:0;margin-bottom:3px}
+    .gift-grid em{display:grid;place-items:center;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#f8db8c45,transparent 69%),radial-gradient(ellipse 45% 7% at 50% 86%,#000a,transparent);color:#ffd579;font:30px Georgia}
+    .gift-grid em>*{width:100%;height:clamp(56px,14cqw,66px);object-fit:contain;filter:drop-shadow(0 4px 3px #0009)}
+    .gift-grid em img{max-width:96%}
+    .gift-grid em.gift-portrait img{transform-origin:50% 0;transform:scale(2.15)}
+    .gift-grid em .gift-icon{mix-blend-mode:screen;filter:brightness(1.13)}
+    .gift-grid em b{width:auto;height:auto;font:800 2.6cqw system-ui;border:2px solid #e7ae54;border-radius:4px;padding:4px 2px;background:#061b18}
+    .level-gift button.gift-action,.level-gift button.gift-more{width:48%;margin:4px 1%;background:transparent;color:inherit;border:1px solid #f1bd61;padding:10px 3px}
+    .level-gift button.gift-more{display:block;margin:4px auto 8px}
     @keyframes giftSun{to{transform:rotate(360deg)}}
     @keyframes giftReveal{from{opacity:0;scale:.52;translate:0 18px}}
     @media(prefers-reduced-motion:reduce){.level-gift figure:before,.level-gift figure:after,.level-gift .gift-art>*{animation:none}}
@@ -811,17 +846,72 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       const primary=root.querySelector('button')
       const stage=root.querySelector('figure')
       root.classList.toggle('level-gift',!!a.level);
+      d.classList.toggle('gift-dialog',!!a.level);
       if(a.level){
         const G=window.PokerGarage,entry=a.gift;
+        d.scrollTop=0;
+        const scene=entry?.outfit||(entry?.preset?'look-'+entry.preset:'terrace');
+        stage.style.setProperty('--scene','url("./assets/gift-scenes/'+scene+'.webp")');
+        const base=document.createElement('div');
+        base.className='gift-base'+(entry?.outfit||entry?.preset?' feet':'');
+        stage.append(base);
+        const top=document.createElement('header');
+        top.innerHTML='<div class="gift-brand"><i>A♠</i><i>A♦</i><b>TWO ACES<small>POKER CLUB</small></b></div>'+(list.length>1?'<span>'+(n+1)+' из '+list.length+'</span>':'')+'<button aria-label="Закрыть">×</button>';
+        top.querySelector('button').onclick=close;
+        root.firstElementChild.replaceWith(top);
+        const grid=document.createElement('section');
+        grid.className='gift-grid';grid.lang='ru';
+        const images={
+          frame:'./assets/gift-scenes/frame.webp',
+          acesLegend:'./assets/player-hall/wardrobe/summer/final_acesLegend_hat.webp',
+          'watch:diamondRoyal':'./assets/player-hall/wardrobe/summer/worn-watch-diamondRoyal-isolated-v3.webp',
+          'Велосипед':'./assets/player-hall/bicycle-basic-v2.webp',
+          'Самокат':'./assets/player-hall/scooter-basic-v1.webp'
+        };
+        const addCard=card=>{
+          const cell=document.createElement('div');
+          const name=card.icon==='plate'&&card.title.includes('777')?'777 · три одинаковые буквы':card.title;
+          cell.innerHTML='<em>♠</em><span><small>'+esc(card.group||'Награда')+'</small>'+esc(name)+'</span>';
+          grid.append(cell);
+          const thumb=cell.firstChild;
+          const path=card.icon==='villa'?'./assets/gift-scenes/villa-'+card.level+'.webp':card.preview||images[card.icon||card.outfit||card.key||card.group];
+          const symbol=card.group==='Шахматные фигуры'?'♞':card.group?.startsWith('Нарды')?'⚄':'♠';
+          thumb.textContent=symbol;
+          if(!path&&(card.outfit||card.preset))thumb.className='gift-portrait';
+          if(path){
+            const img=new Image();img.alt='';img.src=path;img.onerror=()=>thumb.textContent=symbol;
+            thumb.replaceChildren(img);
+            if(card.icon==='villa'||card.icon==='frame')img.className='gift-icon';
+            if(card.group==='Кии')img.style.transform='rotate(63deg) scale(1.45)';
+          }
+          else if(card.icon==='plate')thumb.innerHTML='<b>'+ (card.title.includes('777')?'А777АА':'ABC')+'</b>';
+          else if(card.key||card.vehicle!=null||card.outfit||card.preset)giftArt(thumb,card,data.garage).catch(()=>{thumb.textContent='♠'});
+        };
+        root.querySelector('p').replaceWith(grid);
+        grid.insertAdjacentHTML('beforebegin','<h3>Награды уровня</h3>');
+        let shown=0;
+        const more=document.createElement('button');
+        more.className='gift-more';
+        grid.after(more);
+        more.onclick=()=>{
+          a.cards.slice(shown,shown+8).forEach(addCard);
+          shown+=8;
+          if(shown>=a.cards.length)more.remove();
+          else more.textContent='Ещё награды ('+(a.cards.length-shown)+')';
+        };
+        more.onclick();
+        primary.className=root.lastElementChild.className='gift-action';
+
         const tier=entry?.rarity??G.rarityFor(a.rewardLevel);
         root.style.setProperty('--glow',G.rarityColors[tier]);
         const label=document.createElement('strong');
         label.className='gift-grade';label.textContent='◆ '+G.rarityNames[tier];
         stage.before(label);
         const art=document.createElement('div');
-        art.className='gift-art';art.textContent='♠';
+        art.className='gift-art'+(entry?.outfit||entry?.preset?'':' part');art.textContent='♠';
         stage.append(art);
         const loadout=entry&&giftLook(G,data.garage,entry);
+        if(loadout&&n+1===list.length)primary.textContent='В гардероб';
         giftArt(art,entry,data.garage).catch(()=>{art.textContent='♠';});
         if(loadout){
           const wear=document.createElement('button'),status=document.createElement('div');
@@ -928,12 +1018,21 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
 
         if(n+1<list.length)return page(n+1)
         close()
+        const focus=a.look?'outfits':a.gift?.preset?'suit':a.gift?.key?.split(':')[0];
+        const wardrobe=window.PokerGarage?.characterFields.includes(focus)||focus==='outfits';
+        if(startup&&a.level){
+          const enter=()=>open(undefined,'hall',wardrobe?focus:'');
+          if(window.pokerEnsureLazyDomains)window.pokerEnsureLazyDomains(['villa','garage'],{scripts:true,styles:true}).then(enter).catch(()=>window.pokerOpenPlayerHall());
+          else enter();
+          return
+        }
         if(startup){
           window.pokerEnsureLazyDomains(['villa','garage'],{scripts:true,styles:true}).then(()=>window.pokerOpenPrizeCollection()).catch(()=>window.pokerOpenPlayerHall())
           return
         }
-        if(a.look&&dialog.open&&owner===data.accountId){
-          space='hall';camera='wide';garageFocus='outfits';syncRoom()
+        if(a.level&&wardrobe&&dialog.open&&owner===data.accountId){
+          space='hall';camera='wide';garageFocus=focus;syncRoom()
+          if(!a.look)return
           requestAnimationFrame(()=>{
           if(!dialog?.open||data?.accountId!==owner||garageFocus!=='outfits')return
           const button=dialog.querySelector('[data-choice="outfits:'+a.look+'"]')
@@ -944,7 +1043,7 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
         if(!a.level&&!a.ring&&dialog.open&&owner===data.accountId)showVillaCollection(!!a.path)
       }
       root.lastElementChild.onclick=close
-      d.scrollTop=0;root.querySelector('button').focus()
+      d.scrollTop=0;root.tabIndex=-1;root.focus({preventScroll:true})
       if(cupDays.includes(a.cup))import('./app-cup-ceremony.mjs?v=6').then(({audioControl})=>{
         if(!d.open||currentPage!==n)return
         const bar=document.createElement('div')
@@ -1028,7 +1127,7 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       const img=new Image();img.alt='';img.src=src;await img.decode();add(img);
     };
     if(typeof entry.vehicle==='number')return add(await G.prizeCar(entry.vehicle,garage.stats.level));
-    const file={bicycle:'bicycle-basic-v2',scooter:'scooter-basic-v1',kart:'garage-kart-two-aces-v2'}[entry.vehicle];
+    const file={bicycle:'bicycle-basic-v2',scooter:'scooter-basic-v1',kart:'garage-kart-two-aces-v2',hoverboard:'wardrobe/vehicles/hoverboard'}[entry.vehicle];
     if(file)return picture('./assets/player-hall/'+file+'.webp');
     if(entry.outfit||entry.preset){
       const loadout=giftLook(G,garage,entry);
@@ -1041,7 +1140,7 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       window.pokerPaintRoadPart(host,canvas,item,garage);
     }else if(entry.frame){
       host.textContent='♠ '+entry.frame;
-    }else if(entry.vehicle==='hoverboard')host.textContent='🛹';
+    }
   }
   function roadHighlight(row){
     return row.entries.find(e=>e.vehicle!=null)||row.entries.find(e=>e.outfit||e.preset)||
@@ -1117,35 +1216,50 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       const d=main.querySelector('[data-level="'+n+'"]');
       if(!d)return;
       d.open=true;showEntries(d);
-      panel.scrollTop+=d.getBoundingClientRect().top-panel.getBoundingClientRect().top-64;
+      const path=d.parentElement;
+      path.scrollTop+=d.getBoundingClientRect().top-path.getBoundingClientRect().top-6;
+      if(path.getBoundingClientRect().top>innerHeight*.6)path.scrollIntoView({block:'end'});
+      main.querySelectorAll('.road-stops button').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.jump)===n&&(n!==level||b.textContent==='Мой уровень')));
     }
     function draw(){
       const now=levels[level-1],next=levels[level],max=level===100;
       const upcoming=levels.find(r=>r.level>level&&r.level%5===0);
-      const car=levels.find(r=>r.level>level&&r.entries.some(x=>x.vehicle!=null));
+
       const size=max?0:next.start-now.start;
       const pct=max?100:Math.min(100,Math.floor(xp*100/size));
-      function goal(row,entry){
-        return '<button data-jump="'+row.level+'"><b>'+row.level+'</b> '+esc(entry.title)+'<small>Ещё '+fmt(Math.max(0,row.start-now.start-xp))+' XP　↗</small></button>';
-      }
-      main.innerHTML='<div class="road-now"><strong>Уровень '+level+'</strong><span>'+(max?'Легенда Two Aces':fmt(xp)+' / '+fmt(size)+' XP')+'</span><progress value="'+pct+'" max="100"></progress>'+
-        (upcoming?goal(upcoming,upcoming.entries.find(x=>x.outfit||x.preset)||upcoming.entries.find(x=>x.frame)):'')+
-        (car?goal(car,car.entries.find(x=>x.vehicle!=null)):'')+'</div>'+
-        '<nav><button data-jump="'+level+'">Мой уровень</button><button data-cups>🏆 За победы</button></nav>'+
-        '<nav>'+[1,25,50,75,100].map(n=>'<button data-jump="'+n+'">'+n+'</button>').join('')+'</nav>'+
-        '<details class="road-guide"><summary>Редкость и оформление</summary>'+G.rarityNames.map((_,n)=>rarity(n)).join('')+
-        '<p>Каждые 5 уровней открывается оформление виллы. На 25, 50, 75 и 100 — коллекционное. Кубки и чемпионские вещи выдаются только за достижения.</p><button data-frame="0">Снять оформление</button></details>'+
-        levels.map(row=>{
+      const goal=upcoming||now;
+      const look=goal.entries.find(x=>x.outfit||x.preset);
+      const car=goal.entries.find(x=>x.vehicle!=null);
+      const feature=car||look||roadHighlight(goal);
+      const fishing=look?.outfit==='fisherman'&&car;
+      const left=look||feature;
+      const forms=new Intl.PluralRules('ru');
+      const remaining=row=>fmt(Math.max(0,row.start-now.start-xp))+' XP';
+      const badge='<div class="road-brand"><i>А♠</i><i>А♦</i><span>TWO ACES<small>POKER CLUB</small></span></div>';
+      panel.querySelector('h2').insertAdjacentHTML('beforebegin',badge);
+      main.innerHTML='<nav class="road-tabs"><strong>По уровням</strong><button data-cups>🏆 За победы</button></nav>'+
+        '<div class="road-now"><b>'+level+'</b><strong>Мой уровень</strong><span>'+(max?'Максимум':fmt(xp)+' / '+fmt(size)+' XP')+'</span><progress aria-label="Прогресс уровня" value="'+pct+'" max="100"></progress></div>'+
+        '<button class="road-scene'+(fishing?' fishing':'')+'" data-jump="'+goal.level+'"><span>Уровень '+goal.level+'<small>'+(max?'Открыто':'Ещё '+remaining(goal))+'</small></span>'+
+        (fishing?'':'<em data-art="'+goal.level+'" data-index="'+goal.entries.indexOf(feature)+'"></em>')+
+        '<footer><strong>'+esc(left.title)+'</strong>'+(car&&car!==left?'<strong>'+esc(car.title)+'</strong>':'')+'</footer></button>'+
+        '<nav class="road-stops">'+[1,25,0,50,75,100].map(n=>'<button data-jump="'+(n||level)+'" aria-pressed="'+(!n)+'">'+(n||'Мой уровень')+'</button>').join('')+'</nav>'+
+        '<div class="road-path">'+levels.map(row=>{
           const n=row.level,featured=roadHighlight(row);
-          const cls=(n===level?'current ':n<level?'earned ':'locked ')+(n%25===0?'collection':n%5===0?'milestone':'');
+          const cls=(n===level?'current':n<level?'earned':'locked');
+          const count=row.entries.length;
+          const unit={one:'награда',few:'награды',many:'наград'}[forms.select(count)];
+          const title=n===level?'Текущий уровень':count>1?count+' '+unit:featured.title;
           return '<details data-level="'+n+'" class="'+cls+'" style="--tone:'+G.rarityColors[featured.rarity]+'"><summary><b>'+n+'</b><span>'+
-            (n%5===0?'<small class="road-tier">'+(n%25===0?'◆ Коллекция':'✦ Особый уровень')+'</small>':'')+
-            esc(featured.title)+'<small>'+fmt(row.start)+' XP · '+row.entries.length+' нагр.</small></span><em class="road-art" data-art="'+n+'">♠</em><i>'+(n<=level?'✓':'🔒')+'</i></summary></details>';
-        }).join('');
+            esc(title)+(n===level?'':'<small>'+(n<level?'Открыто':remaining(row))+'</small>')+'</span><em class="road-art" data-art="'+n+'">♠</em><i>'+(n<=level?'✓':'🔒')+'</i></summary></details>';
+        }).join('')+'</div>'+
+        '<details class="road-guide"><summary>Редкость и оформление</summary>'+G.rarityNames.map((_,n)=>rarity(n)).join('')+
+        '<p>Каждые 5 уровней открывается оформление виллы. На 25, 50, 75 и 100 — коллекционное. Кубки и чемпионские вещи выдаются только за достижения.</p><button data-frame="0">Снять оформление</button></details>';
       observe=observeRoadArt(panel,levels,data.garage);observe(main);
       main.querySelectorAll('[data-level]').forEach(d=>d.ontoggle=()=>showEntries(d));
 
       panel.scrollTop=0;
+      const path=main.querySelector('.road-path');
+      path.scrollTop=path.querySelector('.current').offsetTop-3;
     }
     async function applyFrame(n){
       if(busy)return;

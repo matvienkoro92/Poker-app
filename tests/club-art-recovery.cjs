@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const script=fs.readFileSync('app-shell-bootstrap.js','utf8').split('(function recoverClubArt()')[1];
 const files=fs.readdirSync('assets').filter(f=>/^achievement-trophy-.*-240\.webp$/.test(f))
-  .concat('player-hall/standing-monkey-underwear-v1-384.webp','draw-emerald.webp','draw-violet.webp');
+  .concat('player-hall/salon-regular-384.webp','draw-emerald.webp','draw-violet.webp');
 const markup=files.map(f=>'<div class="'+(f.startsWith('draw')?'draw-chest':f.startsWith('player')?'month-podium__portrait':'club-award-art')+'"><img src="/assets/'+f+'"></div>').join('');
 (async()=>{
  for(const engine of [chromium,webkit]){

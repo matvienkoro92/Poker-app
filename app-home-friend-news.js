@@ -2714,7 +2714,7 @@
         ' alt="" loading="lazy" decoding="async">'
       : eventIconSvg(row.type));
     if (profilePortrait) {
-      visual = inlineLook + '<img class="home-news-stock-character" src="./assets/player-hall/standing-monkey-underwear-v1.webp" alt="" decoding="async">';
+      visual = inlineLook + '<img class="home-news-stock-character" src="./assets/player-hall/salon-regular-768.webp" alt="" decoding="async">';
       var profileAvatar = linkedClubProfile && linkedClubProfile.profileAvatar;
       if (inlineLook && profileAvatar) visual += '<img class="home-news-profile-fallback" data-profile-avatar="' + esc(profileAvatar) + '" alt="">';
     }
