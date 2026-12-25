@@ -29,7 +29,7 @@ const root=path.resolve(__dirname,'..');
       window.look=body.garage;
     }
     const self=true;
-    return {hall:{self,accountId:body.targetId||window.testAccount,name:'Игрок',wins:0,items:[],featured:[],theme:'walnut',goal:'wins',themes:[],goals:[],achievementProgress:[],levelProgress:{level:37,xp:0,target:3000},character:'monkey',selectedTransport:window.testTransport||'bicycle',adminGameAccess:false,billiardsAccess:true,livingAccess:true,garage:{stats:{level:37},loadout:{...window.PokerGarage.defaults,...(self?window.look:{suit:"cableKnit"})}},lounge:{available:false,friends:[],seats:[]}}};
+    return {hall:{self,linked:true,accountId:body.targetId||window.testAccount,name:'Игрок',wins:0,items:[],featured:[],theme:'walnut',goal:'wins',themes:[],goals:[],achievementProgress:[],levelProgress:{level:37,xp:0,target:3000},character:'monkey',selectedTransport:window.testTransport||'bicycle',adminGameAccess:false,billiardsAccess:true,livingAccess:true,garage:{stats:{level:37},loadout:{...window.PokerGarage.defaults,...(self?window.look:{suit:"cableKnit"})}},lounge:{available:false,friends:[],seats:[]}}};
    };
   });
   await page.addScriptTag({url:'/app-player-hall.js'});
@@ -53,6 +53,15 @@ await p.locator('[data-level="40"][open] section').waitFor();
 await click('[data-jump="100"]')
 await p.locator('[data-art="100"] canvas').first().waitFor();
 await shot('top')
+await p.evaluate(()=>document.querySelectorAll('.reward-road [data-level]').forEach(d=>d.open=true))
+const specials=p.locator('.reward-road button[data-reward]').filter({hasText:/Открыть|Условия/})
+await p.waitForFunction(()=>document.querySelectorAll('.reward-road [data-level] section').length===100)
+assert.equal(await specials.count(),16)
+await specials.filter({hasText:'Именной ошейник'}).first().evaluate(b=>b.click())
+assert.match(await p.locator('.villa-sheet:not(.reward-road) main').innerText(),/Осталось/)
+await p.keyboard.press('Escape')
+await specials.filter({hasText:'Рыжий котёнок'}).first().evaluate(b=>b.click())
+await p.locator('.study-selector[open] [data-mode=pet]').waitFor()
 await p.keyboard.press('Escape')
 await p.locator('.reward-road').waitFor({state:'hidden'});
 await p.evaluate(async()=>{

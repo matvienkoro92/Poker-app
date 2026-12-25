@@ -1204,7 +1204,7 @@
   position:absolute;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:18px;
   background:radial-gradient(ellipse at center,#15392e,#04140f 75%);color:#ffdf94;font:700 18px system-ui;
 }
-.villa-scene-wait span:only-of-type:nth-last-child(2)::before {
+.villa-scene-wait span:only-of-type:nth-last-child(3)::before {
   content:"";display:block;width:30px;height:30px;margin:0 auto 18px;border-radius:50%;
   border:3px solid #ffd36b33;border-top-color:#ffdf94;animation:villa-scene-spin 1s linear infinite;
 }

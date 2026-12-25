@@ -31,6 +31,12 @@ const root=path.resolve(__dirname,'..');
      else Object.assign(v,recipes[id].pieces,{atelier:Array(4).fill(id).join(',')});
      await G.loadWardrobe(v);
      const art=G.renderCharacter(image,v);
+     if(id<16||id>=26){
+      const stale={...v,atelier:id===0?'1,1,1,1':'0,0,0,0'};
+      await G.loadWardrobe(stale);
+      const restored=G.renderCharacter(image,stale);
+      if(!restored.headAnchor||restored.headAnchor.x!==art.headAnchor?.x)throw Error('Stale outfit '+row[1]+' '+body);
+     }
      if(!art.headAnchor)throw Error('Missing anchor '+row[1]+' '+body);
      const center=Math.round((171+art.headAnchor.x)*1024/342);
      const a=art.getContext('2d').getImageData(0,170,1024,215).data;

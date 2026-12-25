@@ -170,7 +170,19 @@ function scheduleSavedVehicle(){if(savedVehicleScheduled||!savedVehicleJobs.leng
 const basicTransportImages=new Map();
 function paintBasicTransport(canvas,id){const key='basic-transport:'+id;if(canvas.dataset.vehicleLoadout===key)return;const revision=(canvas._vehicleRevision||0)+1;canvas._vehicleRevision=revision;clearTimeout(canvas._vehicleTimer);canvas.dataset.vehicleLoadout=key;canvas.dataset.vehicleRenderer='basic';canvas.dataset.transport=id;canvas.setAttribute('aria-label',id==='bicycle'?'Велосипед':'Самокат');if(!basicTransportImages.has(id))basicTransportImages.set(id,new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>{basicTransportImages.delete(id);reject(Error('Транспорт временно недоступен'));};img.src=id==='bicycle'?'./assets/player-hall/bicycle-basic-v2.webp':'./assets/player-hall/scooter-basic-v1.webp';}));return basicTransportImages.get(id).then(img=>{if(!canvas.isConnected||canvas._vehicleRevision!==revision)return;canvas.width=900;canvas.height=600;const ctx=canvas.getContext('2d'),scale=Math.min(840/img.naturalWidth,550/img.naturalHeight),w=img.naturalWidth*scale,h=img.naturalHeight*scale;ctx.clearRect(0,0,900,600);ctx.save();ctx.translate(900,0);ctx.scale(-1,1);ctx.drawImage(img,(900-w)/2,(600-h)/2,w,h);ctx.restore();canvas.style.opacity='1';canvas.setAttribute('aria-busy','false');}).catch(error=>{if(canvas._vehicleRevision===revision)delete canvas.dataset.vehicleLoadout;throw error;});}
 function paintSavedVehicle(canvas,look,options){
- if(!canvas)return;const transport=options?.transport;if(G.adminTransport(transport))look={...look,transport};if(transport==='bicycle')look={...look,transport,bicycle:options?.bicycle||look.bicycle||window.PokerBicycle.defaults};if(transport==='scooter')look={...look,transport,scooter:options?.scooter||look.scooter||window.PokerScooter.defaults};if(transport==='hoverboard')look={...look,transport};delete canvas.dataset.transport;const parking=canvas.classList.contains('player-hall__parked-kart'),side=options?.side===true,trim=parking||side||options?.trim===true,night=options?.night??(canvas.closest('.player-hall__room')?.dataset.theme==='midnight');
+ if(!canvas)return;const transport=options?.transport;
+ // A lazy catalogue can still be in flight when the player enters the garage.
+ if(canvas.classList.contains('player-hall__parked-kart')&&
+    ((transport==='bicycle'&&!window.PokerBicycle&&!options.bicycle&&!look.bicycle)||
+     (transport==='scooter'&&!window.PokerScooter&&!options.scooter&&!look.scooter))){
+  if(canvas.dataset.vehicleLoadout==='basic-transport:'+transport)return;
+  canvas.setAttribute('aria-busy','true');canvas.dataset.fallback='loading';
+  return paintBasicTransport(canvas,transport).then(()=>{
+   if(canvas.dataset.vehicleLoadout==='basic-transport:'+transport)canvas.dataset.fallback='ready';
+  },()=>{if(canvas.dataset.vehicleRenderer==='basic'&&!canvas.dataset.vehicleLoadout)canvas.dataset.fallback='error'});
+ }
+ delete canvas.dataset.fallback;
+ if(G.adminTransport(transport))look={...look,transport};if(transport==='bicycle')look={...look,transport,bicycle:options?.bicycle||look.bicycle||window.PokerBicycle.defaults};if(transport==='scooter')look={...look,transport,scooter:options?.scooter||look.scooter||window.PokerScooter.defaults};if(transport==='hoverboard')look={...look,transport};delete canvas.dataset.transport;const parking=canvas.classList.contains('player-hall__parked-kart'),side=options?.side===true,trim=parking||side||options?.trim===true,night=options?.night??(canvas.closest('.player-hall__room')?.dataset.theme==='midnight');
  const characterKeys=new Set(['suit','pants','shoes','helmet','visor','patch','patchText','hair','body','hat','glasses','watch','necklace','ring','bracelet','gloves','carry','belt','target']);
  const profileCar=!side&&!!canvas.closest('#profilePublicShowcase .garage-showcase--compact')&&(!transport||transport==='kart'||G.adminTransport(transport));
  const roster=!!canvas.closest('#hallFishRatingBody .hall-fish-level-list, #profilePublicShowcase .garage-showcase--compact, #homeFriendNewsList [data-day-rank]')&&!side;
@@ -1399,9 +1411,19 @@ function closet(){
   }
   if(page==='looks'){
    if(self){
-    const percent=Math.round(100*ownedKeys.length/collectionTotal);
+    const percent=Math.floor(100*ownedKeys.length/collectionTotal);
     label('Коллекция гардероба · '+ownedKeys.length+' из '+collectionTotal+' · '+percent+'%');
     const progress=document.createElement('progress');progress.max=collectionTotal;progress.value=ownedKeys.length;section.append(progress);
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='Прогресс по категориям';details.append(summary);section.append(details);
+    const line=(name,n,total)=>{
+     const text=document.createElement('p');text.textContent=name+' · '+n+' из '+total;details.append(text);
+    };
+    for(const k of G.characterFields){
+     const rows=collection.filter(i=>i.kind===k);
+     if(rows.length)line(G.groups[k],rows.filter(i=>i.unlocked).length,rows.length);
+    }
+    line('Призовые образы',ownedKeys.filter(key=>key.startsWith('cup:')).length,9);
     ui(section,'Недавно надевал',()=>go('recent'));
     ui(section,'Показать образ',()=>go('share'));
     if(changed())ui(section,'Вернуть сохранённый образ',()=>{close();draft={...original};outfitBefore=null;watchDetail=false;notice='';render()});

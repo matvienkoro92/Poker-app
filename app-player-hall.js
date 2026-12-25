@@ -783,10 +783,14 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
     const name=space,cover=document.createElement('div');
     cover.className='villa-scene-wait';
     cover.innerHTML='<span role="status">'+(garage?'Загружаем гараж…':'Загружаем виллу…')+'</span><button type="button" data-hall-close aria-label="Закрыть">×</button>';
+    const back=document.createElement('button');
+    back.type='button';back.dataset.hallSpace=garage?'hall':'garage';
+    back.textContent=garage?'Вернуться на виллу':'Перейти в гараж';
+    cover.append(back);
     dialog.append(cover);
     room.inert=true;
     let observer,done=false;
-    const timer=setTimeout(fail,25000);
+    const timer=setTimeout(fail,12000);
     function stop(){
       clearTimeout(timer);
       observer?.disconnect();
@@ -827,11 +831,13 @@ data=saved.hall;selection.garage=data.garage.loadout;if(window.pokerCaptureCityG
         function check(){
           if(room.querySelector('.garage-vehicle-loading[data-state=error], [data-wall-ready=error]'))return reject();
           if(!room.querySelector('[data-wall-ready=yes]'))return;
-          if(getComputedStyle(canvas).visibility==='visible'&&canvas.dataset.vehicleRenderer!=='3d')return;
+          if(canvas?.dataset.fallback==='error')return reject();
+          if(canvas&&getComputedStyle(canvas).visibility==='visible'&&
+            (canvas.getAttribute('aria-busy')==='true'||!['basic','3d'].includes(canvas.dataset.vehicleRenderer)))return;
           resolve();
         }
         observer=new MutationObserver(check);
-        observer.observe(room,{subtree:true,attributes:true,attributeFilter:['data-wall-ready','data-vehicle-renderer','data-state']});
+        observer.observe(room,{subtree:true,attributes:true,attributeFilter:['data-wall-ready','data-vehicle-renderer','data-state','aria-busy','data-fallback']});
         check();
       }));
     }
@@ -1769,7 +1775,7 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       const section=document.createElement('section');
       section.innerHTML=row.entries.map((entry,i)=>{
         const wearable=entry.preset||entry.outfit||entry.key&&G.characterFields.includes(entry.key.split(':')[0]);
-        const label=entry.frame?(row.level<=level?'Применить':'Посмотреть'):wearable?'Примерить':entry.vehicle!=null?'Смотреть':entry.key?'Смотреть':'';
+        const label=entry.special?(row.level<=level?'Открыть':'Условия'):entry.frame?(row.level<=level?'Применить':'Посмотреть'):wearable?'Примерить':entry.vehicle!=null?'Смотреть':entry.key?'Смотреть':'';
         const tag=label?'button':'div';
         const art=label?'<em class="road-art" data-art="'+row.level+'" data-index="'+i+'">♠</em>':'';
         return '<'+tag+' class="villa-row" data-reward="'+i+'">'+art+'<span>'+esc(entry.title)+'<small>'+esc(entry.group)+'</small>'+rarity(entry.rarity)+'</span><b>'+label+'</b></'+tag+'>';
@@ -1839,11 +1845,24 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       finally{if(req===request&&gen===generation)busy=false;}
     }
     async function preview(entry,row){
-      if(entry.special&&level>=row.level){panel.close();tryLevelReward({extra:{slot:entry.special}},data.accountId,false).catch(()=>{});return;}
+      if(entry.special&&level>=row.level&&data.linked&&!data.guest&&
+          (entry.special!=='cue'||data.billiardsAccess&&window.pokerOpenBilliardsEquipment)){
+        panel.close();
+        await tryLevelReward({extra:{slot:entry.special}},data.accountId,false);
+        return;
+      }
       if(typeof entry.vehicle==='string'){panel.close();fleet('level');return;}
       if(entry.frame&&level>=row.level)return applyFrame(entry.frame);
       const card=sheet(entry.title),area=card.querySelector('main');
       area.innerHTML=rarity(entry.rarity)+'<p>Уровень '+row.level+' · '+fmt(row.start)+' XP</p>';
+      if(entry.special){
+        const info=document.createElement('p');
+        info.textContent=entry.group+' · '+(level<row.level?'Осталось '+fmt(Math.max(0,row.start-levels[level-1].start-xp))+' XP':
+          !data.linked?'Привяжи игровой аккаунт':'Кий получен. Он появится в бильярдной, когда откроется доступ.');
+        area.append(info);
+        if(entry.preview){const img=new Image();img.src=entry.preview;img.alt=entry.title;img.className='villa-fitting';area.prepend(img);}
+        return;
+      }
       if(typeof entry.vehicle==='number'){
         const status=card.querySelector('[role=status]');
         status.textContent='Загружаем транспорт…';
@@ -1924,9 +1943,19 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
     const panel=sheet('Мой гараж'),main=panel.querySelector('main'),note=panel.querySelector('p');
     const req=request,gen=generation;
     const categories={mine:'Мой транспорт',level:'За уровни',cup:'За турниры',award:'За достижения',special:'Особые коллекции'};
+    function progress(rows,title){
+      const count=rows.filter(v=>v.owned).length;
+      if(!rows.length)return '';
+      return '<label class="fleet-progress">'+esc(title)+'<b>'+count+' из '+rows.length+' · '+Math.floor(100*count/rows.length)+'%</b>'+
+        '<progress max="'+rows.length+'" value="'+count+'"></progress></label>';
+    }
     function list(group){
-      const rows=(data.fleet||[]).filter(v=>group==='mine'?v.owned:v.group===group);
-      main.innerHTML='<nav>'+Object.entries(categories).map(([id,title])=>'<button data-group="'+id+'" aria-pressed="'+(id===group)+'">'+title+'</button>').join('')+'</nav><section>'+
+      const fleet=data.fleet||[];
+      const rows=fleet.filter(v=>group==='mine'?v.owned:v.group===group);
+      const variants=v=>/:(paint|edition|royalCoupe)$/.test(v.key);
+      const summary=group==='mine'?progress(fleet.filter(v=>!variants(v)),'Модели')+
+        progress(fleet.filter(variants),'Особые версии'):progress(rows,categories[group]);
+      main.innerHTML=summary+'<nav>'+Object.entries(categories).map(([id,title])=>'<button data-group="'+id+'" aria-pressed="'+(id===group)+'">'+title+'</button>').join('')+'</nav><section>'+
         (rows.map(v=>{
           const active=selectedCar()===v.key;
           return '<button class="villa-row" data-vehicle-key="'+esc(v.key)+'" '+(!v.owned||active?'disabled':'')+'><span>'+esc(v.title)+'<small>'+esc(v.condition)+(v.key.includes(':')&&Number(v.key.split(':')[0])<8?' · Турнирный эксклюзив':'')+'</small></span><b>'+(active?'✓ Выбран':v.owned?'Выбрать':'🔒')+'</b></button>';

@@ -1634,3 +1634,7 @@ dialog.reward-road{
  .reward-road .road-now,.reward-road .road-stops{padding-block:5px}
  .reward-road .road-tabs>*{padding-block:7px}
 }
+
+.villa-sheet .fleet-progress{display:grid;grid-template-columns:1fr auto;gap:6px;margin:12px 0;color:#ffedc5;font-size:14px}
+.villa-sheet .fleet-progress b{color:#ffd477}
+.villa-sheet .fleet-progress progress{grid-column:1/-1;width:100%;height:8px;accent-color:#ffc955}

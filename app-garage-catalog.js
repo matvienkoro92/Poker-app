@@ -1972,7 +1972,7 @@ function composeAtelier(canvas,rows,ids,b,layers,anchor){
  // at its original aspect ratio instead of stretching it into a stripe.
  const start=changeTop&&ids[2]!==3?Math.max(hem,249+4*b):hem;
  // Narrow centre cutouts also show through when only the hat changes.
- const mendWaist=[6,8,37].includes(ids[2])||(b===0?[55,57,73,84].includes(ids[2]):b===2&&ids[2]===32);
+ const mendWaist=(b===1&&ids[2]===74)||[6,8,37].includes(ids[2])||(b===0?[55,57,73,84].includes(ids[2]):b===2&&ids[2]===32);
  const fit=!covered&&(mixed||changeTop||mendWaist)?mixedLegs(pants,ids[2],b,oldWaist,ankle,top,changeTop,mixed,ids[2]===3&&hem<230):null;
  if(fit)pants=fit.cv;
  const centers=leg.map((v,j)=>fit?.centers[j]??v[5]);
@@ -2436,7 +2436,12 @@ function fittedCharacter(look){
  }
  if(!look||atelierIds(look))return look;
  const id=atelierRecipes.findIndex(o=>o&&o.pieces.suit===look.suit);
- if(id<0||id>=16)return look;
+ if(id<0||id>=16){
+  // Older saves can have a complete club suit with an obsolete or absent recipe.
+  const club=atelierRecipes.findIndex((o,n)=>n>=26&&o&&['hat','suit','pants','shoes'].every(k=>(o.pieces[k]||'none')===look[k]));
+  if(club>=26)return {...look,atelier:Array(4).fill(club).join(',')};
+  return look;
+ }
  const pieces=atelierRecipes[id].pieces;
  const legacy={acesLegend:['charcoalBusinessPants','blackOxford'],don:['charcoalBusinessPants','blackOxford'],miami:['ivoryLinen','redMoccasins'],emir:['ivoryLinen','brownLoafers']}[atelierRecipes[id].id];
  const old=legacy&&look.pants===legacy[0]&&look.shoes===legacy[1]&&look.hat===(id===3?'clubGhutra':'none');
