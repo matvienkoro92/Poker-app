@@ -31,6 +31,11 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install chromium
 
+      - name: Check salon fit and wardrobe controls
+        run: |
+          node tests/salon-centering-browser.cjs
+          node tests/salon-actions-browser.cjs
+
       - name: Redis integration checks
         run: |
           sudo apt-get update

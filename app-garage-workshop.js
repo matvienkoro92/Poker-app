@@ -270,7 +270,7 @@ window.pokerPaintSavedGarageVehicle=paintSavedVehicle;
 // The hall already paints a full-size character. Retain the source instead of
 // decoding the scaled profile thumbnail or fetching the wardrobe a second time.
 const fittingFrames=new Map(), fittingWrites=new Set();
-const frameVersion='salon-stage7-v22';
+const frameVersion='salon-stage7-v23';
 function frameKey(look){
  return JSON.stringify([frameVersion,G.compactHallArt,G.characterFields.map(k=>look[k]??G.defaults[k]),
   look.ownerNickname,look.giftKeys,look.villaKit,look.villaJewels,look.honorGear,look.outfitCups]);
@@ -867,7 +867,7 @@ function visibleChoice(i){
 }
 const sets=G.outfitSets.filter(s=>Object.entries(s.pieces).every(([k,id])=>catalog.some(i=>i.kind===k&&i.id===id)));
 const inSet=i=>sets.some(s=>s.pieces[i.kind]===i.id)||G.themedOutfits.some(s=>s.pieces[i.kind]===i.id);
-function changed(){return prizeChanged()||JSON.stringify(draft.honorGear)!==JSON.stringify(original.honorGear)||G.characterFields.some(k=>draft[k]!==original[k]);}
+function changed(){return !!draft.clearWear||prizeChanged()||JSON.stringify(draft.honorGear)!==JSON.stringify(original.honorGear)||G.characterFields.some(k=>draft[k]!==original[k]);}
 function blocked(){if(prizeChanged()&&draft.villaKit?.outfit!=null&&!granted(draft.villaKit.outfit))return {metric:'honor',title:prizeTitles[draft.villaKit.outfit],condition:prizeCondition(draft.villaKit.outfit)};return catalog.find(i=>G.characterFields.includes(i.kind)&&selected(i)&&!i.unlocked&&i.id!==original[i.kind]);}
 function condition(i){return ['achievement','honor'].includes(i.metric)?i.condition||'За достижение':i.target+' ур.';}
 function updateSave(){
@@ -912,7 +912,7 @@ function equipPrize(id,platinum=false){
 }
 const prizeTitles=['Плащ','Форма','1000','Мантия','Нокаут 500','Гонщик','Шуба','Royal','Кожаная куртка'];
 function prizeCondition(id){return id===8?'10 побед':id===7?'Победа в Royal':'Победа · '+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][id]}
-const granted=id=>garage?.grants?.includes(id+':outfit');
+function granted(id){return garage?.grants?.includes(id+':outfit')}
 function prizeChanged(){return ['outfit','platinum'].some(k=>draft.villaKit?.[k]!==original.villaKit?.[k])}
 function rememberOutfit(){
  if(!outfitBefore)outfitBefore={...Object.fromEntries(G.characterFields.map(k=>[k,draft[k]])),villaKit:draft.villaKit};
@@ -1012,6 +1012,39 @@ function atelierSelection(){
 }
 const owner=self&&garage?.accountId;
 const localKey='twoaces.closet.v1.'+encodeURIComponent(!self?'visitor':owner||window.__pokerTelegramAuth?.user?.id||stats.ownerNickname||'device');
+// Per-account, device-local history. A first visit establishes the inventory baseline.
+const piecesOf=v=>Object.fromEntries(G.characterFields.map(k=>[k,v[k]??G.defaults[k]??'']));
+const collection=catalog.filter(i=>!G.temporarilyHiddenWardrobeItem(i)&&G.characterFields.includes(i.kind)&&i.id!==G.defaults[i.kind]&&i.id!=='none'&&G.curatedWardrobeItem(i));
+const ownedKeys=collection.filter(i=>i.unlocked).map(i=>i.key);
+for(let id=0;id<9;id++)if(granted(id))ownedKeys.push('cup:'+id);
+const collectionTotal=collection.length+9;
+const historyKey=localKey+'.history';
+let history={recent:[],fresh:{}};
+function saveHistory(){
+ if(!owner||category!=='character')return;
+ try{localStorage.setItem(historyKey,JSON.stringify(history))}catch{}
+}
+function rememberWear(v){
+ if(!owner||category!=='character')return;
+ const entry={pieces:piecesOf(v),prize:v.villaKit?.outfit??null};
+ const same=x=>x.prize===entry.prize&&JSON.stringify(x.pieces)===JSON.stringify(entry.pieces);
+ history.recent=[entry,...history.recent.filter(x=>!same(x))].slice(0,9);
+ saveHistory();
+}
+if(owner&&category==='character'){
+ try{
+  const prev=JSON.parse(localStorage.getItem(historyKey));
+  if(Array.isArray(prev?.owned)){
+   const last=new Set(prev.owned);
+   for(const key of ownedKeys){
+    const time=last.has(key)?prev.fresh?.[key]:Date.now();
+    if(time>Date.now()-7*86400000)history.fresh[key]=time;
+   }
+   history.recent=(prev.recent||[]).filter(x=>x?.pieces&&typeof x.pieces==='object');
+  }
+ }catch{}
+ history.owned=ownedKeys;rememberWear(original);
+}
 const emptyBook=()=>({looks:[],stars:[],room:0});
 let notebook=emptyBook(),base=null,folded=false,syncing=false,dirty=false;
 const online=!!owner&&category==='character'&&typeof window.pokerSocialRequest==='function';
@@ -1245,19 +1278,7 @@ function closet(){
  const btn=ui(layer,roomNames[notebook.room]+'  ›',()=>show('room'),'ac-room');
  const header=$('.garage-workshop__header');
  header.querySelector('[data-garage-close]').before(ui(header,'▶ Показ',()=>showCollection(ui),'ac-show'));
- const before=ui(layer,'Сравнить',async el=>{
-  const prior=stage.querySelector('.ac-prior');
-  if(prior){prior.remove();el.textContent='Сравнить';return}
-  const look={...original},cv=document.createElement('canvas');
-  cv.className='ac-prior';el.disabled=true;
-  try{
-   await Promise.all([G.loadWardrobe({...look,detailHand:watchDetail}),wardrobeSource.decode()]);
-   if(!stage.isConnected)return;
-   if(watchDetail&&['watch','ring','bracelet'].includes(kind))G.paintHandPreview(cv,look,kind);
-   else{const im=G.renderCharacter(wardrobeSource,look);cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0)}
-   stage.append(watchDetail?Object.assign(salonDetail(cv,kind),{className:cv.className}):cv);el.disabled=false;el.textContent='К примерке';
-  }catch{cv.remove();el.textContent='Сравнить';notice='Не удалось загрузить сохранённый образ';render()}
- },'ac-compare');
+ const before=ui(layer,'Сравнить',()=>show('compare'),'ac-compare');
  before.disabled=!changed();
  ui(stage,folded?'Показать вещи':'⌄',()=>{folded=!folded;expanded=false;render()},'ac-fold').setAttribute('aria-label',folded?'Показать вещи':'Свернуть вещи');
  const footer=$('.garage-workshop__footer');
@@ -1284,7 +1305,7 @@ function closet(){
   const title=button.querySelector('strong');
   if(title)title.title=item.title;
   const action=button.querySelector('.garage-option-action');
-  if(action)action.textContent=!item.unlocked?condition(item):installed(item)?'Надето':selected(item)?'Примерка':tier(item);
+  if(action)action.textContent=history.fresh[item.key]&&!installed(item)?'Новое':!item.unlocked?condition(item):installed(item)?'Надето':selected(item)?'Примерка':tier(item);
   if(item.id==='none'||!self)continue;
   if(inSet(item)){
    const gem=document.createElement('span');gem.className='ac-gem';gem.title='Входит в коллекцию';gem.textContent='♦';gem.setAttribute('aria-label',gem.title);card.append(gem)
@@ -1320,7 +1341,7 @@ function closet(){
   panel.onclose=()=>{panel.remove();if(kind==='outfits'&&outfitPage==='saved'&&!root.querySelector('dialog[open]')&&token===sequence)render()};
   panel.onclick=e=>{e.stopPropagation();if(e.target===panel)close()};
   const section=document.createElement('section');panel.append(section);
-  const caption=document.createElement('h2');caption.textContent=({looks:'Мои образы',stars:'Избранное',room:'Интерьер'})[page];
+  const caption=document.createElement('h2');caption.textContent=({compare:'Сравнение',share:'Показать образ',recent:'Недавно надевал',looks:'Мои образы',stars:'Избранное',room:'Интерьер'})[page];
   section.append(caption);ui(caption,'×',close,'ac-x').setAttribute('aria-label','Закрыть');
   const label=t=>{const p=document.createElement('p');p.textContent=t;section.append(p);return p};
   const go=tab=>{close();show(tab)};
@@ -1333,7 +1354,64 @@ function closet(){
     b.style.backgroundPosition=j*50+'% center'
    })
   }
+  if(page==='compare'||page==='share'){
+   const grid=document.createElement('div');grid.className='ac-portraits';section.append(grid);
+   const preview=async(v,title)=>{
+    const box=document.createElement('div'),cv=document.createElement('canvas');
+    cv.width=640;cv.height=960;box.append(cv,title);grid.append(box);
+    const look={...v};await Promise.all([G.loadWardrobe(look),wardrobeSource.decode()]);
+    const art=G.renderCharacter(wardrobeSource,look);
+    const c=cv.getContext('2d'),bg=c.createRadialGradient(320,370,60,320,500,630);
+    bg.addColorStop(0,'#977549');bg.addColorStop(1,'#081813');c.fillStyle=bg;c.fillRect(0,0,640,960);
+    c.imageSmoothingQuality='high';c.drawImage(art,10,15,620,930);
+    return cv;
+   };
+   const status=label('Загружаем…');
+   if(page==='compare'){
+    Promise.all([preview(original,'Сейчас'),preview(draft,'Примерка')]).then(()=>status.remove()).catch(()=>status.textContent='Не удалось загрузить сравнение');
+   }else{
+    preview(draft,'').then(cv=>cv.toBlob(blob=>{
+     if(!blob){status.textContent='Не удалось создать карточку';return}
+     const file=new File([blob],'poker-manki.png',{type:'image/png'});
+     status.textContent='Карточка показывает текущую примерку. Отправку выбираешь ты.';
+     if(navigator.canShare?.({files:[file]}))ui(section,'Поделиться карточкой',()=>navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')status.textContent='Сохрани карточку и отправь её вручную.'}));
+     ui(section,'Сохранить картинку',()=>{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+     });
+     if(owner&&typeof buildMiniAppStartLink==='function')ui(section,'Скопировать ссылку на профиль',async()=>{
+      const url=buildMiniAppStartLink('player_profile_'+String(owner).replace(/[^A-Za-z0-9_-]/g,'_'));
+      try{await navigator.clipboard.writeText(url);status.textContent='Ссылка скопирована. В профиле виден сохранённый образ.'}
+      catch{const input=document.createElement('input');input.readOnly=true;input.value=url;section.append(input);input.select()}
+     });
+    })).catch(()=>status.textContent='Не удалось загрузить образ');
+   }
+  }
+  if(page==='recent'){
+   const recent=history.recent.slice(1);
+   if(!recent.length)label('Здесь появятся предыдущие образы после сохранения на этом устройстве.');
+   for(const {pieces,prize} of recent){
+    const title=prizeTitles[prize]||map.get('suit:'+pieces.suit)?.title||'Базовый образ';
+    const b=row(title,['pants','shoes','hat','watch'].map(k=>map.get(k+':'+pieces[k])?.title).filter(Boolean).join(' · '),()=>{
+     close();equipPrize(prize);wear({...pieces,villaKit:draft.villaKit});
+    });
+    b.disabled=!ok(pieces)||(prize!=null&&!granted(prize));
+   }
+  }
   if(page==='looks'){
+   if(self){
+    const percent=Math.round(100*ownedKeys.length/collectionTotal);
+    label('Коллекция гардероба · '+ownedKeys.length+' из '+collectionTotal+' · '+percent+'%');
+    const progress=document.createElement('progress');progress.max=collectionTotal;progress.value=ownedKeys.length;section.append(progress);
+    ui(section,'Недавно надевал',()=>go('recent'));
+    ui(section,'Показать образ',()=>go('share'));
+    if(changed())ui(section,'Вернуть сохранённый образ',()=>{close();draft={...original};outfitBefore=null;watchDetail=false;notice='';render()});
+    ui(section,'Снять всё',()=>{
+     close();const kit={...draft.villaKit};
+     for(const k of ['outfit','platinum','watch','chain','shades','crown','seriesChain','seriesBand'])delete kit[k];
+     draft={...draft,...piecesOf(G.defaults),body:draft.body,hair:draft.hair,villaKit:kit,villaJewels:undefined,honorGear:undefined,clearWear:true};
+     outfitBefore=null;watchDetail=bodyPreview=folded=false;notice='Примерка · нажми «Сохранить» для подтверждения';render();
+    });
+   }
    label(online?'Мои образы · выбери образ для примерки':'На этом устройстве · выбери образ для примерки');
    const input=document.createElement('input');input.placeholder='Название образа';input.maxLength=32;section.append(input);
    const add=ui(section,'+ Запомнить текущий образ',()=>{
@@ -1406,7 +1484,7 @@ function styleWardrobe(){
    const worn=installed({kind,id:key.slice(kind.length+1)});
    const locked=button.closest('.garage-option--locked');
    const item=catalog.find(i=>i.key===key);
-   action.textContent=locked?'🔒 '+(item?condition(item):'Закрыто'):worn?'✓':'';
+   action.textContent=history.fresh[key]&&!worn?'Новое':locked?'🔒 '+(item?condition(item):'Закрыто'):worn?'✓':'';
    if(worn)action.setAttribute('aria-label','Сохранено');
    action.classList.toggle('is-worn',worn);
  }
@@ -1523,7 +1601,7 @@ function mountWardrobeFilter(){
   }
   function thumbnail(el,id){
    const img=new Image();img.alt='';img.decoding='async';el.prepend(img);
-   img.dataset.src='./assets/player-hall/wardrobe/summer/previews/look-'+id+'.webp'+(id>=17&&id<=25?'?v=3':'?v=2');
+   img.dataset.src='./assets/player-hall/wardrobe/summer/previews/look-'+id+'.webp?v=4';
    if(!window.IntersectionObserver){img.src=img.dataset.src;return}
    root._lookObserver??=new IntersectionObserver(entries=>{
     for(const entry of entries)if(entry.isIntersecting&&entry.target.isConnected){
@@ -1553,7 +1631,7 @@ function mountWardrobeFilter(){
     const open=count===parts.length&&(club||stats.level>=set.level);
     if(!matches(open,true))continue;
     const status=(club?(open?set.season||'Клуб':condition(catalog.find(i=>set.pieces[i.kind]===i.id&&!i.unlocked)||{target:set.target})):set.level+' ур.')+' · '+count+'/'+parts.length+(open?' ✓':'');
-    const el=card(set.title,status,open,club?()=>trySet(set):null);
+    const el=card(set.title,open&&parts.some(([k,v])=>history.fresh[k+':'+v])?'Новое':status,open,club?()=>trySet(set):null);
     if(!club)el.dataset.choice='outfits:'+set.id;
     thumbnail(el,club?26+G.outfitSets.indexOf(set):themed.indexOf(set));
     el.setAttribute('aria-pressed',String(draft.villaKit?.outfit==null&&parts.every(([k,v])=>draft[k]===v)));
@@ -1564,7 +1642,7 @@ function mountWardrobeFilter(){
     for(const id of outfitPage==='royal'?[7]:[0,1,2,3,4,5,6,8]){
      const open=!!granted(id);
      if(!matches(open,true))continue;
-     const el=card(prizeTitles[id],open?'Доступно ✓':prizeCondition(id),open,()=>{
+     const el=card(prizeTitles[id],history.fresh['cup:'+id]?'Новое':open?'Доступно ✓':prizeCondition(id),open,()=>{
       rememberOutfit();equipPrize(id);notice=open?'Примерка':prizeCondition(id);render();
      });
      el.setAttribute('aria-pressed',String(draft.villaKit?.outfit===id));thumbnail(el,17+id);
@@ -1574,7 +1652,7 @@ function mountWardrobeFilter(){
     if(!G.characterFields.includes(item.kind)||item.id==='none'||!matches(item.unlocked,inSet(item)))continue;
     const group=tier(item)==='Royal'?'royal':item.legacy?'unique':item.metric==='honor'?'unique':item.metric==='achievement'?'unique':item.target>0?'levels':'';
     if(group!==outfitPage)continue;
-    const el=card(item.title,item.unlocked?'Доступно ✓':condition(item),item.unlocked);
+    const el=card(item.title,history.fresh[item.key]?'Новое':item.unlocked?'Доступно ✓':condition(item),item.unlocked);
     el.dataset.choice=item.key;el.setAttribute('aria-pressed',String(selected(item)));
     const cv=document.createElement('canvas');cv.width=cv.height=260;cv.dataset.optionArt=item.key;cv.dataset.shelfArt=item.kind;el.prepend(cv);
    }
@@ -1642,5 +1720,5 @@ root.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
    portrait.animate([{filter:'brightness(.76)'},{filter:'brightness(1.13)',offset:.52},{filter:'brightness(1)'}],{duration:1200,easing:'ease-out'});
   },{once:true});
  }
-}return;}if(b.dataset.choice){const i=catalog.find(i=>i.key===b.dataset.choice);if(i){if(i.kind==='badge'){if(i.id==='none')draft.badges=[];else if(draft.badges.includes(i.id))draft.badges=draft.badges.filter(id=>id!==i.id);else if(draft.badges.length<3)draft.badges=[...draft.badges,i.id];else{notice='На кузове три места. Снимите один значок, чтобы поставить другой.';if(!boardModeNow())window.alert(notice);render();return;}}else {if(i.kind==='chassis')draft=G.switchChassis(draft,i.id,chassisDrafts);else draft[i.kind]=i.id;if(i.kind==='hat'&&i.id!=='none')draft.helmet='none';if(i.kind==='helmet'&&i.id!=='none')draft.hat='none';if(['hat','suit','pants','shoes','glasses','helmet','patch'].includes(i.kind)){equipPrize(null);fitClothes()}}if(i.kind==='chassis')draft=G.fitChassisParts(draft);notice=i.unlocked?'Примерка · изменения ещё не сохранены':['achievement','honor'].includes(i.metric)?'🔒 '+G.groups[i.kind]+': '+i.title+' · '+i.condition+' · пока только примерка':'🔒 Откроется на уровне '+i.target+' · пока только примерка';render();}return;}if(b.dataset.target){draft.target=b.dataset.target;notice='Цель выбрана · сохраните настройки';render();return;}if(b.hasAttribute('data-garage-defaults')){const character=category==='character';if(!window.confirm('Вернуть '+(character?'персонажа':'машину')+' к базовым настройкам? Текущая примерка будет сброшена. Для применения нажмите «Сохранить».'))return;if(character){outfitBefore=null;equipPrize(null)}if(!character)for(const key of Object.keys(chassisDrafts))delete chassisDrafts[key];const base=G.normalize(G.defaults,stats),keys=character?['hair','body','hat','helmet','visor','suit','pants','shoes','glasses','watch','necklace','ring','bracelet','gloves','carry','belt','patch','patchText']:Object.values(carFamilies).flatMap(f=>f.kinds).filter(k=>k!=='plates').concat(['wheelColor','vinylText','badges','number','region']);for(const key of keys)draft[key]=base[key];notice='Базовые настройки восстановлены · нажмите «Сохранить»';render();return;}if(b.hasAttribute('data-reset')){if(category==='car')for(const key of Object.keys(chassisDrafts))delete chassisDrafts[key];draft={...original};outfitBefore=null;notice='Примерка сброшена';render();return;}if(b.hasAttribute('data-save')){if(category==='character'&&(!changed()||blocked()))return;const plateInfo=G.plateAvailability(draft.number,draft.region,stats.level);if(!imported&&category!=='character'&&!plateInfo.allowed){notice='Нельзя сохранить: '+plateInfo.message+' Сейчас доступен, например, '+plateInfo.example.number+' · '+plateInfo.example.region+'.';if(!boardModeNow())window.alert(notice);render();return;}const locked=catalog.filter(i=>!i.unlocked&&selected(i)&&(!importedKinds||importedKinds.includes(i.kind)&&i.id!==G.defaults[i.kind])&&(G.characterFields.includes(i.kind)===(category==='character')));if(locked.length){notice='Снято из примерки: '+locked.map(i=>(G.groups[i.kind]||i.kind)+': «'+i.title+'» — '+(['achievement','honor'].includes(i.metric)?i.condition:'нужен '+i.target+' уровень')).join('; ')+'. Остальные изменения оставлены. Нажмите «Сохранить» ещё раз.';for(const i of locked){if(i.kind==='badge')draft.badges=draft.badges.filter(id=>id!==i.id);else draft[i.kind]=original[i.kind];}if(!boardModeNow())window.alert(notice);render();return;}try{if(!imported)draft={...G.normalize(draft,stats,true),honorGear:draft.honorGear,villaKit:draft.villaKit};}catch(e){notice=e.message;if(!boardModeNow())window.alert(notice);render();return;}pending=true;render();try{const result=await onSave(importedKinds?Object.fromEntries(importedKinds.map(k=>[k,draft[k]])):{...draft,...(category==='character'&&prizeChanged()?{wardrobePrize:draft.villaKit?.outfit??null}:{})},category==='character'?'character':'vehicle');if(!root.isConnected||token!==sequence)return;outfitBefore=null;if(result?.loadout)delete original.villaKit;Object.assign(original,result&&result.loadout||draft);draft={...original};notice=boardModeNow()?'Цель сохранена':'Сохранено · образ обновлён';}catch(e){notice=e.message||'Не удалось сохранить. Попробуйте ещё раз.';if(!boardModeNow())window.alert(notice);}finally{pending=false;if(root.isConnected)render();}}});root.addEventListener('input',e=>{if(!self)return;if(e.target.matches('[data-wheel-color],[data-wheel-hex]')){draft.wheelColor=e.target.value.trim();const valid=/^#[0-9a-f]{6}$/i.test(draft.wheelColor);e.target.setAttribute('aria-invalid',String(!valid));const status=root.querySelector('[role="status"]');if(status)status.textContent=valid?'Цвет дисков изменён · сохраните настройки':'Введите HEX-код цвета: #AABBCC';if(valid){paint();const other=root.querySelector(e.target.matches('[data-wheel-color]')?'[data-wheel-hex]':'[data-wheel-color]');if(other)other.value=draft.wheelColor;}return;}if(e.target.matches('[data-vinyl-text]')){draft.vinylText=e.target.value;paint();const status=root.querySelector('[role="status"]');if(status)status.textContent=/^[\p{L}\p{N}]{1,16}$/u.test(draft.vinylText.trim())?'':'Введите одно слово: 1–16 букв или цифр';return;}if(e.target.matches('[data-patch-text]')){draft.patchText=e.target.value;const counter=root.querySelector('[data-patch-count]');if(counter)counter.textContent=Array.from(draft.patchText).length+' / 12';const valid=/^[\p{L}\p{N}]{1,12}$/u.test(draft.patchText.trim());e.target.setAttribute('aria-invalid',String(!valid));updateSave();paint();for(const c of root.querySelectorAll('[data-option-art="patch:name"]'))G.drawUpgradePreview(c,'patch',draft);for(const c of root.querySelectorAll('[data-option-art="necklace:nicknameBling"]'))G.paintWardrobePreview(c,'necklace',{...draft,necklace:'nicknameBling'});const status=root.querySelector('[role="status"]');if(status)status.textContent=valid?'Примерка · изменения ещё не сохранены':'Введите одно слово: 1–12 букв или цифр, без пробелов и символов';return;}if(e.target.matches('[data-plate-number]'))draft.number=e.target.value.toUpperCase();else if(e.target.matches('[data-plate-region]'))draft.region=e.target.value;else return;const info=G.plateAvailability(draft.number,draft.region,stats.level);const feedback=root.querySelector('[data-plate-feedback]');if(feedback)feedback.innerHTML=plateFeedback();notice='';const status=root.querySelector('[role="status"]');if(status)status.textContent=info.allowed?'Номер доступен · можно сохранить':info.message;if(info.allowed)paint();});render();};
+}return;}if(b.dataset.choice){const i=catalog.find(i=>i.key===b.dataset.choice);if(i){if(i.kind==='badge'){if(i.id==='none')draft.badges=[];else if(draft.badges.includes(i.id))draft.badges=draft.badges.filter(id=>id!==i.id);else if(draft.badges.length<3)draft.badges=[...draft.badges,i.id];else{notice='На кузове три места. Снимите один значок, чтобы поставить другой.';if(!boardModeNow())window.alert(notice);render();return;}}else {if(i.kind==='chassis')draft=G.switchChassis(draft,i.id,chassisDrafts);else draft[i.kind]=i.id;if(i.kind==='hat'&&i.id!=='none')draft.helmet='none';if(i.kind==='helmet'&&i.id!=='none')draft.hat='none';if(['hat','suit','pants','shoes','glasses','helmet','patch'].includes(i.kind)){equipPrize(null);fitClothes()}}if(i.kind==='chassis')draft=G.fitChassisParts(draft);notice=i.unlocked?'Примерка · изменения ещё не сохранены':['achievement','honor'].includes(i.metric)?'🔒 '+G.groups[i.kind]+': '+i.title+' · '+i.condition+' · пока только примерка':'🔒 Откроется на уровне '+i.target+' · пока только примерка';render();}return;}if(b.dataset.target){draft.target=b.dataset.target;notice='Цель выбрана · сохраните настройки';render();return;}if(b.hasAttribute('data-garage-defaults')){const character=category==='character';if(!window.confirm('Вернуть '+(character?'персонажа':'машину')+' к базовым настройкам? Текущая примерка будет сброшена. Для применения нажмите «Сохранить».'))return;if(character){outfitBefore=null;equipPrize(null)}if(!character)for(const key of Object.keys(chassisDrafts))delete chassisDrafts[key];const base=G.normalize(G.defaults,stats),keys=character?['hair','body','hat','helmet','visor','suit','pants','shoes','glasses','watch','necklace','ring','bracelet','gloves','carry','belt','patch','patchText']:Object.values(carFamilies).flatMap(f=>f.kinds).filter(k=>k!=='plates').concat(['wheelColor','vinylText','badges','number','region']);for(const key of keys)draft[key]=base[key];notice='Базовые настройки восстановлены · нажмите «Сохранить»';render();return;}if(b.hasAttribute('data-reset')){if(category==='car')for(const key of Object.keys(chassisDrafts))delete chassisDrafts[key];draft={...original};outfitBefore=null;notice='Примерка сброшена';render();return;}if(b.hasAttribute('data-save')){if(category==='character'&&(!changed()||blocked()))return;const plateInfo=G.plateAvailability(draft.number,draft.region,stats.level);if(!imported&&category!=='character'&&!plateInfo.allowed){notice='Нельзя сохранить: '+plateInfo.message+' Сейчас доступен, например, '+plateInfo.example.number+' · '+plateInfo.example.region+'.';if(!boardModeNow())window.alert(notice);render();return;}const locked=catalog.filter(i=>!i.unlocked&&selected(i)&&(!importedKinds||importedKinds.includes(i.kind)&&i.id!==G.defaults[i.kind])&&(G.characterFields.includes(i.kind)===(category==='character')));if(locked.length){notice='Снято из примерки: '+locked.map(i=>(G.groups[i.kind]||i.kind)+': «'+i.title+'» — '+(['achievement','honor'].includes(i.metric)?i.condition:'нужен '+i.target+' уровень')).join('; ')+'. Остальные изменения оставлены. Нажмите «Сохранить» ещё раз.';for(const i of locked){if(i.kind==='badge')draft.badges=draft.badges.filter(id=>id!==i.id);else draft[i.kind]=original[i.kind];}if(!boardModeNow())window.alert(notice);render();return;}try{if(!imported)draft={...G.normalize(draft,stats,true),honorGear:draft.honorGear,villaKit:draft.villaKit,...(draft.clearWear?{clearWear:true}:{})};}catch(e){notice=e.message;if(!boardModeNow())window.alert(notice);render();return;}pending=true;render();try{const result=await onSave(importedKinds?Object.fromEntries(importedKinds.map(k=>[k,draft[k]])):{...draft,...(category==='character'&&prizeChanged()?{wardrobePrize:draft.villaKit?.outfit??null}:{})},category==='character'?'character':'vehicle');rememberWear(result?.loadout||draft);if(!root.isConnected||token!==sequence)return;outfitBefore=null;delete draft.clearWear;if(result?.loadout){delete original.villaKit;delete original.villaJewels;delete original.honorGear;}Object.assign(original,result&&result.loadout||draft);draft={...original};notice=boardModeNow()?'Цель сохранена':'Сохранено · образ обновлён';}catch(e){notice=e.message||'Не удалось сохранить. Попробуйте ещё раз.';if(!boardModeNow())window.alert(notice);}finally{pending=false;if(root.isConnected)render();}}});root.addEventListener('input',e=>{if(!self)return;if(e.target.matches('[data-wheel-color],[data-wheel-hex]')){draft.wheelColor=e.target.value.trim();const valid=/^#[0-9a-f]{6}$/i.test(draft.wheelColor);e.target.setAttribute('aria-invalid',String(!valid));const status=root.querySelector('[role="status"]');if(status)status.textContent=valid?'Цвет дисков изменён · сохраните настройки':'Введите HEX-код цвета: #AABBCC';if(valid){paint();const other=root.querySelector(e.target.matches('[data-wheel-color]')?'[data-wheel-hex]':'[data-wheel-color]');if(other)other.value=draft.wheelColor;}return;}if(e.target.matches('[data-vinyl-text]')){draft.vinylText=e.target.value;paint();const status=root.querySelector('[role="status"]');if(status)status.textContent=/^[\p{L}\p{N}]{1,16}$/u.test(draft.vinylText.trim())?'':'Введите одно слово: 1–16 букв или цифр';return;}if(e.target.matches('[data-patch-text]')){draft.patchText=e.target.value;const counter=root.querySelector('[data-patch-count]');if(counter)counter.textContent=Array.from(draft.patchText).length+' / 12';const valid=/^[\p{L}\p{N}]{1,12}$/u.test(draft.patchText.trim());e.target.setAttribute('aria-invalid',String(!valid));updateSave();paint();for(const c of root.querySelectorAll('[data-option-art="patch:name"]'))G.drawUpgradePreview(c,'patch',draft);for(const c of root.querySelectorAll('[data-option-art="necklace:nicknameBling"]'))G.paintWardrobePreview(c,'necklace',{...draft,necklace:'nicknameBling'});const status=root.querySelector('[role="status"]');if(status)status.textContent=valid?'Примерка · изменения ещё не сохранены':'Введите одно слово: 1–12 букв или цифр, без пробелов и символов';return;}if(e.target.matches('[data-plate-number]'))draft.number=e.target.value.toUpperCase();else if(e.target.matches('[data-plate-region]'))draft.region=e.target.value;else return;const info=G.plateAvailability(draft.number,draft.region,stats.level);const feedback=root.querySelector('[data-plate-feedback]');if(feedback)feedback.innerHTML=plateFeedback();notice='';const status=root.querySelector('[role="status"]');if(status)status.textContent=info.allowed?'Номер доступен · можно сохранить':info.message;if(info.allowed)paint();});render();};
 })();

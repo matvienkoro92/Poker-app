@@ -278,6 +278,12 @@ test('wardrobe checks the award and changes only the outfit slot',async()=>{
  assert.deepEqual(JSON.parse(raw).villaKit,{vehicle:1,outfit:0});
  await save(null);
  assert.deepEqual(JSON.parse(raw).villaKit,{vehicle:1});
+ raw=JSON.stringify({...JSON.parse(raw),villaKit:{vehicle:1,outfit:0,seriesChain:0,seriesBand:0}});
+ await hall.save('ID1',{version:JSON.parse(raw).version,featured:[],theme:'walnut',goal:'wins',garageScope:'character',
+   garage:{...require('../app-garage-catalog').defaults,wardrobePrize:null,clearWear:true,body:'bodyNormal'}});
+ assert.deepEqual(JSON.parse(raw).villaKit,{vehicle:1});
+ assert.deepEqual(JSON.parse(raw).jewels,{ring:null,arms:[[],[]]});
+ assert.equal(JSON.parse(raw).garage.body,'bodyNormal');
 });
 test('wearing a level reward persists through reload and leaves transport unchanged',async()=>{
  const G=require('../app-garage-catalog');

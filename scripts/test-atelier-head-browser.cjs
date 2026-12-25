@@ -30,7 +30,8 @@ const assert = require('node:assert/strict');
           const look = { ...G.defaults, ...G.outfitSets[11].pieces, body, glasses, hat, atelier: id + ',37,37,37' };
           await G.loadWardrobe(look);
           const canvas = G.renderCharacter(null, look);
-          return canvas.getContext('2d').getImageData(435, 115, 160, 110).data;
+          const {x,y}=canvas.headAnchor;
+          return canvas.getContext('2d').getImageData(435+Math.round(x*1024/342),115+Math.round(y*1536/522),160,110).data;
         }
         const bare = await eyes('none');
         const fitted = await eyes('aviatorGold');
@@ -50,7 +51,7 @@ const assert = require('node:assert/strict');
               atelier: hat ? '86,86,86,86' : '26,1,1,1' };
             await G.loadWardrobe(look);
             const canvas = G.renderCharacter(null, look);
-            return canvas.getContext('2d').getImageData(320, 0, 384, 370).data;
+            return canvas.getContext('2d').getImageData(320, Math.round(canvas.headAnchor.y*1536/522), 384, 370).data;
           }
           const original = await portrait('hairNatural');
           const shaved = await portrait('hairBald');

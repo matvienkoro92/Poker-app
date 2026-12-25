@@ -43,7 +43,12 @@ const assert = require('node:assert/strict');
           await G.loadWardrobe(look);
           const art = G.renderCharacter(source, look);
           const pixels = art.getContext('2d').getImageData(0, art.height - 1536, 1024, 1536).data;
-          for (const [region, left, width, first, end, min] of seams) {
+          for (const [region, start, span, first, end, min] of seams) {
+            // Fitted sleeves are narrower than the generic body silhouette.
+            const wrist = art.motionHands && region.endsWith('wrist');
+            const center = wrist && art.motionHands[region === 'left wrist' ? 0 : 1] * 1024 / 342;
+            const left = wrist ? Math.round(center) - 65 : start;
+            const width = wrist ? 130 : span;
             let gap = 0;
             for (let y = first; y < end; y++) {
               let visible = 0;
