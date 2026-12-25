@@ -1685,6 +1685,25 @@ function mountWardrobeFilter(){
    if(i&&((clothingType&&G.wardrobeSubcategory(i.kind,i.id)!==clothingType)||!matches(i.unlocked,i.kind==='outfits'||inSet(i))))btn.closest('.garage-option').remove();
   }
  }
+ if(self&&window.pokerCollectionOwners){
+  let key,title;
+  if(kind==='outfits'&&['cups','royal'].includes(outfitPage)&&draft.villaKit?.outfit!=null){
+   key='cup:'+draft.villaKit.outfit;title=prizeTitles[draft.villaKit.outfit];
+  }else if(kind==='outfits'&&!rewardMode&&['sets','outfits'].includes(outfitPage)){
+   const set=(outfitPage==='sets'?sets:recipes).find(o=>Object.entries(o.pieces).every(([k,v])=>draft[k]===v));
+   if(set&&draft.villaKit?.outfit==null){key=(G.outfitSets.includes(set)?'set:':'theme:')+set.id;title=set.title}
+  }else{
+   const choice=list.querySelector('[data-choice][aria-pressed=true]');
+   const item=catalog.find(i=>i.id!=='none'&&(kind==='outfits'?i.key===choice?.dataset.choice:i.kind===kind&&selected(i)));
+   if(item){key=item.key;title=item.title}
+  }
+  if(key){
+   const who=document.createElement('button');
+   who.type='button';who.className='collection-who';who.textContent='У кого есть?';
+   who.onclick=e=>{e.stopPropagation();window.pokerCollectionOwners(key,title)};
+   nav.append(who);
+  }
+ }
  const undo=root.querySelector('[data-outfit-remove]');if(undo){if(kind==='outfits')nav.insertBefore(undo,filter.isConnected?filter:null);else undo.remove()}
  if(!list.children.length)list.innerHTML='<p class="studio-empty">Нет вещей по этому фильтру</p>';
  mountDrawer();updateSave();

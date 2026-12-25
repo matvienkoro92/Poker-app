@@ -45,6 +45,17 @@ const root=path.resolve(__dirname,'..');
   assert.equal(saved.clearWear,true);
   await click('Мои образы');await click('Недавно надевал');
   assert.match(await page.locator('dialog[open]').innerText(),/Шуба/);
+  await press('dialog[open] .ac-x');
+  await page.addScriptTag({url:'/app-player-hall.js'});
+  await page.evaluate(()=>{window.pokerSocialRequest=async(route,body)=>{
+   if(body.action==='collection-owners')return {count:1,names:[body.key]};
+   return {ok:true};
+  }});
+  await press('[data-kind=sets]');
+  await press('.look-card');
+  await page.locator('button.collection-who').click();
+  assert.match(await page.locator('.collection-owners li').innerText(),/^set:/);
+  await page.keyboard.press('Escape');
   assert.deepEqual(failures,[]);
   console.log('PASS salon actions');
  }finally{await browser.close()}

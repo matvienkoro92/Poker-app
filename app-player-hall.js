@@ -1939,6 +1939,37 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
     };
     load();
   }
+  window.pokerCollectionOwners=function(key,title){
+    const box=document.createElement('dialog');
+    box.className='collection-owners';
+    box.innerHTML='<form method="dialog"><button aria-label="Закрыть">×</button></form><strong></strong><p role="status"></p><ol></ol><button type="button" hidden></button>';
+    box.querySelector('strong').textContent=title;
+    const status=box.querySelector('p'),list=box.querySelector('ol'),more=box.lastElementChild;
+    document.body.append(box);
+    box.onclose=()=>box.remove();
+    box.showModal();
+    let page=0;
+    async function load(){
+      more.hidden=true;
+      status.textContent='Загружаем владельцев…';
+      try{
+        const result=await pokerSocialRequest('player-hall',{action:'collection-owners',key,page});
+        if(!box.open)return;
+        if(!Array.isArray(result.names))throw Error();
+        status.textContent=result.count?'Владельцев в клубе · '+result.count:'Пока ни у кого в клубе';
+        for(const name of result.names){
+          const li=document.createElement('li');li.textContent=name;list.append(li);
+        }
+        page++;
+        more.textContent='Показать ещё';
+        more.hidden=list.children.length>=result.count;
+      }catch(e){
+        status.textContent='Не удалось загрузить владельцев';
+        more.textContent='Повторить';more.hidden=false;
+      }
+    }
+    more.onclick=load;load();
+  };
   function fleet(initial='mine'){
     const panel=sheet('Мой гараж'),main=panel.querySelector('main'),note=panel.querySelector('p');
     const req=request,gen=generation;
@@ -1958,7 +1989,7 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       main.innerHTML=summary+'<nav>'+Object.entries(categories).map(([id,title])=>'<button data-group="'+id+'" aria-pressed="'+(id===group)+'">'+title+'</button>').join('')+'</nav><section>'+
         (rows.map(v=>{
           const active=selectedCar()===v.key;
-          return '<button class="villa-row" data-vehicle-key="'+esc(v.key)+'" '+(!v.owned||active?'disabled':'')+'><span>'+esc(v.title)+'<small>'+esc(v.condition)+(v.key.includes(':')&&Number(v.key.split(':')[0])<8?' · Турнирный эксклюзив':'')+'</small></span><b>'+(active?'✓ Выбран':v.owned?'Выбрать':'🔒')+'</b></button>';
+          return '<button class="villa-row" data-vehicle-key="'+esc(v.key)+'" '+(!v.owned||active?'disabled':'')+'><span>'+esc(v.title)+'<small>'+esc(v.condition)+(v.key.includes(':')&&Number(v.key.split(':')[0])<8?' · Турнирный эксклюзив':'')+'</small></span><b>'+(active?'✓ Выбран':v.owned?'Выбрать':'🔒')+'</b></button><button class="collection-who" data-owners="'+esc(v.key)+'">У кого есть?</button>';
         }).join('')||'<p>Здесь появится твой первый транспорт. Посмотри условия во вкладке «За уровни».</p>')+'</section>';
     }
     list(initial);
@@ -1966,6 +1997,10 @@ function awardSections(kind){return honorHistory(kind)+villaGoals()+(data.collec
       const btn=e.target.closest('button');
       if(!btn||busy)return;
       if(btn.dataset.group)return list(btn.dataset.group);
+      if(btn.dataset.owners){
+        const vehicle=data.fleet.find(v=>v.key===btn.dataset.owners);
+        return window.pokerCollectionOwners('vehicle:'+vehicle.key,vehicle.title);
+      }
       const key=btn.dataset.vehicleKey;
       if(!key)return;
       busy=true;btn.disabled=true;note.textContent='Сохраняем…';

@@ -18,5 +18,12 @@ await page.waitForSelector('.fleet-progress');
 if(!/1 из 21/.test(await page.locator('.fleet-progress').first().innerText()))throw Error('Incorrect model count');
 await page.locator('[data-group=level]').click();
 if(!/1 из 9/.test(await page.locator('.fleet-progress').innerText()))throw Error('Incorrect level count');
+await page.evaluate(()=>{
+ const api=window.pokerSocialRequest;
+ window.pokerSocialRequest=(route,body)=>body.action==='collection-owners'&&body.key.startsWith('vehicle:')?{count:1,names:['Player <1>']}:api(route,body);
+});
+await page.locator('[data-vehicle-key][disabled] + [data-owners]').last().click({timeout:4000});
+await page.getByText('Player <1>',{exact:true}).waitFor({timeout:3000});
+await page.keyboard.press('Escape');
 await page.keyboard.press('Escape');
 console.log(JSON.stringify(await page.evaluate(()=>({tasks:garageAudit.tasks,over50:garageAudit.intervals.filter(n=>n>50),max:Math.max(...garageAudit.intervals),space:document.querySelector('.player-hall__room').dataset.space}))));if(garageViewerLoads)throw Error('Bicycle transition loaded the hidden kart renderer');if(await page.locator('.player-hall__room').getAttribute('data-garage-vehicle')!=='5')throw Error('Bicycle not selected');await page.locator('[data-hall-space=hall]:visible').first().click();await page.waitForTimeout(1200);await page.locator('[data-hall-space=garage]:visible').first().click();await ready();if(garageViewerLoads)throw Error('Returning to bicycle garage loaded the hidden kart');await page.screenshot({path:'output/garage-audit/bicycle-transition-fixed.png'});console.log('PASS bicycle garage transition and return without hidden car renderer');}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

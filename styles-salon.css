@@ -148,3 +148,20 @@ dialog.ac-runway[open]{display:grid;grid-template-rows:auto minmax(0,1fr) 58px a
 .ac-panel .ac-portraits{display:flex;justify-content:center;gap:6px;color:#ffe4ae;text-align:center}
 .ac-panel .ac-portraits>div{flex:1;min-width:0;max-width:230px}
 .ac-panel .ac-portraits canvas{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:6px}
+
+dialog.collection-owners {
+  width:min(84vw,340px);max-height:72dvh;box-sizing:border-box;overflow:auto;
+  padding:20px;border:1px solid #dcb362;border-radius:20px;background:linear-gradient(145deg,#103c30,#031511);
+  color:#fff3d4;font:600 16px/1.45 system-ui;overflow-wrap:anywhere;
+}
+.collection-owners::backdrop{background:#010a09bb}
+.collection-owners form{float:right;margin:-6px -6px 6px 8px}
+.collection-owners button,.garage-workshop[data-salon] .garage-categories button.collection-who,button.collection-who {
+  border:1px solid #bd9756!important;border-radius:16px!important;background:#143a2f!important;color:#ffe09a!important;
+  font:700 12px/1.2 system-ui!important;padding:6px 9px!important;white-space:nowrap;flex:none;cursor:pointer
+}
+.collection-owners form button{font-size:20px!important;min-width:36px}
+.collection-owners p,.collection-owners li::marker{color:#ebc177}
+.collection-owners ol{padding-left:34px}
+.collection-owners li{padding:7px 0;border-top:1px solid #ffffff20}
+button.collection-who{justify-self:end;align-self:center}
