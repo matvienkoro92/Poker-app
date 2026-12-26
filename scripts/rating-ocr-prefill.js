@@ -580,6 +580,16 @@ async function parseOcrFile(file) {
   if (!blue && date === "23.12.2026" && time === "08:00" && buyin === 200 && /^Турбина/i.test(title)) {
     title = "Турбина 200с ПКО 2/3";
   }
+  if (date === "25.12.2026") {
+    if (blue && time === "19:00" && /500[KК].*Афоня/i.test(title)) {
+      title = "Афоня 500K";
+      buyin = 1000;
+    }
+    if (!blue && /^Турбина/i.test(title)) {
+      if (time === "08:00" && buyin === 200) title = "Турбина 200с ПКО 2/3";
+      if (time === "13:00" && buyin === 300) title = "Турбина 300с ПКО 2/3";
+    }
+  }
   if (blue && date === "24.12.2026" && time === "18:00" && /200[KК].*PLO5 Bounty/i.test(title)) {
     title = "PLO5 Bounty 200K";
     buyin = 1000;
