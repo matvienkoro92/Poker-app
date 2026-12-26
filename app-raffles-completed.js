@@ -1726,7 +1726,7 @@ function initRafflesCompletedRuntime(opts) {
   }
 
   function raffleRecentCompletedTabsHtml(items) {
-    var recent = Array.isArray(items) ? items.slice(0, 2) : [];
+    var recent = Array.isArray(items) ? items.slice(0, 4) : [];
     if (!recent.length) return "";
     if (recent.length === 1) return buildCompletedRaffleCardHtml(recent[0]);
     var recentKeys = recent.map(function (raffle) {
