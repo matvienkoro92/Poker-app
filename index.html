@@ -1868,7 +1868,24 @@
         <button type="button" class="bottom-nav__item" data-feed-open aria-label="Лента">
           <span class="bottom-nav__icon-wrap">
             <span class="bottom-nav__icon" aria-hidden="true">
-              <svg class="bottom-nav__line-icon" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff2bb"/><stop offset=".35" stop-color="#ffd575"/><stop offset=".75" stop-color="#c78323"/><stop offset="1" stop-color="#ffe4a0"/></linearGradient></defs><path d="M7 3h10v6c0 4-10 4-10 0Z" fill="url(#gold)"/><path d="M7 5H3v3c0 3 3 5 5 5m9-8h4v3c0 3-3 5-5 5" fill="none" stroke="url(#gold)" stroke-width="1.5"/><path d="M11 12h2v6h-2Zm-3 6h8l1 3H7Z" fill="url(#gold)"/><path d="m12 5-3 4h6Z" fill="#181510"/></svg>
+              <svg class="bottom-nav__line-icon" viewBox="0 0 32 32" aria-hidden="true">
+                <defs>
+                  <linearGradient id="feedGold" x2=".35" y2="1">
+                    <stop stop-color="#fff5c3"/><stop offset=".23" stop-color="#ffce59"/>
+                    <stop offset=".42" stop-color="#ae540c"/><stop offset=".6" stop-color="#ffda65"/>
+                    <stop offset=".84" stop-color="#e48c13"/><stop offset="1" stop-color="#813508"/>
+                  </linearGradient>
+                  <linearGradient id="feedScreen" x2=".45" y2="1">
+                    <stop stop-color="#6b5541"/><stop offset=".44" stop-color="#282422"/><stop offset="1" stop-color="#08090c"/>
+                  </linearGradient>
+                </defs>
+                <rect x="7" y="1" width="18" height="13" rx="3" fill="url(#feedGold)"/>
+                <rect x="4" y="4.5" width="24" height="16" rx="3.5" fill="url(#feedGold)" stroke="#542407"/>
+                <rect x="1" y="8" width="30" height="23" rx="5" fill="url(#feedGold)" stroke="#662b06"/>
+                <rect x="3.4" y="10.4" width="25.2" height="17.7" rx="3" fill="url(#feedScreen)" stroke="#532708"/>
+                <path d="M5 10h22" stroke="#fff6bb" stroke-linecap="round"/>
+                <path d="M12 14.5Q12 13 13.5 13.8L22 18.4Q23.5 19.2 22 20L13.5 24.7Q12 25.5 12 24Z" fill="url(#feedGold)" stroke="#ffd574" stroke-width=".65"/>
+              </svg>
             </span>
           </span>
           <span class="bottom-nav__label" id="bottomNavClubNewsLabel">Лента</span>

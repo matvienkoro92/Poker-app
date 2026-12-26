@@ -1,4 +1,10 @@
-html body .bottom-nav [data-feed-open] .bottom-nav__icon::before { background-position-x: 75%; }
+html body .bottom-nav [data-feed-open] .bottom-nav__icon::before { display: none; }
+html body .bottom-nav [data-feed-open] .bottom-nav__line-icon {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: auto;
+}
 .hf-preview {
   display: flex;
   align-items: center;
