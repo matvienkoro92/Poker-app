@@ -187,3 +187,108 @@ test("Unsigned list requests return only published IDs even with an admin flag",
   assert.equal(res.code, 200);
   assert.deepEqual(res.body, { ok: true, guest: true, visible });
 });
+
+test("Weekly decisions: Moscow Monday, first answers, ties, guest exclusion and private IDs", async t => {
+  const start = Date.parse("2027-01-03T21:00:00Z");
+  const end = start + 7 * 86400000;
+  let now = end - 1;
+  t.mock.method(Date, "now", () => now);
+  const hand = (n, at, length = 4) => JSON.stringify({
+    answers: Array.from({length}, (_,i) => ({ coach: i < n, at: i === 3 ? at : at - 100 })),
+  });
+  const records = {
+    private1: {a: hand(4, start), b: hand(0, start - 1), c: hand(0, start, 3)},
+    private2: {a: hand(3, start), b: hand(3, end - 1)},
+    private3: {a: hand(1, start), b: hand(4, end)},
+    private4: {a: hand(4, start - 1)},
+    private5: {a: hand(2, start), b: hand(4, start)},
+    guest_test: {a: hand(4, start)},
+  };
+  let reads = 0;
+  const run = createStore({
+    hashPairsToObject: x => x,
+    pipeline: async commands => commands.map(([op,key]) => {
+      if (op === "ZRANGE") {
+        reads++;
+        return {result:Object.keys(records)};
+      }
+      assert.equal(op,"HGETALL");
+      return { result: records[key.split(":").at(-1)] };
+    }),
+  }, async ids => ids.map(() => "Игрок"));
+  const body = {action:"leaderboard"};
+  assert.equal(await run(null,false,body),null);
+  assert.equal(await run("guest_test",false,body),null);
+  assert.equal(await run("private1",false,{...body,offset:-1}),null);
+  const data = await run("private2",false,body);
+  assert.deepEqual(data.week,{start,end});
+  assert.deepEqual(data.rows.map(x=>[x.rank,x.points,x.self]),[[1,93.75,false],[2,93.75,true],[3,62.5,false],[4,43.75,false]]);
+  assert.equal(data.maxTotal, 8);
+  assert.deepEqual(data.mine,{rank:2,hits:6,total:8,points:93.75,ticket:1000,gap:0});
+  assert.ok(!JSON.stringify(data).includes("private"));
+  assert.equal((await run("private4",false,body)).mine,null);
+  assert.equal(reads,1);
+  now = end;
+  assert.equal((await run("private3",false,body)).count,1);
+  assert.equal(reads,2);
+});
+
+test("Weekly tournament tickets go to five players, accuracy then earlier finish breaks ties", async t => {
+  const start = Date.parse("2027-01-03T21:00:00Z");
+  let now = start + 50000;
+  t.mock.method(Date, "now", () => now);
+  const players = ["one","two","three","late","early","accurate"];
+  const run = createStore({
+    hashPairsToObject: x => x,
+    pipeline: async commands => commands.map(([op,key]) => {
+      if (op === "ZRANGE") return {result:players};
+      const index = players.indexOf(key.split(":").at(-1));
+      const hits = [16,15,14,4,4,12][index];
+      const at = start + [100,200,300,500,400,600][index];
+      return { result: Object.fromEntries(Array.from({length:index === 5 ? 3 : 4}, (_,i) =>
+        [i, JSON.stringify({answers:Array.from({length:4}, (_,j) => ({at:at+i,coach:4*i+j<hits}))})])) };
+    }),
+  }, async ids => ids);
+  const body = {action:"leaderboard"};
+  const live = await run("early",false,body);
+  assert.deepEqual(live.rows.map(r => r.name), ["one","two","three","accurate","early","late"]);
+  assert.deepEqual(live.rows.slice(3).map(r => r.points),[81.25,81.25,81.25]);
+  assert.deepEqual(live.rows.map(r => r.ticket),[2000,1000,500,500,500,0]);
+  assert.equal(live.mine.gap,15.63);
+  assert.equal(live.final,false);
+  now = live.week.end;
+  assert.equal((await run("one",false,body)).count,0);
+  const last = await run("early",false,{...body,previous:true});
+  assert.equal(last.final,true);
+  assert.deepEqual(last.rows,live.rows);
+  assert.equal(last.mine.ticket,500);
+});
+
+test("Launch standings survive Dec 28, close after Jan 3 MSK and remain one previous period", async t => {
+  const start = Date.parse("2026-12-21T00:00:00+03:00");
+  const middle = Date.parse("2026-12-28T00:00:00+03:00");
+  const end = Date.parse("2027-01-04T00:00:00+03:00");
+  let now = middle - 1;
+  t.mock.method(Date, "now", () => now);
+  const hand = at => JSON.stringify({ answers: Array.from({length:4}, () => ({at, coach:true})) });
+  const records = { first:hand(start), before:hand(start-1) };
+  const run = createStore({
+    hashPairsToObject: x => x,
+    pipeline: async commands => commands.map(([op]) => ({result:op === "ZRANGE" ? ["me"] : records})),
+  });
+  const get = (previous=false) => run("me",false,{action:"leaderboard",previous});
+  assert.deepEqual((await get()).week,{start,end});
+  now = middle;
+  assert.equal((await get()).mine.total,4);
+  assert.equal((await get(true)).week.end,start);
+  records.last = hand(end-1);
+  records.next = hand(end);
+  now = end-1;
+  const final = await get();
+  assert.equal(final.mine.total,8);
+  now = end;
+  assert.deepEqual((await get(true)).rows,final.rows);
+  assert.deepEqual((await get(true)).week,{start,end});
+  assert.deepEqual((await get()).week,{start:end,end:end+7*86400000});
+  assert.equal((await get()).mine.total,4);
+});

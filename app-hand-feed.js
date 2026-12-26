@@ -17,7 +17,7 @@
   feed.className = "hf";
   feed.hidden = true;
   feed.innerHTML =
-    '<header><button aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button><button data-progress aria-label="Мои раздачи и статистика">Раздачи ☰</button></header><div class="hf-source" hidden><time></time><button data-copy-feed aria-label="Скопировать ссылку на раздел Раздачи" aria-live="polite">Скопировать ссылку</button></div><div class="hf-track"><article></article></div>';
+    '<header><button aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button><button data-progress aria-label="Мои раздачи и статистика">Раздачи ☰</button></header><div class="hf-source" hidden><time></time><button data-ranking class="hf-rank-link" aria-label="Рейтинг и призы">Рейтинг и призы</button><button data-copy-feed aria-label="Скопировать ссылку на раздел Раздачи" aria-live="polite">Скопировать ссылку</button></div><div class="hf-track"><article></article></div>';
   const clubButton = document.querySelector(".bottom-nav [data-feed-open]");
   let suspended = false, fromWins = false;
   function tabs(active) {
@@ -407,9 +407,11 @@
         await navigator.clipboard.writeText(link);
       }
       copyButton.textContent = "Скопировано ✓";
+      copyButton.classList.add("copied");
       clearTimeout(copyTimer);
       copyTimer = setTimeout(() => {
         copyButton.textContent = "Скопировать ссылку";
+        copyButton.classList.remove("copied");
       }, 2000);
     } catch {
       window.prompt("Скопируй ссылку на раздел «Раздачи»", link);
@@ -613,6 +615,146 @@
       })
       .join("");
   }
+  function showDecisionRating() {
+    const panel = document.createElement("dialog");
+    panel.className = "hf-review hf-ranking";
+    panel.setAttribute("aria-label", "Рейтинг и призы");
+    panel.innerHTML = `<header><span class="hf-rank-cards" aria-hidden="true"></span>Мои раздачи
+      <button data-exit aria-label="Закрыть">×</button></header>
+      <div class="hf-rank-heading">Рейтинг и призы
+      <button data-info aria-label="Правила рейтинга и призы" aria-expanded="false">i</button></div>
+      <div class="hf-rank-date"><span data-week></span><span data-count></span></div>
+      <section data-rules hidden>
+        <b>Билеты на Турнир недели</b>
+        <p>1 место — 2 000 ₽ · 2 место — 1 000 ₽<br>3–5 места — по 500 ₽</p>
+        <p>До 75 баллов за количество решений относительно лидера по числу ответов. До 25 — за долю совпадений с ПокерМанки.</p>
+        <p>Учитываем первые ответы в раздачах, завершённых за указанный период по Москве. Повторы и размер ставки не влияют.</p>
+        <p>При равных баллах выше тот, у кого точнее ответы. При равной точности — тот, кто раньше достиг результата. Билеты распределяются после окончания зачёта.</p>
+      </section>
+      <div data-results hidden>
+        <div class="hf-rank-hero"><div data-kicker></div><b data-place></b>
+          <div data-score></div><div data-gap></div></div>
+        <div class="hf-rank-head"><span>Место</span><span>Игрок</span><span>Билет</span><span>Баллы</span></div>
+        <ol></ol>
+      </div>
+      <div role="status" aria-live="polite"></div>
+      <button data-more hidden></button>
+      <button data-period hidden>Итоги прошлого зачёта</button>`;
+    const el = selector => panel.querySelector(selector);
+    const list = el("ol"), more = el("[data-more]"), period = el("[data-period]");
+    const number = n => n.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+    const score = n => n.toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const plural = (n, one, few, many) => {
+      const form = new Intl.PluralRules("ru").select(n);
+      return form === "one" ? one : form === "few" ? few : many;
+    };
+    const people = n => n + " " + plural(n, "игрок", "игрока", "игроков");
+    const dates = new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Moscow", day: "numeric", month: "long" });
+    let previous = false, expanded = false, next = 0, count = 0, start;
+    function header(data) {
+      const me = data.mine;
+      count = data.count;
+      start = data.week.start;
+      const extended = data.week.end - start > 7 * 86400000;
+      const range = extended
+        ? dates.format(start) + " – " + dates.format(data.week.end - 1)
+        : dates.formatRange(new Date(start), new Date(data.week.end - 1));
+      el("[data-week]").textContent = range + " · МСК";
+      el("[data-count]").textContent = people(count);
+      el("[data-kicker]").textContent = previous ? "Твой итог" : "Твой результат";
+      el("[data-place]").textContent = me ? me.rank + " место" : "Нет места";
+      el("[data-score]").innerHTML = me ? "<b>" + score(me.points) + "</b> из 100 баллов" :
+        previous ? "Нет завершённых раздач" : "Заверши первую раздачу";
+      el("[data-gap]").textContent = !me ? "" : previous
+        ? me.ticket ? "Билет на " + number(me.ticket) + " ₽" : "Зачёт завершён"
+        : me.rank <= 3 ? "В топ-3 · билет " + number(me.ticket) + " ₽"
+        : me.gap ? "↗  До топ-3 — " + score(me.gap) + " балла"
+        : "Равны баллы с топ-3";
+      el(".hf-rank-head").hidden = !count;
+      el("[data-results]").hidden = false;
+    }
+    function append(row) {
+      const item = document.createElement("li");
+      item.classList.toggle("hf-ranking-self", row.self);
+      item.innerHTML = '<b></b><span></span><small></small><em></em><strong></strong>';
+      item.querySelector("b").textContent = row.rank;
+      item.querySelector("span").textContent = row.self ? "Ты" : row.name;
+      item.querySelector("strong").textContent = score(row.points);
+      item.querySelector("small").textContent = row.total + " " + plural(row.total, "решение", "решения", "решений") + " · " + percent(row.hits, row.total) + " точности";
+      if (row.ticket) item.querySelector("em").textContent = number(row.ticket) + " ₽";
+      list.append(item);
+    }
+    async function load() {
+      more.hidden = true;
+      period.disabled = true;
+      el("[role=status]").textContent = "Загружаем рейтинг…";
+      try {
+        do {
+          const data = await request({ action: "leaderboard", offset: next, previous });
+          if (!panel.open) return;
+          if (!next || start !== data.week.start) {
+            list.replaceChildren();
+            if (next) { next = 0; continue; }
+            header(data);
+          }
+          data.rows.forEach(append);
+          next = data.next;
+        } while (expanded && next != null);
+        el("[role=status]").textContent = count ? "" : "Пока нет завершённых раздач";
+        more.hidden = count <= 8;
+        more.textContent = expanded ? "Свернуть  ⌃" : "Все " + people(count) + "  ⌄";
+        period.hidden = false;
+      } catch {
+        el("[role=status]").textContent = "Не удалось загрузить рейтинг";
+        more.hidden = false;
+        more.textContent = "Повторить";
+      } finally {
+        period.disabled = false;
+      }
+    }
+    more.onclick = () => {
+      if (next == null || !expanded && list.children.length) {
+        expanded = !expanded;
+        list.classList.toggle("expanded", expanded);
+      }
+      if (next != null) return load();
+      more.textContent = expanded ? "Свернуть  ⌃" : "Все " + people(count) + "  ⌄";
+    };
+    period.onclick = () => {
+      previous = !previous;
+      period.textContent = previous ? "Вернуться к текущему зачёту" : "Итоги прошлого зачёта";
+      next = 0;
+      expanded = false;
+      list.classList.remove("expanded");
+      list.replaceChildren();
+      el("[data-results]").hidden = true;
+      el("[data-week]").textContent = el("[data-count]").textContent = "";
+      panel.scrollTop = 0;
+      load();
+    };
+    el("[data-info]").onclick = e => {
+      const rules = el("[data-rules]");
+      rules.hidden = !rules.hidden;
+      e.currentTarget.setAttribute("aria-expanded", String(!rules.hidden));
+    };
+    el("[data-exit]").onclick = () => panel.close();
+    const nested = review;
+    const resume = !nested && !paused && article.querySelector("[data-pause]");
+    if (resume) clearTimeout(timer);
+    panel.onclose = () => {
+      review = nested;
+      panel.remove();
+      if (resume && !feed.hidden) play(cursor);
+    };
+    review = true;
+    document.body.append(panel);
+    panel.showModal();
+    if (guest || localPreview) {
+      el("[data-rules]").hidden = false;
+      el("[data-info]").setAttribute("aria-expanded","true");
+      el("[role=status]").textContent = "Войди в клуб, чтобы участвовать в рейтинге.";
+    } else load();
+  }
   async function progressPanel() {
     if (!guest && !localPreview) {
       const stamp = generation;
@@ -673,6 +815,7 @@
           ? "Предпросмотр · ответы только на этом устройстве"
           : "Первые ответы видны под твоим ником · день по Москве"
       }</p>
+      <button class="hf-rank-link" data-ranking>Рейтинг и призы</button>
       <details><summary>Моя статистика</summary>
       <p>Совпадение с ПокерМанки · ${
         measured ? percent(agree, measured) : "—"
@@ -725,6 +868,7 @@
     dialog.onclick = (e) => {
       const b = e.target.closest("button");
       if (!b) return;
+      if (b.hasAttribute("data-ranking")) return showDecisionRating();
       if (!b.hasAttribute("data-dismiss")) {
         repeat = b.hasAttribute("data-replay");
         jump = Number(b.dataset.go ?? b.dataset.replay);
@@ -2107,6 +2251,7 @@
     const b = e.target.closest("button");
     if (!b || b.disabled || busy || b.matches("[data-retry],[data-cancel],[data-reload]"))
       return;
+    if (b.hasAttribute("data-ranking")) return showDecisionRating();
     if (b.hasAttribute("data-copy-feed")) return copySectionLink();
     if (b.hasAttribute("data-progress")) {
       if (order.length || admin) progressPanel();
