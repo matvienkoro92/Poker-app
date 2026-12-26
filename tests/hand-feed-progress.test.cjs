@@ -94,7 +94,7 @@ test("Hidden hands retain the owner's progress for immediate republication", asy
 
 test("The feed endpoint rejects unsigned answers and publication requests", async () => {
   const handler = require("../lib/api-handlers/hand-feed");
-  for (const action of ["answer", "publish", "list", "stats"]) {
+  for (const action of ["answer", "publish", "voters", "stats"]) {
     const req = { method: "POST", headers: {}, body: { action, admin: true, id: "pick2906" } };
     const res = {
       setHeader() {},
@@ -146,4 +146,44 @@ test("Only finishers can see the selected branch, in pages of 20 public names", 
   assert.ok(!JSON.stringify(page).includes("account"));
   const last = await run("account0", false, { ...query, offset:page.next });
   assert.deepEqual(last, { voters:[{ self:false, name:"Ник20" }], next:null });
+});
+
+test("Guests can only list published hands and never read or write player data", async () => {
+  const hidden = [...catalog.keys()][0];
+  const reads = [];
+  const handle = createStore({
+    hashPairsToObject: () => ({ [hidden]: "0" }),
+    pipeline: async commands => {
+      reads.push(...commands);
+      return [{ result: [] }];
+    },
+  });
+  for (const uid of [null, "guest_test"]) {
+    assert.deepEqual(await handle(uid, false, { action: "list" }), {
+      guest: true,
+      visible: [...catalog.keys()].filter(id => id !== hidden),
+    });
+    for (const action of ["answer", "stats", "voters", "publish"])
+      assert.equal(await handle(uid, true, { action, id: hidden }), null);
+  }
+  assert.deepEqual(reads, Array(2).fill(["HGETALL", "poker_app:hands:v1:publication"]));
+});
+
+test("Unsigned list requests return only published IDs even with an admin flag", async t => {
+  const redis = require("../lib/redis");
+  const handler = require("../lib/api-handlers/hand-feed");
+  const [hidden, ...visible] = catalog.keys();
+  t.mock.method(redis, "isConfigured", () => true);
+  t.mock.method(redis, "pipeline", async commands => {
+    assert.deepEqual(commands, [["HGETALL", "poker_app:hands:v1:publication"]]);
+    return [{ result: [hidden, "0"] }];
+  });
+  const res = {
+    setHeader() {},
+    status(code) { this.code = code; return this; },
+    json(body) { this.body = body; },
+  };
+  await handler({ method: "POST", headers: {}, body: { action: "list", admin: true } }, res);
+  assert.equal(res.code, 200);
+  assert.deepEqual(res.body, { ok: true, guest: true, visible });
 });

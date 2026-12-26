@@ -356,6 +356,7 @@
   const localKey = "poker21:hand-progress:v1";
   const idOf = (i) => hands[i].profile.toLowerCase();
   const byId = new Map(catalogOrder.map((i) => [idOf(i), i]));
+  let guest = false;
   let statsRequest = 0;
   let records = {},
     votes = {},
@@ -374,6 +375,7 @@
       (i) => stored(i)[3] && today(stored(i)[3].at) === today(Date.now())
     ).length;
   function status(i) {
+    if (guest) return "Играть";
     const n = stored(i).length;
     return n === 4 ? "✓ Пройдена" : n ? "Начата · " + n + "/4" : "Новая";
   }
@@ -419,6 +421,10 @@
     const time = source.querySelector("time");
     time.dateTime = h.startedAt;
     time.textContent = `№${h.number} · ${h.date}, ${h.time} МСК`;
+    if (guest) {
+      feed.querySelector("[data-progress]").textContent = "Гость ☰";
+      return;
+    }
     feed.querySelector("[data-progress]").innerHTML = `<strong>${
       reviewing ? "Повтор" : status(index)
     }${
@@ -455,11 +461,12 @@
     }
   }
   function applyList(data) {
-    records = data.records;
-    votes = data.votes;
-    admin = data.admin;
-    compared = data.compared;
-    percentile = data.percentile;
+    guest = data.guest === true;
+    records = data.records || {};
+    votes = data.votes || {};
+    admin = !!data.admin;
+    compared = data.compared || [];
+    percentile = data.percentile ?? null;
     order = data.visible.map((id) => byId.get(id)).filter((i) => i != null);
   }
   function branch(path) {
@@ -472,6 +479,7 @@
     return stats.medians?.[prefix + (answer.options.length - 1)] || null;
   }
   function shareLabel(path) {
+    if (guest) return "Войди в клуб, чтобы сохранять статистику.";
     if (!stats.counts)
       return stats.error ? "Статистика недоступна" : "Загружаем ответы…";
     if (!branch("")) return "Пока нет завершённых раздач";
@@ -487,6 +495,7 @@
       : shareLabel(myPath());
   }
   async function loadStats() {
+    if (guest) return;
     const id = idOf(index),
       stamp = generation,
       seq = ++statsRequest;
@@ -607,7 +616,7 @@
       .join("");
   }
   async function progressPanel() {
-    if (!localPreview) {
+    if (!guest && !localPreview) {
       const stamp = generation;
       const btn = feed.querySelector("[data-progress]");
       if (btn.disabled) return;
@@ -658,7 +667,7 @@
       const remaining = order.length - complete.length;
       dialog.innerHTML = `<header><strong>Мои раздачи</strong><button data-dismiss aria-label="Закрыть">×</button></header>
       <p>Здесь собраны реальные раздачи игроков Poker21. Имена участников записи скрыты. После твоего ответа игра продолжается по записи.</p>
-      <div class="hf-tally"><b>${completedToday()}<small>Сегодня</small></b><b>${
+      ${guest ? "<p>Советы доступны после каждого хода. Войди в клуб, чтобы сохранять прогресс и статистику.</p>" : `<div class="hf-tally"><b>${completedToday()}<small>Сегодня</small></b><b>${
         complete.length
       }<small>Пройдено</small></b><b>${remaining}<small>Осталось</small></b></div>
       <p>${
@@ -680,7 +689,7 @@
           : `<p>Ты чаще ставишь и повышаешь, чем ${percentile}% других игроков.</p>`
       }
       <p>Учитываем завершённые раздачи. Для большинства нужно больше половины голосов других игроков на улице. Если совет допускает два хода, подходит любой.</p></details>
-      <p>🔥 Спорная — хотя бы на одной улице от 10 ответов и не больше 55% за один ход.</p>
+      <p>🔥 Спорная — хотя бы на одной улице от 10 ответов и не больше 55% за один ход.</p>`}
       ${
         admin
           ? `<details><summary>Публикация раздач</summary><p>Показывать в ленте клуба</p>${catalogOrder
@@ -778,13 +787,13 @@
     const panel = document.createElement("dialog");
     panel.className = "hf-review";
     const mine = myPath(),
-      firstPath = stored(index).map(a => a.bit).join(""),
+      firstPath = guest ? mine : stored(index).map(a => a.bit).join(""),
       total = branch("");
     panel.classList.add("hf-recap");
     panel.setAttribute("aria-label", "Советы и ответы");
     panel.innerHTML = `<header>Советы и ответы<button data-close aria-label="Закрыть" autofocus>×</button></header>
     <small>${
-      localPreview
+      guest ? "Гостевой режим" : localPreview
         ? "На устройстве"
         : "Завершили · " + total + " · включая тебя"
     }</small>${compareHTML()}
@@ -1105,7 +1114,7 @@
          turnBet
            ? names[actor] + " ставит " + money(amount) + " на тёрне"
            : !phase
-           ? "После финала игроки увидят твой ник и ходы."
+           ? guest ? "Гостевой режим · ответы не сохраняются" : "После финала игроки увидят твой ник и ходы."
            : answers[phase - 1]?.pick === "Пас"
            ? `Твой пас учтён. ${heroMove(answers[phase - 1])}`
            : "Продолжаем реальную раздачу"
@@ -1188,7 +1197,7 @@
       Math.min(86400000, Math.round(performance.now() - answer.started))
     );
     // Replayed streets are practice. Only submit the first unanswered street.
-    if (!reviewing && answer.phase >= stored(index).length) {
+    if (!guest && !reviewing && answer.phase >= stored(index).length) {
       busy = true;
       const decision = article.querySelector(".hf-decision");
       decision.innerHTML = '<p role="status">Сохраняем ответ…</p>';
@@ -1974,6 +1983,7 @@
     generation++;
     clearTimeout(timer);
     feed.hidden = true;
+    if (guest) { answers = []; pending = null; article.replaceChildren(); }
     opener?.focus({ preventScroll: true });
   }
   function shareHand() {
@@ -1987,7 +1997,7 @@
       table +
       " · " +
       h.hole.replace(/T/g, "10") +
-      "\nКак бы ты сыграл эту раздачу? Сравним решения 👇" +
+      (guest ? "\nПопробуй сыграть эту раздачу 👇" : "\nКак бы ты сыграл эту раздачу? Сравним решения 👇") +
       (token
         ? "\nПосле прохождения мы оба увидим первые ответы друг друга."
         : "");
@@ -2023,6 +2033,7 @@
     feed.hidden = false;
     source.hidden = true;
     order = [];
+    guest = false;
     records = {};
     admin = false;
     compared = [];
@@ -2058,7 +2069,7 @@
     }
     const first =
       position ?? order.find((i) => stored(i).length < 4) ?? order[0];
-    if (token && token !== records[idOf(first)]?.token) {
+    if (!guest && token && token !== records[idOf(first)]?.token) {
       if (
         confirm(
           "Сравнить первые ответы с другом после прохождения? Вы оба увидите действия и суммы без имён."
