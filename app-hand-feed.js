@@ -577,17 +577,15 @@
     } else {
       ({ record } = await request(payload));
     }
+    const savedAnswer = record?.answers?.[answer.phase];
+    if (!savedAnswer) throw new Error("Missing saved hand decision");
+    // A first answer from another session is immutable. Keep it for statistics,
+    // but always explain the move just made before advancing the replay.
     records[id] = record;
-    if (
-      record.answers.length !== answer.phase + 1 ||
-      record.answers[answer.phase].bit !== answer.bit ||
-      record.answers[answer.phase].size !== answer.size
-    ) {
-      enter(index);
-      return false;
-    }
+    if (record.answers.length === 4 &&
+        (answer.phase < 3 || savedAnswer.bit !== answer.bit || savedAnswer.size !== answer.size))
+      reviewing = true;
     updateHeader();
-    return true;
   }
   function compareHTML() {
     if (!stats.peers?.length) return "";
@@ -1202,7 +1200,7 @@
       const decision = article.querySelector(".hf-decision");
       decision.innerHTML = '<p role="status">Сохраняем ответ…</p>';
       try {
-        if (!(await saveFirst(answer))) return;
+        await saveFirst(answer);
       } catch {
         decision.innerHTML =
           '<p role="alert">Ответ не сохранён</p><button data-retry>Повторить</button><button data-cancel>К решению</button>';
@@ -1902,9 +1900,12 @@
       ".hf-decision"
     ).innerHTML = `<div class="hf-tip" aria-live="polite"><div class="hf-portrait">${coachAvatar}</div><strong>${coachName}${
       typical !== null ? `<span>${answer.opposingMove}</span>` : ""
-    }</strong>${moves}<div class="hf-thought">${advice}</div></div><button data-why>Почему?</button><button data-continue>${
+    }</strong>${moves}<div class="hf-thought">${advice}</div></div><button data-why>Почему?</button><button data-continue disabled>${
       phase === 3 ? "Показать вскрытие" : "Дальше →"
     }</button>`;
+    // A second tap on the original action must not dismiss the new tip.
+    const next = article.querySelector("[data-continue]");
+    setTimeout(() => { next.disabled = false; }, 450);
     article.querySelector("[data-why]").onclick = () => {
       const panel = document.createElement("dialog");
       panel.className = "hf-review hf-coach";
@@ -2104,7 +2105,7 @@
   });
   feed.onclick = (e) => {
     const b = e.target.closest("button");
-    if (!b || busy || b.matches("[data-retry],[data-cancel],[data-reload]"))
+    if (!b || b.disabled || busy || b.matches("[data-retry],[data-cancel],[data-reload]"))
       return;
     if (b.hasAttribute("data-copy-feed")) return copySectionLink();
     if (b.hasAttribute("data-progress")) {
