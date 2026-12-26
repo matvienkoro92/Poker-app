@@ -237,7 +237,7 @@ test("Weekly decisions: Moscow Monday, first answers, ties, guest exclusion and 
   assert.deepEqual(data.week,{start,end});
   assert.deepEqual(data.rows.map(x=>[x.rank,x.points,x.self]),[[1,93.75,false],[2,93.75,true],[3,62.5,false],[4,43.75,false]]);
   assert.equal(data.maxTotal, 8);
-  assert.deepEqual(data.mine,{rank:2,hits:6,total:8,points:93.75,ticket:1000,gap:0});
+  assert.deepEqual(data.mine,{rank:2,hits:6,total:8,points:93.75,ticket:500,gap:0});
   assert.ok(!JSON.stringify(data).includes("private"));
   assert.equal((await run("private4",false,body)).mine,null);
   assert.equal(reads,1);
@@ -246,7 +246,7 @@ test("Weekly decisions: Moscow Monday, first answers, ties, guest exclusion and 
   assert.equal(reads,2);
 });
 
-test("Weekly tournament tickets go to five players, accuracy then earlier finish breaks ties", async t => {
+test("Weekly tournament tickets go to four players, accuracy then earlier finish breaks ties", async t => {
   const start = Date.parse("2027-01-03T21:00:00Z");
   let now = start + 50000;
   t.mock.method(Date, "now", () => now);
@@ -267,15 +267,17 @@ test("Weekly tournament tickets go to five players, accuracy then earlier finish
   const live = await run("early",false,body);
   assert.deepEqual(live.rows.map(r => r.name), ["one","two","three","accurate","early","late"]);
   assert.deepEqual(live.rows.slice(3).map(r => r.points),[81.25,81.25,81.25]);
-  assert.deepEqual(live.rows.map(r => r.ticket),[2000,1000,500,500,500,0]);
-  assert.equal(live.mine.gap,15.63);
+  assert.deepEqual(live.rows.map(r => r.ticket),[1000,500,500,500,0,0]);
+  assert.equal(live.mine.gap,0);
+  assert.equal(live.mine.ticket,0);
+  assert.equal(live.rows.reduce((sum,row) => sum + row.ticket, 0),2500);
   assert.equal(live.final,false);
   now = live.week.end;
   assert.equal((await run("one",false,body)).count,0);
   const last = await run("early",false,{...body,previous:true});
   assert.equal(last.final,true);
   assert.deepEqual(last.rows,live.rows);
-  assert.equal(last.mine.ticket,500);
+  assert.equal(last.mine.ticket,0);
 });
 
 test("Launch standings survive Dec 28, close after Jan 3 MSK and remain one previous period", async t => {
@@ -327,7 +329,7 @@ test("Only linked players at level 3+ set the weekly maximum and compete for tic
   assert.equal(data.mine,null);
   assert.equal(data.count,2);
   assert.equal(data.maxTotal,4);
-  assert.deepEqual(data.rows.map(r=>r.ticket),[2000,1000]);
+  assert.deepEqual(data.rows.map(r=>r.ticket),[1000,500]);
   assert.equal((await get("second")).access,"level");
   assert.equal((await get("missing")).access,"unverified");
   assert.equal((await get("third")).mine.points,100);
