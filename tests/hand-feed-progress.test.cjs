@@ -235,9 +235,9 @@ test("Weekly decisions: Moscow Monday, first answers, ties, guest exclusion and 
   assert.equal(await run("private1",false,{...body,offset:-1}),null);
   const data = await run("private2",false,body);
   assert.deepEqual(data.week,{start,end});
-  assert.deepEqual(data.rows.map(x=>[x.rank,x.points,x.self]),[[1,93.75,false],[2,93.75,true],[3,62.5,false],[4,43.75,false]]);
+  assert.deepEqual(data.rows.map(x=>[x.rank,x.points,x.self]),[[1,91.75,false],[2,91.75,true],[3,66.5,false],[4,41.75,false]]);
   assert.equal(data.maxTotal, 8);
-  assert.deepEqual(data.mine,{rank:2,hits:6,total:8,points:93.75,ticket:500,gap:0});
+  assert.deepEqual(data.mine,{rank:2,hits:6,total:8,points:91.75,ticket:500,gap:0});
   assert.ok(!JSON.stringify(data).includes("private"));
   assert.equal((await run("private4",false,body)).mine,null);
   assert.equal(reads,1);
@@ -257,16 +257,16 @@ test("Weekly tournament tickets go to four players, accuracy then earlier finish
       if (op === "HMGET") return prizeProfiles(key, ids);
       if (op === "ZRANGE") return {result:players};
       const index = players.indexOf(key.split(":").at(-1));
-      const hits = [16,15,14,4,4,12][index];
+      const hits = [44,42,40,17,17,19][index];
       const at = start + [100,200,300,500,400,600][index];
-      return { result: Object.fromEntries(Array.from({length:index === 5 ? 3 : 4}, (_,i) =>
+      return { result: Object.fromEntries(Array.from({length:[11,11,11,7,7,6][index]}, (_,i) =>
         [i, JSON.stringify({answers:Array.from({length:4}, (_,j) => ({at:at+i,coach:4*i+j<hits}))})])) };
     }),
   }, async ids => ids);
   const body = {action:"leaderboard"};
   const live = await run("early",false,body);
   assert.deepEqual(live.rows.map(r => r.name), ["one","two","three","accurate","early","late"]);
-  assert.deepEqual(live.rows.slice(3).map(r => r.points),[81.25,81.25,81.25]);
+  assert.deepEqual(live.rows.slice(3).map(r => r.points),[62.67,62.67,62.67]);
   assert.deepEqual(live.rows.map(r => r.ticket),[1000,500,500,500,0,0]);
   assert.equal(live.mine.gap,0);
   assert.equal(live.mine.ticket,0);
