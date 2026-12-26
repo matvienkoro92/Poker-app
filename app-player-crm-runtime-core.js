@@ -1780,28 +1780,46 @@
     sel.dataset.crmLinkTargetsReady = "1";
   }
 
+  // Keep the link builder's ordering independent from the broadcast shortcuts.
+  var broadcastTargets = (function () {
+    var byKey = new Map(CRM_LINK_TARGETS.map(function (item) { return [item.key, item]; }));
+    var popular = [
+      { key: "hands", label: "Лента", startapp: "hands" },
+      byKey.get("raffles"),
+      Object.assign({}, byKey.get("tournament-bet"), { label: "Ласт-лонгер" }),
+      { key: "players-chat", label: "Чат игроков", url: "https://t.me/+snBngKmXYa1mYjky" },
+      byKey.get("profile"),
+      byKey.get("schedule"),
+      byKey.get("daily-poker"),
+      byKey.get("cashout"),
+      byKey.get("club-news")
+    ];
+    popular.forEach(function (item) { byKey.delete(item.key); });
+    return new Map(popular.map(function (item) { return [item.key, item]; }).concat(Array.from(byKey)));
+  })();
+
+  function broadcastTargetUrl(target) {
+    return target.url || buildCrmLinkUrl(target.startapp);
+  }
+
   function renderBroadcastLinkTargetOptions() {
-    ["playerCrmBroadcastButtonTarget", "playerCrmBroadcastButtonTarget2"].forEach(function (id) {
+    var options = Array.from(broadcastTargets.values()).map(function (target) {
+      return '<option value="' + esc(target.key) + '">' + esc(target.label) + '</option>';
+    }).join("");
+    ["playerCrmBroadcastButtonTarget", "playerCrmBroadcastButtonTarget2", "playerCrmBroadcastPushTarget"].forEach(function (id) {
       var sel = document.getElementById(id);
       if (!sel || sel.dataset.crmBroadcastLinkTargetsReady === "1") return;
-      sel.innerHTML = "<option value=\"\">Своя ссылка</option>" + CRM_LINK_TARGETS.map(function (target) {
-        return "<option value=\"" + esc(target.key) + "\">" + esc(target.label) + "</option>";
-      }).join("");
+      var push = id === "playerCrmBroadcastPushTarget";
+      sel.innerHTML = (push ? "" : '<option value="">Своя ссылка</option>') + options;
+      if (push) sel.value = "raffles";
       sel.dataset.crmBroadcastLinkTargetsReady = "1";
     });
-    var pushSel = document.getElementById("playerCrmBroadcastPushTarget");
-    if (pushSel && pushSel.dataset.crmBroadcastLinkTargetsReady !== "1") {
-      pushSel.innerHTML = CRM_LINK_TARGETS.map(function (target) {
-        return "<option value=\"" + esc(target.key) + "\">" + esc(target.label) + "</option>";
-      }).join("");
-      pushSel.value = "raffles";
-      pushSel.dataset.crmBroadcastLinkTargetsReady = "1";
-    }
     var defaultButtonText = document.getElementById("playerCrmBroadcastButtonText");
     var defaultButtonTarget = document.getElementById("playerCrmBroadcastButtonTarget");
     var defaultButtonUrl = document.getElementById("playerCrmBroadcastButtonUrl");
     if (defaultButtonText && !String(defaultButtonText.value || "").trim()) {
       defaultButtonText.value = "Участвовать в розыгрыше";
+      defaultButtonText.dataset.autoLabel = defaultButtonText.value;
     }
     if (defaultButtonTarget && !String(defaultButtonTarget.value || "").trim()) {
       defaultButtonTarget.value = "raffles";
@@ -1814,7 +1832,7 @@
   function broadcastButtonTarget(buttonNo) {
     var sel = document.getElementById(buttonNo === 2 ? "playerCrmBroadcastButtonTarget2" : "playerCrmBroadcastButtonTarget");
     var value = sel ? String(sel.value || "").trim() : "";
-    return value ? crmLinkTargetByKey(value) : null;
+    return broadcastTargets.get(value) || null;
   }
 
   function syncBroadcastButtonTarget(buttonNo) {
@@ -1822,8 +1840,11 @@
     if (!target) return;
     var urlEl = document.getElementById(buttonNo === 2 ? "playerCrmBroadcastButtonUrl2" : "playerCrmBroadcastButtonUrl");
     var textEl = document.getElementById(buttonNo === 2 ? "playerCrmBroadcastButtonText2" : "playerCrmBroadcastButtonText");
-    if (urlEl) urlEl.value = buildCrmLinkUrl(target.startapp);
-    if (textEl && !String(textEl.value || "").trim()) textEl.value = "Открыть";
+    if (urlEl) urlEl.value = broadcastTargetUrl(target);
+    if (textEl && (!textEl.value.trim() || textEl.value === textEl.dataset.autoLabel)) {
+      textEl.value = target.key === "raffles" ? "Участвовать в розыгрыше" : target.label;
+      textEl.dataset.autoLabel = textEl.value;
+    }
   }
 
   function broadcastButtonEnabled() {
@@ -4622,8 +4643,8 @@
     var channelEl = document.getElementById("playerCrmBroadcastChannel");
     if (channelEl && channelEl.value === "push") {
       var pushTargetEl = document.getElementById("playerCrmBroadcastPushTarget");
-      var target = crmLinkTargetByKey(pushTargetEl ? pushTargetEl.value : "chat");
-      var openUrl = buildCrmLinkUrl(target.startapp);
+      var target = broadcastTargets.get(pushTargetEl && pushTargetEl.value) || broadcastTargets.get("raffles");
+      var openUrl = broadcastTargetUrl(target);
       return { buttonText: "Открыть", buttonUrl: openUrl, buttons: [{ text: "Открыть", url: openUrl }] };
     }
     if (!broadcastButtonEnabled()) return {};
@@ -5182,7 +5203,7 @@
         "<div class=\"player-crm__dialog-modal-head\"><div><h3>Предпросмотр</h3><span>" + esc(channelLabel(channel)) + "</span></div><button type=\"button\" class=\"player-crm__dialog-modal-close\" data-crm-broadcast-preview-close aria-label=\"Закрыть\">×</button></div>" +
         "<div class=\"player-crm__dialog-modal-body player-crm__broadcast-preview-body\">" +
           "<div class=\"player-crm__broadcast-preview-scroll\">" +
-            "<div class=\"player-crm__broadcast-preview-meta\"><span>Канал<strong>" + esc(channelLabel(channel)) + "</strong></span><span>Пачка<strong>" + esc(batch.number + "/" + batch.totalBatches) + "</strong></span><span>Получателей<strong>" + esc(intFmt(batch.count)) + "</strong></span>" + (hasPush && !hasBot ? "<span>Переход<strong>" + esc(crmLinkTargetByKey((document.getElementById("playerCrmBroadcastPushTarget") || {}).value).label) + "</strong></span>" : "<span>Картинка<strong>" + (image ? "Да" : "Нет") + "</strong></span><span>Кнопки<strong>" + (hasButton ? esc(intFmt(buttons.length)) : "Нет") + "</strong></span>") + "</div>" +
+            "<div class=\"player-crm__broadcast-preview-meta\"><span>Канал<strong>" + esc(channelLabel(channel)) + "</strong></span><span>Пачка<strong>" + esc(batch.number + "/" + batch.totalBatches) + "</strong></span><span>Получателей<strong>" + esc(intFmt(batch.count)) + "</strong></span>" + (hasPush && !hasBot ? "<span>Переход<strong>" + esc((broadcastTargets.get((document.getElementById("playerCrmBroadcastPushTarget") || {}).value) || broadcastTargets.get("raffles")).label) + "</strong></span>" : "<span>Картинка<strong>" + (image ? "Да" : "Нет") + "</strong></span><span>Кнопки<strong>" + (hasButton ? esc(intFmt(buttons.length)) : "Нет") + "</strong></span>") + "</div>" +
             (hasButton && hasBot ? "<div class=\"player-crm__broadcast-preview-link\"><strong>Ссылки в кнопках</strong>" + buttonsLinksHtml + "</div>" : "") +
             "<div class=\"player-crm__recipient-preview-grid" + gridClass + "\">" + botHtml + pushHtml + "</div>" +
           "</div>" +
