@@ -4293,7 +4293,7 @@ function initRaffles() {
         var completedCount = completed.length;
         var completedSumRub = completed.reduce(function (s, r) { return s + getRaffleTotalPrize(r); }, 0);
         if (archiveUnavailable) {
-          rafflesLastCompleted = completed.slice(0, 2);
+          rafflesLastCompleted = completed.slice(0, 4);
           var summaryCompletedCount = rafflesSummaryNumber(data.rafflesSummary, "completedCount");
           var summaryCompletedSum = rafflesSummaryNumber(data.rafflesSummary, "completedPrizeSumRub");
           if (summaryCompletedCount != null || summaryCompletedSum != null || data.rafflesSummary) {
