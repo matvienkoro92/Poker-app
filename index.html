@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
     <style id="chat-user-modal-critical">#chatUserModal:not(.chat-user-modal--open){display:none!important}</style>
     <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./club-news-recent.js?v=win-days2"></script>
-    <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./app-home-friend-news.js?v=wins-copy-1"></script>
+    <script type="application/poker-lazy" data-poker-lazy-domain="home-news-feed" src="./app-home-friend-news.js?v=feed-tabs-2"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="news-archive-view" src="./app-news-archive-view.js?v=1"></script>
     <template id="playStyleHints">
       <link rel="preload" as="style" fetchpriority="low" href="./styles-download.css?v=20261213-safe-top">
@@ -22,7 +22,7 @@
       <link rel="preload" as="script" href="./app-network.js?v=session5">
       <link rel="preload" as="script" href="./app-shared-helpers.js?v=4.002">
       <link rel="preload" as="script" href="./app-home-data.js?v=8">
-      <link rel="preload" as="script" href="./app-lazy-loader.js?v=wardrobe-2412">
+      <link rel="preload" as="script" href="./app-lazy-loader.js?v=20261226-feed">
     </template>
     <script>
       // Legacy club_feed links open tournament results.
@@ -1121,6 +1121,7 @@
           <a id="homeDailyPokerWon" href="#daily-poker" data-view-target="daily-poker" hidden></a>
         </section>
         </div>
+        <button class="hf-preview" data-hand-feed><span>▶</span> Реальные раздачи игроков Poker21 <small>Играть ›</small></button>
         <div class="home-daily-shortcuts--lounge" aria-label="Быстрые разделы клуба">
           <a
             class="home-lounge-link "
@@ -1840,6 +1841,10 @@
         </div>
       </div>
       <div id="globalModalsFragmentHost" data-html-fragment="./html-fragments/global-modals.html?v=3.609"></div>
+    <link rel="stylesheet" href="./hand-feed.css">
+    <script defer src="./hand-feed-catalog.js"></script>
+    <script defer src="./hand-feed-analysis.js"></script>
+    <script defer src="./app-hand-feed.js"></script>
     <nav class="bottom-nav" role="navigation">
       <button type="button" class="bottom-nav__item bottom-nav__item--active" data-view-target="home">
         <span class="bottom-nav__icon" aria-hidden="true">
@@ -1860,14 +1865,13 @@
         <span class="bottom-nav__label" id="bottomNavHandsLabel">Раздачи</span>
       </button>
       <div class="bottom-nav__chat-wrap">
-        <button type="button" class="bottom-nav__item" data-club-news-open aria-label="Победы клуба">
+        <button type="button" class="bottom-nav__item" data-feed-open aria-label="Лента">
           <span class="bottom-nav__icon-wrap">
             <span class="bottom-nav__icon" aria-hidden="true">
               <svg class="bottom-nav__line-icon" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#fff2bb"/><stop offset=".35" stop-color="#ffd575"/><stop offset=".75" stop-color="#c78323"/><stop offset="1" stop-color="#ffe4a0"/></linearGradient></defs><path d="M7 3h10v6c0 4-10 4-10 0Z" fill="url(#gold)"/><path d="M7 5H3v3c0 3 3 5 5 5m9-8h4v3c0 3-3 5-5 5" fill="none" stroke="url(#gold)" stroke-width="1.5"/><path d="M11 12h2v6h-2Zm-3 6h8l1 3H7Z" fill="url(#gold)"/><path d="m12 5-3 4h6Z" fill="#181510"/></svg>
             </span>
           </span>
-          <span class="bottom-nav__label" id="bottomNavClubNewsLabel">Победы
-клуба</span>
+          <span class="bottom-nav__label" id="bottomNavClubNewsLabel">Лента</span>
         </button>
       </div>
       <button type="button" class="bottom-nav__item" data-view-target="profile">
@@ -1883,7 +1887,7 @@
     <script defer src="./app-network.js?v=session5"></script>
     <script defer src="./app-shared-helpers.js?v=4.002"></script>
     <script defer src="./app-home-data.js?v=8"></script>
-    <script defer src="./app-lazy-loader.js?v=wardrobe-2412"></script>
+    <script defer src="./app-lazy-loader.js?v=20261226-feed"></script>
     <script defer src="./updates-data.js?v=4.002"></script>
     <script defer src="./app-click-sound.js?v=4.030"></script>
     <script defer src="./app-home-init.js?v=20261212-menu-fit"></script>
@@ -1904,7 +1908,7 @@
     <script defer src="./app-tournament-history-data.js?v=weekly-cups-20261223"></script>
     <script defer src="./app-tournament-history.js?v=20261118-history-nav"></script>
     <script defer src="./app-home-widgets-bootstrap.js?v=20261213-roster2"></script>
-    <script defer src="./app-home-deeplinks.js?v=20261118-cooler-paused"></script>
+    <script defer src="./app-home-deeplinks.js?v=20261226-hands"></script>
     <script defer src="./app-home-gazette-tasks.js?v=20261108-visible-comments"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="news-card-export" src="./app-news-card-export.js?v=1"></script>
     <script type="application/poker-lazy" data-poker-lazy-domain="news-reaction-dialogs" src="./app-news-reaction-dialogs.js?v=1"></script>

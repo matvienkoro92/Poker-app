@@ -65,6 +65,7 @@ const handlers = {
   "chat-push-broadcast": () => require(path.join(handlersDir, "chat.js")),
   "chat-push-admin-send": () => require(path.join(handlersDir, "chat-push-admin-send.js")),
   "chat-push-admin-broadcast": () => require(path.join(handlersDir, "chat-push-admin-broadcast.js")),
+  "hand-feed": () => require(path.join(handlersDir, "hand-feed.js")),
   "friend-news": () => require(path.join(handlersDir, "friend-news.js")),
   "cron-poker21-activity": () => require(path.join(handlersDir, "cron-poker21-activity.js")),
   "cron-friend-news": () => require(path.join(handlersDir, "cron-friend-news.js")),

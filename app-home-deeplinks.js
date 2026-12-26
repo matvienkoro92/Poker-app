@@ -131,6 +131,21 @@ function pokerInitHomeDeepLinks(opts) {
       if (refSplit && refSplit.routeStartParam) startParam = refSplit.routeStartParam;
     }
     if (window.pokerPlayerChatEnabled === false && /^club_chat(?:$|_dm)/.test(startParam)) return;
+    if (startParam === "hands") {
+      openHomeModalDeepLink(function () {
+        return typeof window.pokerOpenHandFeed === "function" && window.pokerOpenHandFeed();
+      });
+      return;
+    }
+    var sharedHand = /^hand_([a-z0-9]{1,48})(?:_([a-f0-9]{32}))?$/.exec(startParam);
+    if (sharedHand) {
+      openHomeModalDeepLink(function () {
+        if (typeof window.pokerOpenSharedHand !== "function") return false;
+        window.pokerOpenSharedHand(sharedHand[1],sharedHand[2]);
+        return true;
+      });
+      return;
+    }
     var statsGrant = /^link_stats_([a-f0-9]{64})(?:_([a-f0-9]{64}))?$/.exec(startParam);
     if (statsGrant) {
       var token = statsGrant[1] + (statsGrant[2] ? "." + statsGrant[2] : "");

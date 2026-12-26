@@ -3263,6 +3263,12 @@
     if (eyebrow) eyebrow.textContent = newsModalMode === "club" ? "Клуб · итоги игровых дней" : "Друзья и клуб";
     if (modal) modal.classList.toggle("home-friend-news-modal--club", newsModalMode === "club");
     if (copy) copy.hidden = newsModalMode !== "club" || clubNewsTab === "wins";
+    if (modal && newsModalMode === "club") {
+      window.pokerMountFeedTabs?.(modal, function () {
+        closeModal();
+        window.pokerOpenHandFeed(true);
+      }, closeModal, copyClubNewsLink);
+    }
   }
 
   function copyClubNewsLink(tab) {
@@ -3436,11 +3442,23 @@
     },0); });
   }
   window.pokerOpenClubNewsModal = openClubModal;
+  // Switching back keeps the selected day, expanded results and scroll position.
+  window.pokerResumeClubWins = function () {
+    var modal = el("homeFriendNewsModal");
+    if (!modal || newsModalMode !== "club") return openClubModal();
+    modal.hidden = false;
+    document.body.classList.add("home-friend-news-modal-open");
+    syncClubNewsNav(true);
+    if (!el("homeFriendNewsList").querySelector(":not(.home-friend-news-modal__loading)")) {
+      renderModalList(activeModalEvents(), true);
+      loadClubNews();
+    }
+  };
 
   function syncClubNewsNav(isClubOpen) {
     document.querySelectorAll(".bottom-nav .bottom-nav__item").forEach(function (item) {
       var active = isClubOpen
-        ? item.hasAttribute("data-club-news-open")
+        ? item.matches("[data-feed-open], [data-club-news-open]")
         : item.dataset.viewTarget === document.body.dataset.view ||
           (document.body.dataset.view === "chat" && item.dataset.viewTarget === "download");
       item.classList.toggle("bottom-nav__item--active", active);

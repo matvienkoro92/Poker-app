@@ -529,7 +529,7 @@
     document.body.appendChild(status);
   }
   window.pokerNewsOpening = function (active) {
-    if (active) showNewsButton(document.querySelector(".bottom-nav [data-club-news-open]"));
+    if (active) showNewsButton(document.querySelector(".bottom-nav [data-feed-open]"));
     else clearNewsButton();
   };
   function clearNewsButton() {
