@@ -1542,3 +1542,18 @@ body .home-friend-news-modal.home-friend-news-modal--club:has(.club-feed-bar) {
   width: 100%;
   padding: 8px;
 }
+
+.hf-track {
+  flex-direction: column;
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+.hf-track article.hf-outgoing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

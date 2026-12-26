@@ -17,7 +17,7 @@
   feed.className = "hf";
   feed.hidden = true;
   feed.innerHTML =
-    '<header><button aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button><button data-progress aria-label="Мои раздачи и статистика">Раздачи ☰</button></header><div class="hf-source" hidden><time></time><button data-copy-feed aria-label="Скопировать ссылку на раздел Раздачи" aria-live="polite">Скопировать ссылку</button></div><article></article>';
+    '<header><button aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button><button data-progress aria-label="Мои раздачи и статистика">Раздачи ☰</button></header><div class="hf-source" hidden><time></time><button data-copy-feed aria-label="Скопировать ссылку на раздел Раздачи" aria-live="polite">Скопировать ссылку</button></div><div class="hf-track"><article></article></div>';
   const clubButton = document.querySelector(".bottom-nav [data-feed-open]");
   let suspended = false, fromWins = false;
   function tabs(active) {
@@ -1934,11 +1934,37 @@
       panel.showModal();
     };
   }
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let slide, outgoing;
+  function resetSlide() {
+    start = null;
+    slide?.cancel();
+    outgoing?.remove();
+    article.style.transform = "";
+  }
   function move(step) {
-    if (!document.querySelector(".hf-review[open]") && !busy && order.length)
-      enter(order[(order.indexOf(index) + step + order.length) % order.length]);
+    const offset = article.getBoundingClientRect().top - article.parentElement.getBoundingClientRect().top;
+    resetSlide();
+    if (document.querySelector(".hf-review[open]") || busy || order.length < 2) return;
+    const distance = step * (article.offsetHeight + 16);
+    const animate = !reduceMotion.matches && article.animate;
+    if (animate) {
+      outgoing = article.cloneNode(true);
+      outgoing.inert = true;
+      outgoing.classList.add("hf-outgoing");
+      article.after(outgoing);
+    }
+    enter(order[(order.indexOf(index) + step + order.length) % order.length]);
+    if (animate) {
+      const timing = { duration: 320, easing: "cubic-bezier(.22,.7,.25,1)" };
+      const frameAt = y => ({ transform: "translateY(" + y + "px)" });
+      const old = outgoing;
+      old.animate([frameAt(offset), frameAt(-distance)], timing).onfinish = () => old.remove();
+      slide = article.animate([frameAt(offset + distance), frameAt(0)], timing);
+    }
   }
   function close() {
+    resetSlide();
     suspended = false;
     generation++;
     clearTimeout(timer);
@@ -2111,15 +2137,39 @@
     else if (b.hasAttribute("data-prev")) move(-1);
     else if (!b.closest(".club-feed-switch")) close();
   };
-  feed.ontouchstart = (e) => {
-    start = e.touches[0].clientY;
+  function cancelDrag() {
+    if (!start) return;
+    start = null;
+    if (article.style.transform && article.animate && !reduceMotion.matches)
+      slide = article.animate([{ transform: article.style.transform }, { transform: "none" }], 160);
+    article.style.transform = "";
+  }
+  const track = article.parentElement;
+  track.onpointerdown = (e) => {
+    if (!e.isPrimary) return cancelDrag();
+    if (e.pointerType === "mouse" || busy || order.length < 2 ||
+        e.target.closest("input,textarea,select")) return;
+    resetSlide();
+    start = e;
   };
-  feed.ontouchend = (e) => {
-    const dy = start - e.changedTouches[0].clientY;
-    if (Math.abs(dy) > 50) {
-      if (e.cancelable) e.preventDefault();
-      move(Math.sign(dy));
+  track.onpointermove = (e) => {
+    if (!start || e.pointerId !== start.pointerId) return;
+    const dy = e.clientY - start.clientY;
+    if (Math.abs(dy) < 6 || Math.abs(dy) <= Math.abs(e.clientX - start.clientX)) {
+      article.style.transform = "";
+      return;
     }
+    track.setPointerCapture(e.pointerId);
+    if (!reduceMotion.matches)
+      article.style.transform = "translateY(" + dy * 0.65 + "px)";
+  };
+  track.onpointercancel = cancelDrag;
+  track.onpointerup = (e) => {
+    if (!start || e.pointerId !== start.pointerId) return;
+    const dy = start.clientY - e.clientY;
+    if (Math.abs(dy) <= 50 || Math.abs(dy) <= Math.abs(e.clientX - start.clientX))
+      return cancelDrag();
+    move(Math.sign(dy));
   };
   document.addEventListener("keydown", (e) => {
     if (
