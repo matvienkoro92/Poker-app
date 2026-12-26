@@ -489,7 +489,142 @@
       return "Ждём ответов других игроков";
     return "Так же сыграли " + percent(branch(path), branch(""));
   }
+  function localComments(id, payload = {}) {
+    const key = "poker21:hand-comments:v1:" + id;
+    let rows = JSON.parse(localStorage.getItem(key) || "[]");
+    if (payload.action === "comment" && !rows.some(r => r.id === payload.requestId)) {
+      rows.unshift({ id: payload.requestId, at: Date.now(), self: true, canDelete: true,
+        text: payload.text, replyTo: payload.replyTo });
+      rows = rows.slice(0, 80);
+    }
+    if (payload.action === "delete-comment")
+      rows = rows.filter(r => r.id !== payload.commentId);
+    if (payload.action && payload.action !== "comments")
+      localStorage.setItem(key, JSON.stringify(rows));
+    return rows;
+  }
+  function commentsLabel() {
+    return "Комментарии" + (stats.commentCount ? " · " + stats.commentCount : "");
+  }
+  function openComments() {
+    const id = idOf(index), hand = hands[index];
+    const dialog = document.createElement("dialog");
+    dialog.className = "hf-review hf-comments";
+    dialog.setAttribute("aria-label", "Комментарии к раздаче");
+    dialog.innerHTML = `<header><div><small>РАЗДАЧА №${hand.number} · ${hand.hole}</small>
+      <h3>Комментарии</h3></div><button data-refresh aria-label="Обновить">↻</button>
+      <button data-close aria-label="Закрыть">×</button></header>
+      <div class="hf-thread"></div><div role="status"></div>
+      <form><button type="button" data-reply hidden></button>
+      <textarea maxlength="500" rows="2" placeholder="Как бы ты сыграл?" aria-label="Комментарий"></textarea>
+      <div><small>${localPreview ? "Только на этом устройстве" : "Под твоим ником в клубе"}</small>
+      <button type="submit">Отправить</button></div></form>`;
+    const list = dialog.querySelector(".hf-thread");
+    const note = dialog.querySelector("[role=status]");
+    const form = dialog.querySelector("form");
+    const input = form.querySelector("textarea");
+    const send = form.querySelector("[type=submit]");
+    const cancel = form.querySelector("[data-reply]");
+    const refresh = dialog.querySelector("[data-refresh]");
+    let loading = false, replyTo = null, attempt;
+    const author = row => row.self ? "Ты" : row.name;
+    const sync = () => { send.disabled = loading || !input.value.trim(); };
+    function reply(row) {
+      replyTo = row?.id || null;
+      cancel.hidden = !row;
+      cancel.textContent = row ? "Ответ · " + author(row) + "  ×" : "";
+      if (row) input.focus();
+    }
+    function render(rows) {
+      list.replaceChildren();
+      if (!rows.length) {
+        const hint = document.createElement("p");
+        hint.textContent = (hand.story || scripts[index]).discussion;
+        list.append(hint, "Начни обсуждение раздачи");
+      }
+      for (const row of rows) {
+        const item = document.createElement("section");
+        item.innerHTML = '<div><b></b><time></time></div><p></p><button>Ответить</button>';
+        item.querySelector("b").textContent = author(row);
+        item.querySelector("time").textContent = new Date(row.at).toLocaleString("ru-RU", {
+          day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", timeZone:"Europe/Moscow"
+        }) + " МСК";
+        item.querySelector("p").textContent = row.text;
+        if (row.replyTo) {
+          const parent = rows.find(r => r.id === row.replyTo);
+          const quote = document.createElement("blockquote");
+          quote.textContent = parent ? author(parent) + " · " + parent.text : "Комментарий недоступен";
+          item.querySelector("p").before(quote);
+        }
+        item.querySelector("button").onclick = () => { if (!loading) reply(row); };
+        if (row.canDelete) {
+          const del = document.createElement("button");
+          del.textContent = "Удалить";
+          del.onclick = () => {
+            if (!loading && confirm("Удалить комментарий?"))
+              load({ action: "delete-comment", commentId: row.id });
+          };
+          item.append(del);
+        }
+        list.append(item);
+      }
+      if (!rows.some(r => r.id === replyTo)) reply(null);
+      dialog.querySelector("h3").textContent = "Комментарии · " + rows.length;
+      stats.commentCount = rows.length;
+      const button = article.querySelector("[data-comments]");
+      if (button) button.textContent = commentsLabel();
+    }
+    async function load(payload = { action: "comments" }) {
+      if (loading) return;
+      loading = true;
+      const posting = payload.action === "comment";
+      input.readOnly = cancel.disabled = refresh.disabled = true;
+      sync();
+      note.textContent = posting ? "Отправляем…" : "Загружаем…";
+      try {
+        const rows = localPreview ? localComments(id, payload) :
+          (await request({ ...payload, id })).comments;
+        if (!dialog.open) return;
+        if (posting) {
+          input.value = "";
+          reply(null);
+          attempt = null;
+        }
+        render(rows);
+        if (posting) list.scrollTop = 0;
+        note.textContent = "";
+      } catch {
+        note.textContent = posting ? "Не удалось отправить. Попробуй ещё раз." :
+          payload.action === "delete-comment" ? "Не удалось удалить. Обнови обсуждение." :
+          "Не удалось загрузить. Нажми ↻ для повтора.";
+      } finally {
+        loading = false;
+        input.readOnly = cancel.disabled = refresh.disabled = false;
+        sync();
+      }
+    }
+    input.oninput = sync;
+    form.onsubmit = e => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text || loading) return;
+      if (attempt?.text !== text || attempt.replyTo !== replyTo)
+        attempt = { action: "comment", text, replyTo,
+          requestId: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-") };
+      load(attempt);
+    };
+    cancel.onclick = () => reply(null);
+    refresh.onclick = () => load();
+    dialog.querySelector("[data-close]").onclick = () => dialog.close();
+    dialog.onclose = () => { review = false; dialog.remove(); };
+    review = true;
+    document.body.append(dialog);
+    dialog.showModal();
+    load();
+  }
   function refreshResult() {
+    const comments = article.querySelector("[data-comments]");
+    if (comments) comments.textContent = commentsLabel();
     const node = article.querySelector("[data-result-share]");
     if (!node) return;
     node.textContent = stats.peers?.length
@@ -505,6 +640,7 @@
       const a = stored(index),
         path = a.map((v) => v.bit).join("");
       stats = {
+        commentCount: localComments(id).length,
         counts: a.length === 4 ? { [path]: 1 } : {},
         medians: {},
         peers: [],
@@ -1257,7 +1393,7 @@
    choice
      ? `<p>${h.reason}<br><span data-result-share>${shareLabel(
          myPath()
-       )}</span></p><button data-recap>Советы и ответы</button><button data-next>Дальше ↑</button><button data-share-hand><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.8 3.4c.4.3.4.9.3 1.6l-3 15c-.2 1.1-.9 1.4-1.9.8l-7-5.2c-.7-.5-.6-1 .1-1.7l7-6.5c.4-.4.1-.7-.4-.4l-9.6 6.1c-.6.4-1.1.4-1.8.2l-4-1.3c-1-.4-1-1.1.2-1.6L20 3.3c.8-.3 1.4-.2 1.8.1Z"/></svg>Поделиться в Telegram</button>`
+       )}</span></p><button data-recap>Советы и ответы</button><button data-next>Дальше ↑</button>${guest ? "" : `<button data-comments>${commentsLabel()}</button>`}<button data-share-hand><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.8 3.4c.4.3.4.9.3 1.6l-3 15c-.2 1.1-.9 1.4-1.9.8l-7-5.2c-.7-.5-.6-1 .1-1.7l7-6.5c.4-.4.1-.7-.4-.4l-9.6 6.1c-.6.4-1.1.4-1.8.2l-4-1.3c-1-.4-1-1.1.2-1.6L20 3.3c.8-.3 1.4-.2 1.8.1Z"/></svg>${guest ? "Поделиться в Telegram" : "Поделиться"}</button>`
      : ask
      ? `<p class="hf-question"><small>${
          turnBet
@@ -2265,6 +2401,7 @@
       return;
     }
     if (b.hasAttribute("data-feed-start")) return enter(order[0]);
+    if (b.hasAttribute("data-comments")) return openComments();
     if (b.hasAttribute("data-share-hand")) return shareHand();
     if (b.hasAttribute("data-stage")) return showPositions(true);
     if (b.classList.contains("hf-dealer")) return showPositions();
