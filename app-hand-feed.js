@@ -524,7 +524,7 @@
   function enter(i, repeat = false) {
     generation++;
     index = i;
-    reviewing = repeat;
+    reviewing = repeat && stored(i).length === 4;
     stats = {};
     pending = null;
     answers = repeat ? [] : restore(i);
@@ -781,8 +781,8 @@
       firstPath = stored(index).map(a => a.bit).join(""),
       total = branch("");
     panel.classList.add("hf-recap");
-    panel.setAttribute("aria-label", "Как ответили другие");
-    panel.innerHTML = `<header>Как ответили другие<button data-close aria-label="Закрыть" autofocus>×</button></header>
+    panel.setAttribute("aria-label", "Советы и ответы");
+    panel.innerHTML = `<header>Советы и ответы<button data-close aria-label="Закрыть" autofocus>×</button></header>
     <small>${
       localPreview
         ? "На устройстве"
@@ -836,9 +836,8 @@
           .join("")}
         <div class="hf-record"><strong>Ты · ${a.pick.toLowerCase()}${
             a.size ? " " + money(a.size) : ""
-          }</strong><span>В раздаче · ${a.actual.toLowerCase()}${
-            a.amount ? " " + money(a.amount) : ""
-          }</span></div>
+          }</strong><span>${heroMove(a)}</span></div>
+          <p class="hf-street-tip"><strong>${coachName}</strong> ${coachAdvice(a)}</p>
           ${selected ? `<button class="hf-who" data-voters="${prefix + path[i]}" aria-expanded="false">Кто выбрал «${a.options[+path[i]]}» · ${selected}</button>
           <div class="hf-voters" hidden aria-live="polite"></div>` : ""}</section>`;
         })
@@ -1028,12 +1027,15 @@
       })
       .join("");
     const collecting = code === 94 || choice;
+    // Antes are already in the middle. Uncalled excess is excluded from pot.
+    const streetBets = players.reduce((sum, p) => sum + p.paid, 0);
+    const collected = choice ? pot : pot + excess - streetBets;
     const chips = players
       .map((p, i) => {
         const paid = code === 94 ? p.previous : p.paid;
         if (!paid) return "";
         const [x, y] = positions[i];
-        const bx = y === 10 ? x : x === 50 ? 50 : x < 50 ? 22 : 78;
+        const bx = y === 10 ? x : x === 50 ? 50 : x < 50 ? 18 : 82;
         const by = y === 10 ? 29 : y < 50 ? 41 : y === 90 ? 62 : 61;
         if (collecting)
           return [0, 1, 2]
@@ -1056,7 +1058,7 @@
         : `<button class="hf-mtt" data-stage>Турнир</button> <strong>${
             /^\d+ стол(?:а|ов)$/.test(h.stage) ? "осталось " : ""
           }${h.stage}</strong>`;
-    article.innerHTML = `<aside>${format}
+    article.innerHTML = `<aside>${ask ? "" : format}
     <span class="hf-street">${streets[phase]}</span><span class="hf-counter">${order.indexOf(index) + 1} из ${order.length}</span></aside>
  <h2>${
    choice
@@ -1066,11 +1068,7 @@
        ? "Победа героя"
        : "Соперник выиграл"
      : ask
-     ? !phase
-       ? "Как бы ты сыграл?"
-       : answers[phase - 1]?.pick === "Пас"
-       ? "Новая улица — новый выбор"
-       : "Как бы ты сыграл?"
+     ? `<span class="hf-format">${format}</span>`
      : !phase
      ? story.hook
      : highlight
@@ -1080,9 +1078,11 @@
  <div class="hf-stage ${!phase ? "fast" : ""} ${
       code === 94 ? "deal" : ""
     }"><div class="hf-table"></div>
- <div class="hf-board"><small>${
-   excess && !choice ? "ДОСТУПНЫЙ БАНК" : "БАНК"
- }</small><strong>${money(pot)}</strong><div>${h.board
+ <div class="hf-board">
+ ${choice ? "" : `<div class="hf-collected">Банк <i class="hf-chip" aria-hidden="true"></i>${money(collected)}</div>`}
+ <div class="hf-total"><small>${
+   choice ? "Банк" : excess ? "Доступно" : "Общий"
+ }</small><strong>${money(pot)}</strong></div><div>${h.board
       .split(" ")
       .map((card, i) =>
         phase && i < phase + 2 ? cards(card) : '<b class="hf-slot"></b>'
@@ -1099,7 +1099,7 @@
    choice
      ? `<p>${h.reason}<br><span data-result-share>${shareLabel(
          myPath()
-       )}</span></p><button data-recap>Как ответили другие</button><button data-next>Дальше ↑</button><button data-share-hand><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.8 3.4c.4.3.4.9.3 1.6l-3 15c-.2 1.1-.9 1.4-1.9.8l-7-5.2c-.7-.5-.6-1 .1-1.7l7-6.5c.4-.4.1-.7-.4-.4l-9.6 6.1c-.6.4-1.1.4-1.8.2l-4-1.3c-1-.4-1-1.1.2-1.6L20 3.3c.8-.3 1.4-.2 1.8.1Z"/></svg>Поделиться в Telegram</button>`
+       )}</span></p><button data-recap>Советы и ответы</button><button data-next>Дальше ↑</button><button data-share-hand><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.8 3.4c.4.3.4.9.3 1.6l-3 15c-.2 1.1-.9 1.4-1.9.8l-7-5.2c-.7-.5-.6-1 .1-1.7l7-6.5c.4-.4.1-.7-.4-.4l-9.6 6.1c-.6.4-1.1.4-1.8.2l-4-1.3c-1-.4-1-1.1.2-1.6L20 3.3c.8-.3 1.4-.2 1.8.1Z"/></svg>Поделиться в Telegram</button>`
      : ask
      ? `<p class="hf-question"><small>${
          turnBet
@@ -1107,7 +1107,7 @@
            : !phase
            ? "После финала игроки увидят твой ник и ходы."
            : answers[phase - 1]?.pick === "Пас"
-           ? "Твой пас учтён. Дальше играем по записи."
+           ? `Твой пас учтён. ${heroMove(answers[phase - 1])}`
            : "Продолжаем реальную раздачу"
        }</small><strong>${story.questions[phase]}${
          facing && !turnBet ? " · Колл " + money(callPrice) : ""
@@ -1132,7 +1132,7 @@
         h.outcome === 0 ? [0, villain] : [h.outcome > 0 ? 0 : villain];
       const award = (pot - h.fee) / winners.length;
       timer = setTimeout(() => {
-        article.querySelectorAll(".hf-chip").forEach((el) => el.remove());
+        article.querySelectorAll(".hf-stage > .hf-chip").forEach((el) => el.remove());
         for (const i of winners) {
           const payout = award + (i === 0 ? 1 : -1) * (h.splitAdjustment || 0);
           const seat = article.querySelectorAll(".hf-player")[i];
@@ -1154,7 +1154,7 @@
           }
         }
         article.querySelector(".hf-board small").textContent = h.fee
-          ? "БАНК ДО КОМИССИИ"
+          ? "До комиссии"
           : "БАНК";
       }, 1050);
     }
@@ -1187,7 +1187,8 @@
       0,
       Math.min(86400000, Math.round(performance.now() - answer.started))
     );
-    if (!reviewing) {
+    // Replayed streets are practice. Only submit the first unanswered street.
+    if (!reviewing && answer.phase >= stored(index).length) {
       busy = true;
       const decision = article.querySelector(".hf-decision");
       decision.innerHTML = '<p role="status">Сохраняем ответ…</p>';
@@ -1423,12 +1424,13 @@
   function alternativeLines(answer) {
     if (!answer.options.includes("Колл") || !answer.options.includes("Рейз"))
       return null;
-    const line = callOrRaise[answer.snapshot.profile]?.[answer.phase];
+    const line = callOrRaise[hands[index].profile]?.[answer.phase];
     if (!line) return null;
     const [bb, advice, call, raise] = line;
     const target =
-      bb === "max" ? answer.max : Math.round(bb * answer.snapshot.bb);
+      bb === "max" ? answer.max : Math.round(bb * bigBlind());
     if (target < answer.min || target > answer.max) return null;
+    if (!answer.snapshot) return { advice };
     return {
       advice,
       target,
@@ -1514,17 +1516,16 @@
     }. ${compare}</p><p>Это ориентир для сравнения размеров, а не расчёт оптимального рейза.`;
     return { summary, detail };
   }
-  function compareMove({ pick, size, actual, amount }) {
-    const recorded = actual.toLowerCase() + (amount ? " " + money(amount) : "");
+  function heroMove({ pick, size, actual, amount }) {
     if (pick === actual && (size == null || size === amount))
-      return "Как в записи · " + recorded;
-    return (
-      "Ты — " +
-      pick.toLowerCase() +
-      (size ? " " + money(size) : "") +
-      " · В записи — " +
-      recorded
-    );
+      return "Хиро сыграл так же";
+    const suffix = amount ? (actual === "Рейз" ? " до " : " ") + money(amount) : "";
+    return "Хиро сыграл " + actual + suffix;
+  }
+  function compareMove(answer) {
+    const { pick, size } = answer;
+    return "Ты — " + pick.toLowerCase() + (size ? " " + money(size) : "") +
+      " · " + heroMove(answer);
   }
   // Pass only the visible prefix to the scenario engine. Never include the runout,
   // opponent cards, final fees or a decision that has not yet been made.
@@ -1728,6 +1729,11 @@
   const coachAvatar =
     '<img src="./assets/home-news-pokermanki-thumb-v1.webp" alt="">';
   const coachName = "Совет от ПокерМанки";
+  function coachAdvice(answer, alternative = alternativeLines(answer)) {
+    const hand = hands[index];
+    return alternative?.advice || hand.spots?.[answer.phase]?.[0] ||
+      tableAdvice[hand.profile][answer.phase];
+  }
   function explain(answer) {
     clearTimeout(timer);
     pending = null;
@@ -1741,7 +1747,7 @@
     const moves = `<div class="hf-moves"><span>Ты — ${describe(
       pick,
       answer.size || (pick === "Колл" ? answer.snapshot.call : 0)
-    )}</span><span>В записи — ${describe(actual, amount)}</span></div>`;
+    )}</span><span>${heroMove(answer)}</span></div>`;
     const prefix = path.slice(0, -1);
     const typical =
       branch("") > 1 &&
@@ -1762,7 +1768,7 @@
         answer.raise ? "Мед. рейз" : "Медиана"
       }<strong>${money(
         typical
-      )}</strong></span><span>В записи<strong>${recorded}</strong></span></span>`;
+      )}</strong></span><span>Хиро<strong>${recorded}</strong></span></span>`;
     const spot = hands[index].spots?.[phase];
     let [lean, left, right, detail] = spot
       ? ["", "", "", spot[1]]
@@ -1867,8 +1873,7 @@
           ? "Так добираем, если стол часто коллирует."
           : "Небольшой рейз оставляет больше фишек на случай пуша.";
     }
-    const advice =
-      alternative?.advice || spot?.[0] || tableAdvice[c.profile][phase];
+    const advice = coachAdvice(answer, alternative);
     if (spot && !note && answer.size)
       note = "Твоя ставка — " + percent(answer.size, answer.pot) + " банка.";
     const price =
@@ -2111,7 +2116,7 @@
           hands[index].actions.length - 1
       );
     else if (b.hasAttribute("data-repeat"))
-      enter(index, stored(index).length === 4);
+      enter(index, true);
     else if (b.hasAttribute("data-recap")) {
       const stamp = generation;
       b.disabled = true;

@@ -908,7 +908,7 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
   font-size: clamp(10px, 2.7vw, 12px);
   letter-spacing: 0;
 }
-.hf aside .hf-mtt {
+.hf :is(aside, .hf-format) .hf-mtt {
   background: linear-gradient(#8effe4, #44d7b6);
   color: #08241b;
   font: 900 clamp(14px, 4vw, 17px) / 1 system-ui;
@@ -921,7 +921,7 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
   font-size: clamp(11px, 3.35vw, 15px);
 }
 @media (max-height: 700px) {
-  .hf aside .hf-mtt {
+  .hf :is(aside, .hf-format) .hf-mtt {
     padding: 2px 6px;
   }
 }
@@ -1556,4 +1556,68 @@ body .home-friend-news-modal.home-friend-news-modal--club:has(.club-feed-bar) {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+.hf-stage .hf-board {
+  top: 33%;
+}
+.hf-collected,
+.hf-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.3cqw;
+  height: 5cqh;
+  color: #ffe4ab;
+  font: 750 min(3.5cqw, 3.2cqh) / 1 system-ui;
+  font-variant-numeric: tabular-nums;
+}
+.hf-stage .hf-collected .hf-chip {
+  display: block;
+  position: static;
+  width: min(4cqw, 3.5cqh);
+  animation: none;
+  transform: translateY(-2px);
+  box-shadow: 0 2px #972234, 0 3px #ffd7ba, 0 5px #841126;
+}
+.hf-board .hf-total {
+  height: 6cqh;
+  margin-bottom: 1cqh;
+}
+.hf-total:first-child {
+  margin-top: 5cqh;
+}
+.hf-total small {
+  font-size: min(3.2cqw, 3cqh);
+}
+.hf-total strong {
+  margin: 0;
+  color: white;
+  font: 850 min(4.5cqw, 4.2cqh) / 1 system-ui;
+}
+
+.hf-format {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: clamp(14px, 4.2vw, 19px);
+  letter-spacing: 0;
+}
+.hf-street:first-child {
+  margin: 0 auto 0 0;
+}
+
+.hf-tree .hf-street-tip {
+  grid-column: 1 / -1;
+  background: #143033;
+  padding: 9px 11px;
+  margin: 2px 0;
+  border-radius: 10px;
+  color: #f7fafb;
+  font: 500 13px/1.35 system-ui;
+}
+.hf-street-tip strong {
+  display: block;
+  color: #ffda8b;
 }
