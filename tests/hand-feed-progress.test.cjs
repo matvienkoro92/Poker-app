@@ -188,6 +188,18 @@ test("Unsigned list requests return only published IDs even with an admin flag",
   assert.deepEqual(res.body, { ok: true, guest: true, visible });
 });
 
+function prizeProfiles(key, ids, profiles = {}) {
+  return {result:ids.map(id => {
+    const { linked = true, points = 5500, boundAt = 1 } = profiles[id] || {};
+    if (key === "poker_app:pokerplus_user_ids") return linked ? "123456" : null;
+    if (key === "poker_app:pokerplus_bound_at") return boundAt;
+    if (key === "poker_app:pokerplus_profiles")
+      return points == null ? null : JSON.stringify({gameExperience:points});
+    if (key === "poker_app:id_to_user") return null;
+    throw Error(key);
+  })};
+}
+
 test("Weekly decisions: Moscow Monday, first answers, ties, guest exclusion and private IDs", async t => {
   const start = Date.parse("2027-01-03T21:00:00Z");
   const end = start + 7 * 86400000;
@@ -207,7 +219,8 @@ test("Weekly decisions: Moscow Monday, first answers, ties, guest exclusion and 
   let reads = 0;
   const run = createStore({
     hashPairsToObject: x => x,
-    pipeline: async commands => commands.map(([op,key]) => {
+    pipeline: async commands => commands.map(([op,key,...ids]) => {
+      if (op === "HMGET") return prizeProfiles(key, ids);
       if (op === "ZRANGE") {
         reads++;
         return {result:Object.keys(records)};
@@ -240,7 +253,8 @@ test("Weekly tournament tickets go to five players, accuracy then earlier finish
   const players = ["one","two","three","late","early","accurate"];
   const run = createStore({
     hashPairsToObject: x => x,
-    pipeline: async commands => commands.map(([op,key]) => {
+    pipeline: async commands => commands.map(([op,key,...ids]) => {
+      if (op === "HMGET") return prizeProfiles(key, ids);
       if (op === "ZRANGE") return {result:players};
       const index = players.indexOf(key.split(":").at(-1));
       const hits = [16,15,14,4,4,12][index];
@@ -274,7 +288,7 @@ test("Launch standings survive Dec 28, close after Jan 3 MSK and remain one prev
   const records = { first:hand(start), before:hand(start-1) };
   const run = createStore({
     hashPairsToObject: x => x,
-    pipeline: async commands => commands.map(([op]) => ({result:op === "ZRANGE" ? ["me"] : records})),
+    pipeline: async commands => commands.map(([op,key,...ids]) => op === "HMGET" ? prizeProfiles(key, ids) : {result:op === "ZRANGE" ? ["me"] : records}),
   });
   const get = (previous=false) => run("me",false,{action:"leaderboard",previous});
   assert.deepEqual((await get()).week,{start,end});
@@ -291,4 +305,34 @@ test("Launch standings survive Dec 28, close after Jan 3 MSK and remain one prev
   assert.deepEqual((await get(true)).week,{start,end});
   assert.deepEqual((await get()).week,{start:end,end:end+7*86400000});
   assert.equal((await get()).mine.total,4);
+});
+
+test("Only linked players at level 3+ set the weekly maximum and compete for tickets", async () => {
+  const profiles = {
+    unlinked: {linked:false,points:10000}, second: {points:5499},
+    third: {points:5500}, fourth: {points:8500}, missing: {points:null}
+  };
+  const hand = JSON.stringify({answers:Array.from({length:4},()=>({coach:true,at:Date.now()}))});
+  const run = createStore({
+    hashPairsToObject: x => x,
+    pipeline: async commands => commands.map(([op,key,...ids]) => {
+      if (op === "ZRANGE") return {result:Object.keys(profiles)};
+      if (op === "HMGET") return prizeProfiles(key,ids,profiles);
+      return {result:key.endsWith(":unlinked") || key.endsWith(":second") ? {a:hand,b:hand} : {a:hand}};
+    }),
+  }, async ids => ids);
+  const get = id => run(id,true,{action:"leaderboard", level:100, linked:true});
+  const data = await get("unlinked");
+  assert.equal(data.access,"unlinked");
+  assert.equal(data.mine,null);
+  assert.equal(data.count,2);
+  assert.equal(data.maxTotal,4);
+  assert.deepEqual(data.rows.map(r=>r.ticket),[2000,1000]);
+  assert.equal((await get("second")).access,"level");
+  assert.equal((await get("missing")).access,"unverified");
+  assert.equal((await get("third")).mine.points,100);
+  profiles.third.linked = false;
+  profiles.second.points = 5500;
+  assert.equal((await get("third")).mine,null);
+  assert.equal((await get("second")).mine.rank,1);
 });

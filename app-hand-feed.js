@@ -624,6 +624,7 @@
       <div class="hf-rank-heading">Рейтинг и призы
       <button data-info aria-label="Правила рейтинга и призы" aria-expanded="false">i</button></div>
       <div class="hf-rank-date"><span data-week></span><span data-count></span></div>
+      <p class="hf-prize-conditions">Для участия в призовом рейтинге нужны <strong>привязка Poker21</strong> и <strong>уровень 3 или выше</strong>.</p>
       <section data-rules hidden>
         <b>Билеты на Турнир недели</b>
         <p>1 место — 2 000 ₽ · 2 место — 1 000 ₽<br>3–5 места — по 500 ₽</p>
@@ -661,11 +662,17 @@
         : dates.formatRange(new Date(start), new Date(data.week.end - 1));
       el("[data-week]").textContent = range + " · МСК";
       el("[data-count]").textContent = people(count);
-      el("[data-kicker]").textContent = previous ? "Твой итог" : "Твой результат";
-      el("[data-place]").textContent = me ? me.rank + " место" : "Нет места";
+      const locked = !previous && data.access && data.access !== "eligible";
+      const reason = {
+        unlinked: "Привяжи Poker21 в профиле",
+        level: "Достигни 3-го уровня",
+        unverified: "Обнови профиль Poker21",
+      };
+      el("[data-kicker]").textContent = locked ? "Призовой рейтинг" : previous ? "Твой итог" : "Твой результат";
+      el("[data-place]").textContent = me ? me.rank + " место" : locked ? "Вне зачёта" : "Нет места";
       el("[data-score]").innerHTML = me ? "<b>" + score(me.points) + "</b> из 100 баллов" :
-        previous ? "Нет завершённых раздач" : "Заверши первую раздачу";
-      el("[data-gap]").textContent = !me ? "" : previous
+        previous ? "Вне зачёта" : locked ? reason[data.access] : "Заверши первую раздачу";
+      el("[data-gap]").textContent = locked ? "Решения сохраняются" : !me ? "" : previous
         ? me.ticket ? "Билет на " + number(me.ticket) + " ₽" : "Зачёт завершён"
         : me.rank <= 3 ? "В топ-3 · билет " + number(me.ticket) + " ₽"
         : me.gap ? "↗  До топ-3 — " + score(me.gap) + " балла"
@@ -700,7 +707,7 @@
           data.rows.forEach(append);
           next = data.next;
         } while (expanded && next != null);
-        el("[role=status]").textContent = count ? "" : "Пока нет завершённых раздач";
+        el("[role=status]").textContent = count ? "" : "Пока нет участников призового рейтинга";
         more.hidden = count <= 8;
         more.textContent = expanded ? "Свернуть  ⌃" : "Все " + people(count) + "  ⌄";
         period.hidden = false;

@@ -1775,3 +1775,15 @@ dialog.hf-ranking {
   .hf-source button.hf-rank-link { flex: none; font-size: 12px; padding-inline: 5px; }
   .hf .hf-source [data-copy-feed] { flex: none; }
 }
+
+.hf-ranking .hf-prize-conditions {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #102b28;
+  color: #d3e6e2;
+  font-size: .91em;
+  line-height: 1.35;
+}
+.hf-ranking .hf-prize-conditions strong { color: #ffda8b; }
+.hf-ranking [data-score] { max-width: 62%; }
