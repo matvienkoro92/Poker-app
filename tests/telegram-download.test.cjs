@@ -19,10 +19,22 @@ test('download command works only in private chat and keeps the four compact roo
  assert.equal(download.isCommand({message:{text:'/скачать',chat:{type:'supergroup'}}}),false);
  const ids=['1786376','19645','1004444','758417'];Object.values(download.ROOMS).forEach((room,i)=>{assert.ok(room.text.includes(ids[i]));assert.ok(!room.text.includes('\n\n'));assert.ok(room.text.includes(i===3?'рублях 1 к 1':i===0?'1 фишка = 100р':'1 фишка = 115р'));});
 });
-test('command sends one four-button menu, and choices edit the same message without new messages',async()=>{
- const f=fixture();await f.handle(f.message);await f.handle(f.message);
+test('download opens Poker21 and Other, with room selection and back in the same message',async()=>{
+ const f=fixture();
+ f.message.message.text='Скачать';
+ await f.handle(f.message);await f.handle(f.message);
+ assert.equal(f.calls[0].body.text,'Что хотите скачать?');
  assert.equal(f.calls.filter(c=>c.method==='sendMessage').length,1);
- const buttons=Array.from(f.calls[0].body.reply_markup.inline_keyboard.flat());assert.deepEqual(buttons.map(b=>b.text),['X-Poker','Suprema Poker','PPPoker','Покер21про']);
+ const buttons=()=>f.calls.at(-1).body.reply_markup.inline_keyboard.flat();
+ const initial=buttons();
+ assert.deepEqual(initial.map(b=>b.text),['Покер21','Другие']);
+ assert.deepEqual(initial.map(b=>b.callback_data),['club:download:p21','club:download:other']);
+ await f.handle(f.callback('other'));
+ assert.deepEqual(buttons().map(b=>b.text),['X-Poker','Suprema Poker','PPPoker','← Назад']);
+ assert.deepEqual(buttons().map(b=>b.callback_data),['x','supr','pp','main'].map(key=>'club:download:'+key));
+ await f.handle(f.callback('main'));
+ assert.deepEqual(buttons(),initial);
+ assert.equal(f.calls.at(-1).body.text,'Что хотите скачать?');
  for(const key of Object.keys(download.ROOMS)){
   assert.equal(await f.handle(f.callback(key)),true);const sent=f.calls.at(-1);
   assert.equal(sent.method,'editMessageText');assert.equal(sent.body.message_id,100);assert.equal(sent.body.text,download.ROOMS[key].text);assert.equal(sent.body.parse_mode,'HTML');assert.equal(sent.body.link_preview_options.is_disabled,true);
