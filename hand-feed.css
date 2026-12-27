@@ -1876,3 +1876,11 @@ dialog.hf-ranking {
   font: 16px system-ui;
 }
 .hf-comments [role=status]:not(:empty) { color: #ffda8b; font-size: 13px; padding: 8px 14px; }
+
+/* Keep the hero's payout clear of the result on short phones. */
+@media (max-height: 700px) {
+  .hf-stage:has(+ .hf-decision [data-recap]) {
+    height: calc(100% - 14px);
+    align-self: start;
+  }
+}

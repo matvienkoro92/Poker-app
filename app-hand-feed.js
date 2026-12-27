@@ -7,6 +7,7 @@
     seatRoles,
     checkpoints,
     frame,
+    settlement,
     decisions,
   } = window.handFeedCatalog;
   let order = catalogOrder;
@@ -1067,6 +1068,23 @@
   function myPath() {
     return answers.map((a) => a.bit).join("");
   }
+  function potBreakdown(h) {
+    const { pot, villain, excess, awards } = settlement(h);
+    const lines = [];
+    if (excess) lines.push(
+      "Вложено " + money(pot + excess) + ". Возврат сверх стека героя — " +
+      money(excess) + " (игрок «" + names[villain] + "»)."
+    );
+    lines.push("Банк к розыгрышу — " + money(pot) + ".");
+    if (h.commission != null) {
+      lines.push("Комиссия — " + money(h.commission) + ". Ещё " +
+        money(h.fee - h.commission) + " удержано без пояснения в записи.");
+    } else if (h.fee) lines.push("Удержано " + money(h.fee) + ".");
+    for (const { seat, amount } of awards)
+      lines.push(names[seat] + " · выплата из банка " + money(amount) + ".");
+    return '<details class="hf-payout"><summary>Как распределился банк</summary><p>' +
+      lines.join("</p><p>") + "</p></details>";
+  }
   function recap() {
     const h = hands[index];
     const panel = document.createElement("dialog");
@@ -1086,6 +1104,7 @@
     <p>Суммы ставок не учитываем. На флопе сравниваем ответы тех, кто выбрал тот же ход на префлопе. Дальше считаем так же.</p>
     <div class="hf-controls"><span>Выбери ход, чтобы увидеть игроков</span><button data-mine>Мои ответы</button></div>
     <div class="hf-tree"></div>
+    ${potBreakdown(h)}
     <details><summary>Размеры ставок и рейзов</summary><div class="hf-medians"></div></details>
     <details><summary>Обсудить с друзьями</summary><strong>${
       (h.story || scripts[index]).discussion
@@ -1259,6 +1278,7 @@
     const story = h.story || scripts[index];
     pending = state.pending;
     if (ask) {
+      pending.excess = excess;
       pending.started = performance.now();
       pending.snapshot = snapshot(h, players, at, phase, pot, bb);
       pending.snapshot.ranges = h.spots?.[phase][2];
@@ -1422,13 +1442,10 @@
  }</div>
  <footer><button data-prev>↑</button><button data-repeat>↻ Повтор</button>Свайп вверх<button data-next>↓</button></footer>`;
     if (choice) {
-      const winners =
-        h.outcome === 0 ? [0, villain] : [h.outcome > 0 ? 0 : villain];
-      const award = (pot - h.fee) / winners.length;
+      const { awards } = settlement(h);
       timer = setTimeout(() => {
         article.querySelectorAll(".hf-stage > .hf-chip").forEach((el) => el.remove());
-        for (const i of winners) {
-          const payout = award + (i === 0 ? 1 : -1) * (h.splitAdjustment || 0);
+        for (const { seat: i, amount: payout } of awards) {
           const seat = article.querySelectorAll(".hf-player")[i];
           seat.querySelector("strong").textContent = money(
             players[i].stack + payout
@@ -1448,7 +1465,7 @@
           }
         }
         article.querySelector(".hf-board small").textContent = h.fee
-          ? "До комиссии"
+          ? "До удержаний"
           : "БАНК";
       }, 1050);
     }
@@ -2172,7 +2189,7 @@
       note = "Твоя ставка — " + percent(answer.size, answer.pot) + " банка.";
     const price =
       c.call && (!sizing || alternative)
-        ? `<p>В банке ${money(answer.pot)}. Колл ${money(
+        ? `${answer.excess ? `<p>При колле сопернику вернут ${money(answer.excess)} сверх твоего стека. В банк эта часть ставки не входит.</p>` : ""}<p>В банке ${money(answer.pot)}. Колл ${money(
             c.call
           )}.</p><strong>${money(c.call)} / ${money(
             answer.pot + c.call
@@ -2196,6 +2213,7 @@
     article.querySelector("[data-why]").onclick = () => {
       const panel = document.createElement("dialog");
       panel.className = "hf-review hf-coach";
+      panel.tabIndex = -1;
       panel.innerHTML = `<div class="hf-coach-title"><div class="hf-portrait">${coachAvatar}</div><strong>${coachName}</strong></div><small>${
         streets[phase]
       } · ${hands[index].hole}</small><p>${
@@ -2234,6 +2252,7 @@
       };
       document.body.append(panel);
       panel.showModal();
+      panel.scrollTop = 0;
     };
   }
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
