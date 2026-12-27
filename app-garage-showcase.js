@@ -37,7 +37,7 @@ function drawVehiclePreview(c,art){
 async function carCanvas(c,look){
  const id=look.villaKit?.vehicle;
  const podium=c.closest('[data-day-rank]');
- const d=c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
+ const d=c.parentElement?._yearShowcase||c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
  if(podium&&stockPodiumKart(d,look)){
   try{return drawVehiclePreview(c,await image('./assets/player-hall/wardrobe/vehicles/kart-podium.webp'))}
   catch{} // Fall back to the full renderer if this build is missing the thumbnail.
@@ -49,7 +49,7 @@ async function carCanvas(c,look){
   try{return drawVehiclePreview(c,await image('./villa-collections/'+src+'.webp'))}
   catch{} // Try the full prize image before reporting failure.
  }
- if(prizeVehicle(look)||(weekly&&(podium||c.closest('#profilePublicShowcase')))){
+ if(prizeVehicle(look)||(weekly&&(podium||c.parentElement?._yearShowcase||c.closest('#profilePublicShowcase')))){
   await ensurePortraitRenderer();
   if(garage()?.prizeCar){
    const art=await garage().prizeCar(id,look.roadLevel,look.villaKit.edition===id||look.villaKit.royalCoupe===id,look.villaKit.paint===id);
@@ -60,12 +60,18 @@ async function carCanvas(c,look){
  if(!window.pokerPaintSavedGarageVehicle)await window.pokerEnsureScriptDomains?.(['news-vehicles']);
  if(!c.isConnected)return;
  if(!window.pokerPaintSavedGarageVehicle)throw Error('Просмотр машины недоступен');
- await window.pokerPaintSavedGarageVehicle(c,vehicleLook(d,look),{transport:d?.selectedTransport,bicycle:d?.garage?.bicycle?.loadout,scooter:d?.garage?.scooter?.loadout,trim:!!c.closest('.garage-showcase--inline,[data-hall-showcase],#profilePublicShowcase')});
+ await window.pokerPaintSavedGarageVehicle(c,vehicleLook(d,look),{transport:d?.selectedTransport,bicycle:d?.garage?.bicycle?.loadout,scooter:d?.garage?.scooter?.loadout,trim:!!c.parentElement?._yearShowcase||!!c.closest('.garage-showcase--inline,[data-hall-showcase],#profilePublicShowcase')});
 }
 async function ensurePortraitRenderer(){
  if(!garage())await window.pokerEnsureScriptDomains(['portrait-renderer']);
 }
 window.pokerWeeklyPortrait=characterArt;
+window.pokerYearVehicleName=transportName;
+window.pokerYearPortrait=look=>characterArt(look,'year-cover');
+window.pokerYearVehicle=function(canvas,showcase){
+ canvas.parentElement._yearShowcase=showcase;
+ return carCanvas(canvas,showcase.garage.loadout);
+};
 async function characterArt(look,detail=false){
  const ringDetail=detail===true;
  await ensurePortraitRenderer();
@@ -79,6 +85,11 @@ async function characterArt(look,detail=false){
   const [fallback]=await Promise.all([base,renderer.loadWardrobe(look),helmetReady]);
   const im=body?.naturalWidth ? body : fallback || await image(renderer.characterBasePath);
   const rendered=renderer.renderCharacter(im,look,detail?2:1,ringDetail),art=document.createElement('canvas');
+  if(detail==='year-cover'){
+   art.width=Math.min(1200,rendered.width);art.height=Math.round(art.width*rendered.height/rendered.width);
+   art.getContext('2d').drawImage(rendered,0,0,art.width,art.height);
+   return art;
+  }
   if(detail){
    const center=ringDetail?rendered.ringCenter:detail==='seriesBand'?rendered.bandCenter:rendered.chainCenter;
    if(!center)throw Error('Украшение не отрисовано');

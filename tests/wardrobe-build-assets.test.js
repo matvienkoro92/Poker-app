@@ -20,6 +20,17 @@ test('wardrobe discovery retains runtime layers across builds and close-ups', as
   for (const [body] of garage.bodyTypes) {
     for (const {kind, id} of garage.items) {
       if (!['suit','pants','shoes','hair','glasses','watch','ring','hat','bracelet','gloves','necklace','carry','belt'].includes(kind)) continue;
+      if (kind === 'suit' && id === 'gala26') {
+        // This suit uses fitted canvas layers. garage-fit-browser.cjs checks the composed image.
+        const b = ['bodySlim', 'bodyNormal', 'bodyBelly'].indexOf(body);
+        const layers = ['catalog.json', `14-${b}-0.webp`, ...[0, 5, 6, 7].map(slot => `0-${b}-${slot}.webp`)];
+        for (const layer of layers) {
+          const asset = 'player-hall/atelier/' + layer;
+          assert.equal(retired(asset), false, asset);
+          assert.ok(fs.existsSync(path.resolve(__dirname, '../assets', asset)), asset);
+        }
+        continue;
+      }
       await garage.loadWardrobe({...garage.defaults, body, [kind]: id, detailHand: true, detailBody: true});
     }
     const base = garage.wardrobeSourceFor('body', body).slice(7);

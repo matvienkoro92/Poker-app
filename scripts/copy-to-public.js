@@ -137,7 +137,7 @@ const baseFiles = [
   'preview-iphone.html',
   'manifest.json',
   'news-rating-snapshots.json',
-  'club-news-archive.json',
+  'club-news-archive.json', 'year-2026.json',
   'club-news-data.js', // Older app versions refresh this full snapshot.
   'club-cash-highlights.json',
   'sw.js',
@@ -303,6 +303,8 @@ function copyReferencedAssets() {
   addInteriorAssets('gift-scenes');
   addWardrobeAssets('player-hall/wardrobe/vehicles');
   refs.add('gift-stage.svg');
+  refs.add('fonts/playfair-OFL.txt');
+  for(const lang of ['latin','cyrillic']) for(const weight of [400,600]) refs.add(`fonts/playfair-display-${lang}-${weight}-italic.woff2`);
   refs.add('player-hall/profile-laurel.svg');
   // Level gifts resolve these vehicle images dynamically.
   for (const name of ['garage-kart-two-aces-v2','wardrobe/vehicles/hoverboard','bicycle-basic-v2','scooter-basic-v1']) refs.add('player-hall/' + name + '.webp');

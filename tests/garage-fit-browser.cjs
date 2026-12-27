@@ -19,12 +19,17 @@ const assert = require('node:assert/strict');
     });
     await page.goto(origin);
     for (const file of scripts) await page.addScriptTag({ url: '/' + file });
-    const result = await page.evaluate(async () => {
+    const result = await page.evaluate(async (galaOnly) => {
       const G = window.PokerGarage;
-      const looks = G.catalog({ level: 100 })
+      const looks = G.catalog({ level: 100, year26: true })
         .filter(item => ['suit', 'pants', 'gloves'].includes(item.kind))
         .map(({ key, kind, id }) => ({ id: key, pieces: { [kind]: id } }))
         .concat(G.outfitSets, G.themedOutfits);
+      if(galaOnly){
+        const gala=looks.find(l=>l.id==='suit:gala26');
+        if(!gala)throw Error('Missing 2026 jacket')
+        looks.splice(0,looks.length,gala);
+      }
       const failures = [];
       const seams = [
         // region, x, width, first row, exclusive end, minimum visible width
@@ -65,7 +70,7 @@ const assert = require('node:assert/strict');
         }
       }
       return { checked: looks.length * G.bodyTypes.length, failures };
-    });
+    },process.env.GALA_ONLY==='1');
     assert.ok(result.checked > 0);
     assert.deepEqual(result.failures, []);
     console.log('Garment and outfit fits checked', result.checked);

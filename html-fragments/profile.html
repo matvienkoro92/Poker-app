@@ -156,6 +156,21 @@
                 <strong id="profileActivityValue" aria-live="polite"></strong>
                 <button type="button" id="profileActivityRefresh">Обновить активность</button>
               </div>
+              <div id="profileYearActions" role="group" aria-label="Итоги 2026 года">
+                <button type="button" class="yr-link" data-year26="mine" aria-haspopup="dialog">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M10 7.5 17 12l-7 4.5Z" fill="currentColor"/>
+                  </svg>
+                  Мой 2026
+                </button>
+                <button type="button" class="yr-link" data-year26="shelf" aria-haspopup="dialog">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 3h12v5a6 6 0 0 1-12 0V3ZM6 5H2v1a6 6 0 0 0 5 6m11-7h4v1a6 6 0 0 1-5 6m-5 2v5m-4 2h8m-6 0 2-2 2 2"/>
+                  </svg>
+                  Награды
+                </button>
+              </div>
               <div class="profile-achievements-showcase__rating-total" id="profileRatingTotal" data-profile-club-panel></div>
             </section>
             <section class="profile-friends profile-friends--loading" id="profileFriendsPanel" data-profile-friends-panel aria-label="Друзья" aria-busy="true">

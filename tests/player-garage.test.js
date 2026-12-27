@@ -33,7 +33,9 @@ test('shelves mirror saved choices and unlocks at each level',()=>{
  assert.equal(slots.find(s=>s.kind==='helmet').next.target,28);
  assert.equal(slots.find(s=>s.kind==='wheels').selected.id,'carbon');
  assert.equal(slots.find(s=>s.kind==='wheels').next.target,26);
- assert.ok(G.shelfSlots({stats:{level:100}}).every(s=>s.owned===s.total&&!s.next));
+ const maxLevel=G.shelfSlots({stats:{level:100}});
+ assert.deepEqual(maxLevel.filter(s=>s.owned!==s.total||s.next).map(s=>[s.kind,s.total-s.owned,s.next?.key]),[['suit',1,'suit:gala26']]);
+ assert.ok(G.shelfSlots({stats:{level:100,year26:true}}).every(s=>s.owned===s.total&&!s.next));
 });
 
 test('paint covers front and side body without replacing the suit',()=>{
@@ -152,7 +154,7 @@ test('collections persist three independent pieces and derive the bonus from the
  const mixed=Garage.choose({...G.defaults,suit:'collection_tropical',bonus:'snow'},{stats:{level:100}});
  assert.equal(G.activeOutfit(mixed),null);
  assert.equal(mixed.bonus,undefined);
- for(const kind of ['suit','pants','shoes'])for(const i of G.items.filter(i=>i.kind===kind&&i.id!==G.defaults[kind]&&i.key!=='shoes:redMoccasins'))assert.ok([...G.outfitSets,...G.themedOutfits].some(s=>s.pieces[kind]===i.id),'Uncurated garment: '+i.key);
+ for(const kind of ['suit','pants','shoes'])for(const i of G.items.filter(i=>i.kind===kind&&i.id!==G.defaults[kind]&&!['shoes:redMoccasins','suit:gala26'].includes(i.key)))assert.ok([...G.outfitSets,...G.themedOutfits].some(s=>s.pieces[kind]===i.id),'Uncurated garment: '+i.key);
 });
 
 test('seasonal reward pacing offers early variety and goals across the full level range',()=>{
