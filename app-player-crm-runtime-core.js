@@ -1700,6 +1700,7 @@
 
   var CRM_LINK_TARGETS = [
     { key: "home", label: "Главная", view: "home", startapp: "home" },
+    { key: "hands", label: "Раздачи", view: "hands", startapp: "hands" },
     { key: "villa", label: "Вилла", view: "home", startapp: "villa" },
     { key: "garage", label: "Гараж", view: "home", startapp: "garage" },
     { key: "news", label: "Новости", view: "home", startapp: "news" },
@@ -2192,13 +2193,15 @@
 
   function crmLinkUrl(link) {
     var id = link && link.id ? String(link.id) : "";
-    return id ? buildCrmLinkUrl("ref_" + id, crmLinkParams(link).link_type) : "";
+    var params = crmLinkParams(link);
+    if (params.created_from === "direct") return buildCrmLinkUrl(params.target_startapp, "telegram");
+    return id ? buildCrmLinkUrl("ref_" + id, params.link_type) : "";
   }
 
   function crmLinkIsBroadcast(link) {return crmLinkParams(link).created_from==='crm_broadcast'||/^CRM\s+crm_/i.test(String(link&&link.label||''));}
   var crmLinkMetricDescriptions = {
     totalClicks: 'Сколько раз открыли эту ссылку. Повторные переходы одного посетителя тоже учитываются.',
-    uniqueClicks: 'Сколько разных посетителей открыло ссылку. Считаем по идентификаторам браузеров и аккаунтов: один человек на разных устройствах иногда может учитываться несколько раз.',
+    uniqueClicks: 'Посетитель учитывается у первой открытой ссылки. После входа объединяем визиты по подтверждённому аккаунту. Без входа разные устройства считаются отдельно.',
     activeVisitors: 'Сколько посетителей после перехода по ссылке открыли минимум 2 разных раздела приложения. Например: Главную и Розыгрыши, Рейтинг и Профиль. Повторные открытия одного раздела, крутки и нажатия кнопок сами по себе не делают посетителя активным. Каждый посетитель считается один раз.',
     actionEvents: 'Сколько всего раз посетители открывали разделы приложения и нажимали кнопки перехода после открытия ссылки. Например: 3 посетителя сделали по 2 перехода — здесь будет 6. Это не число людей. Крутки и участия в розыгрышах показаны отдельно в истории игрока.',
     visitors: 'Сколько посетителей этой ссылки имеют сохранённую подробную историю. Старые переходы без такой истории сюда не входят.',
@@ -2476,7 +2479,7 @@
     el.innerHTML = '<div class="player-crm__link-list" role="list" aria-label="Отфильтрованные ссылки">' + links.map(function (link, index) {
       var url = crmLinkUrl(link), id = esc(link.id || ""), type = crmLinkParams(link).link_type;
       var channel = type === "website" ? "Сайт" : type ? "Telegram" : "Ссылка";
-      var metrics = [["totalClicks", "Переходы по ссылке", "Включая повторные переходы"], ["uniqueClicks", "Посетители", "По браузерам и устройствам"], ["activeVisitors", "Активные посетители", "Открыли минимум 2 разных раздела"], ["actionEvents", "Всего открытий и нажатий", "Все открытия разделов и нажатия"]];
+      var metrics = [["totalClicks", "Переходы по ссылке", "Включая повторные переходы"], ["uniqueClicks", "Посетители", "По первому переходу"], ["activeVisitors", "Активные посетители", "Открыли минимум 2 разных раздела"], ["actionEvents", "Всего открытий и нажатий", "Все открытия разделов и нажатия"]];
       var label = esc(crmLinkTitle(link));
       var card = '<article class="player-crm__link-card" role="listitem"' +
         (ownOnly ? ' data-crm-layout-id="' + id + '"' : '') + '>';
@@ -3001,7 +3004,7 @@
     if (subtitleEl) subtitleEl.textContent = "ref_" + state.linkDetailsId + " · " + crmLinkTargetLabel(link);
     var detailItems = [
       ["Название", crmLinkTitle(link)],
-      ["Тип ресурса", params.link_type === "website" ? "Сайт" : params.link_type === "telegram" ? "Telegram-миниапп" : "Автоматический (старая ссылка)"],
+      ["Тип ресурса", params.created_from === "direct" ? "Прямые ссылки · сайт и Telegram" : params.link_type === "website" ? "Сайт" : params.link_type === "telegram" ? "Telegram-миниапп" : "Автоматический (старая ссылка)"],
       ["Адрес", url],
       ["Куда ведёт", crmLinkTargetLabel(link)],
       ["Создана · МСК", dateTime(link.createdAt)],

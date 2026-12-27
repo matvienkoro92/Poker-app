@@ -1,4 +1,5 @@
 // Tracking-link events, share stats, and visitor counters.
+var pokerDirectLaunchRef = "";
 var POKER_VISITOR_STATS_TTL_MS = 5 * 60 * 1000;
 var pokerVisitorStatsCache = null;
 var pokerVisitorStatsCacheAt = 0;
@@ -29,11 +30,17 @@ function getPokerTrackingRefFromEnv() {
         } catch (e1) {}
       }
     }
-    if (sp && /^ref_[a-f0-9]{8}$/i.test(String(sp).trim())) return String(sp).trim().toLowerCase();
-    if (typeof location !== "undefined" && location.search) {
-      var q = new URLSearchParams(location.search);
-      var qsp = q.get("startapp") || q.get("ref") || "";
-      if (qsp && /^ref_[a-f0-9]{8}$/i.test(String(qsp).trim())) return String(qsp).trim().toLowerCase();
+    var q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
+    var launch = String(sp || q.get("startapp") || "").trim().replace(/__ref_ID\d{6}$/i, "");
+    var tagged = [launch, q.get("ref")].find(function (value) { return /^ref_[a-f0-9]{8}$/i.test(value || ""); });
+    if (tagged) {
+      pokerDirectLaunchRef = "";
+      return tagged.toLowerCase();
+    }
+    if (!launch && pokerDirectLaunchRef && !q.has("_push_open")) return pokerDirectLaunchRef;
+    if (launch && !q.has("_push_open") && typeof window.pokerDirectLinkSlug === "function") {
+      var slug = window.pokerDirectLinkSlug(launch);
+      if (slug) return (pokerDirectLaunchRef = "ref_" + slug);
     }
   } catch (e) {}
   return "";
@@ -101,6 +108,8 @@ function pokerApplyTrackingLinkLanding(ctx) {
   } catch (eOnce) {}
   var attempts = 0;
   var applyLanding = function () {
+    var current = pokerGetTrackingLinkContext();
+    if (current && current.ref !== ctx.ref) return;
     attempts += 1;
     try {
       if (targetStartApp && targetStartApp !== "home" && typeof window.__pokerApplyStartAppDeepLink !== "function") {
@@ -129,79 +138,143 @@ function pokerApplyTrackingLinkLanding(ctx) {
   setTimeout(applyLanding, 80);
 }
 var pokerTrackingEventThrottle = {};
-function recordTrackingLinkHit(ref) {
+var pokerLinkVisits = new Map();
+function pokerVisitNonce() {
+  var bytes = window.crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, function (n) { return n.toString(16).padStart(2, "0"); }).join("");
+}
+function pokerLinkVisit(ref) {
+  if (typeof getInstallationId !== "function" || !window.crypto?.getRandomValues) return null;
+  var key = "poker_link_visit_v2:" + ref;
+  var visit = pokerLinkVisits.get(ref);
+  if (!visit) {
+    try { visit = JSON.parse(sessionStorage.getItem(key)); } catch (_) {}
+  }
+  if (!visit || !visit.token || !(Date.now() - visit.at < 86400000)) {
+    visit = {token:pokerVisitNonce(), at:Date.now(), installation:getInstallationId()};
+    try { sessionStorage.setItem(key, JSON.stringify(visit)); } catch (_) {}
+  }
+  pokerLinkVisits.set(ref, visit);
+  return visit;
+}
+function recordTrackingLinkHit(ref, refresh) {
   if (!ref) return;
   var slug = ref.replace(/^ref_/, "");
   var visitorId = getVisitorId();
+  var visit = pokerLinkVisit(ref);
+  var direct = typeof pokerDirectLaunchRef !== "undefined" && pokerDirectLaunchRef === ref;
+  var key = "poker_track_ref_" + slug;
+  if (!refresh) {
+    try { sessionStorage.setItem("poker_session_tracking_ref", ref); } catch (_) {}
+  }
+  var cachedContext = pokerGetTrackingLinkContext();
+  var cached = cachedContext && cachedContext.ref === ref;
+  if (visit?.pending) {
+    if (!refresh && visit.visitor === visitorId) return visit.pending;
+    if (!visit.next) visit.next = visit.pending.then(function () {
+      visit.next = null;
+      return recordTrackingLinkHit(ref, true);
+    });
+    return visit.next;
+  }
   try {
-    var cachedContext = pokerGetTrackingLinkContext();
-    if (sessionStorage.getItem("poker_track_ref_" + slug) === visitorId && cachedContext && cachedContext.ref === ref) {
-      pokerApplyTrackingLinkLanding(cachedContext);
+    if (!refresh && sessionStorage.getItem(key) === visitorId && cached &&
+        (!visit || visit.ready)) {
+      if (!direct) pokerApplyTrackingLinkLanding(cachedContext);
       return;
     }
-  } catch (e) {}
+  } catch (_) {}
   var base = getApiBase();
   if (!base) return;
-  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-  var initData = tg && tg.initData ? tg.initData : "";
-  try {
-    var hitRequest = fetch(base + "/api/tracking-link-hit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: ref, visitor_id: visitorId, initData: initData || undefined }),
-    })
-      .then(function (res) {
-        return res.json().catch(function () {
-          return {};
-        });
-      })
-      .then(function (data) {
-        if (data && data.link) {
-          var ctx = pokerSaveTrackingLinkContext(ref, data.link);
-          pokerApplyTrackingLinkLanding(ctx);
-          if (typeof window.pokerTrackAnalyticsEvent === "function") {
-            window.pokerTrackAnalyticsEvent("referral_opened", { tracking_ref: ref });
-          }
-        }
-        if (data && data.recorded) {
-          try {
-            sessionStorage.setItem("poker_track_ref_" + slug, visitorId);
-          } catch (e2) {}
-        }
-      })
-      .catch(function () {});
-    pokerTrackingEventThrottle.__hitPending = hitRequest;
-    hitRequest.finally(function () { if (pokerTrackingEventThrottle.__hitPending === hitRequest) pokerTrackingEventThrottle.__hitPending = null; });
-  } catch (e3) {}
+  var body = {ref:ref,visitor_id:visitorId};
+  if (typeof pokerApiAuthJsonBody === "function") body = pokerApiAuthJsonBody(body);
+  else body.initData = window.Telegram?.WebApp?.initData || undefined;
+  delete body.referralStartParam;
+  if (visit) {
+    visit.visitor = visitorId;
+    visit.ready = false;
+    body.visit_id = visit.token;
+    body.installation_id = visit.installation;
+  }
+  if (direct) body.direct = true;
+  function send(retry) {
+    return fetch(base + "/api/tracking-link-hit", {
+      method:"POST", headers:{"Content-Type":"application/json"}, keepalive:true,
+      body:JSON.stringify(body)
+    }).then(function (res) {
+      if (res.status >= 500) throw Error("tracking_hit_unavailable");
+      return res.json();
+    }).catch(function () { return visit && retry ? send(false) : null; });
+  }
+  var hitRequest = send(true).then(function (data) {
+    if (!data?.recorded) {
+      if (data?.reason === "identity_changed" && visit) {
+        visit.closed = true;
+        sessionStorage.removeItem("poker_link_visit_v2:" + ref);
+        if (sessionStorage.getItem("poker_session_tracking_ref") === ref) sessionStorage.removeItem("poker_session_tracking_ref");
+      }
+      return;
+    }
+    if (visit) visit.ready = true;
+    try { sessionStorage.setItem(key, visitorId); } catch (_) {}
+    if (!data.link || refresh && cached) return;
+    var current = sessionStorage.getItem("poker_session_tracking_ref");
+    if (current && current !== ref) return;
+    var ctx = pokerSaveTrackingLinkContext(ref, data.link);
+    // The regular router already handles direct URLs, including private deep-link parameters.
+    if (!direct) pokerApplyTrackingLinkLanding(ctx);
+    if (typeof window.pokerTrackAnalyticsEvent === "function" && (!cached || !visit)) {
+      window.pokerTrackAnalyticsEvent("referral_opened", {tracking_ref:ref});
+    }
+  }).catch(function () {}).finally(function () {
+    if (visit) visit.pending = null;
+    if (pokerTrackingEventThrottle.__hitPending === hitRequest) pokerTrackingEventThrottle.__hitPending = null;
+  });
+  if (visit) visit.pending = hitRequest;
+  pokerTrackingEventThrottle.__hitPending = hitRequest;
+  return hitRequest;
 }
 
-/** События после перехода по ref_-ссылке (см. sessionStorage poker_session_tracking_ref). */
+if (window.addEventListener) window.addEventListener("poker-telegram-auth", function () {
+  try {
+    var ref = sessionStorage.getItem("poker_session_tracking_ref");
+    if (ref && !pokerLinkVisits.get(ref)?.closed && pokerLinkVisit(ref)) recordTrackingLinkHit(ref, true);
+  } catch (_) {}
+});
+
 function trackLinkSessionEvent(action, detail) {
   if (!action) return;
   try {
     var ref = sessionStorage.getItem("poker_session_tracking_ref");
     if (!ref) return;
-    var throttleKey = action + "|" + String(detail || "");
+    var throttleKey = ref + "|" + action + "|" + String(detail || "");
     var now = Date.now();
     if (pokerTrackingEventThrottle[throttleKey] && now - pokerTrackingEventThrottle[throttleKey] < 1200) return;
     pokerTrackingEventThrottle[throttleKey] = now;
     var base = getApiBase();
     if (!base) return;
     var visitorId = getVisitorId();
-    var tgEv = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    var initDataEv = tgEv && tgEv.initData ? tgEv.initData : "";
-    Promise.resolve(pokerTrackingEventThrottle.__hitPending).then(function () { return fetch(base + "/api/tracking-link-event", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ref: ref,
-        visitor_id: visitorId,
-        action: action,
-        detail: detail ? String(detail).slice(0, 200) : undefined,
-        initData: initDataEv || undefined,
-      }),
-    }); }).catch(function () {});
-  } catch (e) {}
+    var visit = pokerLinkVisit(ref);
+    if (visit?.closed) return;
+    var ready = visit ? visit.next || visit.pending : pokerTrackingEventThrottle.__hitPending;
+    if (visit && !ready && (!visit.ready || visitorId !== visit.visitor)) ready = recordTrackingLinkHit(ref, true);
+    var body = JSON.stringify({ref:ref, visit_id:visit?.token, event_id:visit ? pokerVisitNonce() : undefined,
+      visitor_id:visitorId, action:action, detail:detail ? String(detail).slice(0,200) : undefined});
+    function send(retry) {
+      return fetch(base + "/api/tracking-link-event", {
+        method:"POST", headers:{"Content-Type":"application/json"}, keepalive:true, body:body
+      }).then(function (response) {
+        if (response.status >= 500) throw Error("tracking_event_unavailable");
+      }).catch(function () { if (visit && retry) return send(false); });
+    }
+    Promise.resolve(ready).then(function () {
+      // Login may be queued while the first hit is still in flight.
+      return visit?.next || visit?.pending;
+    }).then(function () {
+      if (visit && !visit.ready) return;
+      return send(true);
+    }).catch(function () {});
+  } catch (_) {}
 }
 
 (function initTrackingLinkActivityCapture() {
@@ -262,12 +335,7 @@ function updateVisitorCounter() {
   if (typeof pokerAnalyticsEnsureSession === "function") pokerAnalyticsEnsureSession();
   (function tryTrackRef() {
     var ref = getPokerTrackingRefFromEnv();
-    if (ref) {
-      try {
-        sessionStorage.setItem("poker_session_tracking_ref", ref);
-      } catch (eRef) {}
-      recordTrackingLinkHit(ref);
-    }
+    if (ref) recordTrackingLinkHit(ref);
   })();
   // Legacy /api/visit increments on every request and is no longer a source for business analytics.
   // Keep its read-only admin counters available without writing another artificial visit.
