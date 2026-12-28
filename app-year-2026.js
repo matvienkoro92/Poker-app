@@ -128,7 +128,9 @@
     ]);
     return {
       activity: activity.value,
-      badges: badges.value?.items,
+      badges: badges.value?.items?.filter(
+        (item) => !item.id?.startsWith("year26-") || item.id === "year26-participant"
+      ),
       playerKey: badges.value?.playerKey,
       bound: badges.value?.bound,
       showcase: look.value?.showcase,
@@ -332,33 +334,7 @@
     return "Здесь у тебя " + n + " из " + p.first + " побед за год.";
   }
   function highlights(p, add) {
-    const awards = data.awards.filter((a) => a.rows.some((r) => r[0] === p.id));
-    if (awards.length) {
-      const award = awards[0];
-      const winners = award.rows.length;
-      const text =
-        awards.length >= 3
-          ? "У тебя " +
-            counted(awards.length, "награда", "награды", "наград") +
-            " из " +
-            data.awards.length +
-            " возможных."
-          : awards.length === 2
-          ? "Вторая награда — «" + awards[1].title + "»."
-          : award.title === "Миллионеры"
-          ? "В клубе " +
-            counted(winners, "игрок", "игрока", "игроков") +
-            " с призовыми от миллиона рублей. У тебя — " +
-            money(p.total) +
-            "."
-          : awardUnit(award) +
-            " — " +
-            (award.unit.includes("₽") ? money : fmt)(
-              award.rows.find((row) => row[0] === p.id)[1]
-            ) +
-            ".";
-      add("Премия клуба", award.title, text);
-    } else if (p.daily > 1)
+    if (p.daily > 1)
       add(
         "Личный рекорд",
         counted(p.daily, "победа", "победы", "побед"),
@@ -374,14 +350,11 @@
   function personalSlides(add) {
     const a = personal.activity,
       show = personal.showcase;
-    if (a?.journey)
+    if (me?.firstPrizeDay)
       add(
-        "В клубе с " +
-          new Date(a.journey.first).toLocaleDateString("ru-RU", {
-            timeZone: "Europe/Moscow",
-          }),
-        counted(a.journey.days, "день", "дня", "дней"),
-        "С первой записи в профиле"
+        "Первый день в призах · 2026",
+        dateInWords(me.firstPrizeDay.date),
+        "Призовые за день — " + money(me.firstPrizeDay.amount)
       );
     if (show?.garage?.loadout) {
       const name =
@@ -394,18 +367,29 @@
         }[show.selectedTransport] || "Твой транспорт";
       add("Твой гараж", name, "", "vehicle");
     }
-    if (a?.deal?.count)
-      add(
-        "Раздача дня · за всё время",
-        fmt(a.deal.count),
-        "Сыграно раздач" +
-          (a.deal.ticket != null
-            ? " · На билеты " +
-              money(a.deal.ticket) +
-              " · Бонусы " +
-              fmt(a.deal.bonus)
-            : "")
-      );
+    if (a?.deal?.count) {
+      const { count, ticket, bonus } = a.deal;
+      const spins = counted(count, "крутка", "крутки", "круток");
+      const known = [ticket, bonus].every((n) => Number.isFinite(n) && n >= 0);
+      if (known && ticket + bonus > 0) {
+        const breakdown = ticket && bonus
+          ? money(ticket) + " на билеты и " + money(bonus) + " бонусами"
+          : ticket ? "На билеты" : "Бонусами";
+        add(
+          "В «Крутке дня» выиграно",
+          money(ticket + bonus),
+          breakdown,
+          { spins: true, detail: spins + " за всё время" }
+        );
+      } else {
+        add(
+          "Крутка дня · за всё время",
+          spins,
+          known ? "Пока без выигрышей" : "Сумма выигрыша пока недоступна",
+          { spins: true }
+        );
+      }
+    }
     if (a?.raffle?.wins)
       add(
         "Розыгрыши · за всё время",
@@ -418,7 +402,6 @@
         fmt(a.friends),
         a.friends === 8 ? "Вместе с тобой — полный стол на девятерых." : ""
       );
-    if (a?.xp) add("Другие игры · за всё время", fmt(a.xp) + " XP", "");
     const rare = milestones()[0];
     if (rare)
       add(
@@ -429,16 +412,6 @@
           " из " +
           data.players.length +
           " игроков в турнирном архиве."
-      );
-    if (personal.badges?.length)
-      add(
-        "Твоя витрина сегодня",
-        fmt(personal.badges.length),
-        "Достижения за всё время · " +
-          personal.badges
-            .slice(0, 3)
-            .map((i) => i.title)
-            .join(" · ")
       );
   }
   async function paintPersonal(vehicle) {
@@ -494,78 +467,9 @@
         "</p>" +
         button("mine", "Моя история →", "primary") +
         '<div class="pair">' +
-        button("awards", "Премия клуба") +
+        button("shelf", "Моя витрина") +
         button("stats", "Год в цифрах") +
         "</div>"
-    );
-  }
-  const trophies26 = [
-    "./assets/year26-medal-0.svg",
-    "./assets/year26-medal-1.svg",
-    "./assets/year26-medal-2.svg",
-    "./assets/year26-medal-3.svg",
-    "./assets/year26-medal-4.svg",
-    "./assets/year26-medal-5.svg",
-    "./assets/year26-medal-6.svg",
-    "./assets/year26-medal-7.svg",
-    "./assets/year26-medal-8.svg",
-    "./assets/year26-medal-9.svg",
-    "./assets/year26-medal-10.svg",
-    "./assets/year26-medal-11.svg",
-    "./assets/year26-medal-12.svg",
-    "./assets/year26-medal-13.svg",
-  ];
-  window.pokerYear26Cup = (i) => (Number.isInteger(i) ? trophies26[i] : null);
-  function awardUnit(a) {
-    return a.unit
-      .replace(/, ₽$/, "")
-      .replace("Победы с 22 до 6", "Победы с 22:00 до 06:00")
-      .replace("Победы с 6 до 12", "Победы с 06:00 до 12:00");
-  }
-  function trophy(a) {
-    const n = data.awards.indexOf(a);
-    const unit = awardUnit(a);
-    const rows = a.rows
-      .map(([id, value]) => {
-        const p = players.get(id);
-        const detail =
-          a.title === "Специалист"
-            ? p.favorite[1]
-            : a.title === "Занос года"
-            ? p.best[1]
-            : "";
-        return `<div class="yr-winner"><strong>${esc(p.nick)}</strong><b>${esc(
-          a.unit.includes("₽") ? money(value) : fmt(value)
-        )}</b>${detail ? "<em>" + esc(detail) + "</em>" : ""}</div>`;
-      })
-      .join("");
-    return `<section class="yr-plaque">
-      <div class="yr-insignia"><img loading="lazy" src="${
-        trophies26[n] || trophies26[0]
-      }" alt="">
-      <div><small>♠ &nbsp; ДВА ТУЗА &nbsp; • &nbsp; 2026</small><h3>${esc(
-        a.title
-      )}</h3><span>${esc(unit)}</span></div></div>
-      <div class="yr-brass">${rows}</div>
-    </section>`;
-  }
-  function awards() {
-    render(
-      "awards",
-      "<small>Турниры · по " +
-        data.through +
-        "</small><h2>Премия клуба</h2>" +
-        button("shelf", "Мои награды", "primary") +
-        data.awards.map(trophy).join("") +
-        "<h3>Чемпионы сезонов</h3>" +
-        data.players
-          .flatMap((p) =>
-            p.seasons
-              .filter((r) => r[2] === 1)
-              .map((r) => line(r[0] + " · Лига " + r[1], p.nick))
-          )
-          .join("") +
-        '<p class="note">Утро и ночь определяем по времени старта в расписании. Прорыв — самый большой рост призовых между соседними месяцами с призами.</p>'
     );
   }
   async function yearRequest(action, fields) {
@@ -581,7 +485,7 @@
     try {
       const r = await yearRequest(action);
       if (!host.isConnected) return;
-      const items = r.owned || [];
+      const items = (r.owned || []).filter((title) => title === "Участник 2026");
       host.innerHTML =
         (items.length || r.available
           ? '<div class="yr-suit"><img alt="Клубный смокинг" src="./assets/player-hall/gala-2026.webp"><div><small>Коллекция · 2026</small><h3>Бордовый<br>бархат</h3><span>Смокинг с золотой пикой</span></div></div>'
@@ -589,16 +493,7 @@
         (items.length
           ? '<p class="note">Вилла → Гардероб → Пиджаки. Смокинг надевается вместе с брюками и туфлями.</p>' +
             '<div class="yr-brass yr-earned">' +
-            items
-              .map(
-                (title, i) =>
-                  '<div class="yr-winner"><strong>' +
-                  esc(title) +
-                  "</strong><b>" +
-                  (i ? "Кубок" : "Медаль") +
-                  "</b></div>"
-              )
-              .join("") +
+            '<div class="yr-winner"><strong>Участник 2026</strong><b>Медаль</b></div>' +
             "</div>" +
             button(
               r.frame ? "unframe" : "frame",
@@ -606,7 +501,7 @@
             )
           : "") +
         (r.available
-          ? "<p>В коллекции участника смокинг, рамка и медаль. Победителям премии — кубки.</p>" +
+          ? "<p>В коллекции участника смокинг, рамка и медаль.</p>" +
             button("claim", "Получить коллекцию", "primary")
           : items.length
           ? ""
@@ -701,6 +596,15 @@
         button("play", "Запустить гонку") +
         "</section>" +
         '<section><h3>Календарь призовых</h3><p class="note">Выбери месяц ползунком и нажми на дату. Чем ярче день, тем больше призовых.</p><div id="yr-grid"></div><p id="yr-date" aria-live="polite"></p></section>' +
+        "<details><summary>Чемпионы сезонов</summary><section>" +
+        data.players
+          .flatMap((p) =>
+            p.seasons
+              .filter((r) => r[2] === 1)
+              .map((r) => line(r[0] + " · Лига " + r[1], p.nick))
+          )
+          .join("") +
+        "</section></details>" +
         button("games", "Настольные игры →") +
         '<p class="note">Источник — турнирный архив клуба за 2026 год по ' +
         data.through +
@@ -819,9 +723,6 @@
       )
       .find(Boolean);
     if (shelf) {
-      const trophies = data.awards.filter((a) =>
-        a.rows.some((r) => r[0] === me?.id)
-      );
       render(
         "shelf",
         "<small>Моя витрина · 2026</small><h2>" +
@@ -829,9 +730,6 @@
           "</h2>" +
           button("mine", "Смотреть историю", "primary") +
           '<section id="yr-extras"></section>' +
-          (trophies.length
-            ? trophies.map(trophy).join("")
-            : "<p>Пока нет наград премии за 2026 год.</p>") +
           badges() +
           (!personal.badges
             ? button("shelf", "Повторить загрузку достижений")
@@ -842,7 +740,7 @@
                 .map((r) => line(r[0] + " · Лига " + r[1], r[2] + "-е место"))
                 .join("")
             : "") +
-          button("awards", "Все номинации")
+          button("stats", "Год в цифрах")
       );
       return extras();
     }
@@ -993,9 +891,7 @@
       );
       add(
         "Момент года",
-        money(
-          data.awards.find((a) => a.title === "Занос года")?.rows[0][1] || 0
-        ),
+        money(Math.max(0, ...data.players.map((p) => p.best?.[0] || 0))),
         "Самый крупный выигрыш в архиве за 2026 год"
       );
     }
@@ -1083,20 +979,8 @@
       return '<div class="yr-photo winnings"></div>';
     if (t === "Твой турнир" || t === "Друзья в клубе" || t === "Твой клуб")
       return '<div class="yr-photo felt"></div>';
-    if (
-      t === "Твоя витрина сегодня" ||
-      t === "Премия клуба" ||
-      t === "Личный рекорд" ||
-      t === "Ночные турниры"
-    ) {
-      const awardIndex = data.awards.findIndex((a) => a.title === s.value);
-      if (awardIndex < 0) return '<div class="yr-photo honour"></div>';
-      return (
-        '<div class="yr-seal"><img class="yr-coin" src="' +
-        trophies26[awardIndex] +
-        '" alt=""></div>'
-      );
-    }
+    if (t === "Личный рекорд" || t === "Ночные турниры")
+      return '<div class="yr-photo honour"></div>';
     if (t === "Твой пьедестал")
       return (
         '<div class="yr-steps">' +
@@ -1159,7 +1043,7 @@
     if (
       s.picture?.archive ||
       t === "Главный занос" ||
-      t.startsWith("Раздача дня")
+      s.picture?.spins
     )
       return aces();
     if (s.picture?.rank) {
@@ -1188,10 +1072,6 @@
   function story() {
     const s = slides[index],
       last = index === slides.length - 1;
-    const medals =
-      last && me
-        ? data.awards.filter((a) => a.rows.some((r) => r[0] === me.id))
-        : [];
     const vehicle = s.picture === "vehicle";
     const graphic = storyGraphic(s);
     const payout = s.title === "Твои призовые";
@@ -1243,6 +1123,9 @@
             me.paid +
             "</span>"
           : esc(desc)) +
+        (s.picture?.detail
+          ? '<span class="yr-recap-details">' + esc(s.picture.detail) + "</span>"
+          : "") +
         (!index &&
         (!personal.profileLoaded ||
           !personal.activity ||
@@ -1266,11 +1149,8 @@
             (me?.paid ? " · Призовые без вычета бай-инов" : "") +
             '</p><div class="pair">' +
             button("shelf", "Моя витрина") +
-            button("awards", "Премия клуба") +
+            button("stats", "Год в цифрах") +
             "</div>"
-          : "") +
-        (medals.length
-          ? "<h2>Мои награды</h2>" + medals.map(trophy).join("")
           : "")
     );
     if (live) paintPersonal(vehicle);
@@ -1323,7 +1203,7 @@
     label("Д В А   Т У З А", 150, 42);
     label("2026", 488, 399, "#fff1d2");
     const img = new Image();
-    img.src = Object.hasOwn(art, me?.id) ? art[me.id] : trophies26[12];
+    img.src = Object.hasOwn(art, me?.id) ? art[me.id] : "./assets/year26-aces.webp";
     try {
       if (!portrait && personal.showcase?.garage?.loadout) {
         await window.pokerEnsureScriptDomains(["garage"]);
@@ -1358,22 +1238,17 @@
       const a = personal.activity;
       label(
         me?.nick || personal.showcase?.name || "Мой год",
-        858,
+        920,
         75,
         "#fff6dc"
       );
       label(
-        a.journey ? fmt(a.journey.days) + " дн. в клубе" : fmt(a.xp) + " XP",
-        1010,
-        90
-      );
-      label(
-        "Раздач · " + fmt(a.deal.count) + "     Друзей · " + fmt(a.friends),
-        1110,
-        46,
+        "Крутка дня · " + fmt(a.deal.count) + "     Друзей · " + fmt(a.friends),
+        1070,
+        54,
         "#fff6dc"
       );
-      label("В приложении за всё время", 1240, 34);
+      label("В приложении за всё время", 1210, 34);
     } else {
       label(me?.paid ? me.nick : "Итоги клуба", 858, 75, "#fff6dc");
       const r = me?.paid ? me : data;
@@ -1467,7 +1342,7 @@
       mine,
       shelf: () => mine(true),
       stats,
-      awards,
+      awards: stats, // Older cached Hall links.
       games,
       share,
       next: () => step(1),

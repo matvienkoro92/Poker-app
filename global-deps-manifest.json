@@ -3962,7 +3962,6 @@
     {"name": "pokerYearPortrait", "domain": "garage-showcase", "exportedBy": ["app-garage-showcase.js"], "consumedBy": ["app-year-2026.js"]},
     {"name": "pokerYearVehicle", "domain": "garage-showcase", "exportedBy": ["app-garage-showcase.js"], "consumedBy": ["app-year-2026.js"]},
     {"name": "pokerYearVehicleName", "domain": "garage-showcase", "exportedBy": ["app-garage-showcase.js"], "consumedBy": ["app-year-2026.js"]},
-    {"name": "pokerYear26Cup", "domain": "year-2026", "exportedBy": ["app-year-2026.js"], "consumedBy": ["app-player-hall.js"]},
     {"name": "pokerWeeklyPortrait", "domain": "garage-showcase", "exportedBy": ["app-garage-showcase.js"], "consumedBy": ["app-garage-workshop.js", "app-home-cups.js"]},
     {"name": "pokerInspectRoyal", "domain": "garage-workshop", "exportedBy": ["app-garage-workshop.js"], "consumedBy": ["app-player-hall.js"]},
     {"name": "pokerWeeklyDialogOpen", "domain": "home-cups", "exportedBy": ["app-home-cups.js"], "consumedBy": ["app-villa-entry.js"]},

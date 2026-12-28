@@ -179,6 +179,9 @@ function build(source) {
         paid: cash.length,
         archive,
         prizeDays: prizeDays.length,
+        firstPrizeDay: prizeDays.length > 1
+          ? { date: cash[0].dateLabel, amount: kopecks(prizeDays[0]) / 100 }
+          : undefined,
         busiest:
           busiest?.length > 1
             ? [busiest[0].dateLabel, busiest.length, sum(busiest)]
@@ -264,31 +267,6 @@ function build(source) {
       ids: players.filter(test).map((p) => p.id),
     }))
     .sort((a, b) => a.ids.length - b.ids.length);
-  const awards = [];
-  function award(title, measure, unit, limit) {
-    const top = limit || most(players, measure);
-    const winners = players.filter((p) => measure(p) >= top && measure(p) > 0);
-    if (winners.length)
-      awards.push({
-        title,
-        unit,
-        rows: winners.map((p) => [p.id, measure(p)]),
-      });
-  }
-  award("Король клуба", (p) => p.first, "Победы");
-  award("Занос года", (p) => p.best?.[0] || 0, "Приз, ₽");
-  award("Терминатор", (p) => p.series[0], "Дней подряд в призах");
-  award("В огне", (p) => p.run[0], "Дней подряд с победами");
-  award("Хет-трик", (p) => p.daily, "Побед за день", 3);
-  award("Миллионеры", (p) => p.total, "Призовые, ₽", 1000000);
-  award("Вечно второй", (p) => p.second, "Вторые места");
-  award("Бронзовый барон", (p) => p.third, "Третьи места");
-  award("Ночной кошмар", (p) => p.night, "Победы с 22 до 6");
-  award("Ранняя пташка", (p) => p.morning, "Победы с 6 до 12");
-  award("Без выходных", (p) => p.regular, "Месяцы с победами", 12);
-  award("Прорыв года", (p) => p.rise, "Прирост за месяц, ₽");
-  award("Специалист", (p) => p.favorite?.[0] || 0, "Побед в одном турнире");
-  award("Герой года", (p) => p.heroes, "Герой дня");
   const sweep = group(
     all.filter((r) => r.place >= 1 && r.place <= 3),
     (r) => r.tournamentId
@@ -301,7 +279,7 @@ function build(source) {
     milestones,
     through: all.at(-1).dateLabel,
     players,
-    awards,
+    awards: [], // Older cached story clients still read this array.
     sweep,
     total: sum(paid),
     paid: paid.length,

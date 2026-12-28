@@ -79,16 +79,20 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
         window.pokerSocialRequest = async (endpoint, { action }) => {
           if (action === "year-activity")
             return {
-              journey: { first: Date.UTC(2026, 1, 1), days: 330 },
+              // A cached response from the previous API must not imply club membership.
+              journey: { first: Date.UTC(2026, 11, 12), days: 17 },
               friends: 12,
-              xp: 145,
-              deal: { count: 31, ticket: 150, bonus: 100 },
+              xp: 3840, // A legacy response must not restore the retired XP slide.
+              deal: window.spinStats || { count: 307, ticket: 5200, bonus: 1250 },
               raffle: { wins: 3, amount: 3000 },
             };
           if (action === "year-achievements")
             return {
               ...window.yearIdentity,
-              items: [{ title: "Чемпион месяца" }],
+              items: [
+                { id: "month", title: "Чемпион месяца" },
+                { id: "year26-legacy", title: "Терминатор · 2026" },
+              ],
             };
           if (endpoint !== "player-hall") throw Error("endpoint");
           if (action === "year-claim") claimed = true;
@@ -148,21 +152,13 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
       }
     });
     await shot("home");
-    const icons = await page.evaluate(async () =>
-      Promise.all(
-        Array.from({ length: 14 }, async (_, i) => {
-          const img = new Image();
-          img.src = window.pokerYear26Cup(i);
-          await img.decode();
-          return img.src;
-        })
-      )
-    );
-    assert.equal(new Set(icons).size, 14);
+    assert.equal(await page.locator("[data-y=awards],[data-year26=awards]").count(), 0);
+    assert.deepEqual(data.awards, []);
     await click("mine");
     await page.waitForSelector("[data-y=next]");
     const totalSlides = await page.locator(".yr-track i").count();
-    let visited = 0,
+    let spinSlides = 0,
+      visited = 0,
       pairs = 0,
       busy = 0;
     const player = data.players.find((p) => p.id === "покерманки");
@@ -172,6 +168,28 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
       i++
     ) {
       visited++;
+      const caption = await page.locator(".yr-caption").textContent();
+      assert.doesNotMatch(caption, /Премия клуба|Терминатор|Миллионеры|Твоя витрина сегодня|Достижения за всё время/i);
+      assert.doesNotMatch(caption, /Другие игры|XP|В клубе с |С первой записи в профиле/i);
+      if (caption.includes("В «Крутке дня» выиграно")) {
+        spinSlides++;
+        const readable = caption.replace(/\s/g, " ");
+        assert.equal((await page.locator(".yr-caption h2").textContent()).replace(/\s/g, " "), "6 450 ₽");
+        assert.ok(readable.includes("5 200 ₽ на билеты и 1 250 ₽ бонусами"));
+        assert.ok(readable.includes("307 круток за всё время"));
+        await shot("spins");
+      }
+      if (i === 1) {
+        const {date, amount} = player.firstPrizeDay;
+        const [day, month] = date.split(".").map(Number);
+        const firstDate = new Date(Date.UTC(2026, month - 1, day)).toLocaleDateString(
+          "ru-RU", { day: "numeric", month: "long", timeZone: "UTC" }
+        );
+        assert.ok(caption.includes("Первый день в призах"));
+        assert.equal(await page.locator(".yr-caption h2").textContent(), firstDate);
+        assert.ok(caption.includes(amount.toLocaleString("ru-RU") + " ₽"));
+        await shot("first-prize");
+      }
       assert.notEqual(
         await page.locator(".yr-caption small").textContent(),
         "Лучшее место в сезоне"
@@ -265,6 +283,7 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
         await shot("streak");
       await click("next");
     }
+    assert.equal(spinSlides, 1);
     assert.equal(pairs, 1);
     assert.equal(busy, 1);
     assert.equal(visited + 1, totalSlides);
@@ -273,50 +292,27 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
       totalSlides + " / " + totalSlides
     );
     await shot("final");
-    await page.getByText("Мои награды").waitFor();
+    await page.getByText("Моя витрина", { exact: true }).waitFor();
+    assert.doesNotMatch(await page.locator("main").textContent(), /Премия клуба|Терминатор|Миллионеры|Все номинации/);
     const download = page.waitForEvent("download");
     await click("share");
     const downloaded = await download;
     assert(downloaded.suggestedFilename().endsWith(".png"));
     if (process.env.YEAR_SHOTS)
       await downloaded.saveAs(process.env.YEAR_SHOTS + "/shared-card.png");
-    await click("awards");
-    await page
-      .locator("section img")
-      .first()
-      .evaluate((img) => img.decode());
-    await shot("awards");
-    await page.setViewportSize({ width: 320, height: 680 });
-    const plates = page.locator(".yr-plaque");
-    assert.equal(await plates.count(), 14);
-    await plates.nth(5).scrollIntoViewIfNeeded();
-    await plates
-      .nth(5)
-      .locator("img")
-      .evaluate((img) => img.decode());
-    await shot("narrow");
-    assert(
-      await page
-        .locator(".yr-winner")
-        .evaluateAll((rows) =>
-          rows.every((r) => r.scrollWidth <= r.clientWidth + 1)
-        )
-    );
-    await page.setViewportSize({ width: 375, height: 760 });
-    assert.equal(
-      await page.locator("[data-y=annual],[data-y=ballot]").count(),
-      0
-    );
     await click("shelf");
+    await page.setViewportSize({ width: 320, height: 680 });
     await click("claim");
     await click("frame");
+    await page.getByText("Снять рамку 2026").waitFor();
+    assert.doesNotMatch(await page.locator("main").textContent(), /Терминатор|Миллионеры|Премия клуба|Все номинации|Кубок/);
+    assert.equal(await page.locator(".yr-earned .yr-winner").count(), 1);
     await shot("collection");
     await click("unframe");
     await page.getByText("Мои сезоны").waitFor();
-    await click("awards");
-    assert.equal(await page.locator("section").count(), data.awards.length);
-    await click("back");
+    await page.setViewportSize({ width: 375, height: 760 });
     await click("stats");
+    await page.getByText("Чемпионы сезонов").waitFor();
     await shot("stats");
     await page.locator(".yr-chart").scrollIntoViewIfNeeded();
     await shot("chart");
@@ -344,24 +340,44 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
       i < 30 && (await page.locator("[data-y=next]").count());
       i++
     ) {
+      if ((await page.locator(".yr-caption small").textContent()).includes("Крутке дня"))
+        await shot("spins-narrow");
       story += await page.locator("main").textContent();
       await click("next");
     }
     for (const text of [
-      "Чемпион месяца",
-      "Раздача дня",
+      "В «Крутке дня» выиграно",
       "Друзья",
       "Розыгрыши",
-      "145 XP",
-      "330",
     ])
       assert(story.includes(text), text);
+    assert.doesNotMatch(story, /Твоя витрина сегодня|Чемпион месяца/i);
+    assert.doesNotMatch(story, /Другие игры|XP|В клубе с |12\.12\.2026|С первой записи|Первый день в призах/i);
+    await page.evaluate(() => {
+      const proto = CanvasRenderingContext2D.prototype;
+      const draw = proto.fillText;
+      window.cardLabels = [];
+      proto.fillText = function (text, ...args) {
+        if (this.canvas.width === 1080 && this.canvas.height === 1350)
+          window.cardLabels.push(text);
+        return draw.call(this, text, ...args);
+      };
+      window.restoreCardLabels = () => { proto.fillText = draw; };
+    });
     const png = page.waitForEvent("download");
     await click("share");
-    await png;
+    const card = await png;
+    const labels = await page.evaluate(() => {
+      window.restoreCardLabels();
+      return window.cardLabels.join(" ");
+    });
+    assert.match(labels, /Крутка дня/);
+    assert.doesNotMatch(labels, /Другие игры|XP/i);
+    if (process.env.YEAR_SHOTS)
+      await card.saveAs(process.env.YEAR_SHOTS + "/activity-card.png");
     await click("close");
-    await page.locator('[data-year26="awards"]').click();
-    await page.waitForSelector(".yr-plaque");
+    await page.locator('[data-year26="stats"]').click();
+    await page.waitForSelector(".yr-chart");
     await click("close");
     await page.evaluate(() => {
       window.nick = "Кулер";
@@ -387,6 +403,7 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
     await click("close");
     await page.locator('[data-year26="shelf"]').click();
     await page.waitForSelector('[data-y="mine"]');
+    assert.ok((await page.locator("main details summary").allTextContents()).includes("Чемпион месяца"));
     assert.equal(
       await page.locator("main > h2").first().textContent(),
       "Coo1er91"
@@ -410,6 +427,29 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
     );
     assert.equal(await page.locator(".yr-caption h2").textContent(), "Гость");
     await click("back");
+    for (const [stats, value, detail] of [
+      [{ count: 1, ticket: 150, bonus: 0 }, "150 ₽", "На билеты1 крутка за всё время"],
+      [{ count: 3, ticket: 0, bonus: 50 }, "50 ₽", "Бонусами3 крутки за всё время"],
+      [{ count: 11, ticket: 0, bonus: 0 }, "11 круток", "Пока без выигрышей"],
+      [{ count: 21 }, "21 крутка", "Сумма выигрыша пока недоступна"],
+      [{ count: 0 }, null, null],
+    ]) {
+      await page.evaluate((stats) => { window.spinStats = stats; }, stats);
+      await click("mine");
+      await page.waitForSelector(".cover");
+      await click("next"); // Garage
+      await click("next");
+      if (stats.count) {
+        assert.equal(await page.locator(".yr-caption h2").textContent(), value);
+        assert.equal(await page.locator(".yr-caption p").textContent(), detail);
+      } else {
+        assert.match(await page.locator(".yr-caption small").textContent(), /Розыгрыши/);
+      }
+      await click("back");
+      await click("back");
+      await click("back");
+    }
+    await page.evaluate(() => { delete window.spinStats; });
     await page.evaluate(() => {
       window.loadCurrentProfileUserInfo = async () => null;
     });

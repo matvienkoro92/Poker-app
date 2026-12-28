@@ -42,26 +42,14 @@ test("Collect once, retain previous frame and portrait", async () => {
   const run = (a) =>
     year.gifts(ctx(a), db, async () => ({ bound: true, nick: "ПокерМанки" }));
   const result = await run("claim");
-  assert(result.owned.includes("Терминатор"));
+  assert.deepEqual(result.owned, ["Участник 2026"]);
   assert.deepEqual((await run("claim")).owned, result.owned);
   assert.equal((await run("gifts")).available, false);
   assert.equal((await run("frame")).frame, true);
   assert.equal((await run("unframe")).frame, false);
   assert.deepEqual(JSON.parse(saved), { frame: "ice", portrait: "avatar" });
 });
-const { activity, timeline } = require("../lib/year-activity-2026");
-test("First recorded date uses inclusive Moscow days", () => {
-  const first = Date.parse("2026-03-01T20:59:59Z"),
-    now = first + 1000;
-  assert.deepEqual(
-    timeline(
-      [null, first / 1000, String(now), new Date(now).toISOString()],
-      now
-    ),
-    { first, days: 2 }
-  );
-  assert.equal(timeline([0, null, now + 1], now), null);
-});
+const { activity } = require("../lib/year-activity-2026");
 test("Activity reads only session identities and skips stale hand totals", async () => {
   const a = await activity(
     {
@@ -71,13 +59,10 @@ test("Activity reads only session identities and skips stale hand totals", async
     },
     async (commands) => {
       assert(!JSON.stringify(commands).includes("ID999999"));
+      assert.equal(commands.length, 4);
+      assert.doesNotMatch(JSON.stringify(commands), /first_seen|login_at|linked_at|bound_at/);
       return [
-        [],
-        [],
-        [],
-        [],
         3,
-        "120",
         ["1", 1, 5000, 2, 10000],
         12,
         ["1", 11, 80, 40],
@@ -86,15 +71,25 @@ test("Activity reads only session identities and skips stale hand totals", async
   );
   assert.deepEqual(a.raffle, { wins: 3, amount: 150 });
   assert.deepEqual(a.deal, { count: 12 });
-  assert.equal(a.xp, 120);
+  assert.equal(a.friends, 3);
+  assert.ok(!("xp" in a));
+  assert.ok(!("journey" in a));
+});
+test("Retired nominations are omitted from legacy claims and hall trophies", async () => {
+  const legacy = ["Участник 2026", "Терминатор", "Миллионеры"];
+  const result = await year.gifts(
+    ctx("gifts"),
+    async () => [JSON.stringify(legacy), null],
+    async () => ({ bound: true, nick: "ПокерМанки" })
+  );
+  assert.equal(result.available, false);
+  assert.deepEqual(result.owned, ["Участник 2026"]);
+  assert.deepEqual(year.trophies(legacy).map((t) => t.id), ["year26-participant"]);
+  assert.deepEqual(year.trophies([]), []);
 });
 test("Archive eligibility preview has no writes", async () => {
   const profile = { bound: true, nick: "ПокерМанки" };
-  assert.deepEqual(year.prizes(profile), [
-    "Участник 2026",
-    "Терминатор",
-    "Миллионеры",
-  ]);
+  assert.deepEqual(year.prizes(profile), ["Участник 2026"]);
   const result = await year.gifts(
     ctx("gifts"),
     async (cmds) => {
@@ -132,6 +127,20 @@ function result(day, time, nick, place, reward) {
     reward,
   };
 }
+test("First prize day groups paid results by tournament date and player, never profile age", () => {
+  const { players } = buildYear([
+    result("17", "22:30", "Waaar", 1, 120),
+    result("02", "18:00", "Waaar", 7, 0),
+    result("03", "19:00", "Bravo", 3, 10),
+    result("04", "22:30", "Waaarr", 2, 20.25),
+    result("04", "17:00", "Waaar", 3, 50.10),
+    result("05", "17:00", "Charlie", 8, 0),
+  ]);
+  assert.deepEqual(players.find(p => p.id === "waaar").firstPrizeDay, {
+    date: "04.05.2026", amount: 70.35,
+  });
+  assert.ok(players.filter(p => p.id !== "waaar").every(p => !p.firstPrizeDay));
+});
 test("Rival counts unique top pairs, ignores missing and ambiguous places and merges aliases", () => {
   const results = [];
   function pair(day, a, b) {
