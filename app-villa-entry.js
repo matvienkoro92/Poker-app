@@ -109,8 +109,19 @@
    return dialog.returnValue;
   }
   async function run(){
-   const {pending,accountId,cups,honors=[],weeklyAwards=[]}=await request({action:'prizes-entry'});
+   const {pending,accountId,cups,honors=[],weeklyAwards=[],yearPending}=await request({action:'prizes-entry'});
    if(!valid())return;
+   if(yearPending&&accountId&&window.pokerOpenYear2026){
+    if(blocked()){again=true;return}
+    const grant=await request({action:'year-start',accountId}).catch(()=>null);
+    if(!valid())return;
+    if(blocked()){again=true;return}
+    if(grant?.granted){
+     const recap=window.pokerOpenYear2026(accountId);
+     if(recap?.open)await waitForClose(recap);
+     if(!valid())return;
+    }
+   }
    const firstCup=cups?.wins?.[0]||cups?.history?.[0];
    // Fetch the first artwork alongside the scene module and earlier awards.
    function warmCup(item){

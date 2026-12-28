@@ -689,7 +689,7 @@
         .catch(() => null),
       loadPersonal(shelf),
     ]);
-    if (version !== token) return;
+    if (version !== token || !dialog.open) return;
     if (!info?.ok && !details.badges && !details.showcase && !details.activity)
       return render(
         "mine",
@@ -907,6 +907,8 @@
         : "До встречи за столом!"
     );
     story();
+    displayPending = true;
+    confirmDisplay();
   }
   function aces() {
     return '<div class="yr-aces" aria-hidden="true"></div>';
@@ -1350,6 +1352,26 @@
     };
     if (Object.hasOwn(actions, action)) actions[action]();
   }
+  let entryAccount, displayPending = false;
+  function confirmDisplay() {
+    if (!displayPending || !dialog?.open || page !== "story" || document.hidden) return;
+    displayPending = false;
+    const accountId = entryAccount;
+    const session = version;
+    yearRequest("seen", { accountId }).catch(() => {
+      if (version === session && dialog.open)
+        yearRequest("seen", { accountId }).catch(() => {});
+    });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) confirmDisplay();
+  });
+  window.pokerOpenYear2026 = (accountId) => {
+    if (dialog?.open) return;
+    entryAccount = accountId;
+    open(null);
+    return dialog;
+  };
   window.addEventListener("poker-auth-changed", () => dialog?.close());
   async function open(entry) {
     opener = entry;
@@ -1364,6 +1386,8 @@
       };
       dialog.onclose = () => {
         version++;
+        entryAccount = undefined;
+        displayPending = false;
         stop();
         dialog.replaceChildren();
         personal = {};
@@ -1395,7 +1419,7 @@
         });
         if (!response.ok) throw Error();
         const result = await response.json();
-        if (token !== version) return;
+        if (token !== version || !dialog.open) return;
         players = new Map(result.players.map((p) => [p.id, p]));
         data = result;
       } catch {
@@ -1407,7 +1431,7 @@
         return;
       }
     }
-    act(entry.dataset.year26);
+    act(entry?.dataset.year26 || "mine");
   }
   document.addEventListener("click", (e) => {
     const entry = e.target.closest("[data-year26]");
