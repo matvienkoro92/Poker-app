@@ -1209,7 +1209,7 @@
     }));
   }
 
-  function clubWinsDayTabsHtml() {
+  function clubWinsDayTabsHtml(summary) {
     if (newsModalMode !== "club" || clubNewsTab !== "wins") return "";
     var keys = winCalendar();
     var index = Math.max(0, keys.indexOf(clubWinsDayTab));
@@ -1219,7 +1219,7 @@
       '<div><button type="button" aria-label="Предыдущий день" data-club-wins-day="' + (keys[index+1] || "") + '"' + (!keys[index+1] ? ' disabled' : '') + '>‹</button>' +
       '<button type="button" aria-label="Последний день" data-club-wins-day="latest">' + esc(label) + '</button>' +
       '<button type="button" aria-label="Следующий день" data-club-wins-day="' + (index > 1 ? keys[index-1] : 'latest') + '"' + (!index ? ' disabled' : '') + '>›</button></div>' +
-      '<button type="button" aria-pressed="' + (clubWinsDayTab === "heroes") + '" data-club-wins-day="heroes">Герои ' + esc(clubHeroMonthLabel()) + ' <b>›</b></button></div>';
+      (summary ? '<span>' + summary + '</span>' : '') + '</div>';
   }
 
   function clubCashCardsHtml(value) {
@@ -2841,9 +2841,10 @@
         if (dayTotal > 0) dayTotalHtml = ' · <strong>' + esc(dayTotal.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽") + '</strong>';
       }
       return '<section class="home-friend-news-modal__day-group">' +
-        (newsModalMode === "club" && groupIndex === 0 ? clubWinsDayTabsHtml() : "") +
-        '<div class="home-friend-news-modal__date"><span>' + (ranked ? '<small>' + count + ' ' + countWord + '</small>' :
-          esc(eventDateLabel(group.at, true)) + ' <small>(' + count + ' ' + countWord + ')</small>') + dayTotalHtml + '</span></div>' +
+        (ranked && groupIndex === 0 ? clubWinsDayTabsHtml(count + ' ' + countWord + dayTotalHtml) :
+          (groupIndex === 0 ? clubWinsDayTabsHtml() : "") +
+          '<div class="home-friend-news-modal__date"><span>' + esc(eventDateLabel(group.at, true)) +
+          ' <small>(' + count + ' ' + countWord + ')</small>' + dayTotalHtml + '</span></div>') +
         '<div class="home-friend-news-modal__day-events">' +
           dayEventsHtml +
         "</div>" +
@@ -3059,6 +3060,10 @@
     }
     children(list, template.content);
     list.__newsMarkup = html;
+    var summary = list.querySelector(".awards-nav > span");
+    if (summary && summary.clientWidth && summary.scrollWidth > summary.clientWidth) {
+      summary.style.fontSize = (3.3 * summary.clientWidth / summary.scrollWidth - 0.05) + "cqw";
+    }
     if (typeof window.pokerHydrateGarageNews === "function") window.pokerHydrateGarageNews(list);
   }
 
@@ -3084,7 +3089,8 @@
           (dayHeroPushEnabled === true ? ' checked' : '') + (dayHeroPushBusy || dayHeroPushEnabled === null ? ' disabled' : '') + '></label>' +
           '<button type="button" class="awards-copy" data-copy-wins-link aria-label="Скопировать ссылку на победы" title="Скопировать ссылку">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg></button>' +
-          '</div></aside>' + (dayHeroPushError ? '<small role="status">' + esc(dayHeroPushError) + '</small>' : '')
+          '</div>' +
+          '<button type="button" class="awards-heroes" aria-pressed="' + (clubWinsDayTab === "heroes") + '" data-club-wins-day="heroes">Герои ' + esc(clubHeroMonthLabel()) + ' <b>›</b></button>' + '</aside>' + (dayHeroPushError ? '<small role="status">' + esc(dayHeroPushError) + '</small>' : '')
       : "";
     var hasRealRows = Array.isArray(rows) && rows.some(function (row) { return row && row.id !== "empty"; });
     var activeClubLoading = newsModalMode === "club" &&
