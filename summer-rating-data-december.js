@@ -6129,6 +6129,278 @@ var SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE = {
     }
   ]
 ,
+  "26.12.2026": [
+    {
+      "time": "00:00",
+      "name": "Super KO 2/3 120K",
+      "blue": true,
+      "buyin": 1500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Em13!!",
+          "place": 1,
+          "reward": 37401,
+          "points": 135
+        },
+        {
+          "nick": "Бардюр",
+          "place": 10,
+          "reward": 2606,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "10:00",
+      "name": "OK🎰",
+      "blue": false,
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "CD_u_Dymau",
+          "place": 1,
+          "reward": 6828.29,
+          "points": 135
+        },
+        {
+          "nick": "time2bass",
+          "place": 4,
+          "reward": 1095.62,
+          "points": 70
+        },
+        {
+          "nick": "LuckyBoom",
+          "place": 3,
+          "reward": 635,
+          "points": 90
+        },
+        {
+          "nick": "😈777😈",
+          "place": 9,
+          "reward": 445,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "11:00",
+      "name": "Black Magic 50K",
+      "blue": true,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Freedom",
+          "place": 1,
+          "reward": 18212,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "13:00",
+      "name": "Турбина 300с ПКО 2/3",
+      "blue": false,
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "карась",
+          "place": 1,
+          "reward": 7364.7,
+          "points": 135
+        },
+        {
+          "nick": "RS888",
+          "place": 2,
+          "reward": 3944.68,
+          "points": 110
+        },
+        {
+          "nick": "Zeus",
+          "place": 4,
+          "reward": 2036.25,
+          "points": 70
+        },
+        {
+          "nick": "Даунстрик",
+          "place": 8,
+          "reward": 252.5,
+          "points": 30
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Потяни 21",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "карась",
+          "place": 1,
+          "reward": 13500,
+          "points": 135
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Фаст-Трек",
+      "blue": false,
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "CD_u_Dymau",
+          "place": 1,
+          "reward": 54978.45,
+          "points": 135
+        },
+        {
+          "nick": "AgroMonkey",
+          "place": 2,
+          "reward": 22106.55,
+          "points": 110
+        },
+        {
+          "nick": "😈777😈",
+          "place": 9,
+          "reward": 8737.29,
+          "points": 0
+        },
+        {
+          "nick": "Coo1er91",
+          "place": 6,
+          "reward": 2796.87,
+          "points": 50
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 15,
+          "reward": 912.5,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "19:00",
+      "name": "Киргуду 500K",
+      "blue": true,
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "PapaRabotaet",
+          "place": 2,
+          "reward": 87306,
+          "points": 110
+        },
+        {
+          "nick": "Waaarr",
+          "place": 3,
+          "reward": 31643,
+          "points": 90
+        },
+        {
+          "nick": "Hazzzzz",
+          "place": 7,
+          "reward": 10795,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "😈777😈",
+          "place": 1,
+          "reward": 25760,
+          "points": 135
+        },
+        {
+          "nick": "Coo1er91",
+          "place": 4,
+          "reward": 5280,
+          "points": 70
+        },
+        {
+          "nick": "Odna.pluha",
+          "place": 5,
+          "reward": 290,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "Rematch KO 220K",
+      "blue": true,
+      "buyin": 1000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Em13!!",
+          "place": 3,
+          "reward": 11083,
+          "points": 90
+        },
+        {
+          "nick": "SerebrennayaN",
+          "place": 16,
+          "reward": 1657.9999999999998,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Ksuha🐉",
+          "place": 1,
+          "reward": 14371.48,
+          "points": 135
+        },
+        {
+          "nick": "🦈Shark-Eyed🦈",
+          "place": 2,
+          "reward": 5026.22,
+          "points": 110
+        },
+        {
+          "nick": "Luck_is_Suck",
+          "place": 4,
+          "reward": 4252.9,
+          "points": 70
+        },
+        {
+          "nick": "Аспирин",
+          "place": 6,
+          "reward": 2260.62,
+          "points": 50
+        },
+        {
+          "nick": "Nikolay54rus",
+          "place": 5,
+          "reward": 1574.14,
+          "points": 60
+        }
+      ]
+    }
+  ],
   "27.12.2026": [
     {
       "time": "10:00",
@@ -6382,6 +6654,21 @@ var SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE = {
           "place": 2,
           "reward": 3554.9,
           "points": 110
+        }
+      ]
+    },
+    {
+      "time": "08:00",
+      "name": "Fresh Bounty 20K",
+      "blue": true,
+      "buyin": 200,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Бардюр",
+          "place": 1,
+          "reward": 16797,
+          "points": 135
         }
       ]
     }

@@ -580,6 +580,17 @@ async function parseOcrFile(file) {
   if (!blue && date === "23.12.2026" && time === "08:00" && buyin === 200 && /^Турбина/i.test(title)) {
     title = "Турбина 200с ПКО 2/3";
   }
+  if (date === "26.12.2026") {
+    if (!blue && time === "13:00" && buyin === 300 && /^Турбина/i.test(title)) title = "Турбина 300с ПКО 2/3";
+    if (blue && time === "19:00" && /500[KК].*Киргуду/i.test(title)) {
+      title = "Киргуду 500K";
+      buyin = 1000;
+    }
+    if (blue && time === "21:00" && /220[KК].*Rematch KO/i.test(title)) {
+      title = "Rematch KO 220K";
+      buyin = 1000;
+    }
+  }
   if (date === "27.12.2026") {
     if (blue && time === "18:00" && /2[.,]7M.*Ирония Суд/i.test(title)) {
       title = "Ирония судьбы 2,7M";
@@ -949,6 +960,14 @@ async function parseOcrFile(file) {
     if (!blue && date === "23.12.2026" && title === "Турбина 500с ПКО 2/3"
         && ((time === "15:00" && playerId === "225858") || (time === "22:00" && playerId === "120005"))) {
       place = 9;
+      needsPlaceCheck = false;
+    }
+    if (date === "26.12.2026" && !blue && time === "18:00" && title === "Фаст-Трек" && playerId === "225858") {
+      place = 9;
+      needsPlaceCheck = false;
+    }
+    if (date === "26.12.2026" && blue && title === "Киргуду 500K" && playerId === "2212719") {
+      place = 7;
       needsPlaceCheck = false;
     }
     // Gold trophy often has no OCR text, but when the list starts from first place this is safe.

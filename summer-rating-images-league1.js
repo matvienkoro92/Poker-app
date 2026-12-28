@@ -1859,6 +1859,16 @@ var SUMMER_RATING_IMAGES_LEAGUE1 = {
     "rating-compressed-preview/rating-25-12-2026-league1-super-pyatihatka-21h.jpg"
   ]
 ,
+  "26.12.2026": [
+    "rating-compressed-preview/rating-26-12-2026-league1-super-ko-2-3-120k-00h.jpg",
+    "rating-compressed-preview/rating-26-12-2026-league1-black-magic-50k-11h.jpg",
+    "rating-compressed-preview/rating-26-12-2026-league1-potyani-21-18h.jpg",
+    "rating-compressed-preview/rating-26-12-2026-league1-fast-trek-18h.jpg",
+    "rating-compressed-preview/rating-26-12-2026-league1-kirgudu-500k-19h.jpg",
+    "rating-compressed-preview/rating-26-12-2026-league1-super-pyatihatka-21h.jpg",
+    "rating-compressed-preview/rating-26-12-2026-league1-rematch-ko-220k-21h.jpg",
+    "rating-compressed-preview/rating-26-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
+  ],
   "27.12.2026": [
     "rating-compressed-preview/rating-27-12-2026-league1-dv-turbo-40k-10h.jpg",
     "rating-compressed-preview/rating-27-12-2026-league1-black-magic-50k-11h.jpg",
