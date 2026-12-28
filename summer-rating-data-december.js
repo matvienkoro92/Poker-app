@@ -6128,4 +6128,262 @@ var SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE = {
       ]
     }
   ]
+,
+  "27.12.2026": [
+    {
+      "time": "10:00",
+      "name": "DV Turbo 40K",
+      "blue": true,
+      "buyin": 1300,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Olegan393",
+          "place": 6,
+          "reward": 2977,
+          "points": 50
+        },
+        {
+          "nick": "Em13!!",
+          "place": 8,
+          "reward": 1746,
+          "points": 30
+        }
+      ]
+    },
+    {
+      "time": "11:00",
+      "name": "Black Magic 50K",
+      "blue": true,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Olegan393",
+          "place": 3,
+          "reward": 3029,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "12:00",
+      "name": "DV Rebuy",
+      "blue": false,
+      "buyin": 800,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaar",
+          "place": 3,
+          "reward": 3000,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "13:00",
+      "name": "Турбина 300с ПКО 2/3",
+      "blue": false,
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Ksuha🐉",
+          "place": 1,
+          "reward": 9370,
+          "points": 135
+        },
+        {
+          "nick": "🦈Shark-Eyed🦈",
+          "place": 3,
+          "reward": 368.75,
+          "points": 90
+        }
+      ]
+    },
+    {
+      "time": "15:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "🦈Shark-Eyed🦈",
+          "place": 4,
+          "reward": 1661.43,
+          "points": 70
+        },
+        {
+          "nick": "kream89",
+          "place": 5,
+          "reward": 1447.88,
+          "points": 60
+        },
+        {
+          "nick": "RS888",
+          "place": 7,
+          "reward": 97.91,
+          "points": 40
+        }
+      ]
+    },
+    {
+      "time": "17:00",
+      "name": "МОК🎰",
+      "blue": false,
+      "buyin": 300,
+      "league": 2,
+      "players": [
+        {
+          "nick": "Baldendi",
+          "place": 3,
+          "reward": 2765,
+          "points": 90
+        },
+        {
+          "nick": "CD_u_Dymau",
+          "place": 5,
+          "reward": 510,
+          "points": 60
+        },
+        {
+          "nick": "🦈Shark-Eyed🦈",
+          "place": 6,
+          "reward": 290,
+          "points": 50
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Двоечка и спать",
+      "blue": false,
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "FishKopcheny",
+          "place": 1,
+          "reward": 119628.92,
+          "points": 135
+        },
+        {
+          "nick": "Neo777",
+          "place": 3,
+          "reward": 25975,
+          "points": 90
+        },
+        {
+          "nick": "Monfokon",
+          "place": 6,
+          "reward": 17750,
+          "points": 50
+        },
+        {
+          "nick": "Zeus",
+          "place": 4,
+          "reward": 17250,
+          "points": 70
+        },
+        {
+          "nick": "Виктор",
+          "place": 5,
+          "reward": 15370.31,
+          "points": 60
+        }
+      ]
+    },
+    {
+      "time": "18:00",
+      "name": "Ирония судьбы 2,7M",
+      "blue": true,
+      "buyin": 2000,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaarr",
+          "place": 3,
+          "reward": 229308,
+          "points": 90
+        },
+        {
+          "nick": "Rimlan",
+          "place": 37,
+          "reward": 294,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "СУПЕР ПЯТИХАТКА",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Waaar",
+          "place": 1,
+          "reward": 37560,
+          "points": 135
+        },
+        {
+          "nick": "🦈Shark-Eyed🦈",
+          "place": 4,
+          "reward": 550,
+          "points": 70
+        }
+      ]
+    },
+    {
+      "time": "21:00",
+      "name": "BLACKOUT 220K",
+      "blue": true,
+      "buyin": 1100,
+      "league": 1,
+      "players": [
+        {
+          "nick": "outsider",
+          "place": 5,
+          "reward": 9973,
+          "points": 60
+        },
+        {
+          "nick": "Бардюр",
+          "place": 35,
+          "reward": 350,
+          "points": 0
+        },
+        {
+          "nick": "Em13!!",
+          "place": 20,
+          "reward": 91,
+          "points": 0
+        }
+      ]
+    },
+    {
+      "time": "22:00",
+      "name": "Турбина 500с ПКО 2/3",
+      "blue": false,
+      "buyin": 500,
+      "league": 1,
+      "players": [
+        {
+          "nick": "Coo1er91",
+          "place": 1,
+          "reward": 20628.63,
+          "points": 135
+        },
+        {
+          "nick": "ПокерМанки",
+          "place": 2,
+          "reward": 3554.9,
+          "points": 110
+        }
+      ]
+    }
+  ]
 };

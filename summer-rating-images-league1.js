@@ -1858,4 +1858,16 @@ var SUMMER_RATING_IMAGES_LEAGUE1 = {
     "rating-compressed-preview/rating-25-12-2026-league1-afonya-500k-19h.jpg",
     "rating-compressed-preview/rating-25-12-2026-league1-super-pyatihatka-21h.jpg"
   ]
+,
+  "27.12.2026": [
+    "rating-compressed-preview/rating-27-12-2026-league1-dv-turbo-40k-10h.jpg",
+    "rating-compressed-preview/rating-27-12-2026-league1-black-magic-50k-11h.jpg",
+    "rating-compressed-preview/rating-27-12-2026-league1-dv-rebuy-12h.jpg",
+    "rating-compressed-preview/rating-27-12-2026-league1-turbina-500s-pko-2-3-15h.jpg",
+    "rating-compressed-preview/rating-27-12-2026-league1-dvoechka-i-spat-18h.jpg",
+    "rating-compressed-preview/rating-27-12-2026-league1-ironiya-sudby-2-7m-18h.jpg",
+    "rating-compressed-preview/rating-27-12-2026-league1-super-pyatihatka-21h.jpg",
+    "rating-compressed-preview/rating-27-12-2026-league1-blackout-220k-21h.jpg",
+    "rating-compressed-preview/rating-27-12-2026-league1-turbina-500s-pko-2-3-22h.jpg"
+  ]
 };
