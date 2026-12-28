@@ -78,3 +78,36 @@ jobs:
             echo "deploy-hook returned HTTP $code"
             exit 1
           fi
+
+  day-hero:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Send day hero push when production ranking is live
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET is required for day hero notifications"
+            exit 1
+          fi
+          base=https://two-aces.ru
+          deadline=$((SECONDS + 1200))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            commit=$(curl -fsS --max-time 10 "$base/app-release.json?deployWait=$GITHUB_SHA-$SECONDS" |
+              jq -r '.commit // empty' || true)
+            if [ "$commit" = "$GITHUB_SHA" ]; then
+              code=$(curl -sS --max-time 310 -o "$RUNNER_TEMP/day-hero.json" -w '%{http_code}' \
+                -X POST "$base/api/day-hero-after-deploy" \
+                -H "X-Cron-Secret: $CRON_SECRET" -H "X-Deploy-Commit: $GITHUB_SHA")
+              case "$code" in
+                200) cat "$RUNNER_TEMP/day-hero.json"; exit 0 ;;
+                404|409) ;;
+                *) echo "::error::Day hero endpoint returned HTTP $code"; exit 1 ;;
+              esac
+            fi
+            sleep 10
+          done
+          echo "::error::The deployed ranking did not become available in time"
+          exit 1

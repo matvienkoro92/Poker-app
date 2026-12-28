@@ -427,7 +427,7 @@ for (const gamePage of ['board-games-play.html', 'billiards-play.html', 'nards-t
     /^(?:https?:)?\/\//.test(asset) ? all : prefix + asset + '?release=' + releaseId + quote);
   fs.writeFileSync(file, html);
 }
-fs.writeFileSync(path.join(publicDir, 'app-release.json'), JSON.stringify({ releaseId, whatsNew: releaseWhatsNew }));
+fs.writeFileSync(path.join(publicDir, 'app-release.json'), JSON.stringify({ releaseId, whatsNew: releaseWhatsNew, commit: process.env.VERCEL_GIT_COMMIT_SHA || undefined }));
 const releaseWorker = path.join(publicDir, 'sw.js');
 fs.appendFileSync(releaseWorker, '\n// Release: ' + releaseId + '\n');
 fs.cpSync(path.join(root,'villa-collections'),path.join(publicDir,'villa-collections'),{recursive:true});

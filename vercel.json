@@ -113,6 +113,9 @@
     }
   ],
   "functions": {
+    "api/day-hero-after-deploy.js": {
+      "maxDuration": 300
+    },
     "api/pokerplus-payment-webhook.mjs": {
       "maxDuration": 60
     },

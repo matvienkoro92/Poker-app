@@ -180,22 +180,3 @@ fs.writeFileSync(path.join(root, "lib", "player-hall-tournament-results.json"), 
 // Authoritative history for shared friend results; daily aggregate rows have no tournamentId.
 fs.writeFileSync(path.join(root, "lib", "friend-tournament-results.json"), JSON.stringify(dated.filter((row) => row.tournamentId && Date.parse(isoLocal(latest) + "+03:00") - Date.parse(row.date + "+03:00") <= 60 * 86400000)));
 console.log("Generated club-news-data.js with", rows.length, "recent player results");
-
-async function notifyLatestDayHero() {
-  if (process.env.DAY_HERO_PUSH_SKIP === "1") return;
-  if (String(process.env.VERCEL_ENV || "").trim() !== "production" && process.env.DAY_HERO_PUSH_ALLOW_LOCAL !== "1") return;
-  const latestHero = latest && dayHeroes[latest];
-  if (!latestHero) return;
-  try {
-    const { notifyNewDayHero } = require("../lib/day-hero-notifications");
-    const correction = latest === "13.10.2026" && (disqualifications[latest] || []).length
-      ? { body: "AliPetuhov дисквалифицирован. Звание «Герой дня» передано " + latestHero.nick + ". Выигрыш 26 035 ₽." }
-      : {};
-    const result = await notifyNewDayHero(Object.assign({ date: latest }, latestHero), correction);
-    console.log("Day hero push:", { status: result.status || result.skipped || (result.duplicate ? "duplicate" : "unknown"), acceptedAccounts: Array.isArray(result.acceptedAccounts) ? result.acceptedAccounts.length : 0, acceptedDevices: result.acceptedDevices || 0, failedAccounts: Array.isArray(result.failedAccounts) ? result.failedAccounts.length : 0 });
-  } catch (error) {
-    console.error("Day hero push failed:", error && error.message ? error.message : error);
-  }
-}
-
-notifyLatestDayHero();
