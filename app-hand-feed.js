@@ -168,15 +168,7 @@
       panel.innerHTML = `<small>ТУРНИР №${h.competition || "31053"} · ${
         h.date
       } · ${h.time} МСК</small><h3>${h.stage}</h3>
-      <p>Одновременно играли за ${
-        h.tables === 1
-          ? "одним столом"
-          : h.tables === 2
-          ? "двумя столами"
-          : h.tables === 5
-          ? "пятью столами"
-          : "тремя столами"
-      }. Участников в раздачах — ${h.dealt}, за этим столом — ${
+      <p>Активных столов в записи — ${h.tables}. Участников в раздачах — ${h.dealt}, за этим столом — ${
         h.stacks.length
       }.</p>
       <p>Стадия восстановлена по времени раздач и составам столов. В экспорте нет отметок о баббле и призовой зоне.</p><button>К столу</button>`;
@@ -1077,7 +1069,8 @@
     );
     lines.push("Банк к розыгрышу — " + money(pot) + ".");
     if (h.commission != null) {
-      lines.push("Комиссия — " + money(h.commission) + ". Ещё " +
+      lines.push("Комиссия — " + money(h.commission) + ".");
+      if (h.fee > h.commission) lines.push("Ещё " +
         money(h.fee - h.commission) + " удержано без пояснения в записи.");
     } else if (h.fee) lines.push("Удержано " + money(h.fee) + ".");
     for (const { seat, amount } of awards)
