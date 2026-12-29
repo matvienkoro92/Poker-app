@@ -123,6 +123,46 @@ test('new room link buttons route internally and offer editing once that room is
  for(const action of ['support:supr','support:pp'])assert.match(keyboard.find(b=>b.callback_data===action).text,/Изменить/);
  assert.ok(keyboard.some(b=>b.callback_data==='support:xpoker'));
 });
+test('PDF and follow-up photo carry player identity without separate messages or duplicate delivery',async()=>{
+ const f=fixture();await f.setup();
+ const pdf=f.pm('',2);delete pdf.message.text;
+ Object.assign(pdf.message,{document:{file_id:'pdf'},caption:'📄 672530',caption_entities:[{type:'code',offset:3,length:6}]});
+ await f.handle(pdf);await f.handle(pdf);
+ const photo=f.pm('',3);delete photo.message.text;photo.message.photo=[{file_id:'photo'}];await f.handle(photo);
+ const copies=f.calls.filter(c=>c.method==='copyMessage').map(c=>c.body);
+ const header='👤 Лид\n🎮 Лид P21:123456\n✈️ @lead';
+ assert.equal(copies.length,2);
+ assert.equal(copies[0].caption,header+'\n\n📄 672530');
+ assert.equal(copies[1].caption,header);
+ assert.equal(copies[0].caption_entities[0].type,'bold');
+ const code=copies[0].caption_entities[1];
+ assert.equal(copies[0].caption.slice(code.offset,code.offset+code.length),'672530');
+ assert.equal(pdf.message.caption_entities[0].offset,3);
+ assert.ok(!f.calls.some(c=>c.method==='sendMessage'&&c.body.text===header));
+});
+test('long or rejected captions keep the original file and caption intact',async()=>{
+ for(const long of [true,false]){
+  const f=fixture();await f.setup();const pdf=f.pm();delete pdf.message.text;
+  pdf.message.document={file_id:'pdf'};pdf.message.caption=long?'я'.repeat(1024):'чек';
+  if(!long)f.fail('copyMessage',400,"Bad Request: can't parse entities",true);
+  await f.handle(pdf);await f.handle(pdf);
+  assert.equal(f.calls.filter(c=>c.method==='sendMessage'&&c.body.text.startsWith('👤')).length,1);
+  assert.equal(f.calls.filter(c=>c.method==='copyMessage'&&c.body.caption===undefined).length,1);
+ }
+});
+test('receipt references its link notice and legacy payment callbacks stay silent',async()=>{
+ const f=fixture();await f.setup();const pdf=f.pm('',43),user=pdf.message.from;
+ await f.mirrorBotMessage(LEAD,42,user,{paymentLink:{providerId:'prodamus',amount:200000,chargeAmount:218000}});
+ const notice=f.client.awaitingPayment.noticeMessageId;
+ delete pdf.message.text;pdf.message.document={file_id:'pdf'};pdf.message.reply_to_message={message_id:42};
+ await f.handle(pdf);
+ await f.mirrorBotMessage(LEAD,42,user,{reportedPayment:true,chargeAmount:218000});
+ const replies=f.calls.filter(c=>c.body.reply_parameters);
+ assert.equal(replies.length,1);
+ assert.equal(replies[0].method,'copyMessage');
+ assert.equal(replies[0].body.reply_parameters.message_id,notice);
+ assert.ok(!f.calls.some(c=>c.body.text?.includes('Игрок сообщил')));
+});
 test('lead gets one topic, messages/media copy to that topic and duplicate updates do not resend',async()=>{
  const f=fixture();await f.setup();assert.equal((await f.handle(f.pm('/start'))).handled,false);
  await f.handle(f.pm());await f.handle(f.pm());await f.handle(f.pm('Вопрос',2));

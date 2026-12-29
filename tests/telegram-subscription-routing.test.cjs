@@ -32,7 +32,7 @@ test('an active subscription prompt cannot swallow plain statistics commands',as
  const res={setHeader(){},status(value){this.code=value;return this;},json(body){this.body=body;return this;}};
  await module.exports(req,res);assert.equal(res.code,200);assert.deepEqual(calls,['player-statistics']);
 });
-test('private Start and Нарды use slash handlers, leaving support phrases intact',async()=>{
+test('private Start, Старт and Нарды use slash handlers, leaving support phrases intact',async()=>{
  const path=require.resolve('../lib/api-handlers/telegram-bot-webhook'),local=createRequire(path),module={exports:{}},calls=[];
  const mocks={
   '../cash-operation-guard':{handle:async()=>false},'../telegram-player-deposit':{handle:async()=>false},
@@ -47,10 +47,16 @@ test('private Start and Нарды use slash handlers, leaving support phrases i
   '../telegram-club-commands':{command:local('../telegram-club-commands').command,handle:async(u,token,action)=>{calls.push(action);return true;}}
  };
  vm.runInNewContext(fs.readFileSync(path,'utf8'),{module,require:id=>mocks[id]||local(id),process:{env:{TELEGRAM_BOT_WEBHOOK_SECRET:'fixture',TELEGRAM_BOT_TOKEN:'fixture'}},Buffer,console});
- for(const [text,type='private'] of [['Start'],['Нарды'],[' НАРДЫ '],['Start не работает'],['Нарды','group'],['Start','group']]){
+ for(const [text,type='private'] of [
+  ['Start'],['Старт'],['старт'],[' СТАРТ '],['Скачать'],['Нарды'],[' НАРДЫ '],
+  ['почему мне не пришёл депозит'],['депозит не пришёл'],['баланс неверный'],['как вступить?'],
+  ['Start не работает'],['Старт не работает'],['Нарды','group'],['Start','group'],['Старт','supergroup']
+ ]){
   const req={method:'POST',headers:{'x-telegram-bot-api-secret-token':'fixture'},body:{message:{text,message_id:7,from:{id:42},chat:{id:42,type}}}};
   const res={setHeader(){},status(value){this.code=value;return this;},json(){}};
   await module.exports(req,res);assert.equal(res.code,200);
  }
- assert.deepEqual(calls,['Привет','game:nards','game:nards','Start не работает','Нарды','Start']);
+ assert.deepEqual(calls,['Привет','pulse','pulse','pulse','download','game:nards','game:nards',
+  'почему мне не пришёл депозит','депозит не пришёл','баланс неверный','как вступить?',
+  'Start не работает','Старт не работает','Нарды','Start','Старт']);
 });

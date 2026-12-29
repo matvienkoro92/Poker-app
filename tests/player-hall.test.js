@@ -178,6 +178,23 @@ test('profile picker validates unlocked vehicles and retains unrelated equipment
  assert.deepEqual(saved,{...old,version:8,selectedTransport:'kart',villaKit:{vehicle:15,outfit:3}});
  assert.ok(H.profileVehicles(ent,81,true).some(o=>o.key==='bmw-e60'));
 });
+test('old nominations disappear from saved displays without losing earned achievements or participation',async()=>{
+ const legacy='year26-D0A2', regular='saved-club-achievement';
+ const saved={nick:'waaar',featured:[legacy,regular],items:[legacy,regular].map(id=>({id,kind:'achievements',title:id}))};
+ const hall=mock('lib/player-hall.js',{
+  './club-social':{memberProfile:async()=>({...profile,level:81}),redis:async cmds=>cmds.map(c=>{
+   if(c[0]==='GET'&&c[1]==='poker_app:player_hall:ID1')return JSON.stringify(saved);
+   if(c[0]==='HGET'&&c[1]==='poker_app:year:2026:claims')return JSON.stringify(['Участник 2026','Терминатор','Миллионеры']);
+   if(c[0]==='SMEMBERS')return [];
+   return null;
+  })},
+  './player-hall-tournament-results.json':[],'./profile-achievement-catalog.json':{waaar:stats},'./player-hall-seasons.json':{}
+ });
+ const view=await hall.read('ID1',false);
+ assert.deepEqual(Array.from(view.featured),[regular]);
+ const badges=await hall.yearAchievements('ID1');
+ assert.deepEqual(Array.from(badges.items,i=>i.id).filter(id=>id.startsWith('year26-')),['year26-participant']);
+});
 test('profile selection persists after reopening without saving other submitted fields',async()=>{
  const initial={version:3,theme:'midnight',featured:[],goal:'wins',garage:{paint:'ruby'},selectedTransport:'kart'};
  let raw=JSON.stringify(initial);

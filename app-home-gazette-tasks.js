@@ -159,7 +159,7 @@ function runGazetteAndTasksInit() {
     if (!openGazetteStyleGate && typeof window.pokerCreateModalStyleGate === "function") openGazetteStyleGate = window.pokerCreateModalStyleGate("home-info-modals");
     if (openGazetteStyleGate && openGazetteStyleGate.wait(openGazette.bind(null, goToNews, articleIndex))) return;
     try {
-      if (typeof window.pokerRecordSectionViewOpen === "function") window.pokerRecordSectionViewOpen("gazette");
+      if (typeof window.pokerRecordSectionViewOpen === "function") window.pokerRecordSectionViewOpen(goToNews === "news" ? "news" : "gazette");
     } catch (eTrack) {}
     if (goToNews === "news") {
       if (newsEl) {

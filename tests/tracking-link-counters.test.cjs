@@ -8,6 +8,12 @@ cjson={encode=function(v) n=n+1;local key='json'..n;json[key]=copy(v);return key
 redis={call=function(cmd,k,...)
  local a={...}
  if cmd=='HEXISTS' then return hashes[k] and hashes[k][a[1]] and 1 or 0
+ elseif cmd=='HVALS' then local out={} for _,value in pairs(hashes[k] or {}) do table.insert(out,value) end return out
+ elseif cmd=='GET' then return ints[k] or false
+ elseif cmd=='SETEX' then ints[k]=a[2];return 'OK'
+ elseif cmd=='SREM' then if sets[k] then sets[k][a[1]]=nil end;return 1
+ elseif cmd=='HDEL' then if hashes[k] then hashes[k][a[1]]=nil end;return 1
+ elseif cmd=='LSET' then lists[k][a[1]+1]=a[2];return 'OK'
  elseif cmd=='HGET' then return hashes[k] and hashes[k][a[1]] or false
  elseif cmd=='HSET' then hashes[k]=hashes[k] or {};hashes[k][a[1]]=a[2];return 1
  elseif cmd=='HINCRBY' then hashes[k]=hashes[k] or {};hashes[k][a[1]]=(tonumber(hashes[k][a[1]]) or 0)+tonumber(a[2]);return hashes[k][a[1]]
@@ -106,5 +112,43 @@ test('a visitor who returns via another link adds a click but no second unique',
  assert(hashes.owners.guest==first..'abc')
  assert(redis.call('SCARD','bucket:abc')==1 and redis.call('SCARD','bucket:def')==0)
  assert(hashes.totals.def==2)
+ `);
+});
+
+test('browser to account and Telegram: merge actions, clicks, first visit and active sections once',()=>{
+ const script=require('../lib/tracking-first-visits').hitCommand('abc','guest','','',{token:'token',installation:'guest'})[1];
+ run(`
+ local script=${JSON.stringify(script)}
+ local first='2026-12-27T01:00:00.000Z'
+ local later='2026-12-27T02:00:00.000Z'
+ local function hit(token,id,t,auth)
+  return execute(script,{'owners','indexed','users','log','meta','totals','unique',token,'active','details'},
+   {'abc','bucket',id,t,cjson.encode({visitorId=id,t=t}),'guest',auth and 'verified' or 'guest','tg_42'})
+ end
+ local function event(token,action,t)
+  eventKeys[7]=token;eventKeys[8]=token..action
+  return execute(EVENT,eventKeys,{'abc','untrusted',action,t,''})
+ end
+ assert(hit('web','guest',first,false)==1)
+ assert(hit('web','guest',first,false)==1 and hashes.totals.abc==1)
+ assert(event('web','view:hands',first)==1)
+ assert(event('web','view:hands',first)==1) -- response lost and retried
+ assert(hit('tg','ID123456',later,true)==1)
+ assert(event('tg','view:profile',later)==1)
+ assert(hit('web','ID123456',later,true)==1)
+ assert(hit('web','ID123456',later,true)==1)
+ assert(hit('web','ID999999',later,true)==-2)
+ assert(hit('web','guest',later,false)==-2)
+ assert(event('web','view:club-news',later)==1)
+ assert(event('unknown','view:profile',later)==-1)
+ local s=execute(SUMMARY,summaryKeys,{})
+ assert(s[1]==1 and s[2]==1 and s[3]==3)
+ assert(hashes.unique.abc==1 and hashes.totals.abc==2)
+ assert(hashes.owners.ID123456==first..'abc' and not hashes.owners.guest)
+ assert(redis.call('SCARD','bucketabc')==1)
+ assert(not hashes.details.guest and not sets.active.guest)
+ assert(cjson.decode(lists.log[2]).visitorId=='ID123456')
+ local period=execute(${JSON.stringify(scripts.PERIOD)},{'log','totals','details','events'},{first,'2026-12-28T00:00:00.000Z','abc'})
+ assert(period[1]==2 and period[2]==1 and period[3]==1 and period[4]==3)
  `);
 });

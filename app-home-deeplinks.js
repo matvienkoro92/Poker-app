@@ -131,6 +131,21 @@ function pokerInitHomeDeepLinks(opts) {
       if (refSplit && refSplit.routeStartParam) startParam = refSplit.routeStartParam;
     }
     if (window.pokerPlayerChatEnabled === false && /^club_chat(?:$|_dm)/.test(startParam)) return;
+    if (startParam === "hands") {
+      openHomeModalDeepLink(function () {
+        return typeof window.pokerOpenHandFeed === "function" && window.pokerOpenHandFeed();
+      });
+      return;
+    }
+    var sharedHand = /^hand_([a-z0-9]{1,48})(?:_([a-f0-9]{32}))?$/.exec(startParam);
+    if (sharedHand) {
+      openHomeModalDeepLink(function () {
+        if (typeof window.pokerOpenSharedHand !== "function") return false;
+        window.pokerOpenSharedHand(sharedHand[1],sharedHand[2]);
+        return true;
+      });
+      return;
+    }
     var statsGrant = /^link_stats_([a-f0-9]{64})(?:_([a-f0-9]{64}))?$/.exec(startParam);
     if (statsGrant) {
       var token = statsGrant[1] + (statsGrant[2] ? "." + statsGrant[2] : "");
@@ -211,10 +226,19 @@ function pokerInitHomeDeepLinks(opts) {
       }
       window.pokerPendingClubNewsEventToken = clubNewsEventMatch ? clubNewsEventMatch[1].toLowerCase() : "";
       ensureHomeViewForDeepLink();
+      // The feed script mounts the modal itself. Waiting for the DOM alone
+      // cannot start a cold club_news launch.
+      if (!document.getElementById("homeFriendNewsModal") && typeof window.pokerEnsureLazyDomains === "function") {
+        window.pokerNewsOpening?.(true);
+        Promise.resolve(window.pokerEnsureLazyDomains(["home-news-feed"])).catch(function () {
+          window.pokerNewsOpening?.(false);
+        });
+      }
       retryDeepLinkAction(function () {
         if (typeof window.pokerOpenClubNewsModal !== "function") return false;
         if (!document.getElementById("homeFriendNewsModal")) return false;
         window.pokerOpenClubNewsModal();
+        window.pokerNewsOpening?.(false);
         return true;
       }, 40);
       return;
@@ -235,7 +259,7 @@ function pokerInitHomeDeepLinks(opts) {
       return;
     }
     if (startParam === "friend_news") {
-      if (typeof setView === "function") setView("profile");
+      if (typeof setView === "function") setView("profile", { behindModal: true });
       retryDeepLinkAction(function () {
         if (typeof window.pokerOpenFriendNews !== "function") return false;
         window.pokerOpenFriendNews();
@@ -245,7 +269,7 @@ function pokerInitHomeDeepLinks(opts) {
     }
     if (startParam === "profile_friends") {
       setTimeout(function () {
-        if (typeof setView === "function") setView("profile");
+        if (typeof setView === "function") setView("profile", { behindModal: true });
         retryDeepLinkAction(function () {
           var friendsButton = document.getElementById("profileFriendsBtn");
           if (!friendsButton) return false;
@@ -571,9 +595,6 @@ function pokerInitHomeDeepLinks(opts) {
     }
     if (startParam === "club_tasks") {
       setTimeout(function () {
-        try {
-          if (typeof window.pokerRecordSectionViewOpen === "function") window.pokerRecordSectionViewOpen("club-tasks");
-        } catch (eTrack) {}
         if (typeof setView === "function") setView("poker-tasks");
       }, 0);
       return;
@@ -643,6 +664,9 @@ function pokerInitHomeDeepLinks(opts) {
       var vn = simpleViewByStartApp[startParam];
       setTimeout(function () {
         if (typeof setView === "function") setView(vn);
+        if (startParam === "daily_poker" && document.querySelector(".home-daily-poker")?.getClientRects().length) {
+          window.pokerRecordSectionViewOpen?.("daily-poker", "auto");
+        }
       }, 0);
     }
   }

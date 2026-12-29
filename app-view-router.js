@@ -1843,12 +1843,11 @@ function setView(viewName, navOpts) {
   if (viewName === "download" && navOpts.downloadPage && typeof setDownloadPage === "function") {
     setDownloadPage(navOpts.downloadPage, prevView !== viewName);
   }
-  try {
-    if (typeof trackLinkSessionEvent === "function") trackLinkSessionEvent("view:" + (viewName || "unknown"), "");
-  } catch (eTrackView) {}
   if (viewName && viewName !== prevView) {
     try {
-      if (typeof window.pokerRecordSectionViewOpen === "function") window.pokerRecordSectionViewOpen(viewName,navOpts.ciMode);
+      if (!navOpts.behindModal && hallSection !== "achievements" && typeof window.pokerRecordSectionViewOpen === "function") {
+        window.pokerRecordSectionViewOpen(viewName,navOpts.ciMode);
+      }
       if (typeof window.pokerAdminRefreshSectionViewsDebounced === "function") window.pokerAdminRefreshSectionViewsDebounced();
     } catch (eSecView) {}
   }

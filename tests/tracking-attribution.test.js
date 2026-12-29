@@ -58,6 +58,7 @@ test("persistent source, verified identity, repeat visits, account isolation, CR
     assert.equal(context.first.ref, "aaaaaaaa");
     assert.equal(context.last.ref, "bbbbbbbb");
     await attribution.recordAttribution(event({ accountId: "ID999999" }));
+    await attribution.recordAttribution(event({ accountId: "ID999999", sessionId: "ses_third_visit", ref: "ref_bbbbbbbb" }));
     assert.equal(h(P + "contexts").has("ID999999"), false, "another account on the same device does not inherit a source");
     h("poker_app:email_linked_at").set("ID123456", new Date(firstAt + 5000).toISOString());
     h("poker_app:pokerplus_user_ids").set("ID123456", "7788");

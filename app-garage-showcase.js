@@ -37,7 +37,7 @@ function drawVehiclePreview(c,art){
 async function carCanvas(c,look){
  const id=look.villaKit?.vehicle;
  const podium=c.closest('[data-day-rank]');
- const d=c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
+ const d=c.parentElement?._yearShowcase||c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
  if(podium&&stockPodiumKart(d,look)){
   try{return drawVehiclePreview(c,await image('./assets/player-hall/wardrobe/vehicles/kart-podium.webp'))}
   catch{} // Fall back to the full renderer if this build is missing the thumbnail.
@@ -49,7 +49,7 @@ async function carCanvas(c,look){
   try{return drawVehiclePreview(c,await image('./villa-collections/'+src+'.webp'))}
   catch{} // Try the full prize image before reporting failure.
  }
- if(prizeVehicle(look)||(weekly&&(podium||c.closest('#profilePublicShowcase')))){
+ if(prizeVehicle(look)||(weekly&&(podium||c.parentElement?._yearShowcase||c.closest('#profilePublicShowcase')))){
   await ensurePortraitRenderer();
   if(garage()?.prizeCar){
    const art=await garage().prizeCar(id,look.roadLevel,look.villaKit.edition===id||look.villaKit.royalCoupe===id,look.villaKit.paint===id);
@@ -60,16 +60,22 @@ async function carCanvas(c,look){
  if(!window.pokerPaintSavedGarageVehicle)await window.pokerEnsureScriptDomains?.(['news-vehicles']);
  if(!c.isConnected)return;
  if(!window.pokerPaintSavedGarageVehicle)throw Error('Просмотр машины недоступен');
- await window.pokerPaintSavedGarageVehicle(c,vehicleLook(d,look),{transport:d?.selectedTransport,bicycle:d?.garage?.bicycle?.loadout,scooter:d?.garage?.scooter?.loadout,trim:!!c.closest('.garage-showcase--inline,[data-hall-showcase],#profilePublicShowcase')});
+ await window.pokerPaintSavedGarageVehicle(c,vehicleLook(d,look),{transport:d?.selectedTransport,bicycle:d?.garage?.bicycle?.loadout,scooter:d?.garage?.scooter?.loadout,trim:!!c.parentElement?._yearShowcase||!!c.closest('.garage-showcase--inline,[data-hall-showcase],#profilePublicShowcase')});
 }
 async function ensurePortraitRenderer(){
  if(!garage())await window.pokerEnsureScriptDomains(['portrait-renderer']);
 }
 window.pokerWeeklyPortrait=characterArt;
+window.pokerYearVehicleName=transportName;
+window.pokerYearPortrait=look=>characterArt(look,'year-cover');
+window.pokerYearVehicle=function(canvas,showcase){
+ canvas.parentElement._yearShowcase=showcase;
+ return carCanvas(canvas,showcase.garage.loadout);
+};
 async function characterArt(look,detail=false){
  const ringDetail=detail===true;
  await ensurePortraitRenderer();
- const fields=garage().characterFields;const key=(detail?'jewelry-salon-v4:'+detail+':':'character-salon-v12:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
+ const fields=garage().characterFields;const key=(detail?'jewelry-salon-v4:'+detail+':':'character-salon-v13:')+JSON.stringify([look.villaJewels,look.villaKit,look.outfitCups,look.honorGear])+JSON.stringify(fields.map(k=>look[k]??garage().defaults[k]));if(characters.has(key))return characters.get(key);
  const pending=(async()=>{
   const cached=await window.pokerGaragePreviewCache?.read(key);if(cached)return cached;
   const helmetReady=look.helmet==='none'?Promise.resolve():new Promise((resolve,reject)=>{const helmet=garage().loadHelmet(true,look.visor,true,look.helmet);if(helmet.naturalWidth)return resolve();if(helmet.complete)return reject(Error('Не удалось загрузить шлем'));helmet.addEventListener('load',resolve,{once:true});helmet.addEventListener('error',reject,{once:true});});
@@ -79,6 +85,11 @@ async function characterArt(look,detail=false){
   const [fallback]=await Promise.all([base,renderer.loadWardrobe(look),helmetReady]);
   const im=body?.naturalWidth ? body : fallback || await image(renderer.characterBasePath);
   const rendered=renderer.renderCharacter(im,look,detail?2:1,ringDetail),art=document.createElement('canvas');
+  if(detail==='year-cover'){
+   art.width=Math.min(1200,rendered.width);art.height=Math.round(art.width*rendered.height/rendered.width);
+   art.getContext('2d').drawImage(rendered,0,0,art.width,art.height);
+   return art;
+  }
   if(detail){
    const center=ringDetail?rendered.ringCenter:detail==='seriesBand'?rendered.bandCenter:rendered.chainCenter;
    if(!center)throw Error('Украшение не отрисовано');
@@ -88,7 +99,12 @@ async function characterArt(look,detail=false){
    art.getContext('2d').drawImage(rendered,Math.round(size*.5-x),Math.round(size*.51-y));
    return art;
   }
-  art.width=600;art.height=Math.round(600*rendered.height/rendered.width);art.getContext('2d').drawImage(rendered,0,0,art.width,art.height);window.pokerGaragePreviewCache?.write(key,art);return art;
+  art.width=600;art.height=Math.round(600*rendered.height/rendered.width);
+  const ctx=art.getContext('2d');
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(rendered,0,0,art.width,art.height);
+  window.pokerGaragePreviewCache?.write(key,art);return art;
  })();characters.set(key,pending);while(characters.size>24)characters.delete(characters.keys().next().value);pending.catch(()=>{if(characters.get(key)===pending)characters.delete(key);});return pending;
 }
 async function characterCanvas(c,look){const art=await characterArt(look);if(!c.isConnected)return;c.width=art.width;c.height=art.height;c.getContext('2d').drawImage(art,0,0);}
@@ -257,11 +273,11 @@ function prepareProfileIgnition(stage,look={}){
   const off=document.createElement('button');
   off.type='button';
   off.className='profile-motor-off';
-  off.textContent='⏻  Заглушить';
+  off.textContent='⏻  Завести';
   off.hidden=true;
   view.querySelector('.profile-header-tools').append(off);
   let motorKey,ctx,buffer,source,gain,loading,tail,exhaust;
-  let running=true,visible=false,revPending=false;
+  let running=false,visible=false,revPending=false;
   const car=()=>view.querySelector('#profilePublicHero .club-vehicle');
   const usesV8=()=>['bmw-e60','mustang-gt500'].includes(car()?.dataset.model);
   function fadeExhaust(){
@@ -395,6 +411,8 @@ function prepareProfileIgnition(stage,look={}){
     if(shown)cancelPaint=afterProfilePaint(current,()=>{paintedCar=current;sync()});
    }
    visible=shown&&paintedCar===current;
+   if(!shown)running=false;
+   off.classList.toggle('is-ready',available&&!running);
    off.hidden=!available;
    off.textContent=running?'⏻  Заглушить':'⏻  Завести';
    if(!visible||running)cancelTail();

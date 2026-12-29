@@ -19,12 +19,17 @@ const assert = require('node:assert/strict');
     });
     await page.goto(origin);
     for (const file of scripts) await page.addScriptTag({ url: '/' + file });
-    const result = await page.evaluate(async () => {
+    const result = await page.evaluate(async (galaOnly) => {
       const G = window.PokerGarage;
-      const looks = G.catalog({ level: 100 })
+      const looks = G.catalog({ level: 100, year26: true })
         .filter(item => ['suit', 'pants', 'gloves'].includes(item.kind))
         .map(({ key, kind, id }) => ({ id: key, pieces: { [kind]: id } }))
         .concat(G.outfitSets, G.themedOutfits);
+      if(galaOnly){
+        const gala=looks.find(l=>l.id==='suit:gala26');
+        if(!gala)throw Error('Missing 2026 jacket')
+        looks.splice(0,looks.length,gala);
+      }
       const failures = [];
       const seams = [
         // region, x, width, first row, exclusive end, minimum visible width
@@ -43,7 +48,11 @@ const assert = require('node:assert/strict');
           await G.loadWardrobe(look);
           const art = G.renderCharacter(source, look);
           const pixels = art.getContext('2d').getImageData(0, art.height - 1536, 1024, 1536).data;
-          for (const [region, left, width, first, end, min] of seams) {
+          for (const [region, startX, width, first, end, min] of seams) {
+            // Salon sleeves sit closer to the torso. Centre the same scan window on the rendered wrist.
+            const wrist=region==='left wrist'?0:region==='right wrist'?1:-1;
+            const anchor=wrist>=0?art.motionHands?.[wrist]:null;
+            const left=Number.isFinite(anchor)?Math.round(anchor*1024/342-width/2):startX;
             let gap = 0;
             for (let y = first; y < end; y++) {
               let visible = 0;
@@ -60,7 +69,7 @@ const assert = require('node:assert/strict');
         }
       }
       return { checked: looks.length * G.bodyTypes.length, failures };
-    });
+    },process.env.GALA_ONLY==='1');
     assert.ok(result.checked > 0);
     assert.deepEqual(result.failures, []);
     console.log('Garment and outfit fits checked', result.checked);

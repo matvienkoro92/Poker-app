@@ -10,10 +10,10 @@ test('hall request starts alongside CSS and does not wait for the race garage', 
   let stylesReady;
   const ctx = vm.createContext({
     adminVisible: () => true, guestMode: () => false, loungeLive: null, detail: null,
-    dialog: {open: true, classList:{add(){},remove(...names){calls.push(names.join(','));}}}, request: 0, generation: 0,
+    dialog: {open: true,dataset:{}, classList:{add(){},remove(...names){calls.push(names.join(','));}}}, request: 0, generation: 0,
     sceneImage: async name => { calls.push(name); },
     warmRoomArt: () => calls.push('art'),
-    adminGarage:()=>false,window: {PokerGarage:{availableTransport:()=>"kart"},pokerEnsureLazyDomains: () => new Promise(resolve => { stylesReady = resolve; })},
+    adminGarage:()=>false,window: {addEventListener(){},PokerGarage:{availableTransport:()=>"kart"},pokerEnsureLazyDomains: () => new Promise(resolve => { stylesReady = resolve; })},
     pokerSocialRequest: async (route,body) => { calls.push(body.action); return {hall: {featured: []}}; },
     normalizeShelves: () => {}, render: () => calls.push('render'), updateEntry: () => {},
     error: message => { throw Error(message); }

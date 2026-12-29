@@ -368,14 +368,17 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
     }
     .club-vehicle {left:auto;right:0;bottom:auto;top:18cqw;width:62%;height:36cqw}
     .club-vehicle:is([data-model="kart"],[data-model="bmw-e60"]) {
-      right:2%;top:16.5cqw;width:63%;
+      right:2%;width:63%;
     }
-    .club-vehicle[data-source] {top:14cqw}
     .club-vehicle.compact-vehicle {scale:.76;transform-origin:center bottom}
     .club-vehicle[data-source]::after {
       content:attr(data-source);position:absolute;top:100%;left:50%;transform:translateX(-50%);
       font:500 clamp(10px,2.65cqw,13px)/1.3 system-ui;color:#d4cbb6;white-space:nowrap;
       text-shadow:0 1px 3px #000,0 0 5px #000;
+    }
+    &:has(.profile-car-picker) .club-vehicle[data-source]::after {
+      left:auto;right:max(calc(50% - 10cqw),calc(132px - 2cqw));transform:none;
+      transform-origin:right top;
     }
     .club-vehicle.compact-vehicle::after {scale:1.3158;transform-origin:left top}
     .club-vehicle[data-model="kart"] canvas {
@@ -465,7 +468,8 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
     #profileStatusRefreshBtn.profile-status__refresh-btn--loading::before,
     #profileActivityRefresh:disabled::after {animation:profile-status-refresh-spin 1s linear infinite!important}
   }
-  #homeMyCups {grid-row:3;margin:0 10px!important;position:relative;z-index:2;background:#030908;isolation:isolate}
+  #profileYearActions {grid-row:3}
+  #homeMyCups {grid-row:4;margin:0 10px!important;position:relative;z-index:2;background:#030908;isolation:isolate}
   #homeMyCups header {justify-content:flex-end;margin:0}
   #homeMyCups [data-cups-all] {font:700 3.6cqw/1 system-ui;color:#ffda87;white-space:nowrap}
   #homeMyCups .home-my-cups__track {padding:0;scroll-padding:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;border-radius:0;margin-top:-2cqw;background:url("./assets/player-hall/profile-shelf.svg") center calc(96% - 4cqw) / 96% 8cqw no-repeat}
@@ -473,9 +477,9 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
   #homeMyCups .home-my-cups__item img {height:22cqw;padding-top:2.6cqw;filter:brightness(1.14) drop-shadow(0 .4cqw .5cqw #000b);-webkit-box-reflect:below -.6cqw linear-gradient(transparent 80%,#0006)}
   #homeMyCups .home-my-cups__item span {position:relative;width:fit-content;max-width:98%;box-sizing:border-box;margin:-1cqw auto 0;z-index:1;background:#0d0c05;border:1px solid #ba8e3f;border-radius:2cqw;padding:.6cqw 1cqw;font-size:2.95cqw}
   #homeMyCups .home-my-cups__item time {display:block;margin-top:.85cqw;color:#e0c799;font:600 2.85cqw/1.1 system-ui;font-variant-numeric:tabular-nums;text-align:center}
-  #profileRatingTotal {grid-row:4}
+  #profileRatingTotal {grid-row:5}
   #profileRatingTotal:empty {display:none!important}
-  .garage-showcase--profile {grid-row:5;margin:.7cqw 10px 0!important;width:auto!important;min-width:0}
+  .garage-showcase--profile {grid-row:6;margin:.7cqw 10px 0!important;width:auto!important;min-width:0}
   [data-showcase-detail] {background:linear-gradient(180deg,#06110fbb,#030a09a6),url("./assets/player-hall/profile-bay-v3.webp") center bottom / cover;border-color:#514c3b}
   [data-showcase-detail] strong {font:700 3.8cqw/1.1 system-ui}
   [data-showcase-detail=car] small,[data-showcase-detail=character]::before {display:none}
@@ -530,6 +534,12 @@ body:has(#profileView.view--active #profileClubTabBtn[aria-selected="true"]) .bg
     backdrop-filter:blur(6px);cursor:pointer;
   }
   .profile-header-tools .profile-motor-off[hidden],.profile-header-tools:has(details[open]) .profile-motor-off {display:none!important}
+  .profile-header-tools .profile-motor-off.is-ready {
+    color:#281602;font-weight:800;border-color:#ffe8a6;
+    background:linear-gradient(#ffe69a,#f4b334);
+    box-shadow:0 0 12px #ffb32570,0 2px 5px #000b;
+  }
+  .profile-header-tools .profile-motor-off.is-ready:active {background:#e8a12a}
   .profile-motor-off:active {background:#332414}
   .club-vehicle.ignition-wait .profile-headlights,.club-vehicle.ignition-wait .profile-tail-reflection {opacity:0!important;transition:opacity 1.05s ease-in-out}
 }

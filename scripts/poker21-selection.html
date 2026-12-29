@@ -1,0 +1,63 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poker21 · Отбор раздач</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07101b;color:#eff8ff;font:15px/1.45 system-ui}main{max-width:780px;margin:auto;padding:20px 14px 80px}h1{font-size:30px;margin:6px 0}small,.hint{color:#aec1cf;font-size:13px}b,summary{color:#ffda8b}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+nav{margin:16px 0 8px}button,select{cursor:pointer;background:#162939;color:white;border:1px solid #335164;border-radius:12px;padding:11px 9px;font:650 14px system-ui}button{flex:1}button[aria-pressed=true],.open{background:#ffcf77;color:#1c160b;border-color:#ffcf77}
+article{background:linear-gradient(140deg,#12343a,#10222f 62%);border:1px solid #284956;padding:16px;border-radius:18px;margin:14px 0}article header{font-size:13px;color:#90f3d9}article header b{font-size:17px}
+.cards{display:flex;gap:5px;margin:6px 0 10px}.cards i{font:850 19px/48px system-ui;text-align:center;width:40px;height:48px;border-radius:7px;background:#f2f6fa;color:#17233a;box-shadow:0 2px 3px #0005}.cards i.red{color:#cb2044}.cards i.back{background:#ffffff07;border:1px dashed #70969e}
+.open{width:100%;margin-top:10px}.result{border-top:1px solid #38575e;margin-top:12px;padding-top:12px}summary{cursor:pointer;padding:9px 0}details{font-size:13px;color:#caf1ed}p{margin:8px 0}select{max-width:100%}footer:not([hidden]){display:flex;gap:10px;align-items:center}
+@media(min-width:650px){#list{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;margin:15px 0}article{margin:0}}
+</style>
+<main><header><b>POKER21　/　РАЗДАЧИ</b><small id="stats"></small></header>
+<h1>Как бы ты сыграл?</h1>
+<div id="numbers" class="hint"></div>
+<nav><button data-tab="mix">Для ленты</button><button data-tab="rank">По баллам</button><button data-tab="four">4 улицы</button></nav>
+<div class="line"><select id="format" aria-label="Формат"><option>Все форматы</option><option>Кеш</option><option>Турнир</option></select><label><input id="both" type="checkbox"> Видны обе руки</label></div>
+<p id="info" class="hint"></p>
+<details><summary>Как устроен отбор</summary>Холдем с полной доской и двумя участниками на вскрытии. Показываем только открытые по правилам импорта карты. Номер соответствует строке файла. Число турнирных столов приблизительное, по одновременным раздачам. Стадия выплат неизвестна.
+<p>Оценка интереса учитывает цену решения, силу руки, смену лидера и комбинации, банк до комиссии и редкость руки. Признаки блефа и сложности условны. При закрытой руке нет баллов за блеф и смену лидера. Это может понижать место обычных раздач.</p>
+<p>Банк перед решением включает ставку соперника в пределах доступного колла. На вскрытии показаны только реальные действия героя. Суммы означают добавленные фишки в ББ.</p></details>
+<div id="list"></div><footer><button id="prev">← Назад</button><span id="counter"></span><button id="next">Дальше →</button></footer></main>
+<script>
+const data=/*DATA*/;
+const $=s=>document.querySelector(s), streets=['Префлоп','Флоп','Тёрн','Ривер'];
+const labels=['Сложность решения','Развязка','Блеф или сложный колл','Смена силы руки','Размер банка','Турнирная стадия','Редкость комбинации'], limits=[25,20,15,15,10,10,5];
+let tab='mix', page=0;
+function cards(cs,n=cs.length){
+ return '<div class="cards">'+cs.map(([r,s])=>'<i class="'+('hd'.includes(s)?'red':'')+'">'+(r==='T'?'10':r)+({s:'♠',c:'♣',h:'♥',d:'♦'})[s]+'</i>').join('')+'<i class="back"></i>'.repeat(n-cs.length)+'</div>';
+}
+function tile(h){
+ const mode=h.tables?'Турнир · ≈ '+h.tables+' '+(h.tables===1?'стол':h.tables<5?'стола':'столов'):'Кеш';
+ return `<article><header><span>${mode} · №${h.row}</span><b>${h.score} / 100</b></header>
+ <small>${h.players} за столом · ${h.position==='UNKNOWN'?'позиция неизвестна':h.position} · ${streets[h.street]}</small>
+ ${cards(h.hole)}${cards(h.board.slice(0,[0,3,4,5][h.street]),5)}
+ <p>${h.prompt}</p>
+ <button class="open" aria-expanded="false">Показать развязку</button>
+ <div class="result" hidden><b>${h.category} · ${h.pot} ББ</b>
+ <p>В записи · ${h.move}</p>${cards(h.board)}
+ <small>Герой · ${h.made}</small>${cards(h.hole)}
+ ${h.other.length?'<small>Соперник · '+h.opp+'</small>'+cards(h.other):''}
+ <b>${h.outcome}</b><p>${h.notes.join(' ')}</p>
+ <details><summary>Все действия героя</summary>${h.history.map(([s,p,c,a,x])=>'<p>'+streets[s]+' · '+a+(x==='0'?'':' '+x+' ББ')+'<br><small>Банк до хода '+p+' ББ'+(c==='0'?'':' · колл '+c+' ББ')+'</small></p>').join('')}</details>
+ <details><summary>Откуда ${h.score} из 100</summary>${labels.map((l,i)=>'<div class="line">'+l+'<b>'+h.points[i]+' / '+limits[i]+'</b></div>').join('')}</details></div></article>`;
+}
+function draw(){
+ const mode=$('#format').selectedIndex;
+ const pool=data.hands.filter(h=>(!mode||mode===(h.tables?2:1))&&(!$('#both').checked||h.other.length));
+ const rows=tab==='mix'?pool.filter(h=>data.selected.includes(h.row)):tab==='four'?pool.filter(h=>h.four):pool;
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
+ $('#info').textContent=({mix:'По одному лидеру каждой категории с решением на всех улицах.',rank:'Все кандидаты от большего балла к меньшему.',four:'Есть ход героя на каждой улице. Сортировка по баллам.'})[tab]+' Найдено '+rows.length+'.';
+ $('#list').innerHTML=rows.slice(page*8,page*8+8).map(tile).join('');
+ $('footer').hidden=rows.length<=8;
+ $('#counter').textContent=(page+1)+' / '+Math.ceil(rows.length/8);
+ $('#prev').disabled=!page;$('#next').disabled=(page+1)*8>=rows.length;
+}
+$('#list').onclick=e=>{const b=e.target.closest('.open');if(!b)return;const box=b.nextElementSibling;box.hidden=!box.hidden;b.setAttribute('aria-expanded',!box.hidden);b.textContent=box.hidden?'Показать развязку':'Скрыть развязку'};
+$('#stats').textContent=data.total.toLocaleString('ru')+' раздач в экспорте';
+$('#numbers').textContent=data.hands.length+' кандидата · '+data.four+' с ходом на каждой улице';
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;page=0;draw()});
+$('#format').onchange=$('#both').onchange=()=>{page=0;draw()};
+$('#next').onclick=()=>{page++;draw();scrollTo(0,0)};
+$('#prev').onclick=()=>{page--;draw();scrollTo(0,0)};
+draw();
+</script></html>

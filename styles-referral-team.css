@@ -1,0 +1,429 @@
+body.club-referrals-modal-open {
+  overflow: hidden;
+}
+#clubReferralsModal {
+  --gold: #f3d399;
+  --green: #99e3be;
+  --line: #e6d3a426;
+  --muted: #aec4ba;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  background: linear-gradient(150deg, #0d2923, #071612 58%);
+  color: #fff3dc;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  width: min(100%, 480px);
+  max-width: 100%;
+  height: min(880px, 100dvh);
+  max-height: 100dvh;
+  overflow: hidden;
+  font: 500 14px/1.45 system-ui, sans-serif;
+  text-align: left;
+  color-scheme: dark;
+}
+#clubReferralsModal::backdrop {
+  background: #010a09d9;
+}
+#clubReferralsModal[open] {
+  display: flex;
+  flex-direction: column;
+}
+#clubReferralsModal * {
+  box-sizing: border-box;
+}
+#clubReferralsModal [hidden] {
+  display: none;
+}
+#clubReferralsModal header {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+  margin: 14px 14px 8px;
+  text-align: center;
+}
+#clubReferralsModal header div {
+  grid-column: 2;
+  font: italic 600 32px/1.15 YearDisplay, Georgia, serif;
+}
+#clubReferralsModal button,
+#clubReferralsModal select {
+  border: 1px solid var(--line);
+  background: #19362d;
+  border-radius: 13px;
+  padding: 10px 12px;
+  color: var(--gold);
+  font: 650 14px/1.3 system-ui, sans-serif;
+  cursor: pointer;
+  min-height: 42px;
+  touch-action: manipulation;
+}
+#clubReferralsModal button:active {
+  filter: brightness(0.82);
+}
+#clubReferralsModal header button {
+  position: static;
+  display: block;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  font: 400 27px/1 system-ui;
+  color: #fff4d9;
+  border-radius: 50%;
+  box-shadow: none;
+}
+#clubReferralsModal nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 6px 14px 0;
+  gap: 2px;
+  background: #041612;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+#clubReferralsModal nav:empty,
+#clubReferralsModal [role="status"]:empty {
+  display: none;
+}
+#clubReferralsModal nav button {
+  min-width: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 4px 0;
+  border: none;
+  font-size: clamp(11px, 3.2vw, 14px);
+  border-radius: 11px;
+}
+#clubReferralsModal nav button[aria-pressed="true"] {
+  color: #102d22;
+  background: linear-gradient(150deg, #ffebbf, #deb16a);
+}
+#clubReferralsModal [role="status"] {
+  color: var(--green);
+  text-align: center;
+  padding: 7px 10px 0;
+}
+#clubReferralsModal .rt-content {
+  padding: 16px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#clubReferralsModal .rt-content nav {
+  margin: 0;
+}
+#clubReferralsModal h3 {
+  margin: 21px 0 7px;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#clubReferralsModal p {
+  color: var(--muted);
+  margin: 9px 0 15px;
+  line-height: 1.55;
+}
+#clubReferralsModal .rt-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 244px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid #e8c78880;
+  border-radius: 23px;
+  padding: 24px 20px 17px;
+  background: radial-gradient(ellipse at 82% 25%, #539777a3, transparent 58%),
+    linear-gradient(120deg, #112f28, #1c5543);
+}
+#clubReferralsModal .rt-hero:before {
+  content: "";
+  position: absolute;
+  z-index: -3;
+  inset: 0;
+  background: repeating-radial-gradient(
+    circle at 79% 46%,
+    transparent 0 9px,
+    #f6dc9a22 9.5px 10px
+  );
+  mask-image: linear-gradient(90deg, transparent 12%, #000);
+}
+#clubReferralsModal .rt-hero:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(0deg, #051d17 0%, #051d17e6 19%, transparent 54%),
+    linear-gradient(90deg, #0b2a22 0%, transparent 72%);
+}
+#clubReferralsModal .rt-gold {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 4px #06281d, inset 0 0 0 5px #f7cf8199;
+}
+#clubReferralsModal .rt-villa {
+  background: linear-gradient(90deg, #0d2f22c9, transparent),
+    url("./assets/guest-villa-sunset.webp") center/cover;
+}
+#clubReferralsModal .rt-hero small {
+  display: block;
+  color: var(--green);
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 1.9px;
+}
+#clubReferralsModal .rt-hero > div {
+  max-width: 62%;
+}
+#clubReferralsModal h2 {
+  color: #fff0d4;
+  margin: 8px 0;
+  font: italic 600 clamp(28px, 8.35vw, 39px) / 1.07 YearDisplay, Georgia, serif;
+  overflow-wrap: anywhere;
+}
+#clubReferralsModal [data-name] {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#clubReferralsModal .rt-hero [data-name] {
+  font-size: 15px;
+  color: var(--gold);
+  font-weight: 600;
+}
+#clubReferralsModal footer {
+  font-size: 13px;
+  color: #cde2d8;
+  margin-top: 18px;
+}
+#clubReferralsModal footer b {
+  font-size: 24px;
+  color: var(--gold);
+}
+#clubReferralsModal progress {
+  appearance: none;
+  display: block;
+  height: 5px;
+  width: 100%;
+  border: 0;
+  background: #ffffff24;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 5px 0 9px;
+}
+#clubReferralsModal progress::-webkit-progress-bar {
+  background: transparent;
+}
+#clubReferralsModal progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #ca9052, #ffe8b0);
+}
+#clubReferralsModal progress::-moz-progress-bar {
+  background: var(--gold);
+}
+#clubReferralsModal .rt-art {
+  flex: none;
+  display: block;
+  position: relative;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #264b3e;
+}
+#clubReferralsModal .rt-art i {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font: 26px Georgia;
+  color: var(--gold);
+}
+#clubReferralsModal .rt-player {
+  position: absolute;
+  top: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 162%;
+  height: auto;
+  max-width: none;
+  filter: drop-shadow(0 4px 5px #0006);
+}
+#clubReferralsModal .rt-hero .rt-art {
+  position: absolute;
+  width: 50%;
+  height: 100%;
+  inset: 0 -1% 0 auto;
+  z-index: -2;
+  background: none;
+  border-radius: 0;
+}
+#clubReferralsModal .rt-hero .rt-art i {
+  font-size: 130px;
+}
+#clubReferralsModal .rt-hero .rt-player {
+  width: 128%;
+  top: 3%;
+}
+#clubReferralsModal .rt-auto {
+  position: absolute;
+  bottom: 23%;
+  right: 3%;
+  width: 44%;
+  filter: drop-shadow(0 6px 2px #0007);
+}
+#clubReferralsModal .rt-actions {
+  display: grid;
+  grid-template-columns: 1fr 54px;
+  gap: 9px;
+  margin: 14px 0 6px;
+}
+#clubReferralsModal .rt-actions button,
+#clubReferralsModal .rt-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 50px;
+}
+#clubReferralsModal .rt-main {
+  color: #102419;
+  background: linear-gradient(145deg, #ffe9bf, #e7b66b);
+  font-weight: 750;
+  font-size: 16px;
+}
+#clubReferralsModal .rt-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+#clubReferralsModal select {
+  max-width: 52%;
+  text-align: right;
+  background: transparent;
+  border: none;
+  padding: 6px 2px;
+  font-size: 13px;
+}
+#clubReferralsModal option {
+  background: #103328;
+}
+#clubReferralsModal .rt-line {
+  padding: 10px 0;
+  display: flex;
+  gap: 11px;
+  width: 100%;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  color: #fff3dc;
+}
+#clubReferralsModal .rt-line[aria-pressed="true"],
+#clubReferralsModal .rt-self {
+  background: #164335;
+  border-radius: 14px;
+  padding-inline: 8px;
+}
+#clubReferralsModal .rt-line > div,
+#clubReferralsModal .rt-line > b {
+  min-width: 0;
+  flex: 1;
+}
+#clubReferralsModal .rt-line > span:not(.rt-art),
+#clubReferralsModal .rt-line > div > span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+#clubReferralsModal em {
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  color: var(--gold);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  min-width: 36px;
+  border-radius: 11px;
+  height: 34px;
+  background: #f6dfa10a;
+}
+#clubReferralsModal .rt-line strong {
+  color: var(--gold);
+  font-size: 18px;
+}
+#clubReferralsModal .rt-line strong[class] {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+#clubReferralsModal .rt-line strong.rt-active {
+  color: var(--green);
+}
+#clubReferralsModal .rt-line strong.rt-review {
+  color: var(--gold);
+}
+#clubReferralsModal .rt-top .rt-art {
+  width: 28%;
+  height: 100px;
+  border-radius: 15px;
+  background: radial-gradient(ellipse, #3f7958, transparent 73%);
+}
+#clubReferralsModal .rt-top .rt-player {
+  width: 100%;
+  top: 0;
+}
+#clubReferralsModal .rt-top em {
+  background: linear-gradient(130deg, #ffe9b2, #c79654);
+  color: #17251b;
+}
+#clubReferralsModal .rt-car {
+  position: absolute;
+  width: 100%;
+  height: 52%;
+  bottom: 0;
+  left: 0;
+  object-fit: contain;
+}
+#clubReferralsModal .rt-note {
+  margin-top: 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+#clubReferralsModal .rt-note button {
+  margin: 3px;
+}
+@media (max-width: 500px) {
+  #clubReferralsModal {
+    border-radius: 0;
+    border: none;
+    padding: var(--tg-content-safe-area-inset-top, env(safe-area-inset-top)) 0
+      env(safe-area-inset-bottom);
+  }
+}
+@media (max-width: 365px) {
+  #clubReferralsModal .rt-content {
+    padding: 12px;
+  }
+  #clubReferralsModal .rt-hero {
+    padding: 16px;
+  }
+  #clubReferralsModal .rt-line {
+    gap: 7px;
+  }
+}

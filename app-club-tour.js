@@ -35,6 +35,36 @@ window.clubTour=(()=>{
     // Before login, do not attribute anonymous visits to a previous account.
     try{sessionStorage.setItem(entryKey,step);}catch{}
   }
+  // Some sections replace the active view, others cover it without changing data-view.
+  const coversHome=[
+    "dialog[open]", '[aria-modal="true"]', '[role="dialog"]', '[role="alertdialog"]',
+    ".hf", ".home-friend-news-modal--club", "#clubNewsOpening",
+    ".app-boot-overlay:not(.app-boot-overlay--hidden)"
+  ].join(",");
+  function blocked(){
+    if(!home()||document.body.hasAttribute("data-poker-loading-view"))return true;
+    const page=document.querySelector('.view[data-view="home"]');
+    if(page&&(!page.classList.contains("view--active")||!page.getClientRects().length))return true;
+    for(const node of document.querySelectorAll(coversHome)){
+      if(node.closest('.cw-guide,[hidden],[aria-hidden="true"],dialog:not([open])'))continue;
+      if(node.getClientRects().length&&getComputedStyle(node).visibility!=="hidden")return true;
+    }
+    return false;
+  }
+  let screenWatch;
+  function watchHome(resume){
+    const paused=blocked();
+    if(paused&&!resume)return true;
+    screenWatch=new MutationObserver(()=>{
+      if(blocked()===paused)return;
+      clear();
+      if(!resume||!active)return;
+      if(paused)resume();
+      else watchHome(resume);
+    });
+    screenWatch.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden","data-view","data-poker-loading-view","class","open","aria-hidden","aria-modal","role","style"]});
+    return paused;
+  }
   const home=()=>document.body.dataset.view==="home";
   function track(step,kind){
     window.pokerClubActivity?.("tour2_"+kind+"_"+step,kind==="seen"||kind==="interrupt"?"auto":"manual");
@@ -48,7 +78,7 @@ window.clubTour=(()=>{
     save(); track(step,"seen");
   }
   function clear(){
-    events?.abort(); watch?.disconnect(); overlay?.remove();
+    screenWatch?.disconnect(); events?.abort(); watch?.disconnect(); overlay?.remove();
     overlay=waiting=null;
     document.body.classList.remove("cw-guiding","cw-guest-paused");
   }
@@ -96,6 +126,7 @@ window.clubTour=(()=>{
     key="two-aces:tour:v3:"+id;
     active=true;
     progress={step:"intro0"};
+    if(!home())window.setView?.("home");
     homeIntro();
   }
   function defer(){
@@ -123,9 +154,9 @@ window.clubTour=(()=>{
   }
   function homeIntro(index=0){
     if(!active)return;
-    if(!home())window.setView?.("home");
-    enter("intro"+index);
     clear();
+    if(watchHome(()=>homeIntro(index)))return;
+    enter("intro"+index);
     events=new AbortController();
     const signal=events.signal;
     for(const type of ["pointerdown","keydown","wheel"])
@@ -139,13 +170,9 @@ window.clubTour=(()=>{
     const dismiss=()=>member?finish("skip"):clear();
     const prior=preview&&index&&overlay?.querySelector(".cw-hole")?.style;
     clear();
-    if(preview){
-      if(!home())return dismiss();
-      if(!member&&window.__pokerTelegramAuth?.status!=="guest")return;
-    }else if(!active)return;
-    else if(!home()){
-      onReturn(index,()=>window.setView("home"));return;
-    }
+    if(!preview&&!active)return;
+    if(preview&&!member&&window.__pokerTelegramAuth?.status!=="guest")return;
+    if(watchHome(member?()=>homeIntro(index):preview?null:()=>guide(index)))return;
     if(!preview&&progress.guestSeen>index&&index<2)index=Math.min(progress.guestSeen,2);
     const linkOnly=!preview&&progress.guestSeen>=3&&index===2;
     const [selector,title,copy,label,note]=(preview?guestTips:tips)[index]||[null,"Ну всё, теперь ты свой!","Увидимся за столами! ♠️","В клуб"];

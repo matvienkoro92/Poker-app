@@ -296,7 +296,7 @@ class MemoryRedis {
       const keyCount = Math.max(0, parseInt(command[2], 10) || 0);
       const keys = command.slice(3, 3 + keyCount).map(String);
       const args = command.slice(3 + keyCount).map(String);
-      if (keys[0] === "poker_app:raffle_last_manual_broadcast" || keys[0] === "poker_app:track_links:first_visit:owners" || command[1] === require("../lib/email-auth").LOOKUP_EMAIL_BY_ID || Object.values(require("../lib/tracking-link-counters")).includes(command[1])) {
+      if (command[1] === require("../lib/referrals").SAVE_INVITE || command[1] === require("../lib/referral-team").SAVE_STYLE || keys[0] === "poker_app:raffle_last_manual_broadcast" || keys[0] === "poker_app:track_links:first_visit:owners" || command[1] === require("../lib/email-auth").LOOKUP_EMAIL_BY_ID || Object.values(require("../lib/tracking-link-counters")).includes(command[1])) {
         const runLua = require("./contract-redis-lua");
         return this.result(runLua(command[1], keys, args, parts => {
           if (parts[0] === "SINTER") return [...this.s(parts[1])].filter(id => this.s(parts[2]).has(id));
@@ -570,6 +570,7 @@ class MemoryRedis {
     }
     if (cmd === "HKEYS") return this.result([...this.h(key).keys()]);
     if (cmd === "ZCARD") return this.result(this.z(key).size);
+    if (cmd === "SMISMEMBER") return this.result(command.slice(2).map(id => Number(this.s(key).has(String(id)))));
     if (cmd === "SISMEMBER") return this.result(this.s(key).has(String(command[2])) ? 1 : 0);
     if (cmd === "SMEMBERS") return this.result(Array.from(this.s(key)));
     if (cmd === "SUNION") return this.result([...new Set(command.slice(1).flatMap(k => [...this.s(k)]))]);
@@ -6371,6 +6372,7 @@ async function testAuthEmailAndPwaCode(redis) {
   assert.strictEqual(redis.kv.has("poker_app:email_code:player@test.com"), false);
   r = await call(authEmail, req("POST", {}, {
     action: "request", email: "Player@Test.com", dtIdHint: "ID123456", confirmNewAccount: true,
+    referralStartParam: "home__ref_ID123456",
   }));
   assert.strictEqual(r.statusCode, 200, "email code request succeeds");
   assert.strictEqual(r.body.sent, true, "email code request marks sent");
@@ -6393,9 +6395,11 @@ async function testAuthEmailAndPwaCode(redis) {
     action: "verify",
     email: "player@test.com",
     code: emailCode.code,
+    referrerId: "ID654321",
     password: "secret123",
   }));
   assert.strictEqual(r.statusCode, 200, "email verify with password succeeds");
+  assert.strictEqual(redis.h("poker_app:referrals:referrer").get(emailDtId), "ID123456", "verify cannot substitute another inviter");
   assert.strictEqual(r.body.dtId, emailDtId, "email verify returns account id");
   assert.ok(r.body.pwaSession, "email verify returns PWA session");
   assert.strictEqual(redis.h("poker_app:email_links").get("player@test.com"), emailDtId, "email verify links email");
@@ -6544,6 +6548,25 @@ async function testReferralsTrustedDtIdHint(redis) {
   assert.strictEqual(r.body.accountId, "ID400800", "trusted referrals hint selects the owner account");
   assert.strictEqual(r.body.invited.length, 3, "trusted referrals hint returns own invited players");
   assert.strictEqual(redis.h("poker_app:visitor_dt_ids").get("tg_1001"), "ID400800", "trusted referrals hint repairs reverse dt mapping");
+  const teamQuery = { team: "1", pwaSession: s.user, dtIdHint: "ID999999" };
+  redis.h("poker_app:id_to_user").set("ID111111", "tg_1002");
+  redis.h("poker_app:referrals:at").set("ID111111", String(Date.now()-10000));
+  redis.h("poker_app:pokerplus_user_ids").set("ID111111", "p21-user");
+  redis.h("poker_app:pokerplus_bound_at").set("ID111111", String(Date.now()-5000));
+  r = await call(referrals, req("GET", teamQuery));
+  assert.strictEqual(r.statusCode, 200);
+  assert.strictEqual(r.body.me.id, "ID400800");
+  assert.strictEqual(r.body.active, 1);
+  assert.strictEqual(r.body.audit, undefined);
+  assert.ok(!JSON.stringify(r.body).includes("p21-user"));
+  r = await call(referrals, req("POST", teamQuery, {style:50,active:100,peak:100}));
+  assert.strictEqual(r.statusCode, 403);
+  r = await call(referrals, req("POST", teamQuery, {style:1}));
+  assert.strictEqual(r.statusCode, 200);
+  assert.strictEqual(r.body.me.style, 1);
+  assert.strictEqual(redis.h("poker_app:referrals:style:v1").get("ID999999"), undefined);
+  r = await call(referrals, req("GET", {team:"1"}));
+  assert.strictEqual(r.statusCode, 401);
 }
 
 async function testFriendsFlow(redis) {

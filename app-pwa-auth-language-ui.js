@@ -174,7 +174,7 @@
     setText("homePartnerTitle", t.partner);
     setText("homeFooterNoteText", t.footerNote);
     setText("bottomNavHomeLabel", t.navHome);
-    setText("bottomNavClubNewsLabel", locale === "en" ? "Club\nwins" : "Победы\nклуба");
+    setText("bottomNavClubNewsLabel", locale === "en" ? "Feed" : "Лента");
     setText("bottomNavHandsLabel", (locale === "en" ? "Villa" : "Вилла"));
     setText("bottomNavDownloadLabel", t.navDownload);
     setText("bottomNavCashoutLabel", t.navCashout);
