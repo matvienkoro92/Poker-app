@@ -1,6 +1,6 @@
 (() => {
   const {
-    grade, savedGrade, evaluate, position, gradeLabels,
+    recapLesson, grade, savedGrade, evaluate, explainDecision, position, gradeLabels, sizeFromBB,
     hands,
     order: catalogOrder,
     streets,
@@ -18,9 +18,29 @@
   feed.className = "hf";
   feed.hidden = true;
   feed.innerHTML =
-    '<header><button aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button><button data-progress aria-label="Мои раздачи и статистика">Раздачи ☰</button></header><div class="hf-source" hidden><time></time><button data-ranking class="hf-rank-link" aria-label="Рейтинг и призы">Рейтинг и призы</button><button data-copy-feed aria-label="Скопировать ссылку на раздел Раздачи" aria-live="polite">Скопировать ссылку</button></div><div class="hf-track"><article></article></div>';
+    '<header><button aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button><div class="hf-meta"><time></time><button data-ranking class="hf-rank-link" aria-label="Рейтинг и призы">Рейтинг</button><button data-copy-feed aria-label="Скопировать ссылку на раздел Раздачи" aria-live="polite">Скопировать ссылку</button></div><button data-progress aria-label="Мои раздачи и статистика">Раздачи ☰</button></header><div class="hf-source" hidden><span class="hf-street"></span><span class="hf-format"></span><span class="hf-counter"></span></div><div class="hf-track"><article></article></div>';
   const clubButton = document.querySelector(".bottom-nav [data-feed-open]");
   let suspended = false, fromWins = false;
+  function winsStamp() {
+    const data = window.POKER_CLUB_NEWS_DATA;
+    if (!data?.latestDate || !Array.isArray(data.rows)) return clubButton?.dataset.winsStamp;
+    return data.latestDate + ":" + data.rows.filter(row => row.dateLabel === data.latestDate && row.reward > 0).length;
+  }
+  function updateWinsDot(seen = false) {
+    const tab = feed.querySelector(".club-wins-tab");
+    if (!tab) return;
+    const stamp = winsStamp();
+    const user = window.__pokerTelegramAuth?.user;
+    const key = "poker21:wins-seen:" + (user?.memberId || user?.id || window.Telegram?.WebApp?.initDataUnsafe?.user?.id || "guest");
+    let unread = false;
+    try {
+      if (seen && stamp) localStorage.setItem(key, stamp);
+      unread = !!stamp && !stamp.endsWith(":0") && localStorage.getItem(key) !== stamp;
+    } catch {}
+    tab.classList.toggle("has-new-wins", unread);
+    tab.setAttribute("aria-label", unread ? "Победы, есть новые результаты" : "Победы");
+  }
+  window.pokerMarkWinsSeen = () => updateWinsDot(true);
   function tabs(active) {
     const group = document.createElement("div");
     group.className = "club-feed-switch";
@@ -29,6 +49,9 @@
     group.innerHTML = ["Раздачи", "Победы"].map((name, i) =>
       `<button type="button" aria-pressed="${i === active}">${name}</button>`
     ).join("");
+    const wins = group.lastElementChild;
+    wins.className = "club-wins-tab";
+    wins.insertAdjacentHTML("afterbegin", '<span aria-hidden="true">🏆</span>');
     return group;
   }
   window.pokerMountFeedTabs = (modal, switchToHands, dismiss, copy) => {
@@ -71,7 +94,7 @@
         }
       }
     };
-    feed.querySelector("[data-progress]").before(group);
+    feed.querySelector(".hf-meta").before(group);
     feed.querySelector("header").classList.add("club-feed-bar");
   }
   document.body.append(feed);
@@ -385,7 +408,7 @@
     });
   }
   const source = feed.querySelector(".hf-source");
-  const copyButton = source.querySelector("[data-copy-feed]");
+  const copyButton = feed.querySelector("[data-copy-feed]");
   let copyTimer;
   function feedLink(route) {
     const base = window.getAppBaseUrlForLinks?.() || "https://t.me/Poker_dvatuza_bot/DvaTuza";
@@ -413,18 +436,18 @@
   function updateHeader() {
     const h = hands[index];
     source.hidden = false;
-    const time = source.querySelector("time");
+    const time = feed.querySelector(".hf-meta time");
     time.dateTime = h.startedAt;
     time.textContent = `№${h.number} · ${h.date}, ${h.time} МСК`;
     if (guest) {
       feed.querySelector("[data-progress]").textContent = "Гость ☰";
       return;
     }
-    feed.querySelector("[data-progress]").innerHTML = `<strong>${
-      reviewing ? "Повтор" : status(index)
-    }${
-      controversial(index) ? " 🔥" : ""
-    }</strong><span>Сегодня <em>${completedToday()}</em></span><i aria-hidden="true"></i>`;
+    const count = order.filter(i => !stored(i).length).length;
+    const singular = count % 10 === 1 && count % 100 !== 11;
+    const label = count ? "🔥 " + count + (singular ? " новая" : " новых") : "Раздачи";
+    feed.querySelector("[data-progress]").innerHTML =
+      `<strong>${label}</strong><i aria-hidden="true"></i>`;
   }
   async function request(body) {
     const controller = new AbortController(),
@@ -757,8 +780,8 @@
         <b>Билеты на Турнир недели</b>
         <p>1-е место — билет на 1 000 ₽<br>2–4-е места — каждому билет на 500 ₽</p>
         <p data-formula></p>
-        <p data-scale>100 — отлично, 85 — хорошо, 65 — спорно, 30 — ошибка, 0 — грубая ошибка. Оценка учитывает размер ставки и разбор против трёх типов соперников.</p>
-        <p>Учитываем первые ответы в раздачах, завершённых за указанный период по Москве. Повторы не меняют баллы.</p>
+        <p data-scale>100 — отлично, 80–99 — хорошо, 65–79 — спорно, 25–64 — ошибка, 0–24 — грубая ошибка. Учитываем ход и размер ставки. В разборе один на один после префлопа сравниваем три сценария.</p>
+        <p>Учитываем первые ответы в раздачах, завершённых за указанный период по Москве. Повторы и новые версии подсказок не меняют записанные баллы. В зачёте остаются пройденные раздачи, даже если их позже скрыли.</p>
         <p>При равных баллах выше тот, у кого точнее ответы. При равной точности — тот, кто раньше достиг результата. Билеты распределяются после окончания зачёта.</p>
       </section>
       <div data-results hidden>
@@ -985,7 +1008,7 @@
           ? ""
           : `<p>Ты чаще ставишь и повышаешь, чем ${percentile}% других игроков.</p>`
       }
-      <p>Учитываем завершённые раздачи. Для большинства нужно больше половины голосов других игроков на улице. Оценка за ход — 100, 85, 65, 30 или 0. Учитываем только первый ответ.</p></details>
+      <p>Учитываем завершённые раздачи. Для большинства нужно больше половины голосов других игроков на улице. За ход можно получить от 0 до 100 баллов. Учитываем только первый ответ.</p></details>
       <p>🔥 Спорная — хотя бы на одной улице от 10 ответов и не больше 55% за один ход.</p>`}
       ${
         admin
@@ -1105,10 +1128,19 @@
     const mine = myPath(),
       firstPath = guest ? mine : stored(index).map(a => a.bit).join(""),
       total = branch("");
+    const reviewHand = recapLesson(h,answers);
     panel.classList.add("hf-recap");
-    panel.setAttribute("aria-label", "Советы и ответы");
-    panel.innerHTML = `<header>Советы и ответы<button data-close aria-label="Закрыть" autofocus>×</button></header>
-    <small>${
+    panel.setAttribute("aria-label", "Разбор раздачи");
+    panel.innerHTML = `<header>Разбор раздачи<button data-close aria-label="Закрыть" autofocus>×</button></header>
+    <section class="hf-final">
+      <strong>№${h.number} · ${h.hole} &nbsp; / &nbsp; ${h.board}</strong>
+      <table><thead><tr><th>Улица</th><th>Ты</th><th>Совет</th><th>Хиро</th></tr></thead>
+      <tbody>${reviewHand.rows.map(r=>`<tr class="${r.phase===reviewHand.keyPhase?"hf-focus":""}"><td>${streets[r.phase]}</td><td>${r.chosen}</td><td>${r.preferred}</td><td>${r.recorded}</td></tr>`).join("")}</tbody></table>
+      <div class="hf-personal"><b>${reviewHand.focus}</b>${reviewHand.personal}</div>
+      <strong>${h.enemy ? "Соперник · "+h.enemy : "Соперник скрыл карты"}</strong>
+      <p>${h.reason}</p><div class="hf-remember"><b>Главный вывод</b>${reviewHand.summary}</div>
+    </section>
+    <small ${!total && !guest && !localPreview ? "hidden" : ""}>${
       guest ? "Гостевой режим" : localPreview
         ? "На устройстве"
         : "Завершили · " + total + " · включая тебя"
@@ -1137,6 +1169,7 @@
         path === mine ? "сыграли как ты на всех улицах" : "выбрали эти ходы"
       }</div>`;
       if (total < 2) {
+        panel.querySelector(".hf-match").hidden = !total;
         panel.querySelector(".hf-match").textContent = shareLabel(path);
         panel.querySelector(".hf-controls").hidden = firstPath === mine;
         panel.querySelector(".hf-match + p").textContent =
@@ -1384,20 +1417,22 @@
         : `<button class="hf-mtt" data-stage>Турнир</button> <strong>${
             /^\d+ стол(?:а|ов)$/.test(h.stage) ? "осталось " : ""
           }${h.stage}</strong>`;
-    const inlineTournament = ask && !choice && h.mode !== "cash";
-    article.innerHTML = `<aside>${ask ? "" : format}
-    <span class="hf-street">${streets[phase]}</span>${inlineTournament ? `<span class="hf-format">${format}</span>` : ""}<span class="hf-counter">${order.indexOf(index) + 1} из ${order.length}</span></aside>
- <h2>${
+    feed.querySelector(".hf-counter").textContent = (order.indexOf(index) + 1) + " из " + order.length;
+    source.querySelector(".hf-street").textContent = streets[phase];
+    const formatSlot = source.querySelector(".hf-format");
+    if (formatSlot.dataset.hand !== idOf(index)) {
+      formatSlot.innerHTML = format;
+      formatSlot.dataset.hand = idOf(index);
+    }
+    article.innerHTML = ` <h2>${
    choice
      ? h.outcome === 0
        ? "Банк поделили"
        : h.outcome > 0
        ? "Победа героя"
        : "Соперник выиграл"
-     : inlineTournament
-     ? ""
      : ask
-     ? `<span class="hf-format">${format}</span>`
+     ? ""
      : !phase
      ? story.hook
      : highlight
@@ -1428,20 +1463,21 @@
    choice
      ? `<p>${h.reason}<br><span data-result-share>${shareLabel(
          myPath()
-       )}</span></p><button data-recap>Советы и ответы</button><button data-next>Дальше ↑</button>${guest ? "" : `<button data-comments>${commentsLabel()}</button>`}<button data-share-hand><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.8 3.4c.4.3.4.9.3 1.6l-3 15c-.2 1.1-.9 1.4-1.9.8l-7-5.2c-.7-.5-.6-1 .1-1.7l7-6.5c.4-.4.1-.7-.4-.4l-9.6 6.1c-.6.4-1.1.4-1.8.2l-4-1.3c-1-.4-1-1.1.2-1.6L20 3.3c.8-.3 1.4-.2 1.8.1Z"/></svg>${guest ? "Поделиться в Telegram" : "Поделиться"}</button>`
+       )}</span></p><button data-recap>Разбор раздачи</button><button data-next>Дальше ↑</button>${guest ? "" : `<button data-comments>${commentsLabel()}</button>`}<button data-share-hand><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.8 3.4c.4.3.4.9.3 1.6l-3 15c-.2 1.1-.9 1.4-1.9.8l-7-5.2c-.7-.5-.6-1 .1-1.7l7-6.5c.4-.4.1-.7-.4-.4l-9.6 6.1c-.6.4-1.1.4-1.8.2l-4-1.3c-1-.4-1-1.1.2-1.6L20 3.3c.8-.3 1.4-.2 1.8.1Z"/></svg>${guest ? "Поделиться в Telegram" : "Поделиться"}</button>`
      : ask
      ? `<p class="hf-question"><small>${
          turnBet
            ? names[actor] + " ставит " + money(amount) + " на тёрне"
            : !phase
-           ? guest ? "Гостевой режим · ответы не сохраняются" : "После финала игроки увидят твой ник и ходы."
+           ? guest ? "Гостевой режим · ответы не сохраняются" : ""
            : answers[phase - 1]?.pick === "Пас"
            ? `Твой пас учтён. ${heroMove(answers[phase - 1])}`
-           : "Продолжаем реальную раздачу"
-       }</small><strong>${story.questions[phase]}${
-         facing && !turnBet ? " · Колл " + money(callPrice) : ""
-       }</strong></p>${pending.options
-         .map((o) => "<button data-hf-choice>" + o + "</button>")
+           : position(idOf(index),phase).replay.reminder
+       }</small><strong>${story.questions[phase]}</strong></p>${pending.options
+         .map(o => {
+           const label = o === "Колл" ? "Колл " + money(callPrice) : o;
+           return `<button data-hf-choice="${o}">${label}</button>`;
+         })
          .join("")}`
      : `<p>${!phase ? '<span class="hf-origin">Реальная раздача игроков Poker21</span>' : ""}${
          highlight
@@ -1545,7 +1581,7 @@
     const sizes = new Map();
     values.forEach((value, i) => {
       if (value >= min && value < max && !sizes.has(value))
-        sizes.set(value, labels[i]);
+        sizes.set(sizeFromBB(idOf(index),pending.phase,bbNumber(value)), labels[i]);
     });
     sizes.set(max, allIn ? "Олл-ин" : "Макс.");
     const compact =
@@ -1587,13 +1623,8 @@
     const [field, slider] = panel.querySelectorAll("input");
     const submit = panel.querySelector("[data-submit]");
     function read() {
-      const raw = field.value.trim().replace(",", ".");
-      const value = /^\d+(?:\.\d{1,2})?$/.test(raw)
-        ? Number(raw) === Number(bbNumber(max).replace(",", "."))
-          ? max
-          : Math.round(Number(raw) * bigBlind())
-        : NaN;
-      const valid = value >= min && value <= max;
+      const value = sizeFromBB(idOf(index), phase, field.value);
+      const valid = value != null;
       submit.disabled = !valid;
       if (valid) slider.value = value / bigBlind();
       panel.querySelector("output").textContent = valid
@@ -1631,7 +1662,7 @@
   }
   function heroMove({ actual, amount }) {
     const suffix = amount ? (actual === "Рейз" ? " до " : " ") + money(amount) : "";
-    return "Хиро сыграл " + actual.toLowerCase() + suffix;
+    return "Хиро — " + actual.toLowerCase() + suffix;
   }
   function compareMove(answer) {
     const { pick, size } = answer;
@@ -1645,9 +1676,9 @@
     const rule = evaluate(idOf(index), answer);
     const score = answer.credited ?? savedGrade(answer) ?? rule.points;
     const previous = score !== rule.points ? "При первом ответе " + score + "/100. Сейчас " : "";
-    return previous + rule.points + "/100 · " + rule.advice;
+    return previous + rule.points + "/100 · " + explainDecision(idOf(index), answer, rule).short;
   }
-  function mountDecisionAnalysis(panel, answer, rule) {
+  function mountDecisionAnalysis(panel, answer, rule, lesson) {
     const details = panel.querySelector(".hf-math");
     details.ontoggle = () => {
       if (!details.open || details.querySelector("section")) return;
@@ -1660,42 +1691,73 @@
           const s = answer.snapshot;
           const engine = window.handFeedAnalysis;
           const model = engine.analyze(s);
-          const initial = engine.compare(s, answer, model);
+          const signed = n => (n > 0 ? "+" : "") + money(n);
+          if (s.riverBehind) {
+            const {seat,bettor,fold,call} = s.riverBehind;
+            body.innerHTML = `<p>EV колла против ставки ${bettor} в ББ. Пас даёт 0 ББ.</p>
+              <table><thead><tr><th>${bettor}</th><th>${seat} пас</th><th>${seat} колл</th></tr></thead>
+              <tbody>${rule.cases.map(c=>`<tr><td>${c.name}</td><td>${signed(c.foldEV)}</td><td>${signed(c.callEV)}</td></tr>`).join("")}</tbody></table>
+              <p>При пасе ${seat} банк после колла ${money(s.pot+s.call)}, при колле — ${money(s.pot+2*s.call)}. Учтены делёжки и занятые карты. Рейзы и комиссия исключены.</p>
+              <details class="hf-ranges"><summary>Какие руки учтены?</summary>
+              <small>${bettor} · основа и дополнительные руки</small><div>${s.ranges}</div>
+              <small>Вес основы при смешивании с полным набором — 80%, 40% и 0%. Это предположения.</small>
+              <small>${seat} · пас</small><div>${fold}</div><small>${seat} · колл</small><div>${call}</div></details>`;
+            return;
+          }
+          const initial = engine.compare(s, {...answer, size:rule.size}, model);
           const targets = initial.rows.filter(row => row.target);
-          const selected = answer.size ?? rule.best?.target ?? window.handFeedCatalog.guidance[idOf(index)][answer.phase].range?.example ?? (rule.range?.preferredMin
+          const selected = rule.size ?? rule.target ?? rule.best?.target ?? rule.range?.example ?? (rule.range?.preferredMin
             ? Math.round((rule.range.preferredMin + rule.range.preferredMax) / 2)
             : targets[Math.floor(targets.length / 2)]?.target);
-          const signed = n => (n > 0 ? "+" : "") + money(n);
           const pct = n => percent(n, 1);
           const terminal = s.phase === 3 || s.allin;
           const title = s.call ? "Колл" : "Чек";
           const multi = s.active !== 2;
           const equity = rule.cases.map(scenario =>
-            `<tr><td>${scenario.name}</td><td>${pct(scenario.equity)}</td>${rule.source === "hybrid" ? `<td>${signed(scenario.chosen.ev)}</td>` : ""}</tr>`
+            `<tr><td>${scenario.name}</td><td>${pct(scenario.equity)}</td>${rule.source === "hybrid" ? `<td>${signed(scenario.chosen.ev)}</td><td>${signed(scenario.recommendedEv)}</td>` : ""}</tr>`
           ).join("");
-          for (const target of [selected, rule.best?.target]) {
+          for (const target of [selected, rule.target, rule.best?.target]) {
             if (targets.length && target && !targets.some(row => row.target === target))
               targets.push({ target });
           }
+          // Do not offer two options with the same displayed BB value.
+          const bySize = new Map(targets.map(r=>[bbNumber(r.target),r]));
+          if (selected) bySize.set(bbNumber(selected),{target:selected});
+          if (targets.length) targets.splice(0,targets.length,...bySize.values());
           targets.sort((a,b) => a.target - b.target);
           body.innerHTML = `
             <p><b>${gradeLabels[rule.points]} · ${rule.points}/100</b></p>
-            ${rule.source === "hybrid" ? `<small>Оценка учитывает контекст раздачи и три сценария. EV твоего хода рассчитан до вскрытия без следующих ставок.</small>`
+            ${rule.source === "hybrid" ? `<small>EV — средний результат в ББ. Сравнение с ходом «${lesson.preferred}»${rule.target && lesson.preferred.includes("–") ? " при размере "+money(rule.target) : ""}. Без будущих ставок и ответного рейза.</small>`
               : "<small>Тренерская оценка. Доля банка помогает оценить колл, но не учитывает будущие ставки.</small>"}
-            ${initial.price ? `<p>Для колла ${money(s.call)} нужно <b>${pct(initial.price)}</b> доли банка.</p>` : ""}
-            <table><thead><tr><th>Соперник</th><th>Доля банка</th>${rule.source === "hybrid" ? "<th>Твой EV</th>" : ""}</tr></thead><tbody>${equity}</tbody></table>
+            <p>Доля банка учитывает делёжки. В основе диапазона ${rule.combos[0]} комбинаций, в расширенном наборе — ${rule.combos[1]}. Это предположения о руках соперника.</p>
+            ${s.call ? `<p>Для колла ${money(s.call)} нужно <b>${pct(s.call/(s.pot+s.call))}</b> доли банка.</p>` : ""}
+            <table><thead><tr><th>Соперник</th><th>Доля банка</th>${rule.source === "hybrid" ? "<th>Твой EV</th><th>EV совета</th>" : ""}</tr></thead><tbody>${equity}</tbody></table>
+            ${rule.source==="hybrid" ? `<small>Стандартный сценарий весит 50%, два других — по 25%. ${rule.usePrizes ? "Для оценки колла сравниваем выплаты по ICM." :
+              rule.within ? "Рекомендованный ход даёт 100 баллов." : rule.gap > 0 ? "Среднее отставание — "+money(rule.gap*s.pot)+" ("+pct(rule.gap)+" банка)." : "При близких результатах учитываем выбор тренера."}
+              ${rule.delayedCredit ? "За возможность спровоцировать блеф на следующей улице дан частичный зачёт." : rule.supported && rule.points>rule.basePoints ? "За близость к лучшему ходу в сценарии «"+rule.nearest+"» оценка выросла с "+rule.basePoints+" до "+rule.points+"." : ""}
+              ${!rule.within && rule.points===95 && rule.basePoints>95 ? "Для другого действия максимум 95 баллов." : ""}</small>` : ""}
+            <details class="hf-ranges"><summary>Какие руки учтены?</summary>
+              <small>Основные руки</small><div>${model.scenarios[0].text}</div>
+              <small>Дополнительные руки</small><div>${model.scenarios[1].text.slice(model.scenarios[0].text.length).trim()}</div>
+              <small>В расчёте автоматически исключены занятые карты. ${multi ? "" : "На ставку сверх банка могут пасовать руки из обеих групп. В агрессивном сценарии вес основной группы уменьшен вдвое."}</small>
+            </details>
             ${multi ? "<p>Несколько соперников. Для каждого взят один и тот же диапазон. EV ходов не оцениваем.</p>" : ""}
             ${targets.length ? `
-              <small>Стандартный соперник · ползунок не меняет баллы.</small>
+              <small>Эксперимент для стандартного соперника. Изменения не влияют на баллы.</small>
               <label>${answer.raise ? "Рейз до" : "Ставка"}
-                <select>${targets.map(row => `<option value="${row.target}" ${row.target === selected ? "selected" : ""}>${money(row.target)}${row.target === answer.size ? " · твоя" : ""}</option>`).join("")}</select>
+                <select>${targets.map(row => `<option value="${row.target}" ${row.target === selected ? "selected" : ""}>${money(row.target)}${row.target === rule.size ? " · твоя" : ""}</option>`).join("")}</select>
               </label>
-              <label>Соперник пасует <b data-fold></b><input type="range" min="0" max="100" step="1" value="50"></label>
+              <label>Общая доля пасов <b data-fold></b><input type="range" min="0" max="100" step="1" value="50"></label>
               <div data-result aria-live="polite"></div>
-              <small>Начинаем с широкого диапазона. Руки из узкого диапазона всегда отвечают. Ползунок меняет общую долю пасов за счёт остальных рук. Ответного рейза нет.</small>` : ""}
-            ${initial.icmDelta ? `<p>ICM · разница выплат при колле относительно паса по двум диапазонам: ${initial.icmDelta.map(x => x.toFixed(2)).join(" / ")}</p>` : ""}
-            <small>${model.scenarios[0].exact ? "Перебор карт" : "Оценка по выборке"}. ${terminal ? "" : "После решения считаем до вскрытия без новых ставок. "}EV в ББ от текущего хода, до комиссии. ${s.mode === "mtt" ? "Выплаты в EV не входят." : ""}</small>
+              <small>Ползунок меняет частоту пасов дополнительных рук. Для ставки сверх банка модель отдельно учитывает пасы в обеих группах.</small>` : ""}
+            ${model.icm && rule.cases[0].icmDelta != null ? `<p>ICM · колл относительно паса${model.headsUp ? " в процентах от разницы между первым и вторым призом" : " в единицах выплат"}</p>${rule.cases.map(c=>`<small>${c.name} · ${c.icmDelta>0?"+":""}${model.headsUp ? pct(c.icmDelta) : c.icmDelta.toLocaleString("ru-RU",{maximumFractionDigits:2})}</small>`).join("")}` : ""}
+            <small>${model.scenarios[0].exact ? "Перебор карт" : "Оценка по выборке"}. ${terminal ? "" : "После решения считаем до вскрытия без новых ставок. "}EV в ББ от текущего хода, до комиссии. ${s.mode === "mtt" ? "Турнирные выплаты в EV не входят." : ""}</small>
           `;
+          if (s.mode === "mtt" && !model.headsUp && !model.icm) {
+            const note = document.createElement("p");
+            note.textContent = "Для ICM нужны оставшиеся выплаты и стеки всех участников. В этом разборе ICM применяется при колле олл-ина один на один.";
+            body.append(note);
+          }
           if (!targets.length) return;
           const slider = body.querySelector("input");
           const select = body.querySelector("select");
@@ -1708,8 +1770,9 @@
             slider.setAttribute("aria-valuetext", pct(view.fold));
             const delta = row.ev - Math.max(0, view.passive[1]);
             const other = view.passive[1] < 0 ? "пас" : title.toLowerCase();
-            const threshold = row.threshold == null ? "Даже при максимуме пасов этот ход уступает."
-              : row.threshold === 0 ? "Пасы для этого хода не обязательны."
+            const threshold = row.minCall != null ? "Для добора нужно не меньше "+pct(row.minCall)+" коллов."
+              : row.threshold == null ? "Даже при максимуме пасов этот ход уступает."
+              : row.threshold === 0 ? (row.minFold ? "Хватает заложенных моделью пасов." : "Пасы для этого хода не обязательны.")
               : "Чтобы сравняться, нужно " + pct(row.threshold) + " пасов.";
             body.querySelector("[data-result]").innerHTML =
               `<p>EV · ${row.label} ${money(size)} <b>${signed(row.ev)}</b></p>
@@ -1761,21 +1824,14 @@
         typical
       )}</strong></span><span>Хиро<strong>${recorded}</strong></span></span>`;
     const rule = evaluate(idOf(index), answer);
-    const { advice, reason, range } = rule;
+    const lesson = explainDecision(idOf(index), answer, rule);
     const points = answer.credited ?? rule.points;
-    const mark = (answer.credited == null ? "Тренировка · " : "") + points + "/100";
-    const adjust = answer.size != null && range && points < 100 &&
-      (answer.size < range.preferredMin || answer.size > range.preferredMax);
-    const sizeTip = adjust
-      ? (pick === "Рейз" ? "Рейз до " : "Ставка ") +
-        money(range.preferredMin) + " – " + money(range.preferredMax) + "."
-      : "";
-    const feedback = adjust
-      ? (answer.size < range.preferredMin ? "Слишком мало. " : "Слишком много. ") + sizeTip
-      : advice;
+    const mark = (answer.credited == null ? "Тренировка · " : "") + rule.points + "/100" +
+      (points !== rule.points ? " · в зачёт "+points : "");
+    const feedback = lesson.short;
     article.querySelector(
       ".hf-decision"
-    ).innerHTML = `<div class="hf-tip" aria-live="polite"><div class="hf-portrait">${coachAvatar}</div><strong>${coachName}<span class="hf-credit" data-grade="${points}">${mark}</span></strong>${moves}<div class="hf-thought">${feedback}</div></div><button data-why>Совет</button><button data-continue disabled>${
+    ).innerHTML = `<div class="hf-tip" aria-live="polite"><div class="hf-portrait">${coachAvatar}</div><strong>${coachName}<span class="hf-credit" data-grade="${rule.points}" data-level="${gradeLabels[rule.points]}">${mark}</span></strong>${moves}<div class="hf-thought">${feedback}</div></div><button data-why>Почему?</button><button data-continue disabled>${
       phase === 3 ? "Показать вскрытие" : "Дальше →"
     }</button>`;
     // A second tap on the original action must not dismiss the new tip.
@@ -1785,13 +1841,35 @@
       const panel = document.createElement("dialog");
       panel.className = "hf-review hf-coach";
       panel.tabIndex = -1;
-      panel.innerHTML = `<div class="hf-coach-title"><div class="hf-portrait">${coachAvatar}</div><strong>${coachName}</strong></div>
-        <p class="hf-verdict">${advice}</p>
-        ${reason ? `<p>${reason}</p>` : ""}
-        ${adjust ? `<p>${sizeTip}</p>` : ""}
+      panel.setAttribute("aria-label", "Почему такой ход");
+      const s = answer.snapshot;
+      const cards = value => value.split(" ").map(card =>
+        `<b class="hf-coach-card ${/[♥♦]/.test(card) ? "red" : ""}">${card}</b>`).join("");
+      panel.innerHTML = `<div class="hf-coach-title"><div class="hf-portrait">${coachAvatar}</div>
+        <div><small>${coachName}</small><strong>${streets[phase]} · №${hands[index].number}</strong></div>
+        <b class="hf-coach-score" data-grade="${rule.points}" data-level="${gradeLabels[rule.points]}">${rule.points}/100</b></div>
+        <div class="hf-coach-cards">${cards(lesson.cards)}${phase ? '<i></i>'+cards(lesson.situation) : ""}</div>
+        <div class="hf-coach-context">${lesson.seat} · Банк ${lesson.pot} · Стек ${lesson.stack} · В игре ${lesson.active}</div>
+        ${lesson.history ? `<div class="hf-history">${lesson.history}</div>` : ""}
+        <div class="hf-compare"><div><small>Твой ход</small><b>${lesson.chosen}</b></div>
+        <div><small>Совет</small><b>${lesson.preferred}</b></div>
+        <div><small>Хиро</small><b>${lesson.recorded}</b></div></div>
+        <div class="hf-coach-basis"><span class="${rule.borderline ? "borderline" : rule.spread ? "varies" : ""}">${lesson.confidence}</span>${lesson.context ? "<small>"+lesson.context+"</small>" : ""}</div>
+        ${lesson.warning ? `<p class="hf-stability">${lesson.warning}</p>` : ""}
+        <p>${lesson.read}</p>
+        <h3>Почему ${rule.points} из 100?</h3>
+        <p>${lesson.reason} ${lesson.detail}</p>
+        ${lesson.concise ? `<p class="hf-assessment">${lesson.concise}</p>` : ""}
+        ${points !== rule.points ? '<small>В зачёте по правилам периода осталось '+points+'/100.</small>' : ""}
+        ${lesson.stability ? `<p class="hf-stability">${lesson.stability}</p>` : ""}
+        ${lesson.sizingText ? `<h3>Что меняет размер</h3><p>${lesson.sizingText}</p>` : ""}
+        <h3>Когда иначе?</h3>
+        ${new Set(lesson.profiles.map(p=>p.move)).size>1 ? `<div class="hf-profile-moves">${lesson.profiles.map(p=>`<div><span>${p.name}</span><b>${p.move}</b></div>`).join("")}</div>` : ""}
+        <p>${lesson.alternative}</p>
+        ${rule.points===100 ? "" : `<div class="hf-remember"><b>Запомни</b>${lesson.takeaway}</div>`}
         <details class="hf-math"><summary>Разбор по цифрам</summary></details>
-        <button>К столу</button>`;
-      mountDecisionAnalysis(panel, answer, rule);
+        <button type="button" class="hf-coach-close">К столу</button>`;
+      mountDecisionAnalysis(panel, answer, rule, lesson);
       panel.querySelector("button").onclick = () => panel.close();
       review = true;
       panel.onclose = () => {
@@ -1887,6 +1965,7 @@
     }
     suspended = false;
     fromWins = viaWins;
+    updateWinsDot();
     const stamp = ++generation;
     clearTimeout(timer);
     opener = button;
@@ -1907,7 +1986,7 @@
         records = JSON.parse(localStorage.getItem(localKey) || "{}");
         for (const [id, record] of Object.entries(records)) {
           if (!byId.has(id)) continue;
-          record.answers.forEach((a,phase) => { a.grade = grade(id, {...a,phase}); });
+          record.answers.forEach((a,phase) => { a.grade = savedGrade(a) ?? grade(id, {...a,phase}); });
         }
         order = catalogOrder;
       } else {
@@ -1949,6 +2028,7 @@
     if (viaWins && suspended && source.hidden === false) {
       suspended = false;
       fromWins = true;
+      updateWinsDot();
       feed.hidden = false;
       feed.focus({ preventScroll: true });
       if (!paused && article.querySelector("[data-pause]")) play(cursor);
@@ -2010,8 +2090,9 @@
     else if (pending && b.hasAttribute("data-quick"))
       submitAnswer(pending.raise ? "Рейз" : "Ставка", Number(b.dataset.quick));
     else if (b.hasAttribute("data-hf-choice") && pending) {
-      if (["Ставка", "Рейз"].includes(b.textContent)) chooseSize();
-      else submitAnswer(b.textContent);
+      const pick = b.dataset.hfChoice;
+      if (["Ставка", "Рейз"].includes(pick)) chooseSize();
+      else submitAnswer(pick);
     } else if (b.hasAttribute("data-continue")) {
       if (answers.length === 4) loadStats();
       play(cursor + 1);

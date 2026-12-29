@@ -117,6 +117,7 @@ test("Rating benchmark follows equity, is independent of slider changes and igno
   assert.deepEqual(evaluate("pick9218",a),fixed);
   const strong = engine.evaluate({...snapshot,ranges:"QQ | TT"},pending,guidance.pick9218[2],a);
   assert.equal(fixed.points,100);
-  assert.equal(strong.points,30);
+  assert.equal(strong.points,56);
+  assert.ok(strong.points < 65 && strong.cases.every(c => c.chosen.ev < 0));
   assert.equal(strong.best.label,"Пас");
 });

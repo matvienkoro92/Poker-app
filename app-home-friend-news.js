@@ -3132,6 +3132,10 @@
     patchNewsList(list, achievementPromo + emptyClubWallHtml + (!emptyClubWall && snapshot[0] && snapshot[0].id === "empty"
       ? '<div class="home-friend-news-modal__empty"><span aria-hidden="true">♣</span><strong>Новостей пока нет</strong><small>Здесь появятся личные записи, повышения уровня, выигрыши, дни рождения и новые ачивки друзей.</small></div>'
       : (!emptyClubWall ? modalEventsHtml(snapshot) : "")) + wallInvite);
+    if (modal && !modal.hidden && newsModalMode === "club" && clubNewsTab === "wins" &&
+        clubWinsDayTab === "latest" && snapshot.some(function (row) {
+          return row.prizeAmount > 0 && eventDayKey(row.at) === winCalendar()[0];
+        })) window.pokerMarkWinsSeen?.();
     if(newsModalMode === "club" && window.pokerHydrateClubHonorsBadges)window.pokerHydrateClubHonorsBadges(list);
     window.setTimeout(focusPendingClubNewsEvent, 0);
   }

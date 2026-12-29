@@ -122,6 +122,7 @@
     }
   },
   "crons": [
+    { "path": "/api/cron-hand-feed-period", "schedule": "1 21 * * 0" },
     { "path": "/api/cron-poker21-activity", "schedule": "*/5 * * * *" },
     { "path": "/api/cron-exchange", "schedule": "* * * * *" },
     { "path": "/api/cron-support-timer", "schedule": "* * * * *" },

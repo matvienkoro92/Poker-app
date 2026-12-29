@@ -3635,8 +3635,9 @@ body .home-friend-news-modal.home-friend-news-modal--club .home-friend-news-moda
 /* Лента побед */
 #homeFriendNewsList:has(.awards-header) {
   padding-inline:1.2%;
+  --velvet-grain:url('./assets/club-news-personal/awards-grain.png') 0 0 / 52px 68px repeat;
   --wine-folds:linear-gradient(108deg,#170007 0%,#52051b 7%,#310010 10%,#780e29 17%,#38000e 21%,#1a0007 29%,#59071c 35%,#250008 42%,#440011 60%,#200008 73%,#660920 83%,#32000b 86%,#7d0b26 91%,#200006 98%);
-  background:linear-gradient(#13000640,#120006ab),var(--wine-folds) top / 100% 100vw repeat-y;
+  background:var(--velvet-grain),linear-gradient(#13000640,#120006ab),var(--wine-folds) top / 100% 100vw repeat-y;
   .awards-header {
     min-height:20cqw;margin:1.8cqw 0 2cqw;border-radius:3.4cqw;
     .home-friend-news-modal__achievement-promo-side {padding:0 1cqw 6cqw 3cqw;}
@@ -3686,7 +3687,17 @@ body .home-friend-news-modal.home-friend-news-modal--club .home-friend-news-moda
     .garage-showcase--inline .garage-showcase__news-character {height:82%;top:18%;width:62%;left:19%;}
 
     min-height:36cqw;border:1px solid #b27532;border-radius:3cqw;overflow:hidden;
-    background:linear-gradient(90deg,transparent 20%,#210008cc 46%,#230006f0 74%,#210006b0),
+    &[data-day-rank="1"] {
+      --podium-glow:radial-gradient(ellipse 20% 54% at 22% 39%,#ffce6580,#ffab333d 45%,transparent 100%);
+    }
+    &[data-day-rank="2"] {
+      --podium-glow:radial-gradient(ellipse 20% 54% at 22% 39%,#eaf5ff88,#bbd6f54a 45%,transparent 100%);
+    }
+    &[data-day-rank="3"] {
+      --podium-glow:radial-gradient(ellipse 20% 54% at 22% 39%,#ffa56b99,#d46a365c 45%,transparent 100%);
+    }
+    background:var(--podium-glow,none),var(--velvet-grain),
+      linear-gradient(90deg,transparent 20%,#210008cc 46%,#230006f0 74%,#210006b0),
       radial-gradient(ellipse at 22% 96%,#120104 4%,transparent 76%),var(--wine-folds);
     box-shadow:inset 0 0 3cqw #11000388,0 .6cqw 1cqw #10000399;
     > .home-friend-news-modal__icon::before {
@@ -3701,7 +3712,7 @@ body .home-friend-news-modal.home-friend-news-modal--club .home-friend-news-moda
     &::after {display:none;}
     > .home-friend-news-modal__icon {max-height:38cqw;padding:0 1cqw 2cqw;}
     > .home-friend-news-modal__copy {margin-left:45%;width:55%;padding:1cqw 1.9cqw 1cqw 0;}
-    .home-friend-news-modal__player-name {font-size:4.65cqw;}
+    .home-friend-news-modal__player-name {font-size:5.05cqw;}
     .home-news-reward-actions {border-top:1px solid #b97b31;margin-top:.7cqw;}
     .home-news-reward-actions > .home-friend-news-modal__title-amount {color:#ffda69;}
     .home-friend-news-modal__event-lines {border:0;padding:0;}
