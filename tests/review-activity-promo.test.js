@@ -61,7 +61,7 @@ function harness({free=false,special=false,welcome=false,owner='ID1',offline=fal
       assert.equal(name, '../business-event-tracking');
       return {businessEventWrites:async()=>({commands:[],values:[]})};
     },
-    isAdminIdentity:()=>false,
+    isAdminIdentity:()=>false, indexRecentWins:async()=>{},
     apiError:(res,status,error,extra)=>res.status(status).json({error,...extra})
   };
   for(const name of ['DAILY_POKER_LOCK_PREFIX','DAILY_POKER_GAME_PREFIX','DAILY_POKER_GAMES_USER_PREFIX','DAILY_POKER_SPIN_COUNTS_PREFIX','DAILY_POKER_USERS_KEY','DAILY_POKER_PLAYED_COUNT_KEY','DAILY_POKER_LAST_GAME_AT_KEY','DAILY_POKER_TICKET_PREFIX','DAILY_POKER_TICKETS_USER_PREFIX','DAILY_POKER_TICKET_COUNT_KEY'])ctx[name]=name+':';

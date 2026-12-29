@@ -6,7 +6,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'scripts/copy-to-public.js'), 'utf8');
+const buildScript = path.join(root, 'scripts/copy-to-public.js');
+const buildRequire = require('node:module').createRequire(buildScript);
+const source = fs.readFileSync(buildScript, 'utf8');
 const program = source.slice(0, source.indexOf('if (!fs.existsSync(publicDir))')) +
   source.slice(source.indexOf('function collectAssetReferencesFromText'), source.indexOf('for (const dir of dirsToCopy)')) + '\ncopyReferencedAssets();';
 function run(manifest, env = {}) {
@@ -20,7 +22,7 @@ function run(manifest, env = {}) {
     },
     rmSync() {}, mkdirSync() {}, copyFileSync(src, dest) { copied.push(path.relative(path.join(root, 'assets'), src)); },
   });
-  vm.runInNewContext(program, { require: name => name === 'fs' ? shim : require(name), __dirname: path.join(root, 'scripts'), process: { env }, console: { log() {} } });
+  vm.runInNewContext(program, { require: name => name === 'fs' ? shim : buildRequire(name), __dirname: path.join(root, 'scripts'), process: { env }, console: { log() {} } });
   return copied;
 }
 const pattern = /(?:^|\/)rating-\d{2}-0[1-5]-2026/i;

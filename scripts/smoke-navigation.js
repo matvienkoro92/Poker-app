@@ -1132,12 +1132,29 @@ async function main() {
     }
     const addonRow = page.locator("#adminReportRakebackTableBody [data-rakeback-shared-row][data-rakeback-kind='addon']").first();
     await addonRow.locator("[data-rakeback-rake]").fill("25");
-    const rakebackAddonSaveResponse = page.waitForResponse((response) => {
-      return /\/api\/admin-report-shifts/.test(response.url()) && response.request().method() === "POST" && JSON.parse(response.request().postData() || "{}").action === "rakeback_draft_save";
-    }, { timeout: 5000 });
+    // Saving a row also queues a separate default-percentage patch. Wait for
+    // both requests before counting writes caused by the next UI action.
+    function waitForAddonSave(rake) {
+      function waitForDraft(matches) {
+        return page.waitForResponse(response => {
+          if (!/\/api\/admin-report-shifts/.test(response.url()) || response.request().method() !== "POST") return false;
+          const body = response.request().postDataJSON();
+          return body.action === "rakeback_draft_save" && matches(body);
+        }, { timeout: 5000 });
+      }
+      return Promise.all([
+        waitForDraft(body => body.rakebackRows?.some(row =>
+          row.kind === "addon" && row.playerId === "smoke-shared" && String(row.rake) === rake)),
+        waitForDraft(body => body.deleteRakebackRowKeys?.some(key =>
+          /^\|base\|[^|]+\|smoke-shared\|\|\|$/.test(key))),
+      ]).then(([saved, defaults]) => {
+        if (!saved.ok() || !defaults.ok()) throw Error("Failed to save addon or player defaults");
+        return saved.request().postDataJSON();
+      });
+    }
+    const rakebackAddonSaveResponse = waitForAddonSave("25");
     await addonRow.locator("[data-rakeback-save]").click();
-    await rakebackAddonSaveResponse;
-    const lastRakebackDraft = submittedRakebackDrafts[submittedRakebackDrafts.length - 1] || {};
+    const lastRakebackDraft = await rakebackAddonSaveResponse;
     await page.locator("#adminReportRakebackSearch").fill("smoke-shared");
     await page.locator("#adminReportRakebackSearch").fill("");
     await page.locator("#adminReportRakebackRefreshBtn").click();
@@ -1231,9 +1248,7 @@ async function main() {
     if (chainedAddonState.addonCount < 2 || chainedAddonState.order.slice().sort((a, b) => Number(a) - Number(b)).join("|") !== "25|35" || chainedAddonState.rest !== "10" || chainedAddonState.amount !== "5") {
       throw new Error("admin report rakeback chained addon did not depend on previous addon: " + JSON.stringify(chainedAddonState));
     }
-    const secondAddonSaveResponse = page.waitForResponse((response) => {
-      return /\/api\/admin-report-shifts/.test(response.url()) && response.request().method() === "POST" && JSON.parse(response.request().postData() || "{}").action === "rakeback_draft_save";
-    }, { timeout: 5000 });
+    const secondAddonSaveResponse = waitForAddonSave("35");
     await page.evaluate(() => {
       const addon = Array.from(document.querySelectorAll("#adminReportRakebackTableBody [data-rakeback-shared-row][data-rakeback-kind='addon']")).find((row) => {
         return row.getAttribute("data-rakeback-saved") !== "1" &&
@@ -1242,8 +1257,7 @@ async function main() {
       });
       addon?.querySelector("[data-rakeback-save]")?.click();
     });
-    await secondAddonSaveResponse;
-    const savedChainedDraft = submittedRakebackDrafts[submittedRakebackDrafts.length - 1] || {};
+    const savedChainedDraft = await secondAddonSaveResponse;
     const savedChainedAddon = (savedChainedDraft.rakebackRows || []).find((row) => {
       return row && row.kind === "addon" &&
         String(row.playerId || "").trim() === "smoke-shared" &&

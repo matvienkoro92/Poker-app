@@ -655,12 +655,12 @@
   window.addEventListener("poker-telegram-auth", function () { setTimeout(refreshHomeBadge, 5000); });
   document.addEventListener("visibilitychange", refreshHomeBadge);
 
-  var openReferrals = installEarlyOpener("pokerOpenClubReferralsModal", "referral-menu");
+  installEarlyOpener("pokerOpenClubReferralsModal", "referral-menu");
   document.addEventListener("click", function (event) {
-    if (window.pokerOpenClubReferralsModal !== openReferrals ||
-        !event.target.closest || !event.target.closest("#clubReferralsOpenBtn")) return;
+    var trigger = event.target.closest && event.target.closest("#clubReferralsOpenBtn, [data-team-open]");
+    if (!trigger) return;
     event.preventDefault();
-    openReferrals().catch(function (error) { console.warn("Referrals unavailable", error); });
+    Promise.resolve(window.pokerOpenClubReferralsModal({ tab: trigger.dataset.teamOpen })).catch(function (error) { console.warn("Referrals unavailable", error); });
   });
   var earlyClubNews = installEarlyOpener("pokerOpenClubNewsModal", "home-news-feed");
   var earlyFriendNews = installEarlyOpener("pokerOpenFriendNews", "home-news-feed");

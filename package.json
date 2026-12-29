@@ -15,6 +15,9 @@
     "web-push": "^3.6.7"
   },
   "scripts": {
+    "check:hand-feed": "node scripts/check-hand-feed.cjs",
+    "prebuild": "npm run check:hand-feed",
+    "prebuild:static": "npm run check:hand-feed",
     "store:prepare": "node scripts/prepare-store-build.js",
     "store:verify": "node scripts/verify-store-build.js",
     "build": "node scripts/generate-player-hall-seasons.js && node scripts/generate-home-summer-summary.js && node scripts/generate-home-tournament-history.js && node scripts/generate-rating-player-totals.js && node scripts/generate-club-news-data.js && node scripts/generate-year-2026.cjs && node scripts/generate-club-honors.js && node scripts/generate-rating-thumbnails.js && node scripts/generate-sticker-previews.js && node scripts/generate-news-rating-snapshots.js && node scripts/copy-to-public.js && node scripts/generate-sng-notification-art.js && node scripts/generate-pulse-hero-card.js && node scripts/minify-public.js",

@@ -65,6 +65,10 @@
       "owner": "shell",
       "scope": "global layout, app chrome, tabbar, responsive shell"
     },
+    "referral-menu": {
+      "owner": "referral-menu",
+      "scope": "Team card, invitations, rewards and standings"
+    },
     "home-info-modals": {
       "owner": "home-info-modals",
       "scope": "Club information dialogs loaded on open"
@@ -131,6 +135,7 @@
       "styles-home-lounge-labels.css",
       "styles-home-summer-results.css",
       "styles-home-daily-poker.css",
+      "styles-year-entry.css",
       "styles-year-2026.css",
       "styles-home-jackpot-guide.css",
       "styles-table-alert-settings.css"
@@ -246,6 +251,9 @@
     "layout": [
       "styles-layout.css",
       "styles-layout-touch-targets.css"
+    ],
+    "referral-menu": [
+      "styles-referral-team.css"
     ],
     "home-info-modals": [
       "styles-home-info-modals.css"

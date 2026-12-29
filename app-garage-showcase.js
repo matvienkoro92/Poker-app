@@ -274,11 +274,11 @@ function prepareProfileIgnition(stage,look={}){
   const off=document.createElement('button');
   off.type='button';
   off.className='profile-motor-off';
-  off.textContent='⏻  Заглушить';
+  off.textContent='⏻  Завести';
   off.hidden=true;
   view.querySelector('.profile-header-tools').append(off);
   let motorKey,ctx,buffer,source,gain,loading,tail,exhaust;
-  let running=true,visible=false,revPending=false;
+  let running=false,visible=false,revPending=false;
   const car=()=>view.querySelector('#profilePublicHero .club-vehicle');
   const usesV8=()=>['bmw-e60','mustang-gt500'].includes(car()?.dataset.model);
   function fadeExhaust(){
@@ -412,6 +412,8 @@ function prepareProfileIgnition(stage,look={}){
     if(shown)cancelPaint=afterProfilePaint(current,()=>{paintedCar=current;sync()});
    }
    visible=shown&&paintedCar===current;
+   if(!shown)running=false;
+   off.classList.toggle('is-ready',available&&!running);
    off.hidden=!available;
    off.textContent=running?'⏻  Заглушить':'⏻  Завести';
    if(!visible||running)cancelTail();

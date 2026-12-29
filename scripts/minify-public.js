@@ -44,7 +44,7 @@ async function main() {
       charset: ["app-garage-catalog.js", "app-garage-workshop.js", "app-garage-showcase.js", "app-player-hall.js", "app-profile-avatar.js", "app-profile.js", "app-hall-fame.js", "app-profile-friends.js"].includes(name) ? "utf8" : "ascii",
       minifyWhitespace: true,
       minifyIdentifiers: entryScripts.has(name) || navigationScripts.has(name) || name === "app-home-friend-news.js",
-      minifySyntax: ["app-garage-catalog.js", "app-garage-workshop.js", "app-garage-showcase.js", "app-player-hall.js", "styles-player-hall.css", "styles-garage-showcase.css"].includes(name),
+      minifySyntax: name.endsWith(".css") || ["app-garage-catalog.js", "app-garage-workshop.js", "app-garage-showcase.js", "app-player-hall.js", "styles-player-hall.css", "styles-garage-showcase.css"].includes(name),
       legalComments: "inline", sourcefile: name,
     });
     if (result.warnings.length) throw new Error(name + ": " + result.warnings.map(w => w.text).join("; "));
@@ -70,7 +70,7 @@ async function main() {
       allowOverwrite: true,
       minifyWhitespace: true,
       minifyIdentifiers: false,
-      minifySyntax: false,
+      minifySyntax: name.endsWith(".css"),
       legalComments: "inline",
       plugins: [{
         name: "keep-css-asset-urls",

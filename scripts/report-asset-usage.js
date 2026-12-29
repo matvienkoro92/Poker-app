@@ -13,35 +13,13 @@ function mib(bytes) {
   return +(bytes / 1048576).toFixed(2);
 }
 
-const seasonal = { core: 0, current: 0, archive: 0 };
-const counts = { core: 0, current: 0, archive: 0 };
-const largest = { core: [], current: [], archive: [] };
-function walk(dir) {
-  if (!fs.existsSync(dir)) return;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      walk(file);
-      continue;
-    }
-    const rel = path.relative(publicAssets, file);
-    const date = rel.match(/rating-(\d{2})-(\d{2})-2026/i);
-    const month = date ? Number(date[2]) : 0;
-    const bucket = config.seasonRouting.currentMonths.includes(month)
-      ? "current"
-      : config.seasonRouting.archiveMonths.includes(month)
-        ? "archive"
-        : "core";
-    const bytes = fs.statSync(file).size;
-    seasonal[bucket] += bytes;
-    counts[bucket] += 1;
-    largest[bucket].push({ file: rel, bytes });
-  }
-}
-walk(publicAssets);
+const { measureBuild } = require("./asset-budget-usage");
+const usage = measureBuild(path.join(root, "public"), config);
+const counts = Object.fromEntries(Object.entries(usage.sections).map(([key, files]) => [key, files.length]));
 
 const builtIndex = path.join(root, "public", "index.html");
-const html = fs.readFileSync(builtIndex, "utf8");
+// Template contents are inert until a view explicitly mounts them.
+const html = fs.readFileSync(builtIndex, "utf8").replace(/<template\b[^>]*>[\s\S]*?<\/template>/gi, "");
 function localFileFromUrl(url) {
   const rel = String(url || "").replace(/^\.\//, "").split(/[?#]/)[0];
   if (!rel || rel.includes("..") || /^(?:https?:)?\/\//i.test(rel)) return "";
@@ -103,22 +81,12 @@ const startup = {
   eagerStyleFileCount: eagerStyles.length,
 };
 const startupBudget = config.startupBudgetsKiB || {};
-const violations = [];
-function directoryBytes(dir) {
-  if (!fs.existsSync(dir)) return 0;
-  return fs.readdirSync(dir, { withFileTypes: true }).reduce((sum, entry) => {
-    const file = path.join(dir, entry.name);
-    return sum + (entry.isDirectory() ? directoryBytes(file) : fs.statSync(file).size);
-  }, 0);
-}
-const publicBytes = directoryBytes(path.join(root, "public")) - directoryBytes(path.join(root, "public", "downloads"));
-const sizeBudgets = { publicBuild: publicBytes, coreAndLazyAssets: seasonal.core, currentSeason: seasonal.current, archiveSeasons: seasonal.archive,
+const violations = [...usage.violations, ...usage.oversized];
+const publicBytes = usage.total;
+const sizeBudgets = { publicBuild: publicBytes,
   startupEager: eagerFiles.reduce((sum, item) => sum + item.bytes, 0) };
 for (const [key, bytes] of Object.entries(sizeBudgets)) {
   if (bytes > Number(config.budgetsMiB[key]) * 1048576) violations.push(`${key} ${mib(bytes)} MiB > ${config.budgetsMiB[key]} MiB`);
-}
-for (const files of Object.values(largest)) {
-  for (const file of files) if (file.bytes > Number(config.budgetsMiB.individualFile) * 1048576) violations.push(`${file.file} ${mib(file.bytes)} MiB > ${config.budgetsMiB.individualFile} MiB`);
 }
 if (startupBudget.transfer && startup.transferBytes / 1024 > startupBudget.transfer) violations.push(`startup transfer ${Math.ceil(startup.transferBytes / 1024)} KiB > ${startupBudget.transfer} KiB`);
 if (startupBudget.jsParse && startup.jsParseBytes / 1024 > startupBudget.jsParse) violations.push(`startup JS parse ${Math.ceil(startup.jsParseBytes / 1024)} KiB > ${startupBudget.jsParse} KiB`);
@@ -127,9 +95,10 @@ if (startupBudget.cssParse && startup.cssParseBytes / 1024 > startupBudget.cssPa
 console.log(JSON.stringify({
   entrypoint: "public/index.html",
   publicBuildMiB: mib(publicBytes),
-  seasonalMiB: Object.fromEntries(Object.entries(seasonal).map(([key, bytes]) => [key, mib(bytes)])),
-  seasonalFiles: counts,
-  largestByBucket: Object.fromEntries(Object.entries(largest).map(([bucket, files]) => [
+  sectionBudgetsMiB: config.sectionBudgetsMiB,
+  sectionMiB: Object.fromEntries(Object.entries(usage.totals).map(([key, bytes]) => [key, mib(bytes)])),
+  sectionFiles: counts,
+  largestByBucket: Object.fromEntries(Object.entries(usage.sections).map(([bucket, files]) => [
     bucket,
     files.sort((a, b) => b.bytes - a.bytes).slice(0, 15).map((item) => ({
       file: item.file,

@@ -2732,7 +2732,7 @@
       : "";
     var titleAmount = Math.max(0, Number(row && row.prizeAmount) || 0);
     var titleAmountHtml = !ticker && newsModalMode === "club" && titleAmount > 0
-      ? '<span class="home-friend-news-modal__title-amount">+' + esc(formatRub(titleAmount)) + '</span>'
+      ? '<span class="home-friend-news-modal__title-amount" style="--prize-size:' + Math.min(8.15, 91 / (formatRub(titleAmount).length + 1)) + 'cqw">+' + esc(formatRub(titleAmount)) + '</span>'
       : "";
     var playerAttrs = canOpenProfile
       ? ' data-home-news-player-id="' + esc(eventPlayerId) + '"' +
@@ -2743,9 +2743,13 @@
     var profileCue = canOpenProfile
       ? '<span class="home-friend-news-modal__profile-cue">' + (['ID400800'].includes(eventPlayerId) ? 'Профиль и образ' : 'Профиль') + ' <b aria-hidden="true">›</b></span>'
       : "";
-    var feedbackParts = ticker || isLastLonger ? { actions: "", comments: "" } : eventFeedbackHtml(row, profileCue);
+    var winsCard = !ticker && newsModalMode === "club" && clubNewsTab === "wins" && !isLastLonger;
+    var feedbackParts = winsCard ? {
+      actions: '<span class="home-news-honors-slot" data-club-honors-nick="' + esc(row.actorNick || "") + '"></span>',
+      portraitTools: "", comments: ""
+    } : ticker || isLastLonger ? { actions: "", comments: "" } : eventFeedbackHtml(row, profileCue);
     var heroHeader = !ticker && isDayHero && !isLastLonger && newsModalMode === "club";
-    var rewardTools = feedbackParts.portraitTools && titleAmountHtml;
+    var rewardTools = titleAmountHtml && (feedbackParts.portraitTools || (winsCard && row.newsTitle && row.newsLines?.length && row.type !== "birthday"));
     var structuredText = isLastLonger && !ticker
       ? '<span class="home-friend-news-modal__last-longer-line"><b>Ластлонгер</b> · ' + esc(row.newsTitle || row.actorNick || "Игрок") +
         ' · ' + esc(row.lastLongerTitle || "Турнир") + ' · ' + esc(formatRub(row.lastLongerStake)) +
@@ -2775,7 +2779,7 @@
       (isDisqualified ? " home-friend-news-event--disqualified" : "") +
       (heroHeader ? " home-friend-news-event--featured-hero" : "") +
       (isLastLonger ? " home-friend-news-event--last-longer" : "") +
-      (!ticker && eventCommentsOpen[feedbackId] ? " home-friend-news-modal__item--comments-open" : "") +
+      (!ticker && !winsCard && eventCommentsOpen[feedbackId] ? " home-friend-news-modal__item--comments-open" : "") +
       (dayRank >= 10 ? " awards-double-rank" : "") +
       (dayRank && rewardTools ? '" data-day-rank="' + dayRank : "") +
       '" data-home-news-target="' + esc(!ticker && (eventPlayerId || canResolveClubPlayer) ? "" : row.target || "") + '"' +
@@ -3081,7 +3085,7 @@
           '<img class="home-friend-news-modal__achievement-promo-art" src="./assets/achievement-trophy-day-hero-v2.webp" alt="" aria-hidden="true" fetchpriority="high">' +
           '<span class="home-friend-news-modal__achievement-promo-content"><b>ГЕРОЙ ДНЯ В ' + esc(clubHeroMonthPrepositionLabel().toUpperCase()) + '</b>' +
           '<strong>' + ([11, 12].includes(clubCurrentHeroMonth().month) && clubCurrentHeroMonth().year === 2026 ? '30 000' : clubCurrentHeroMonth().month === 10 && clubCurrentHeroMonth().year === 2026 ? '35 000' : clubCurrentHeroMonth().month === 9 && clubCurrentHeroMonth().year === 2026 ? '25 000' : '15 000') + ' ₽</strong>' +
-          '<small class="home-friend-news-modal__achievement-promo-leader">' + (heroStandings[0] ? 'Лидирует ' + clubHeroStandingHtml(heroStandings[0]) : 'Награда лидеру месяца') + '</small></span>' +
+          '<small class="home-friend-news-modal__achievement-promo-leader">' + (heroStandings[0] ? clubHeroStandingHtml(heroStandings[0]) : 'Награда лидеру месяца') + '</small></span>' +
           '<span class="home-friend-news-modal__achievement-promo-side">' +
           (heroStandings[1] ? '<small class="home-friend-news-modal__achievement-promo-runner">2-е место ' + clubHeroStandingHtml(heroStandings[1], true) + '</small>' : '') +
           '<button type="button" class="home-friend-news-modal__achievement-promo-action" data-home-news-achievements-open aria-label="К победам"></button></span>' +
@@ -3128,6 +3132,10 @@
     patchNewsList(list, achievementPromo + emptyClubWallHtml + (!emptyClubWall && snapshot[0] && snapshot[0].id === "empty"
       ? '<div class="home-friend-news-modal__empty"><span aria-hidden="true">♣</span><strong>Новостей пока нет</strong><small>Здесь появятся личные записи, повышения уровня, выигрыши, дни рождения и новые ачивки друзей.</small></div>'
       : (!emptyClubWall ? modalEventsHtml(snapshot) : "")) + wallInvite);
+    if (modal && !modal.hidden && newsModalMode === "club" && clubNewsTab === "wins" &&
+        clubWinsDayTab === "latest" && snapshot.some(function (row) {
+          return row.prizeAmount > 0 && eventDayKey(row.at) === winCalendar()[0];
+        })) window.pokerMarkWinsSeen?.();
     if(newsModalMode === "club" && window.pokerHydrateClubHonorsBadges)window.pokerHydrateClubHonorsBadges(list);
     window.setTimeout(focusPendingClubNewsEvent, 0);
   }
@@ -3518,6 +3526,7 @@
     if (modal && modal.dataset.friendNewsBound !== "1") {
       modal.dataset.friendNewsBound = "1";
       modal.addEventListener("contextmenu", function (event) {
+        if (newsModalMode === "club" && clubNewsTab === "wins") return;
         var item = event.target.closest("[data-home-news-event-id]");
         if (!item || event.target.closest("input, textarea")) return;
         event.preventDefault();
@@ -3537,6 +3546,7 @@
         });
       });
       modal.addEventListener("pointerdown", function (event) {
+        if (newsModalMode === "club" && clubNewsTab === "wins") return;
         var item = event.target.closest("[data-home-news-event-id]");
         var comment = event.target.closest("[data-home-comment-id]");
         if (!item || event.target.closest("button, input, textarea")) return;
@@ -3596,6 +3606,11 @@
         if (imageShareButton) {
           event.preventDefault(); event.stopPropagation();
           shareClubNewsCard(imageShareButton);
+          return;
+        }
+        if (event.target.closest("[data-copy-wins-link]")) {
+          event.stopPropagation();
+          copyClubNewsLink("wins");
           return;
         }
         var eventCopyButton = event.target.closest("[data-home-news-copy-event]");

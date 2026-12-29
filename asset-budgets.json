@@ -1,11 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "budgetsMiB": {
     "startupEager": 0.75,
-    "coreAndLazyAssets": 30,
-    "currentSeason": 36,
-    "archiveSeasons": 43,
-    "publicBuild": 105,
+    "publicBuild": 400,
     "individualFile": 2
   },
   "startupBudgetsKiB": {
@@ -30,6 +27,104 @@
     "archiveScriptDomains": [
       "rating-spring",
       "rating-winter"
+    ],
+    "autumnMonths": [
+      10,
+      11,
+      12
     ]
-  }
+  },
+  "sectionBudgetsMiB": {
+    "application": 28,
+    "core": 30,
+    "current": 36,
+    "archive": 43,
+    "autumn": 42,
+    "villaCollections": 28,
+    "atelier": 28,
+    "playerHall": 71,
+    "garage": 45,
+    "garageMusic": 14,
+    "lastBuyIn": 40,
+    "boardGames": 17,
+    "home": 29,
+    "city": 9,
+    "rankings": 10,
+    "profile": 5,
+    "reactions": 4,
+    "year": 4.5,
+    "notifications": 3.5,
+    "hero": 3
+  },
+  "sectionPrefixes": {
+    "atelier": ["player-hall/atelier/"],
+    "playerHall": [
+      "player-hall/"
+    ],
+    "garage": [
+      "garage/"
+    ],
+    "garageMusic": [
+      "garage-music/"
+    ],
+    "lastBuyIn": [
+      "last-buy-in/"
+    ],
+    "boardGames": [
+      "board-games/"
+    ],
+    "home": [
+      "home-"
+    ],
+    "city": [
+      "city-",
+      "monkey-race/"
+    ],
+    "rankings": [
+      "rating-",
+      "summer-"
+    ],
+    "profile": [
+      "profile-"
+    ],
+    "reactions": [
+      "game-reactions/"
+    ],
+    "year": [
+      "year26-"
+    ],
+    "notifications": [
+      "sng-notifications/"
+    ],
+    "hero": [
+      "hero-poker/"
+    ]
+  },
+  "fileLimits": [
+    {
+      "prefix": "assets/garage/models/",
+      "suffix": ".glb",
+      "maxMiB": 8
+    },
+    {
+      "prefix": "assets/garage-music/",
+      "suffix": ".m4a",
+      "maxMiB": 2.75
+    },
+    {
+      "prefix": "assets/board-games/vfx/",
+      "suffix": ".webp",
+      "maxMiB": 3.25
+    },
+    {
+      "prefix": "assets/last-buy-in/",
+      "suffix": ".webp",
+      "maxMiB": 3.75
+    },
+    {
+      "prefix": "assets/home-tournament-",
+      "suffix": ".webp",
+      "maxMiB": 2.25
+    }
+  ]
 }

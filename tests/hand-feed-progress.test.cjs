@@ -6,7 +6,7 @@ const {
   coach,
   createStore,
 } = require("../lib/hand-feed-store");
-const { hands, order } = require("../hand-feed-catalog");
+const { hands, order, guidance, evaluate, position } = require("../hand-feed-catalog");
 test("Each published hand has four playable decisions and legal coach choices", () => {
   assert.equal(order.length, hands.length);
   assert.equal(catalog.size, hands.length);
@@ -21,7 +21,7 @@ test("Each published hand has four playable decisions and legal coach choices", 
         assert.equal(validate(id, a).pick, pick);
         assert.equal(
           validate(id, a).coach,
-          coach[id][phase].includes(String(bit))
+          evaluate(id, a).points >= 65
         );
         assert.equal(
           validate(id, { ...a, size: sized ? d.min - 1 : 123 }),
@@ -47,7 +47,7 @@ test("Invalid and out-of-turn input cannot supply player stats", () => {
   ]) {
     assert.equal(validate("pick2906", { ...a, ...bad }), null);
   }
-  const value = validate("pick2906", a);
+  const value = validate("pick2906", {...a,bit:2,size:2200000,grade:100});
   assert.equal(value.coach, false);
   assert.ok(value.at > 0);
 });
@@ -88,7 +88,7 @@ test("Hidden hands retain the owner's progress for immediate republication", asy
   for (const admin of [false, true]) {
     const data = await run("test", admin, { action: "list" });
     assert.ok(!data.visible.includes(id));
-    assert.deepEqual(data.records[id], admin ? record : undefined);
+    assert.deepEqual(data.records[id], admin ? { answers:[{bit:1,coach:true,grade:65}] } : undefined);
   }
 });
 
@@ -200,8 +200,8 @@ function prizeProfiles(key, ids, profiles = {}) {
   })};
 }
 
-test("Weekly decisions: Moscow Monday, first answers, ties, guest exclusion and private IDs", async t => {
-  const start = Date.parse("2027-01-03T21:00:00Z");
+test("Legacy weekly decisions: Moscow Monday, first answers, ties, guest exclusion and private IDs", async t => {
+  const start = Date.parse("2026-12-06T21:00:00Z");
   const end = start + 7 * 86400000;
   let now = end - 1;
   t.mock.method(Date, "now", () => now);
@@ -254,6 +254,8 @@ test("Weekly tournament tickets go to four players, accuracy then earlier finish
   const run = createStore({
     hashPairsToObject: x => x,
     pipeline: async commands => commands.map(([op,key,...ids]) => {
+      if (op === "GET") return {result:null};
+      if (op === "SET") return {result:"OK"};
       if (op === "HMGET") return prizeProfiles(key, ids);
       if (op === "ZRANGE") return {result:players};
       const index = players.indexOf(key.split(":").at(-1));
@@ -266,9 +268,9 @@ test("Weekly tournament tickets go to four players, accuracy then earlier finish
   const body = {action:"leaderboard"};
   const live = await run("early",false,body);
   assert.deepEqual(live.rows.map(r => r.name), ["one","two","three","accurate","early","late"]);
-  assert.deepEqual(live.rows.slice(3).map(r => r.points),[62.67,62.67,62.67]);
+  assert.deepEqual(live.rows.slice(3).map(r => r.points),[71.78,61.59,61.59]);
   assert.deepEqual(live.rows.map(r => r.ticket),[1000,500,500,500,0,0]);
-  assert.equal(live.mine.gap,0);
+  assert.equal(live.mine.gap,10.19);
   assert.equal(live.mine.ticket,0);
   assert.equal(live.rows.reduce((sum,row) => sum + row.ticket, 0),2500);
   assert.equal(live.final,false);
@@ -290,23 +292,27 @@ test("Launch standings survive Dec 28, close after Jan 3 MSK and remain one prev
   const records = { first:hand(start), before:hand(start-1) };
   const run = createStore({
     hashPairsToObject: x => x,
-    pipeline: async commands => commands.map(([op,key,...ids]) => op === "HMGET" ? prizeProfiles(key, ids) : {result:op === "ZRANGE" ? ["me"] : records}),
+    pipeline: async commands => commands.map(([op,key,...ids]) => {
+      if (op === "GET") return {result:null};
+      if (op === "SET") return {result:"OK"};
+      return op === "HMGET" ? prizeProfiles(key, ids) : {result:op === "ZRANGE" ? ["me"] : records};
+    }),
   });
   const get = (previous=false) => run("me",false,{action:"leaderboard",previous});
   assert.deepEqual((await get()).week,{start,end});
   now = middle;
-  assert.equal((await get()).mine.total,4);
+  assert.equal((await get()).completed,1);
   assert.equal((await get(true)).week.end,start);
-  records.last = hand(end-1);
+  for(let i=0;i<4;i++) records[i] = hand(end-1);
   records.next = hand(end);
   now = end-1;
   const final = await get();
-  assert.equal(final.mine.total,8);
+  assert.equal(final.mine.total,20);
   now = end;
   assert.deepEqual((await get(true)).rows,final.rows);
   assert.deepEqual((await get(true)).week,{start,end});
   assert.deepEqual((await get()).week,{start:end,end:end+7*86400000});
-  assert.equal((await get()).mine.total,4);
+  assert.equal((await get()).completed,1);
 });
 
 test("Only linked players at level 3+ set the weekly maximum and compete for tickets", async () => {
@@ -320,7 +326,8 @@ test("Only linked players at level 3+ set the weekly maximum and compete for tic
     pipeline: async commands => commands.map(([op,key,...ids]) => {
       if (op === "ZRANGE") return {result:Object.keys(profiles)};
       if (op === "HMGET") return prizeProfiles(key,ids,profiles);
-      return {result:key.endsWith(":unlinked") || key.endsWith(":second") ? {a:hand,b:hand} : {a:hand}};
+      const n = key.endsWith(":unlinked") || key.endsWith(":second") ? 8 : 5;
+      return {result:Object.fromEntries(Array.from({length:n},(_,i)=>[i,hand]))};
     }),
   }, async ids => ids);
   const get = id => run(id,true,{action:"leaderboard", level:100, linked:true});
@@ -328,7 +335,7 @@ test("Only linked players at level 3+ set the weekly maximum and compete for tic
   assert.equal(data.access,"unlinked");
   assert.equal(data.mine,null);
   assert.equal(data.count,2);
-  assert.equal(data.maxTotal,4);
+  assert.equal(data.maxTotal,20);
   assert.deepEqual(data.rows.map(r=>r.ticket),[1000,500]);
   assert.equal((await get("second")).access,"level");
   assert.equal((await get("missing")).access,"unverified");
@@ -337,4 +344,119 @@ test("Only linked players at level 3+ set the weekly maximum and compete for tic
   profiles.second.points = 5500;
   assert.equal((await get("third")).mine,null);
   assert.equal((await get("second")).mine.rank,1);
+});
+
+test("J8 suited rewards draws, sensible semi-bluffs and penalizes excess risk", () => {
+  const score = (phase, bit, size) =>
+    validate("pick9218", { phase, bit, size, ms: 50, grade: 100, coach: true }).grade;
+  assert.equal(score(1,0),95);
+  assert.equal(score(1,1,37600),100);
+  assert.equal(score(1,1,1855000),0);
+  assert.equal(score(2,0),95);
+  assert.equal(score(2,1),100);
+  for (const [bb,expected] of [[5,92],[7,69],[8,61],[10,48],[92,0]])
+    assert.equal(score(2,2,bb*20000),expected);
+  assert.equal(score(3,1),100);
+  assert.equal(score(3,2,1805000),0);
+});
+
+test("Every decision has an achievable top grade, three profiles and identical server and UI scoring", () => {
+  let modeled=0, count=0;
+  const grades = new Set();
+  for (const [id,defs] of catalog) for(const d of defs) {
+    count++;
+    const { tiers, range, sizedBit } = guidance[id][d.phase];
+    assert.equal(tiers.length,d.options.length);
+    assert.ok(tiers.every(t=>t>=0 && t<=4));
+    assert.equal(tiers.filter(t=>t===0).length,1);
+    const {snapshot}=position(id,d.phase);
+    const sample=evaluate(id,{phase:d.phase,bit:0});
+    assert.equal(sample.source,d.phase && snapshot.active===2 ? "hybrid":"coach");
+    if(sample.source==="hybrid") modeled++;
+    if(range) assert.ok(d.min<=range.min && range.min<=range.preferredMin &&
+      range.preferredMin<=range.preferredMax && range.preferredMax<=range.max && range.max<=d.max);
+    const top = new Set();
+    for(const [bit] of d.options.entries()) {
+      const sizes=bit===sizedBit ? new Set([sample.target,d.min,d.max,range?.min,range?.max,range?.preferredMin,range?.preferredMax].filter(Number.isInteger)) : [null];
+      for(const size of sizes){
+        const input={phase:d.phase,bit,size,ms:10,grade:100,coach:true,snapshot:{pot:1}};
+        const v=evaluate(id,input);
+        assert.equal(v.advice,sample.advice);
+        assert.equal(validate(id,input).grade,v.points);
+        assert.equal(v.cases.length,3);
+        for(const c of v.cases){
+          assert.ok(c.equity>=0 && c.equity<=1);
+          if(v.source==="hybrid") assert.ok(Number.isFinite(c.chosen.ev));
+        }
+        grades.add(v.points);
+        if(v.points===100) top.add(bit);
+      }
+    }
+    assert.equal(top.size,1,id+" "+d.phase);
+  }
+  assert.equal(count,catalog.size*4);
+  assert.ok(modeled>=74);
+  assert.ok([...grades].every(g=>Number.isInteger(g)&&g>=0&&g<=100));
+  assert.ok(grades.size>20);
+  for (const value of [0,30,65,85,100]) assert.ok(grades.has(value));
+});
+
+test("Weekly accuracy weights partial credit and preserves legacy first attempts", async () => {
+  const answers = [{coach:true}, {coach:false}, {grade:50,coach:true}, {grade:100,coach:true,at:Date.now()}];
+  const run = createStore({
+    hashPairsToObject:x=>x,
+    pipeline:async commands=>commands.map(([op,key,...ids])=>{
+      if (op === "HMGET") return prizeProfiles(key,ids);
+      if (op === "ZRANGE") return {result:["player"]};
+      return {result:Object.fromEntries(Array.from({length:5},(_,i)=>[i,JSON.stringify({answers})]))};
+    }),
+  });
+  const result = await run("player",false,{action:"leaderboard"});
+  assert.equal(result.mine.hits,12.5);
+  assert.equal(result.mine.points,73.75);
+});
+
+test("Four hands cannot win a ticket; five high quality hands beat ten low quality hands", async t => {
+  const at = Date.parse("2026-12-29T03:00:00Z");
+  t.mock.method(Date,"now",()=>at);
+  const make = (n, grade) => Object.fromEntries(Array.from({length:n},(_,i)=>
+    [i, JSON.stringify({answers:Array.from({length:4},()=>({at,grade}))})]));
+  const players = {short:make(4,100),quality:make(5,100),volume:make(10,65)};
+  const run = createStore({
+    hashPairsToObject:r=>r,
+    pipeline:async commands=>commands.map(([op,key,...ids])=>{
+      if(op==="HMGET")return prizeProfiles(key,ids);
+      if(op==="ZRANGE")return {result:Object.keys(players)};
+      return {result:players[key.split(":").at(-1)]};
+    }),
+  },async ids=>ids);
+  const data = await run("short",false,{action:"leaderboard"});
+  assert.equal(data.completed,4);
+  assert.equal(data.minimum,5);
+  assert.equal(data.mine,null);
+  assert.deepEqual(data.rows.map(r=>[r.name,r.points,r.ticket]),[["quality",85,1000],["volume",75.5,500]]);
+});
+
+test("The launch period preserves recorded grades even when today's review would give different credit",async t=>{
+  const at=Date.parse("2026-12-29T03:00:00Z");
+  t.mock.method(Date,"now",()=>at);
+  const answers=[{bit:0},{bit:1,size:37600},{bit:2,size:160000},{bit:1}].map(a=>({...a,at,grade:0,coach:false}));
+  const row=JSON.stringify({answers});
+  const records = {pick9218:row};
+  for(let i=0;i<4;i++) records[i]=JSON.stringify({answers:answers.map(()=>({at,grade:100}))});
+  const run=createStore({
+    hashPairsToObject:r=>r,
+    pipeline:async commands=>commands.map(([op,key,...ids])=>{
+      if(op==="HMGET")return prizeProfiles(key,ids);
+      if(op==="ZRANGE")return {result:["me"]};
+      if(op==="HGETALL")return {result:key.includes(":user:")?records:{}};
+      if(op==="ZSCORE"||op==="ZCARD"||op==="HKEYS")return {result:null};
+      throw Error(op);
+    }),
+  });
+  const result=await run("me",false,{action:"leaderboard"});
+  assert.equal(result.mine.points,86);
+  const list=await run("me",false,{action:"list"});
+  assert.deepEqual(list.records.pick9218.answers.map(a=>a.grade),[0,0,0,0]);
+  assert.equal(records.pick9218,row);
 });

@@ -564,15 +564,10 @@ function localStyleFilesFromRoot() {
     .sort();
 }
 
-function dirSizeBytes(dir) {
-  let total = 0;
-  if (!fs.existsSync(dir)) return 0;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) total += dirSizeBytes(p);
-    else total += fs.statSync(p).size;
-  }
-  return total;
+const { measureBuild } = require("./asset-budget-usage");
+let measuredBuild;
+function buildUsage() {
+  return measuredBuild ||= measureBuild(path.join(root, "public"), JSON.parse(read("asset-budgets.json")));
 }
 
 const engineeringBudgets = {
@@ -2731,7 +2726,7 @@ add("Hidden cashout manager photos do not preload on home", () =>
 );
 
 add("Public build stays under the mobile asset budget", () => {
-  const publicBytes = dirSizeBytes(path.join(root, "public")) - dirSizeBytes(path.join(root, "public", "downloads"));
+  const publicBytes = buildUsage().total;
   const budgets = JSON.parse(read("asset-budgets.json")).budgetsMiB;
   const budgetBytes = Number(budgets.publicBuild) * 1024 * 1024;
   if (publicBytes > budgetBytes) throw Error((publicBytes / 1048576).toFixed(2) + "/" + budgets.publicBuild + " MiB excluding downloads");
@@ -2739,31 +2734,9 @@ add("Public build stays under the mobile asset budget", () => {
 });
 
 add("Individual shipped assets stay under the mobile file budget", () => {
-  const publicDir = path.join(root, "public");
-  const budgets = JSON.parse(read("asset-budgets.json")).budgetsMiB;
-  const maxBytes = Number(budgets.individualFile) * 1024 * 1024;
-  let largest = 0;
-  const oversized = [];
-  function walk(dir) {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (dir === publicDir && entry.name === "downloads") continue;
-      const p = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(p);
-      else {
-        const bytes = fs.statSync(p).size;
-        largest = Math.max(largest, bytes);
-        if (bytes > maxBytes) oversized.push({ file: path.relative(publicDir, p), bytes });
-      }
-    }
-  }
-  walk(publicDir);
-  if (oversized.length) {
-    const top = oversized.sort((a,b) => b.bytes - a.bytes).slice(0, 5);
-    throw Error(oversized.length + " files exceed " + budgets.individualFile + " MiB. Largest files: " +
-      top.map(row => row.file + " " + (row.bytes / 1048576).toFixed(2) + " MiB").join(", "));
-  }
-  return largest > 0;
+  const { oversized, total } = buildUsage();
+  if (oversized.length) throw Error(oversized.join(", "));
+  return total > 0;
 });
 
 add("Startup eager images stay under their own bandwidth budget", () => {
@@ -2786,31 +2759,8 @@ add("Startup eager images stay under their own bandwidth budget", () => {
 });
 
 add("Core and seasonal assets stay inside separate budgets", () => {
-  const config = JSON.parse(read("asset-budgets.json"));
-  const budgets = config.budgetsMiB;
-  const currentMonths = new Set((config.seasonRouting.currentMonths || []).map(Number));
-  const archiveMonths = new Set((config.seasonRouting.archiveMonths || []).map(Number));
-  const totals = { core: 0, current: 0, archive: 0 };
-  function walkAssets(dir) {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const file = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walkAssets(file);
-        continue;
-      }
-      const rel = path.relative(path.join(root, "public", "assets"), file);
-      const date = rel.match(/rating-(\d{2})-(\d{2})-2026/i);
-      const month = date ? Number(date[2]) : 0;
-      if (currentMonths.has(month)) totals.current += fs.statSync(file).size;
-      else if (archiveMonths.has(month)) totals.archive += fs.statSync(file).size;
-      else totals.core += fs.statSync(file).size;
-    }
-  }
-  walkAssets(path.join(root, "public", "assets"));
-  const limits = { core: budgets.coreAndLazyAssets, current: budgets.currentSeason, archive: budgets.archiveSeasons };
-  const failed = Object.keys(limits).filter(key => !(totals[key] <= Number(limits[key]) * 1048576));
-  if (failed.length) throw Error(failed.map(key => key + " " + (totals[key] / 1048576).toFixed(2) + "/" + limits[key] + " MiB").join(", "));
+  const { violations } = buildUsage();
+  if (violations.length) throw Error(violations.join(", "));
   return true;
 });
 

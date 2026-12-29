@@ -69,6 +69,7 @@ const handlers = {
   "friend-news": () => require(path.join(handlersDir, "friend-news.js")),
   "cron-poker21-activity": () => require(path.join(handlersDir, "cron-poker21-activity.js")),
   "cron-friend-news": () => require(path.join(handlersDir, "cron-friend-news.js")),
+  "cron-hand-feed-period": () => require(path.join(handlersDir, "cron-hand-feed-period.js")),
   "achievement-notifications": () => require(path.join(handlersDir, "achievement-notifications.js")),
   "club-choice-vote": () => require(path.join(handlersDir, "club-choice-vote.js")),
   "sng-champions": () => require(path.join(handlersDir, "sng-champions.js")),
