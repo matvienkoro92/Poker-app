@@ -1880,6 +1880,11 @@
   }
   async function openHand(position, button, token, viaWins = false) {
     if (busy) return;
+    if (window.pokerEnsureStyleDomains) {
+      try { await window.pokerEnsureStyleDomains(["hand-feed"]); }
+      catch { window.alert("Не удалось загрузить оформление раздач. Попробуй ещё раз."); return; }
+      if (busy) return;
+    }
     suspended = false;
     fromWins = viaWins;
     const stamp = ++generation;

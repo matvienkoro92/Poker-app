@@ -8340,3 +8340,31 @@ html:is(.app--telegram-miniapp,.poker-telegram-miniapp) body:has(> .player-hall-
 }
 
 #friendsListModal[aria-hidden="true"], #respectVotersModal[aria-hidden="true"] { display: none; }
+
+html body .bottom-nav [data-feed-open] .bottom-nav__icon::before { display: none; }
+html body .bottom-nav [data-feed-open] .bottom-nav__line-icon {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: auto;
+}
+.hf-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 8px auto;
+  padding: 12px 16px;
+  border: 1px solid #977445;
+  border-radius: 16px;
+  background: linear-gradient(115deg, #154944, #09151f);
+  color: white;
+  font: bold 14px system-ui;
+}
+.hf-preview span,
+.hf-preview small {
+  color: #ffd78a;
+}
+.hf-preview small {
+  margin-left: auto;
+}

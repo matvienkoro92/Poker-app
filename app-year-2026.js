@@ -1468,6 +1468,18 @@
       };
     }
     if (!dialog.open) dialog.showModal();
+    if (window.pokerEnsureStyleDomains) {
+      const current = ++version;
+      try { await window.pokerEnsureStyleDomains(["year-2026"]); }
+      catch {
+        if (current === version && dialog.open) {
+          dialog.close();
+          window.alert("Не удалось загрузить оформление итогов года. Попробуй ещё раз.");
+        }
+        return;
+      }
+      if (!dialog.open || current !== version) return;
+    }
     if (entry?.dataset.year26 === "club") return clubFeed();
     if (!data) {
       render("loading", '<p role="status">Загружаем итоги года…</p>');

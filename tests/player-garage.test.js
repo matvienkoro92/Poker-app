@@ -33,7 +33,8 @@ test('shelves mirror saved choices and unlocks at each level',()=>{
  assert.equal(slots.find(s=>s.kind==='helmet').next.target,28);
  assert.equal(slots.find(s=>s.kind==='wheels').selected.id,'carbon');
  assert.equal(slots.find(s=>s.kind==='wheels').next.target,26);
- assert.ok(G.shelfSlots({stats:{level:100}}).every(s=>s.owned===s.total&&!s.next));
+ assert.equal(G.shelfSlots({stats:{level:100}}).find(s=>s.kind==='suit').next.key,'suit:gala26');
+ assert.ok(G.shelfSlots({stats:{level:100,year26:true}}).every(s=>s.owned===s.total&&!s.next));
 });
 
 test('paint covers front and side body without replacing the suit',()=>{
@@ -48,8 +49,8 @@ test('paint covers front and side body without replacing the suit',()=>{
 
 test('RF plates validate format, migrate old numbers and gate rare combinations',()=>{assert.equal(G.normalize({number:'17'},{level:12},true).number,'А017КМ');assert.deepEqual(G.parsePlate('a123bc','154'),{number:'А123ВС',region:'154'});for(const number of ['А000ВС','Д123ВС','А12ВС'])assert.throws(()=>G.normalize({number},{level:100},true),/Номер/);for(const region of ['0','000','1234','xx'])assert.throws(()=>G.normalize({region},{level:100},true),/Номер/);for(const [number,level] of [['А121КМ',12],['А200КМ',20],['А123АА',30],['А555КМ',50],['А007КМ',75],['А777АА',100]]){assert.equal(G.plateLevel(number),level);assert.throws(()=>Garage.choose({number},{stats:{level:level-1}}),/уровне/);assert.equal(G.normalize({number},{level},true).number,number);}assert.equal(G.normalize({number:'А777АА'},{level:0}).number,G.defaults.number);});
 test('visor position survives saved garage loadouts and old profiles default to open',()=>{const saved=Garage.choose({...G.defaults,helmet:'club',visor:'closed'},{stats:{level:10}});assert.equal(saved.visor,'closed');assert.equal(Garage.view({garage:saved},{stats:{level:10}}).loadout.visor,'closed');assert.equal(G.normalize({helmet:'club'},{level:10}).visor,'open');assert.equal(G.normalize({visor:'invalid'},{}).visor,'open');});
-test('new equipment survives server save and legacy trousers inherit the previous suit',()=>{assert.equal(G.normalize({suit:'midnight'},{level:100}).pants,'midnight');const look={...G.defaults,trim:'chrome',upholstery:'diamond',cards:'sevenTwo',chips:'tournament',suit:'ruby',pants:'midnight',patch:'name',patchText:'ПокерМанки'};const saved=Garage.choose(look,{stats:{level:100}});assert.deepEqual(Garage.view({garage:saved},{stats:{level:100}}).loadout,saved);for(const k of ['trim','upholstery','cards','chips','pants','patch'])assert.equal(saved[k],look[k]);assert.equal(saved.patchText,'ПокерМанки');assert.throws(()=>Garage.choose(look,{stats:{level:1}}),/не открыта/);assert.equal(G.normalize({...G.defaults,patchText:'<script>\u0000'},{}).patchText,'script');assert.equal(G.shelfSlots({stats:{level:100},loadout:saved}).length,6);});
-test('material unlocks use the revised early progression thresholds',()=>{for(const [key,level] of [['upholstery:diamond',29],['upholstery:alcantara',38],['trim:black',49]]){assert.equal(G.catalog({level:level-1}).find(i=>i.key===key).unlocked,false);assert.equal(G.catalog({level}).find(i=>i.key===key).unlocked,true);const [kind,id]=key.split(':');assert.throws(()=>Garage.choose({...G.defaults,[kind]:id},{stats:{level:level-1}}),/не открыта/);assert.equal(Garage.choose({...G.defaults,[kind]:id},{stats:{level}})[kind],id);}});
+test('new equipment survives server save and legacy trousers inherit the previous suit',()=>{assert.equal(G.normalize({suit:'midnight'},{level:100}).pants,'midnight');const look={...G.defaults,trim:'chrome',upholstery:'diamond',cards:'sevenTwo',chips:'tournament',suit:'ruby',pants:'midnight',patch:'name',patchText:'ПокерМанки'};const saved=Garage.choose(look,{stats:{level:100}});assert.deepEqual(Garage.view({garage:saved},{stats:{level:100}}).loadout,{...saved,roadLevel:100});for(const k of ['trim','upholstery','cards','chips','pants','patch'])assert.equal(saved[k],look[k]);assert.equal(saved.patchText,'ПокерМанки');assert.throws(()=>Garage.choose(look,{stats:{level:1}}),/не открыта/);assert.equal(G.normalize({...G.defaults,patchText:'<script>\u0000'},{}).patchText,'script');assert.equal(G.shelfSlots({stats:{level:100},loadout:saved}).length,6);});
+test('material unlocks use the revised early progression thresholds',()=>{for(const [key,level] of [['upholstery:diamond',29],['upholstery:alcantara',36],['trim:black',49]]){assert.equal(G.catalog({level:level-1}).find(i=>i.key===key).unlocked,false);assert.equal(G.catalog({level}).find(i=>i.key===key).unlocked,true);const [kind,id]=key.split(':');assert.throws(()=>Garage.choose({...G.defaults,[kind]:id},{stats:{level:level-1}}),/не открыта/);assert.equal(Garage.choose({...G.defaults,[kind]:id},{stats:{level}})[kind],id);}});
 
 test('car badges require verified achievements and allow three different earned badges',()=>{const earnedBadges=['tournament-king','millionaire','rating-top10','day-hero'];assert.throws(()=>Garage.choose({badges:['millionaire'],earnedBadges},{stats:{level:100}}),/не заработан/);const look=Garage.choose({badges:earnedBadges.slice(0,3)},{stats:{level:12,earnedBadges}});assert.deepEqual(look.badges,earnedBadges.slice(0,3));assert.throws(()=>Garage.choose({badges:earnedBadges},{stats:{earnedBadges}}),/трёх/);assert.throws(()=>Garage.choose({badges:['millionaire','millionaire']},{stats:{earnedBadges}}),/разных/);assert.deepEqual(G.normalize({badges:['millionaire']},{}).badges,[]);assert.equal(G.catalog({level:100}).find(i=>i.key==='badge:millionaire').unlocked,false);});
 
@@ -64,7 +65,7 @@ test('personal patch opens at level 10 and server accepts one word up to 12 char
 test('steering, turbine and exhaust choices persist and twin turbines require level 60',()=>{
  const look={...G.defaults,steering:'formula',turbine:'twin',exhaust:'titanium'};
  const saved=Garage.choose(look,{stats:{level:60}});
- assert.deepEqual(Garage.view({garage:saved},{stats:{level:60}}).loadout,look);
+ assert.deepEqual(Garage.view({garage:saved},{stats:{level:60}}).loadout,{...look,roadLevel:60});
  assert.throws(()=>Garage.choose({...G.defaults,turbine:'twin'},{stats:{level:59}}),/не открыта/);
  assert.equal(G.normalize(look,{level:0}).turbine,'classic');
  for(const kind of ['steering','turbine','exhaust'])assert.equal(G.catalog({level:100}).filter(i=>i.kind===kind).length,kind==='turbine'?5:kind==='steering'?9:3);
@@ -152,7 +153,7 @@ test('collections persist three independent pieces and derive the bonus from the
  const mixed=Garage.choose({...G.defaults,suit:'collection_tropical',bonus:'snow'},{stats:{level:100}});
  assert.equal(G.activeOutfit(mixed),null);
  assert.equal(mixed.bonus,undefined);
- for(const kind of ['suit','pants','shoes'])for(const i of G.items.filter(i=>i.kind===kind&&i.id!==G.defaults[kind]&&i.key!=='shoes:redMoccasins'))assert.ok([...G.outfitSets,...G.themedOutfits].some(s=>s.pieces[kind]===i.id),'Uncurated garment: '+i.key);
+ for(const kind of ['suit','pants','shoes'])for(const i of G.items.filter(i=>i.kind===kind&&i.id!==G.defaults[kind]&&i.key!=='shoes:redMoccasins'&&i.key!=='suit:gala26'))assert.ok([...G.outfitSets,...G.themedOutfits].some(s=>s.pieces[kind]===i.id),'Uncurated garment: '+i.key);
 });
 
 test('seasonal reward pacing offers early variety and goals across the full level range',()=>{
@@ -202,7 +203,7 @@ test('Saved hairstyles and three physiques persist without changing clothes or t
 });
 
 test('helmet milestones keep saved IDs and use revised unlock levels',()=>{
- const expected=[['club',1],['ruby',7],['night',14],['silver',28],['emerald',60],['legend',95]];
+ const expected=[['club',1],['ruby',7],['night',14],['silver',28],['emerald',59],['legend',92]];
  assert.equal(G.items.filter(i=>i.kind==='helmet'&&i.id!=='none').length,8);
  assert.equal(new Set(Object.values(G.helmetModels)).size,7);
  for(const [helmet,level]of expected){
@@ -286,14 +287,14 @@ test('brand wardrobe sprites are distinct and stay below the per-item budget',()
 
 test('replacement hairstyles use individual hair-only sprites within the size budget',()=>{
  const fs=require('node:fs'),path=require('node:path'),hashes=new Set();let total=0;
- assert.equal(Object.keys(G.hairOverlayFits).length,15);
+ assert.equal(Object.keys(G.hairOverlayFits).length,16);
  for(const [id,[width,height]]of Object.entries(G.hairOverlayFits)){
-  assert.ok(G.hairStyles.some(([hair])=>hair===id));assert.ok(width>=220&&width<=320);assert.ok(height>0&&height<=240);
+  assert.ok(G.items.some(item=>item.key==='hair:'+id));assert.ok(width>=220&&width<=320);assert.ok(height>0&&height<=240);
   const bytes=fs.readFileSync(path.join(__dirname,'../assets/player-hall/wardrobe/summer',G.wardrobeSourceFor('hair',id).slice(7)+'.webp'));
   assert.ok(bytes.length<160000,id+' exceeds sprite budget');total+=bytes.length;
   hashes.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
  }
- assert.equal(hashes.size,15);assert.ok(total<1500000);
+ assert.equal(hashes.size,16);assert.ok(total<1500000);
 });
 
 test('custom wheel paint persists independently of wheel geometry and accepts any RGB color',()=>{
@@ -326,7 +327,7 @@ test('wheel diameter and formula wings persist independently with level gates',(
  const look=Garage.choose({wheelSize:'max',wheels:'bronzeSix',frontBumper:'formulaPro'},{stats:{level:65}});assert.equal(look.wheelSize,'max');assert.equal(look.frontBumper,'formulaPro');assert.equal(look.wheels,'bronzeSix');assert.equal(Garage.choose({}, {stats:{level:0}}).wheelSize,'standard');assert.throws(()=>Garage.choose({wheelSize:'large'},{stats:{level:9}}));assert.throws(()=>Garage.choose({frontBumper:'formula'},{stats:{level:34}}));
 });
 
-test('Formula collection starts above level fifty and tyre choices save independently',()=>{for(const [kind,id,level]of [['frontBumper','formula',55],['tyreWidth','wide',52],['tyreWidth','ultra',72],['tyres','soft',55],['tyres','wet',76],['helmet','formulaCrimson',54],['helmet','formulaGold',74],['rearBumper','formulaPro',78],['spoiler','formulaPro',85],['sideSkirts','formula',58],['frontBumper','formulaElite',82]]){assert.ok(level>50);assert.throws(()=>Garage.choose({[kind]:id},{stats:{level:level-1}}));assert.equal(Garage.choose({[kind]:id},{stats:{level}})[kind],id);}const look=Garage.choose({tyreWidth:'ultra',tyres:'wet',wheelSize:'max',wheels:'bronzeSix'},{stats:{level:100}});assert.equal(look.tyreWidth,'ultra');assert.equal(look.tyres,'wet');assert.equal(look.wheelSize,'max');});
+test('Formula collection starts above level fifty and tyre choices save independently',()=>{for(const [kind,id,level]of [['frontBumper','formula',55],['tyreWidth','wide',52],['tyreWidth','ultra',72],['tyres','soft',55],['tyres','wet',76],['helmet','formulaCrimson',53],['helmet','formulaGold',73],['rearBumper','formulaPro',78],['spoiler','formulaPro',85],['sideSkirts','formula',58],['frontBumper','formulaElite',82]]){assert.ok(level>50);assert.throws(()=>Garage.choose({[kind]:id},{stats:{level:level-1}}));assert.equal(Garage.choose({[kind]:id},{stats:{level}})[kind],id);}const look=Garage.choose({tyreWidth:'ultra',tyres:'wet',wheelSize:'max',wheels:'bronzeSix'},{stats:{level:100}});assert.equal(look.tyreWidth,'ultra');assert.equal(look.tyres,'wet');assert.equal(look.wheelSize,'max');});
 
  test('new character and reset baseline are slim in boxers without clothes or accessories',()=>{
  const look=G.normalize({}, {level:0});
@@ -366,7 +367,8 @@ test('choosing a bare chassis never installs aero hardware or changes running ge
 test('saved vehicle stays identical across clients with different current unlock levels',()=>{
  const saved=Garage.choose({...G.defaults,chassis:'aeroPrototype',paint:'champagne'},{stats:{level:100}});
  const desktop=Garage.view({garage:saved},{stats:{level:100}}),telegram=Garage.view({garage:saved},{stats:{level:1}});
- assert.deepEqual(telegram.loadout,desktop.loadout);
+ assert.equal(desktop.loadout.roadLevel,100);
+ assert.deepEqual(telegram.loadout,{...desktop.loadout,roadLevel:1});
  assert.equal(telegram.catalog.find(i=>i.kind==='chassis'&&i.id==='aeroPrototype').unlocked,false);
  assert.throws(()=>Garage.choose(saved,{stats:{level:1}}),/не открыта/);
  assert.equal(G.savedLoadout(telegram.loadout,telegram.stats).chassis,'aeroPrototype');

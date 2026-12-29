@@ -32,7 +32,7 @@ async function main() {
       loader: name.endsWith(".css") ? "css" : "js",
       minifyWhitespace: true,
       minifyIdentifiers: entryScripts.has(name) || navigationScripts.has(name) || name === "app-home-friend-news.js",
-      minifySyntax: false,
+      minifySyntax: name.endsWith(".css"),
       legalComments: "inline", sourcefile: name,
     });
     if (result.warnings.length) throw new Error(name + ": " + result.warnings.map(w => w.text).join("; "));
@@ -58,7 +58,7 @@ async function main() {
       allowOverwrite: true,
       minifyWhitespace: true,
       minifyIdentifiers: false,
-      minifySyntax: false,
+      minifySyntax: name.endsWith(".css"),
       legalComments: "inline",
       plugins: [{
         name: "keep-css-asset-urls",

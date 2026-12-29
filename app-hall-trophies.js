@@ -64,7 +64,7 @@ var series = [
   ['fast-track', /фаст трек/],
   ['hok', /^(нок|hok)( ko| mtt)?$/],
   ['energy', /energetik/],
-  ['turbine-200', /турбина 200/],
+  ['turbine-200', /турбина (200|300)/],
   ['magic', /^magic$|мэджик/],
   ['plo4', /^(tournament )?plo4( [0-9]|$)/],
   ['plo6', /^tournament plo6$/],
@@ -78,7 +78,7 @@ var series = [
   ['satellite', /super sat/],
   ['apc', /apc42/],
   ['fast-deep', /fast deep/],
-  ['big-evening', /big evening/],
+  ['big-evening', /^(big|boom) evening/],
   ['fast-sat', /сат на пятак/],
   ['private', /private 500/],
   ['wow', /^wow pko/],
@@ -90,6 +90,8 @@ var series = [
 // Historical imports did not retain the screenshot colour. Prefer the
 // explicit source on new results, then recognize the archived blue series.
 var blueSeries = [
+  /^rematch (pko|ko) /, /^magic lite /, /^plo5 bounty /,
+  /^(трын трава|надо федя|винимор|чародеи|джентльмены|афоня|киргуду|ирония судьбы) /,
   /co ok/,
   /wplo5/,
   /lucky slot/,

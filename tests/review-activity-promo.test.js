@@ -61,11 +61,14 @@ function harness({free=false,special=false,welcome=false,owner='ID1',offline=fal
       assert.equal(name, '../business-event-tracking');
       return {businessEventWrites:async()=>({commands:[],values:[]})};
     },
-    isAdminIdentity:()=>false,
+    isAdminIdentity:()=>false, indexRecentWins:async()=>{},
     apiError:(res,status,error,extra)=>res.status(status).json({error,...extra})
   };
   for(const name of ['DAILY_POKER_LOCK_PREFIX','DAILY_POKER_GAME_PREFIX','DAILY_POKER_GAMES_USER_PREFIX','DAILY_POKER_SPIN_COUNTS_PREFIX','DAILY_POKER_USERS_KEY','DAILY_POKER_PLAYED_COUNT_KEY','DAILY_POKER_LAST_GAME_AT_KEY','DAILY_POKER_TICKET_PREFIX','DAILY_POKER_TICKETS_USER_PREFIX','DAILY_POKER_TICKET_COUNT_KEY'])ctx[name]=name+':';
-  vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('async function handlePlay('),source.indexOf('\nmodule.exports = async function handler')),ctx);
+  vm.createContext(ctx);
+  vm.runInContext(source.slice(source.indexOf('function safeInteger('),source.indexOf('function compactAmount('))+
+    source.slice(source.indexOf('function dailyPokerPrizeTotals('),source.indexOf('function pluralRu(')),ctx);
+  vm.runInContext(source.slice(source.indexOf('async function handlePlay('),source.indexOf('\nmodule.exports = async function handler')),ctx);
   async function play(id){const res={statusCode:200,status(n){this.statusCode=n;return this;},json(body){this.body=body;return this;}};await ctx.handlePlay({},res,{deviceId:'test',idempotencyKey:id},{memberId:'1',identity:{}});return res;}
   return {play,values,locks,writes,state,balance:()=>balance};
 }
