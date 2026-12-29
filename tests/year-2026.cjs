@@ -132,6 +132,12 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
     await page.locator('[data-year26="club"]').click();
     const club = page.locator('#yr26[data-year-page="club"]');
     assert.equal(await club.locator("main img").count(), 24);
+    const firstCard = club.locator("main img").first();
+    assert.equal(await firstCard.getAttribute("fetchpriority"), "high");
+    await firstCard.evaluate(img => img.decode());
+    await club.locator("main img[src]").nth(1).waitFor();
+    assert((await club.locator("main img[src]").count()) <= 3);
+    assert.equal(await club.locator('[aria-label="Призы"] img[src]').count(), 0);
     assert.deepEqual(await club.locator("nav button").allTextContents(), ["Герои года", "Рекорды", "Призы"]);
     const annual = await club.locator('.yr-chapter[aria-label="Герои года"] img')
       .evaluateAll(images => images.map(image => image.alt));

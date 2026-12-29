@@ -93,9 +93,9 @@
     const links = groups.map(([name], i) =>
       `<button type="button" data-part="${i}">${name}</button>`
     );
-    const sections = groups.map(([name, cards]) =>
-      `<div class="yr-chapter" role="group" aria-label="${name}">${cards.map(([src, alt]) =>
-        `<img width="960" height="1200" src="${src}" loading="lazy" decoding="async" alt="${esc(alt)}">`
+    const sections = groups.map(([name, cards], section) =>
+      `<div class="yr-chapter" role="group" aria-label="${name}">${cards.map(([src, alt], i) =>
+        `<img width="800" height="1000" ${!section && !i ? 'fetchpriority="high" src' : 'data-src'}="${src}?v=2" decoding="async" alt="${esc(alt)}">`
       ).join("")}</div>`
     );
     render("club", '<nav aria-label="Разделы итогов">' + links.join("") + "</nav>" + sections.join(""));
@@ -103,10 +103,36 @@
     const nav = feed.querySelector("nav");
     const chapters = [...feed.querySelectorAll(".yr-chapter")];
     const tabs = [...nav.children];
+    // Native lazy loading may fetch several screens ahead in a mobile webview.
+    const pending = feed.querySelectorAll("img[data-src]");
+    let observer;
+    function loadCard(img) {
+      if (!img.dataset.src) return;
+      observer?.unobserve(img);
+      img.src = img.dataset.src;
+      delete img.dataset.src;
+    }
+    if ("IntersectionObserver" in window) {
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) if (entry.isIntersecting) loadCard(entry.target);
+      }, { root: feed, rootMargin: "0px 0px 120px" });
+      pending.forEach(img => observer.observe(img));
+      dialog.addEventListener("close", () => observer.disconnect(), { once: true });
+    } else {
+      pending.forEach(img => {
+        img.loading = "lazy";
+        loadCard(img);
+      });
+    }
     const start = (section) => section.offsetTop - nav.offsetHeight;
     nav.onclick = (event) => {
       const part = event.target.closest("[data-part]")?.dataset.part;
-      if (part != null) feed.scrollTop = start(chapters[part]);
+      if (part != null) {
+        const cover = chapters[part].firstElementChild;
+        cover.fetchPriority = "high";
+        loadCard(cover);
+        feed.scrollTop = start(chapters[part]);
+      }
     };
     let active;
     function highlight() {

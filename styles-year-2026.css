@@ -79,6 +79,8 @@ button.yr-club-strip {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 4 / 5;
+  color: transparent;
   border-radius: 14px;
   background: #0c211a;
   outline: 1px solid #f3cb7938;
