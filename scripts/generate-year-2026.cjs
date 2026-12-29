@@ -1,5 +1,6 @@
 "use strict";
 const fs = require("node:fs");
+const topWins2026 = require("../lib/top-wins-2026");
 const { nickKey } = require("../lib/profile-appearance");
 const dq = require("../lib/news-disqualifications.json");
 const names = {
@@ -242,13 +243,7 @@ function build(source) {
       )
       .slice(0, 2)
   );
-  const top = new Set(
-    paid
-      .slice()
-      .sort((a, b) => b.reward - a.reward)
-      .slice(0, 15)
-      .map(key)
-  );
+  const top = new Set(topWins2026(paid).map(key));
   const criteria = {
     "Король турниров": (p) => p.first,
     "Герой дня": (p) => p.heroes,
@@ -292,8 +287,25 @@ function build(source) {
     }),
   };
 }
+function refreshHallTop(rows, players) {
+  const file = require("path").join(__dirname, "../html-fragments/hall-of-fame.html");
+  const html = fs.readFileSync(file, "utf8");
+  const names = new Map(players.map(p => [p.id, p.nick]));
+  const top = topWins2026(rows);
+  const block = /(<ul [^>]*id="hallFameSingleTopList"[^>]*>)[\s\S]*?(\n *<\/ul>)/;
+  if (!block.test(html)) throw Error("Не найден список топ-15 в Зале славы");
+  const items = top.map((r, i) => {
+    const nick = (names.get(key(r)) || r.nick).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const amount = Math.round(r.reward).toLocaleString("ru-RU").replaceAll("\u00a0", " ");
+    return `                      <li class="winter-rating__single-top-item" data-hall-top2026-fast-row="1"><span class="winter-rating__single-top-static"><span class="winter-rating__single-top-rank">${i+1}.</span><span class="winter-rating__single-top-nick">${nick}</span><span class="winter-rating__single-top-separator">—</span><span class="winter-rating__single-top-amount">${amount} ₽</span></span></li>`;
+  });
+  const updated = html.replace(block, (_, start, end) => start + "\n" + items.join("\n") + end);
+  if (updated !== html) fs.writeFileSync(file, updated);
+}
 if (require.main === module) {
-  const data = build(require("../lib/player-hall-tournament-results.json"));
+  const rows = require("../lib/player-hall-tournament-results.json");
+  const data = build(rows);
+  refreshHallTop(rows, data.players);
   fs.writeFileSync(
     require("path").join(__dirname, "../year-2026.json"),
     JSON.stringify(data) + "\n"

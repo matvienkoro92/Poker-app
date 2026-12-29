@@ -1,3 +1,89 @@
+button.yr-club-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 48px;
+  margin: 4px auto 12px;
+  padding: 5px 12px 5px 16px;
+  border: 1px solid #b78a48;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #173e30, #071b16 58%, #140e06);
+  box-shadow: inset 0 1px #fff1bb30, 0 3px 8px #0003;
+  color: #fff1cd;
+  font: italic 600 clamp(18px, 5.3vw, 23px)/1.2 YearDisplay, Georgia, serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.yr-club-strip::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 24px 0 auto;
+  width: min(40%, 146px);
+  background: url("./assets/year26-club/banner.webp") center 37% / cover;
+  mask-image: linear-gradient(90deg, transparent, black 24% 78%, transparent);
+}
+.yr-club-strip span { text-shadow: 0 2px 6px #000; }
+.yr-club-strip b { font-weight: inherit; color: #ffda87; }
+.yr-club-strip:active { filter: brightness(1.2); }
+#yr26[data-year-page="club"] {
+  overflow: hidden;
+  background: #04110e;
+}
+#yr26[data-year-page="club"] header {
+  padding-left: 18px;
+  font: italic 600 24px/1.2 var(--type);
+}
+#yr26[data-year-page="club"] header strong { font-weight: inherit; }
+#yr26[data-year-page="club"] main {
+  position: relative;
+  height: calc(100% - var(--bar) - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 9px calc(14px + env(safe-area-inset-bottom));
+  outline: none;
+}
+#yr26[data-year-page="club"] nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 5px;
+  background: #03120f;
+  padding: 0 0 10px;
+}
+#yr26[data-year-page="club"] nav button {
+  flex: 1 1 auto;
+  padding: 9px 3px;
+  font-size: clamp(11px, 3.4cqw, 14px);
+  border-radius: 20px;
+  white-space: nowrap;
+}
+#yr26[data-year-page="club"] nav [aria-current="true"] {
+  background: linear-gradient(150deg, #fff1c8, #eab96a);
+  color: #09241c;
+}
+#yr26 .yr-chapter {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 12px;
+}
+#yr26[data-year-page="club"] img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  background: #0c211a;
+  outline: 1px solid #f3cb7938;
+  outline-offset: -1px;
+}
 button.yr-entry,
 button.yr-link,
 #yr26 button {

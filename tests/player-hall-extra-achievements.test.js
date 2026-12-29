@@ -24,3 +24,40 @@ test('missing profile awards use confirmed results and do not unlock for strange
  assert.equal(profileAwards({nick:'Em13!!'},[],[])[0].id,'offline-win');
  assert.equal(profileAwards({nick:'NeCoo1er91'},[],[])[0].id,'poker21-leaderboard');
 });
+
+test('top 15 counts only 2026 prizes before the cutoff and keeps multiple wins per player',()=>{
+ const {profileAwards}=require('../lib/player-hall-extra-achievements');
+ const rows=[
+  {nick:'Бабник',reward:269872,dateLabel:'17.12.2025'},
+  {nick:'Next',reward:999999,date:'2027-01-01T12:00:00',dateLabel:'01.01.2027'},
+  ...Array.from({length:14},(_,n)=>({nick:'Repeat',reward:300000-n*1000,dateLabel:'01.01.2026'})),
+  {nick:'FishKopcheny',reward:262250,date:'2026-12-31T23:59:59',dateLabel:'31.12.2026'},
+  {nick:'Below',reward:262249,dateLabel:'31.12.2026'}
+ ];
+ const award=nick=>profileAwards({nick},rows,[]).find(a=>a.id==='top-win-2026');
+ for (const nick of ['Бабник','Next','Below']) assert.equal(award(nick),undefined);
+ assert.match(award('FishKopcheny').origin,/^15 место/);
+ assert.equal(award('Repeat').origin.match(/ место/g).length,14);
+});
+
+test('year recap, profile top prizes and initial Hall rows match the tournament archive',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+ const {nickKey}=require('../lib/profile-appearance');
+ const top=require('../lib/top-wins-2026')(require('../lib/player-hall-tournament-results.json'));
+ const expected=top.map(r=>[nickKey(r.nick),r.reward]);
+ const context=vm.createContext({window:{},document:{getElementById:()=>null},
+  getRatingTournamentsByDate:()=>context.WINTER_RATING_TOURNAMENTS_BY_DATE});
+ for(const file of ['app-rating-core.js','app-rating-week-tops.js','winter-rating-data.js','achievement-history.js',
+  ...'june july august september october november december'.split(' ').map(m=>'summer-rating-data-'+m+'.js'),'summer-rating-data.js']){
+  vm.runInContext(read(file),context,{filename:file});
+ }
+ const profile=await context.window.pokerGetSingleTopWinsReady(15);
+ assert.deepEqual(Array.from(profile,r=>[nickKey(r.nick),r.reward]),expected);
+ const hall=read('html-fragments/hall-of-fame.html');
+ const fast=Array.from(hall.matchAll(/data-hall-top2026-fast-row="1".*?single-top-nick">([^<]+).*?single-top-amount">([\d\s]+) ₽/g),
+  ([,nick,amount])=>[nickKey(nick),Number(amount.replace(/\s/g,''))]);
+ assert.deepEqual(fast,expected.map(([id,value])=>[id,Math.round(value)]));
+ const recap=require('../year-2026.json').milestones.find(m=>m.title==='Топ-15 заносов');
+ assert.deepEqual(new Set(recap.ids),new Set(expected.map(r=>r[0])));
+});

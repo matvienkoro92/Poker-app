@@ -25,15 +25,14 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const base = process.env.YEAR_PUBLIC ? "public/" : "";
-    const entry = fs
-      .readFileSync(base + "index.html", "utf8")
-      .match(/<button[^>]*class="yr-entry"[^>]*>.*?<\/button>/s)[0];
+    const index = fs.readFileSync(base + "index.html", "utf8");
+    const clubEntry = index.match(/<button[^>]*data-year26="club"[^>]*>.*?<\/button>/s)[0];
     const profileActions = fs
       .readFileSync(base + "html-fragments/profile.html", "utf8")
       .match(/<div id="profileYearActions"[^>]*>.*?<\/div>/s)[0];
     const hallLink = fs
       .readFileSync(base + "html-fragments/hall-of-fame.html", "utf8")
-      .match(/<button[^>]*class="yr-link"[^>]*>.*?<\/button>/s)[0];
+      .match(/<button[^>]*data-year26="stats"[^>]*>.*?<\/button>/s)[0];
     const links = profileActions + hallLink;
     let fail = true;
     await page.route("https://year.test/**", async (route) => {
@@ -43,7 +42,7 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
           contentType: "text/html",
           body:
             '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="styles-year-2026.css">' +
-            entry +
+            clubEntry +
             links +
             '<script src="app-year-2026.js"></script><script>window.loadCurrentProfileUserInfo=async()=>({ok:true,tournamentRatingNick:window.nick,level:84});window.nick="ПокерМанки"</script>',
         });
@@ -130,8 +129,49 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
           path: process.env.YEAR_SHOTS + "/" + n + ".png",
         });
     };
-    await page.locator(".yr-entry").click();
+    await page.locator('[data-year26="club"]').click();
+    const club = page.locator('#yr26[data-year-page="club"]');
+    assert.equal(await club.locator("main img").count(), 24);
+    assert.deepEqual(await club.locator("nav button").allTextContents(), ["Герои года", "Рекорды", "Призы"]);
+    const annual = await club.locator('.yr-chapter[aria-label="Герои года"] img')
+      .evaluateAll(images => images.map(image => image.alt));
+    assert.doesNotMatch(annual.join(" "), /Гонка за декабрь|26 — 27 декабря|В субботу/);
+    assert.equal(annual.length, 12);
+    assert.match(annual[2], /Luck_is_Suck.*2 495 211/);
+    const records = await club.locator('.yr-chapter[aria-label="Рекорды"] img')
+      .evaluateAll(images => images.map(image => image.alt));
+    assert.equal(records.length, 10);
+    assert.match(records[3], /WhiskeyClub.*463 840/);
+    assert.match(records[7], /BOTEZGAMBIT.*547 000.*ПокерМанки.*531 750/);
+    assert.match(records.at(-1), /Герои дня.*103 дня из 360.*Waaar.*35.*Em13!!.*27.*FrankL.*21.*ПокерМанки.*20/);
+    for (const names of [["Фокс", "Бардюр", "Рыбнадзор"], ["Prushnik", "kriak"], ["YuraK700"]])
+      assert.equal(annual.filter(text => names.every(nick => text.includes(nick))).length, 1);
+    const calendar = annual.filter(text => text.startsWith("Лидеры по победам."));
+    assert.equal(calendar.length, 2);
+    for (const month of "Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь".split(" "))
+      assert(calendar.some(text => text.includes(month + " — ")), month);
+    assert(calendar.some(text => text.includes("Февраль — ПокерМанки и Waaar, 6")));
+    assert(calendar.some(text => text.includes("Сентябрь — Ksuha🐉 и Luck_is_Suck, 6")));
+    const hatTricks = club.locator('[aria-label="Рекорды"] img[alt^="Хет-трики года"]');
+    assert.equal(await hatTricks.count(), 1);
+    assert.equal(await club.locator('img[alt^="Занос года. Em13!!"] + img[alt^="Хет-трики года"]').count(), 1);
+    for (const nick of ["WiNifly", "Pentagrammall", "Local", "AlenaSt"])
+      assert((await hatTricks.getAttribute("alt")).includes(nick));
+    for (const part of [2, 1, 0]) {
+      const tab = club.locator("nav button").nth(part);
+      await tab.click();
+      await club.locator('[data-part="' + part + '"][aria-current="true"]').waitFor();
+      const cover = club.locator(".yr-chapter").nth(part).locator("img").first();
+      await cover.evaluate((img) => img.decode());
+      assert(Math.abs((await cover.boundingBox()).y - (await tab.boundingBox()).y - (await tab.boundingBox()).height) < 15);
+    }
+    assert(fail, "The club feed does not depend on personal year data");
+    await click("close");
+    const statsEntry = page.locator('[data-year26="stats"]');
+    await statsEntry.click();
     await click("retry");
+    await page.waitForSelector(".yr-chart");
+    await click("back");
     await page.waitForSelector("[data-y=mine]");
     await page.evaluate(async () => {
       await Promise.all(
@@ -486,7 +526,11 @@ assert(data.players.find((p) => p.id === "waaar").aliases.includes("waaarr"));
       }
       assert.equal(highlights, 1);
       await click("close");
-      if (placed) await page.locator(".yr-entry").click();
+      if (placed) {
+        await statsEntry.click();
+        await page.waitForSelector(".yr-chart");
+        await click("back");
+      }
     }
     assert.deepEqual(errors, []);
     console.log("Year 2026 OK");

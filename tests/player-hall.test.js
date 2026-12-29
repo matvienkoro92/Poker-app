@@ -322,3 +322,17 @@ test('wearing a level reward persists through reload and leaves transport unchan
  assert.equal(after.garage.loadout.paint,'ruby');
  assert.equal(after.selectedTransport,'bicycle');
 });
+
+test('a saved top prize outside 2026 disappears from the shelf without losing unrelated cups',async()=>{
+ const raw=JSON.stringify({nick:'бабник',items:[{id:'top-win-2026',kind:'achievements'},{id:'saved',kind:'cups'}],featured:['top-win-2026','saved']});
+ const hall=mock('lib/player-hall.js',{
+  './club-social':{memberProfile:async()=>({...profile,nick:'Бабник'}),redis:async cmds=>cmds.map(c=>c[0]==='GET'?raw:c[0]==='SMEMBERS'?[]:null)},
+  './player-hall-tournament-results.json':[{nick:'Бабник',reward:269872,dateLabel:'17.12.2025',date:'2025-12-17T12:00:00',tournamentId:'old',place:1}],
+  './profile-achievement-catalog.json':{},'./player-hall-seasons.json':{}
+ });
+ const data=await hall.read('ID1',true);
+ assert(data.items.some(i=>i.id==='saved'));
+ assert(!data.items.some(i=>i.id==='top-win-2026'));
+ assert(!data.featured.includes('top-win-2026'));
+ assert.equal(data.achievementProgress.find(a=>a.id==='top-win-2026').unlocked,false);
+});

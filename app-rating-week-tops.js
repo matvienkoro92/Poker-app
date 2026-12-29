@@ -87,13 +87,11 @@ function pokerInitWinterRatingWeekTops() {
   var singleTopWinterLoadPromise = null;
   var singleTopWinterLoadAttempted = false;
   window.pokerGetSingleTopWinsReady = function pokerGetSingleTopWinsReady(limit) {
-    var loading = ensureSingleTopWinterTournamentData();
-    if (loading && singleTopWinterLoadPromise) {
-      return singleTopWinterLoadPromise.then(function () {
-        return getSingleTopWins(null, limit);
-      });
-    }
-    return Promise.resolve(getSingleTopWins(null, limit));
+    // Profile and rating tabs load in parallel. Wait for all months before ranking.
+    var ready = typeof window.pokerEnsureScriptDomains === "function"
+      ? window.pokerEnsureScriptDomains(["rating-winter", "achievement-history", "rating-summer"])
+      : null;
+    return Promise.resolve(ready).then(function () { return getSingleTopWins(null, limit); });
   };
   if (!hasWeekTopControls && !hasSingleTopTarget) return;
   function escapePreview(s) {
@@ -156,17 +154,14 @@ function pokerInitWinterRatingWeekTops() {
   function getSingleTopActualSpringTournamentsByDate() {
     return typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SPRING_RATING_TOURNAMENTS_BY_DATE || {} : (window.pokerAchievementHistory?.tournaments || {});
   }
-  function getSingleTopActiveSeasonTournamentsByDate() {
-    if (typeof isSummerRatingMode === "function" && isSummerRatingMode()) {
-      if (typeof getSummerRatingTournamentsByDate === "function") return getSummerRatingTournamentsByDate() || {};
-      return typeof SUMMER_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_BY_DATE || {} : {};
-    }
-    if (typeof getSpringRatingTournamentsByDate === "function") return getSpringRatingTournamentsByDate() || {};
-    return getSingleTopActualSpringTournamentsByDate();
-  }
-  function getSingleTopSummerTournamentsByDate() {
-    if (typeof getSummerRatingTournamentsByDate === "function") return getSummerRatingTournamentsByDate() || {};
-    return typeof SUMMER_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_BY_DATE || {} : {};
+  function getSingleTopNonWinterTournaments() {
+    // The active rating view can show a single month. Use each archive date once.
+    return Object.assign({}, getSingleTopActualSpringTournamentsByDate(),
+      typeof SUMMER_RATING_TOURNAMENTS_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_BY_DATE : {},
+      typeof SUMMER_RATING_TOURNAMENTS_SEPTEMBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_SEPTEMBER_BY_DATE : {},
+      typeof SUMMER_RATING_TOURNAMENTS_OCTOBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_OCTOBER_BY_DATE : {},
+      typeof SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_NOVEMBER_BY_DATE : {},
+      typeof SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE !== "undefined" ? SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE : {});
   }
   /**
    * Топ заносов за один турнир: все подключенные рейтинговые сезоны. Индекс скрина = порядок турнира в массиве
@@ -177,12 +172,13 @@ function pokerInitWinterRatingWeekTops() {
     /** Каждый занос = отдельная строка (один турнир). Один игрок может быть в топе несколько раз. */
     var wins = [];
     function dateAllowed(dateStr) {
+      if (!/^\d{2}\.\d{2}\.2026$/.test(dateStr)) return false;
       if (allowedDates && allowedDates.length && allowedDates.indexOf(dateStr) === -1) return false;
       return true;
     }
     function pushWin(nickRaw, reward, dateStr, tournamentLabel, lb) {
       var rewardN = reward != null ? Number(reward) : 0;
-      if (!rewardN || rewardN !== rewardN) return;
+      if (!(rewardN > 0)) return;
       var nick = normalizeWinterNick(nickRaw);
       if (!nick) return;
       wins.push({
@@ -252,17 +248,12 @@ function pokerInitWinterRatingWeekTops() {
         }
       });
     }
-    var actualSpringByDate = getSingleTopActualSpringTournamentsByDate();
-    pushSeasonTournaments(actualSpringByDate);
-    if (!actualSpringByDate || !Object.keys(actualSpringByDate).length) {
-      pushSeasonTournaments(getSingleTopActiveSeasonTournamentsByDate());
-    }
-    pushSeasonTournaments(getSingleTopSummerTournamentsByDate());
+    pushSeasonTournaments(getSingleTopNonWinterTournaments());
     if (!wins.length) return [];
     wins.sort(function (a, b) {
       var dr = (b.reward || 0) - (a.reward || 0);
       if (dr) return dr;
-      return String(a.date).localeCompare(String(b.date));
+      return a.date.split(".").reverse().join("-").localeCompare(b.date.split(".").reverse().join("-"));
     });
     var lim = limit != null ? limit : 15;
     return wins.slice(0, lim);
@@ -333,6 +324,7 @@ function pokerInitWinterRatingWeekTops() {
         // the interactive, data-backed rows replace them as soon as loading completes.
         var hasFastHallRows = !!hallFameSingleTopList.querySelector("[data-hall-top2026-fast-row]");
         var hasCompleteHallArchive = hasSingleTopWinterTournamentData() &&
+          typeof SUMMER_RATING_TOURNAMENTS_DECEMBER_BY_DATE !== "undefined" &&
           typeof SPRING_RATING_TOURNAMENTS_BY_DATE !== "undefined" &&
           SPRING_RATING_TOURNAMENTS_BY_DATE && Object.keys(SPRING_RATING_TOURNAMENTS_BY_DATE).length > 0 &&
           typeof SUMMER_RATING_TOURNAMENTS_BY_DATE !== "undefined" &&

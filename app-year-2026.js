@@ -46,14 +46,77 @@
     dialog.dataset.yearPage = route;
     dialog.innerHTML =
       "<header>" +
+      (route === "club" ? '<strong>Итоги клуба 2026</strong>' :
       '<button data-y="back" aria-label="Назад">' +
       (route === "home" ? "♠" : "←") +
       "</button>" +
-      '<b class="yr-logo" aria-label="Два туза"><i aria-hidden="true">A<br>♠</i><i aria-hidden="true">A<br>♠</i></b><button type="button" data-y="close" aria-label="Закрыть">×</button></header><main tabindex="-1">' +
+      '<b class="yr-logo" aria-label="Два туза"><i aria-hidden="true">A<br>♠</i><i aria-hidden="true">A<br>♠</i></b>') +
+      '<button type="button" data-y="close" aria-label="Закрыть">×</button></header><main tabindex="-1">' +
       content +
       "</main>";
     dialog.scrollTop = 0;
     dialog.querySelector("main").focus({ preventScroll: true });
+  }
+  function clubFeed() {
+    const groups = [
+      ["Герои года", [
+        ["./assets/year26-club/cover-heroes.webp", "Герои года. С 1 января по 27 декабря 2026 года в турнирах выиграно 76 113 512. 1 195 побед, 7 467 призовых мест, 609 игроков в призах."],
+        ["./assets/year26-club/annual-champ.webp", "Лидер по победам и призовым. Waaar — 90 побед за год. 7 955 112 призовых за 370 попаданий в деньги. В одном только DV Rebuy — 33 победы."],
+        ["./assets/year26-club/luck.webp", "Ворвался в топ-5. Luck_is_Suck — 2 495 211 призовых. С 2 июля — 25 побед, чемпионство в октябре и пятое место по призовым за год."],
+        ["./assets/year26-club/annual-dragon.webp", "Год на пьедестале. Ksuha🐉 — 73 попадания в топ-3. Золото — 30, серебро — 21, бронза — 22. За год — 576 206 призовых."],
+        ["./assets/year26-club/annual-regulars.webp", "Победы в каждом месяце. 12 из 12. Waaar — 90 побед, 7 955 112 призовых. FrankL — 46 побед, 3 326 395 призовых. Бабник — 27 побед, 1 515 340 призовых."],
+        ["./assets/year26-club/annual-omaha.webp", "Три формата омахи. Sarmat1305 — 7 побед в омахе. Единственный, кто выиграл в PLO4, PLO5 и PLO6. Всего за год — 849 971 призовых."],
+        ["./assets/year26-club/annual-fish.webp", "Четыре приза от 100 тысяч. FishKopcheny — 1 511 637 призовых за год. 9 побед и 25 попаданий в тройку. Крупнейший приз — 262 250 в «Турнире месяца»."],
+        ["./assets/year26-club/millionaires.webp", "Миллионеры клуба. Трое из 13 игроков с призовыми свыше миллиона. Фокс — 7 побед и 1 395 439 призовых. Бардюр — 12 побед и 1 280 346. Рыбнадзор — 9 побед и 1 274 454."],
+        ["./assets/year26-club/prize-twins.webp", "Весь год в призах. Prushnik — 504 784 призовых, kriak — 488 849. Оба попадали в призы каждый месяц. У каждого 12 побед в восьми разных месяцах."],
+        ["./assets/year26-club/rematch.webp", "Двойной реванш. YuraK700 23 раза попал в призы до первой победы за год. В «Магии Тракториста» и Tournament PLO6 сначала занял вторые места, а в ноябре выиграл оба турнира."],
+        ["./assets/year26-club/annual-months-first.webp", "Лидеры по победам. Январь — июнь. Январь — ПокерМанки, 8. Февраль — ПокерМанки и Waaar, 6. Март — Waaar, 14. Апрель — Waaar, 10. Май — Shkarubo, 6. Июнь — ПокерМанки, 13. В марте Waaar выиграл 14 турниров, а в апреле добавил ещё 10 побед."],
+        ["./assets/year26-club/annual-months-last.webp", "Лидеры по победам. Июль — декабрь. Июль — ПокерМанки, 14. Август — FrankL, 6. Сентябрь — Ksuha🐉 и Luck_is_Suck, 6. Октябрь — cadillac, 9. Ноябрь — AlenaSt, 16. Декабрь — CD_u_Dymau, 9. В ноябре AlenaSt выиграла 16 турниров. Это рекорд клуба за один месяц."],
+      ]],
+      ["Рекорды", [
+        ["./assets/year26-club/cover-year.webp", "Рекорды 2026. 1 января — 27 декабря. Главные заносы, серии и дуэль года"],
+        ["./assets/year26-club/annual-main.webp", "Занос года. Em13!! — 2 300 000 за победу. 11 мая взял мейн APC42 в Калининграде. За год — 33 победы и 6 337 307 призовых."],
+        ["./assets/year26-club/hat-tricks.webp", "Хет-трики года. Три победы за день. WiNifly — 11 июня, 39 012. Pentagrammall — 30 сентября, 39 705. Local — 5 ноября, 25 032. AlenaSt — 11 ноября, 68 443."],
+        ["./assets/year26-club/whiskey.webp", "Победа в SHR MAGIC 800K. WhiskeyClub — 463 840 за первое место 23 мая. В этом году за победу больше получил только Em13!!"],
+        ["./assets/year26-club/annual-streak.webp", "Самая длинная серия в призах. ПокерМанки — 34 дня подряд. С 13 июня по 16 июля — 53 попадания в деньги. За год — 65 побед и 4 182 170 призовых."],
+        ["./assets/year26-club/annual-hakas.webp", "Самая длинная серия побед. Hakas — 6 побед за 5 дней. С 21 по 25 декабря побеждал каждый день. За год — 10 побед и 544 392 призовых."],
+        ["./assets/year26-club/annual-cooler.webp", "Мастер стабильности. Coo1er91 — 2 050 124 призовых за год. 158 попаданий в деньги и 29 побед. Крупнейший приз — 95 100."],
+        ["./assets/year26-club/double-month.webp", "Дважды взяли «Турнир месяца». BOTEZGAMBIT — 547 000 за победы в январе и августе. ПокерМанки — 531 750 за победы в феврале и сентябре."],
+        ["./assets/year26-club/rival.webp", "Дуэль года. Waaar 7, ПокерМанки 6. 13 раз делили первое и второе места. Последние семь раз побеждали по очереди."],
+        ["./assets/year26-club/day-heroes.webp", "Герои дня. В 103 дня из 360 самый крупный приз в клубе забирал один из четверых. Waaar — 35 раз, Em13!! — 27 раз, FrankL — 21 раз, ПокерМанки — 20 раз."],
+      ]],
+      ["Призы", [
+        ["./assets/year26-club/spins-ever.webp", "Лидер «Крутки дня». n1kk1ex — 12 300 за 239 круток. В «Крутке дня» выиграно 11 500 на билеты и ещё 800 бонусами."],
+        ["./assets/year26-club/draws-ever.webp", "Розыгрыши за всё время. Топ-3 по сумме призов. Ron9, 117 побед, 74 320. DemonDen, 142 победы, 68 400. 🦈Shark-Eyed🦈, 110 побед, 67 550"],
+      ]],
+    ];
+    const links = groups.map(([name], i) =>
+      `<button type="button" data-part="${i}">${name}</button>`
+    );
+    const sections = groups.map(([name, cards]) =>
+      `<div class="yr-chapter" role="group" aria-label="${name}">${cards.map(([src, alt]) =>
+        `<img width="960" height="1200" src="${src}" loading="lazy" decoding="async" alt="${esc(alt)}">`
+      ).join("")}</div>`
+    );
+    render("club", '<nav aria-label="Разделы итогов">' + links.join("") + "</nav>" + sections.join(""));
+    const feed = dialog.querySelector("main");
+    const nav = feed.querySelector("nav");
+    const chapters = [...feed.querySelectorAll(".yr-chapter")];
+    const tabs = [...nav.children];
+    const start = (section) => section.offsetTop - nav.offsetHeight;
+    nav.onclick = (event) => {
+      const part = event.target.closest("[data-part]")?.dataset.part;
+      if (part != null) feed.scrollTop = start(chapters[part]);
+    };
+    let active;
+    function highlight() {
+      const current = Math.max(0, chapters.filter((section) => start(section) <= feed.scrollTop + 12).length - 1);
+      if (active === current) return;
+      active = current;
+      tabs.forEach((tab, i) => tab.setAttribute("aria-current", String(i === current)));
+    }
+    feed.onscroll = highlight;
+    highlight();
   }
   let personal = {},
     portrait = null;
@@ -1409,6 +1472,7 @@
       };
     }
     if (!dialog.open) dialog.showModal();
+    if (entry?.dataset.year26 === "club") return clubFeed();
     if (!data) {
       render("loading", '<p role="status">Загружаем итоги года…</p>');
       const token = version;
