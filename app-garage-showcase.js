@@ -34,20 +34,23 @@ function drawVehiclePreview(c,art){
  c.dataset.newsVehicle='ready';
  c.dispatchEvent(new Event('roster-vehicle-ready',{bubbles:true}));
 }
+function podiumPreview(d,look){
+ if(stockPodiumKart(d,look))return './assets/player-hall/wardrobe/vehicles/kart-podium.webp';
+ const id=look.villaKit?.vehicle;
+ if(!Number.isInteger(id)||id<0||id>=7)return '';
+ const style=look.villaKit.edition===id?12:look.villaKit.paint===id?10:0;
+ const src=style?'fleet-'+id+'-'+style:'previews/'+id+'-0';
+ return './villa-collections/'+src+'.webp';
+}
 async function carCanvas(c,look){
  const id=look.villaKit?.vehicle;
  const podium=c.closest('[data-day-rank],#clubPrizeRanking .prize-stage');
  const d=c.parentElement?._yearShowcase||c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
- if(podium&&stockPodiumKart(d,look)){
-  try{return drawVehiclePreview(c,await image('./assets/player-hall/wardrobe/vehicles/kart-podium.webp'))}
-  catch{} // Fall back to the full renderer if this build is missing the thumbnail.
- }
  const weekly=Number.isInteger(id)&&id>=0&&id<7;
- if(podium&&weekly){
-  const style=look.villaKit.edition===id?12:look.villaKit.paint===id?10:0;
-  const src=style?'fleet-'+id+'-'+style:'previews/'+id+'-0';
-  try{return drawVehiclePreview(c,await image('./villa-collections/'+src+'.webp'))}
-  catch{} // Try the full prize image before reporting failure.
+ const preview=podium&&podiumPreview(d,look);
+ if(preview){
+  try{return drawVehiclePreview(c,await image(preview))}
+  catch{} // Fall back to the full renderer if the thumbnail is unavailable.
  }
  if(prizeVehicle(look)||(weekly&&(podium||c.parentElement?._yearShowcase||c.closest('#profilePublicShowcase')))){
   await ensurePortraitRenderer();
@@ -750,6 +753,22 @@ function newsIdentity(nick){
  promise.catch(()=>{if(newsIdentities.get(nick)?.promise===promise)newsIdentities.delete(nick);});
  return promise;
 }
+// Reuse the same identity, showcase, vehicle and character promises as the visible cards.
+window.pokerWarmPrizeLeaders=function(nicks){
+ if(!allowed())return;
+ const stamp=epoch;
+ for(const nick of nicks.slice(0,3)){
+  newsIdentity(nick).then(async id=>{
+   if(!id||stamp!==epoch||!allowed())return;
+   const [d]=await Promise.all([load(id),ensurePortraitRenderer()]);
+   if(!d?.garage?.loadout||stamp!==epoch||!allowed())return;
+   const look=d.garage.loadout;
+   const src=podiumPreview(d,look);
+   if(src)image(src).catch(()=>{});
+   await characterArt(look);
+  }).catch(()=>{}); // The visible card handles failures and retries.
+ }
+};
 async function hydrateNews(node){
  const stamp=epoch;
  const current=()=>stamp===epoch&&node.isConnected&&allowed()&&!node.dataset.showcaseSuppressed;

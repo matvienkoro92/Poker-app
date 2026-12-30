@@ -41,20 +41,75 @@
     tab.setAttribute("aria-label", unread ? "Победы, есть новые результаты" : "Победы");
   }
   window.pokerMarkWinsSeen = () => updateWinsDot(true);
-  async function fetchPrizes() {
+  // The snapshot is built once per release. Share the request across tab opens.
+  let prizeRequest;
+  function fetchPrizes() {
+    if (!prizeRequest) {
+      prizeRequest = requestPrizes().then(snapshot => {
+        if (!snapshot) prizeRequest = null;
+        return snapshot;
+      });
+    }
+    return prizeRequest;
+  }
+  async function requestPrizes() {
     const version = document.documentElement.dataset.releaseId || window.POKER_CLUB_NEWS_DATA?.archiveVersion || "";
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
-    try {
-      const response = await fetch("./club-prize-ranking.json?v=" + encodeURIComponent(version),
-        {cache:"no-cache", signal:controller.signal});
-      if (response.ok) return await response.json();
-    } catch {
-      // The panel offers a retry even if this request finishes before the scripts.
-    } finally {
-      clearTimeout(timeout);
+    const url = "./club-prize-ranking.json?v=" + encodeURIComponent(version);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      try {
+        const response = await fetch(url, {
+          cache: attempt ? "reload" : version ? "force-cache" : "no-cache",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw Error("HTTP " + response.status);
+        const snapshot = await response.json();
+        if (!Array.isArray(snapshot?.players)) throw Error("Invalid prize snapshot");
+        return snapshot;
+      } catch (error) {
+        console.warn("Prize ranking request failed", attempt + 1, error);
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (!attempt) await new Promise(resolve => setTimeout(resolve, 350));
     }
     return null;
+  }
+  window.pokerPrizeStandings = function(data, period) {
+    const month = new Date(Date.now() + 10800000).toISOString().slice(0, 7);
+    const year = month.slice(0, 4);
+    const prefix = [month, year, ""][period];
+    const standings = [];
+    for (const player of data.players) {
+      const row = { ...player, total: 0, medals: [0, 0, 0] };
+      for (const [date, counts] of Object.entries(player.months)) {
+        if (!date.startsWith(prefix)) continue;
+        row.total += counts[0];
+        for (let i = 0; i < 3; i++) row.medals[i] += counts[i + 1];
+      }
+      if (row.total) standings.push(row);
+    }
+    standings.sort((a,b) => b.total - a.total || a.nick.localeCompare(b.nick, "ru"));
+    standings.forEach((row,i) => {
+      row.rank = i && row.total === standings[i-1].total ? standings[i-1].rank : i + 1;
+    });
+    return standings;
+  };
+  function prepareLeaders(snapshot, period, background = false) {
+    const auth = window.__pokerTelegramAuth;
+    if (auth?.status !== "verified" && !auth?.adminAccess) return;
+    const scripts = window.pokerEnsureScriptDomains;
+    if (!scripts) return;
+    // Load in parallel. Opening the table never waits for the garage.
+    if (!window.PokerGarage && !window.PokerPortraitCatalog) {
+      Promise.resolve(scripts(["portrait-renderer"])).catch(() => {});
+    }
+    Promise.all([snapshot, scripts(["news-portraits"])]).then(([data]) => {
+      if (!data || (background && feed.hidden)) return;
+      const leaders = window.pokerPrizeStandings(data, period).slice(0, 3);
+      window.pokerWarmPrizeLeaders?.(leaders.map(row => row.nick));
+    }).catch(() => {});
   }
   function tabs(active) {
     const group = document.createElement("div");
@@ -83,6 +138,7 @@
   }
   async function openPrizes(period, group, active) {
     const prizes = fetchPrizes();
+    prepareLeaders(prizes, period);
     try {
       await Promise.all([
         window.pokerEnsureScriptDomains?.(["home-news-feed"]),
@@ -2103,6 +2159,14 @@
         invite[idOf(first)] = token;
     }
     enter(first);
+    // Let the first hand paint first. Skip speculative traffic on metered connections.
+    if (!guest && !navigator.connection?.saveData) {
+      const handGeneration = generation;
+      requestAnimationFrame(() => setTimeout(() => {
+        if (handGeneration !== generation || feed.hidden || document.hidden || document.getElementById("clubPrizeRanking")) return;
+        prepareLeaders(fetchPrizes(), 0, true);
+      }, 100));
+    }
     feed.tabIndex = -1;
     feed.focus({ preventScroll: true });
   }

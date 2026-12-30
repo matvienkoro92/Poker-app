@@ -3090,8 +3090,6 @@
     const caption = panel.querySelector(".prize-caption");
     const footer = panel.querySelector("footer");
     const buttons = panel.querySelectorAll("[data-prize-period]");
-    const month = new Date(Date.now() + 10800000).toISOString().slice(0, 7);
-    const year = month.slice(0, 4);
     const rubles = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
     let period = initialPeriod, data, identity = [], standings = [];
 
@@ -3145,21 +3143,7 @@
     function render() {
       buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === period)));
       if (!data) return;
-      const prefix = [month, year, ""][period];
-      standings = [];
-      for (const player of data.players) {
-        const row = { ...player, total: 0, medals: [0, 0, 0] };
-        for (const [date, counts] of Object.entries(player.months)) {
-          if (!date.startsWith(prefix)) continue;
-          row.total += counts[0];
-          for (let i = 0; i < 3; i++) row.medals[i] += counts[i + 1];
-        }
-        if (row.total) standings.push(row);
-      }
-      standings.sort((a,b) => b.total - a.total || a.nick.localeCompare(b.nick, "ru"));
-      standings.forEach((row,i) => {
-        row.rank = i && row.total === standings[i-1].total ? standings[i-1].rank : i + 1;
-      });
+      standings = window.pokerPrizeStandings(data, period);
       caption.textContent = "";
       const podium = standings.slice(0, 3).map(row => {
         const art = clubNewsPersonalArt(row.nick) || "./assets/player-hall/salon-regular-384.webp";
@@ -3180,20 +3164,17 @@
         const image = stage.querySelector("img[data-profile-avatar]");
         if (image && !image.hasAttribute("src")) image.src = image.dataset.profileAvatar;
       }
-      requestAnimationFrame(() => {
+      Promise.resolve(window.pokerEnsureScriptDomains?.(["news-portraits"])).then(() => {
         if (!panel.open || !list.contains(podiumNode)) return;
-        Promise.resolve(window.pokerEnsureScriptDomains?.(["news-portraits"])).then(() => {
-          if (!panel.open || !list.contains(podiumNode)) return;
-          podiumNode.querySelectorAll(".prize-stage").forEach((stage, i) => {
-            const nick = standings[i].nick;
-            const garage = window.pokerGarageNewsShowcaseHtml?.({}, clubProfileForNick(nick)?.id, {inline:true, nick});
-            if (garage && window.pokerHydrateGarageNews) stage.querySelector("img").insertAdjacentHTML("beforebegin", garage);
-            else showFallback(stage);
-          });
-          window.pokerHydrateGarageNews?.(list);
-        }).catch(() => {
-          if (panel.open && list.contains(podiumNode)) podiumNode.querySelectorAll(".prize-stage").forEach(showFallback);
+        podiumNode.querySelectorAll(".prize-stage").forEach((stage, i) => {
+          const nick = standings[i].nick;
+          const garage = window.pokerGarageNewsShowcaseHtml?.({}, clubProfileForNick(nick)?.id, {inline:true, nick});
+          if (garage && window.pokerHydrateGarageNews) stage.querySelector("img").insertAdjacentHTML("beforebegin", garage);
+          else showFallback(stage);
         });
+        window.pokerHydrateGarageNews?.(list);
+      }).catch(() => {
+        if (panel.open && list.contains(podiumNode)) podiumNode.querySelectorAll(".prize-stage").forEach(showFallback);
       });
     }
 
