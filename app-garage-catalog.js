@@ -2421,10 +2421,6 @@ function atelierArt(v,zoom){
  const look=applyVillaLook({...defaults,...v});
  const id=v[prizePlate];
  if(id<7){
-  if(!zoom&&v.villaKit.platinum===id){
-   if(id===4)finishKnockoutBelt(c,frame.bodyIndex);
-   else championFinish(cv,id,true);
-  }
   drawVictoryStars(c,id,v.outfitCups);
  }
  if(body?.naturalWidth){
@@ -4005,90 +4001,28 @@ const sleeveFit=[
  [189,828,756,.18,.89],[193,825,748,.19,.91],[194,830,753,.145,.84],
  [193,826,746,.21,.94],[185,834,755,.18,1],[214,805,755,.14,.88],[192,824,765,.11,1],null,[194,830,753,.145,.84]
 ]
-// Lower silhouette of each head, sampled on the 300 x 450 outfit grid.
-// Each point is [distance from center, height from top]. Blend across fur.
-const collarProfiles=[
- [[0,84],[12,77],[29,65],[34,55],[46,48]],
- [[0,93],[15,82],[29,69],[35,52],[46,47]],
- [[0,82],[15,78],[27,69],[34,58],[46,50]],
- [[0,83],[13,78],[27,68],[34,51],[46,46]],
- [[0,86],[15,80],[28,69],[36,61],[46,49]],
- [[0,86],[20,82],[29,76],[40,71],[44,56]],
- [[0,79],[10,75],[22,66],[32,57],[38,44],[45,40]]
-]
-function collarBoundary(id,width){
- const points=collarProfiles[id]
- return Float32Array.from({length:width},(_,col)=>{
-  const x=Math.abs((col+.5)*300/width-150)
-  for(let i=1;i<points.length;i++){
-   const [right,y]=points[i]
-   if(x<=right){
-    const [left,start]=points[i-1]
-    return start+(y-start)*(x-left)/(right-left)
-   }
-  }
-  return points.at(-1)[1]
- })
-}
-// Only the medallion changes metal. The open robe, gloves and fur share one plate.
-function finishKnockoutBelt(c,body){
- const [cx,cy,rx,ry]=[[515,665,65,62],[515,650,65,62],[512,729,82,72]][body];
- const frame=c.getImageData(cx-rx,cy-ry,2*rx,2*ry),p=frame.data;
- for(let j=0;j<p.length;j+=4){
-  const x=(j/4%frame.width+.5)/rx-1,y=(Math.floor(j/4/frame.width)+.5)/ry-1;
-  const edge=Math.min(1,(1-x*x-y*y)*8);
-  if(edge<=0)continue;
-  const gold=Math.min(1,Math.max(0,(p[j+1]-p[j+2]-5)/26))*edge;
-  const light=Math.min(245,p[j]*1.17);
-  p[j]+=(light*.91-p[j])*gold;
-  p[j+1]+=(light*.97-p[j+1])*gold;
-  p[j+2]+=(light*1.04-p[j+2])*gold;
- }
- c.putImageData(frame,cx-rx,cy-ry);
-}
-// Material pass on the transparent garment or vehicle, before hands and jewels.
-function championFinish(cv,id,cloth=false){
+// Champion finishes apply only to vehicles. Outfits keep their original artwork.
+function championFinish(cv,id){
  const c=cv.getContext('2d'),w=cv.width,h=cv.height
  const frame=c.getImageData(0,0,w,h),p=frame.data
- const collar=cloth&&collarBoundary(id,w)
  const [r,g,b]=[[165,86,255],[32,207,139],[45,128,255],[68,226,255],[250,49,67],[255,109,20],[255,191,65],[185,27,65]][id]
  for(let j=0;j<p.length;j+=4){
   if(!p[j+3])continue
   const x=j/4%w/w,y=Math.floor(j/4/w)/h
-  let mix=1
-  if(cloth&&y<.24){
-   const distance=y*450-collar[j/4%w]
-   if(distance<=-3)continue
-   const t=Math.min(1,(distance+3)/6)
-   mix=t*t*(3-2*t)
-  }
   const l=(p[j]*.28+p[j+1]*.57+p[j+2]*.15)/255
   const sat=Math.max(p[j],p[j+1],p[j+2])-Math.min(p[j],p[j+1],p[j+2])
   const t=x+.16*y
-  const stripe=!cloth&&y<.56&&((t>.68&&t<.733)||(t>.742&&t<.752))
-  const accent=cloth?(id!==6&&sat>38&&x>.39&&x<.61):stripe||sat>65&&l<.6
-  if(!cloth&&l<.065&&!stripe)continue
-  const v=cloth?Math.pow(l,id===6?.42:.51)*285:Math.pow(l,.73)*266
+  const stripe=y<.56&&((t>.68&&t<.733)||(t>.742&&t<.752))
+  const accent=stripe||sat>65&&l<.6
+  if(l<.065&&!stripe)continue
+  const v=Math.pow(l,.73)*266
   const a=accent?Math.min(1,l*1.35+(stripe?.24:.18)):0
   const light=accent?Math.max(0,l-.58)*400:v
-  p[j]+=(light*.94+a*r-p[j])*mix
-  p[j+1]+=(light*.98+a*g-p[j+1])*mix
-  p[j+2]+=(light*1.04+a*b-p[j+2])*mix
+  p[j]+=(light*.94+a*r-p[j])
+  p[j+1]+=(light*.98+a*g-p[j+1])
+  p[j+2]+=(light*1.04+a*b-p[j+2])
  }
  c.putImageData(frame,0,0)
- if(cloth){
-  c.save();c.setTransform(w/1024,0,0,h/1536,0,0)
-  c.globalCompositeOperation='source-atop'
-  const foil=c.createLinearGradient(0,0,1024,680)
-  ;['#25384b00','#fbffff44','#52689c25','#fff9ec55','#30395511'].forEach((v,n)=>foil.addColorStop(n/4,v))
-  c.fillStyle=foil
-  for(let y=276;y<340;y+=2){
-   c.globalAlpha=(y-276)/64
-   c.fillRect(0,y,1024,2)
-  }
-  c.globalAlpha=1;c.fillRect(0,340,1024,1196)
-  c.restore()
- }
  return cv
 }
 function drawVictoryStars(c,id,cups){
@@ -4122,7 +4056,7 @@ async function repeatArt(i,target,outfitCups){
   return championFinish(cv,7)
  }
  if(target===5||i===7)return prizeCar(i,0,true)
- const look={outfitCups,villaKit:{outfit:i,platinum:i},watch:'none'}
+ const look={outfitCups,villaKit:{outfit:i},watch:'none'}
  await loadWardrobe(look)
  return royalPortrait(look)
 }
