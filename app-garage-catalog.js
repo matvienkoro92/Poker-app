@@ -1415,7 +1415,8 @@ function drawSeriesHead(c,plate,x,y,w,h){
 }
 // Tailored lower layers are cropped at x=51, 240 art units wide and sampled at 3x.
 // The long robe and bathrobe have no independent trouser plate.
-function lowerLayer(id){return id===3||id===16?2:6}
+// The uncropped Knockout shorts include both inner glove halves.
+function lowerLayer(id){return id===3||id===16||id===21?2:6}
 // Coordinates in the same 342 x 522 space as the garment cutouts.
 // Keep the transparent silhouette intact and leave the portrait layer untouched.
 function atelierLight(c,x,y,rx,ry,rgb,opacity,angle=0){
@@ -2072,10 +2073,17 @@ function composeAtelier(canvas,rows,ids,b,layers,anchor,gala){
    ctx.drawImage(pants,51,y,240,pants.height/3);
   }else{
 
+   if(ids[2]===21){
+    // Trim studio remnants outside the shorts below the gloves.
+    if(b===2){
+     ctx.beginPath();ctx.rect(0,y,342,108);ctx.rect(89,y+107,164,85);ctx.clip();
+    }
+   }else{
    const hip=[128,115,98][b],thigh=[127,113,95][b];
   ctx.beginPath();ctx.moveTo(hip,y);ctx.lineTo([206,226,249][b],y);ctx.lineTo([208,228,251][b],y+90);
   ctx.lineTo([210,231,259][b],y+111);ctx.lineTo(342,y+126);ctx.lineTo(342,522);ctx.lineTo(0,522);ctx.lineTo(0,y+126);ctx.lineTo([121,106,84][b],y+111);
   ctx.lineTo(thigh,y+92);ctx.closePath();ctx.clip();
+   }
    ctx.drawImage(pants,0,y);
   }
   ctx.restore();
@@ -2413,7 +2421,10 @@ function atelierArt(v,zoom){
  const look=applyVillaLook({...defaults,...v});
  const id=v[prizePlate];
  if(id<7){
-  if(!zoom&&v.villaKit.platinum===id)championFinish(cv,id,true);
+  if(!zoom&&v.villaKit.platinum===id){
+   if(id===4)finishKnockoutBelt(c,frame.bodyIndex);
+   else championFinish(cv,id,true);
+  }
   drawVictoryStars(c,id,v.outfitCups);
  }
  if(body?.naturalWidth){
@@ -4019,6 +4030,22 @@ function collarBoundary(id,width){
   return points.at(-1)[1]
  })
 }
+// Only the medallion changes metal. The open robe, gloves and fur share one plate.
+function finishKnockoutBelt(c,body){
+ const [cx,cy,rx,ry]=[[515,665,65,62],[515,650,65,62],[512,729,82,72]][body];
+ const frame=c.getImageData(cx-rx,cy-ry,2*rx,2*ry),p=frame.data;
+ for(let j=0;j<p.length;j+=4){
+  const x=(j/4%frame.width+.5)/rx-1,y=(Math.floor(j/4/frame.width)+.5)/ry-1;
+  const edge=Math.min(1,(1-x*x-y*y)*8);
+  if(edge<=0)continue;
+  const gold=Math.min(1,Math.max(0,(p[j+1]-p[j+2]-5)/26))*edge;
+  const light=Math.min(245,p[j]*1.17);
+  p[j]+=(light*.91-p[j])*gold;
+  p[j+1]+=(light*.97-p[j+1])*gold;
+  p[j+2]+=(light*1.04-p[j+2])*gold;
+ }
+ c.putImageData(frame,cx-rx,cy-ry);
+}
 // Material pass on the transparent garment or vehicle, before hands and jewels.
 function championFinish(cv,id,cloth=false){
  const c=cv.getContext('2d'),w=cv.width,h=cv.height
@@ -4039,8 +4066,7 @@ function championFinish(cv,id,cloth=false){
   const sat=Math.max(p[j],p[j+1],p[j+2])-Math.min(p[j],p[j+1],p[j+2])
   const t=x+.16*y
   const stripe=!cloth&&y<.56&&((t>.68&&t<.733)||(t>.742&&t<.752))
-  const belt=y>.37&&y<.46&&sat>38&&p[j+1]>p[j+2]*1.3
-  const accent=cloth?(id===4?belt:id!==6&&sat>38&&x>.39&&x<.61):stripe||sat>65&&l<.6
+  const accent=cloth?(id!==6&&sat>38&&x>.39&&x<.61):stripe||sat>65&&l<.6
   if(!cloth&&l<.065&&!stripe)continue
   const v=cloth?Math.pow(l,id===6?.42:.51)*285:Math.pow(l,.73)*266
   const a=accent?Math.min(1,l*1.35+(stripe?.24:.18)):0
