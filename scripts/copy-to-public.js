@@ -421,6 +421,12 @@ const releaseHtml = path.join(publicDir, 'index.html');
 // Keep the hands screen independent of the lazy club news bundle.
 const winsSnapshot = JSON.parse(fs.readFileSync(path.join(root, 'club-news-recent.js'), 'utf8')
   .split('window.POKER_CLUB_NEWS_DATA = ')[1].trim().replace(/;$/, ''));
+const { buildPrizeRanking } = require('../lib/club-prize-ranking');
+const prizeRanking = buildPrizeRanking(winsSnapshot.winDays.flatMap(date => {
+  const rows = JSON.parse(fs.readFileSync(path.join(root, 'club-win-days', date + '.json'), 'utf8'));
+  return rows.map(row => ({ ...row, date }));
+}));
+fs.writeFileSync(path.join(publicDir, 'club-prize-ranking.json'), JSON.stringify(prizeRanking));
 const winsStamp = winsSnapshot.latestDate + ':' + winsSnapshot.rows.filter(row => row.dateLabel === winsSnapshot.latestDate && row.reward > 0).length;
 fs.writeFileSync(releaseHtml, fs.readFileSync(releaseHtml, 'utf8').replace(' data-feed-open ', ' data-feed-open data-wins-stamp="' + winsStamp + '" ').replace('<html ', '<html data-release-id="' + releaseId + '" '));
 // Stamp standalone game pages and every entry stylesheet/script with this exact release.

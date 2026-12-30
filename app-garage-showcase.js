@@ -36,7 +36,7 @@ function drawVehiclePreview(c,art){
 }
 async function carCanvas(c,look){
  const id=look.villaKit?.vehicle;
- const podium=c.closest('[data-day-rank]');
+ const podium=c.closest('[data-day-rank],#clubPrizeRanking .prize-stage');
  const d=c.parentElement?._yearShowcase||c.closest('.garage-showcase,[data-hall-showcase]')?._showcase;
  if(podium&&stockPodiumKart(d,look)){
   try{return drawVehiclePreview(c,await image('./assets/player-hall/wardrobe/vehicles/kart-podium.webp'))}

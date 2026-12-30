@@ -1447,7 +1447,7 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
 }
 .club-feed-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   background: #08141f;
   border: 1px solid #2b4252;
   padding: 3px;
@@ -1469,7 +1469,7 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
   background: linear-gradient(#ffe197, #eab352);
   color: #291a08;
 }
-/* Keep both tab buttons under the same finger, including Telegram's safe area. */
+/* Keep the feed tabs under the same finger, including Telegram's safe area. */
 body .home-friend-news-modal.home-friend-news-modal--club:has(.club-feed-bar) {
   top: max(0px, env(safe-area-inset-top, 0px), var(--tg-ui-top-clearance, 0px), var(--app-top-from-tg, 0px));
 }

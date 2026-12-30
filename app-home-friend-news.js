@@ -3071,6 +3071,159 @@
     if (typeof window.pokerHydrateGarageNews === "function") window.pokerHydrateGarageNews(list);
   }
 
+  window.pokerOpenPrizeRanking = function (navigation) {
+    if (el("clubPrizeRanking")) return;
+    const panel = document.createElement("dialog");
+    panel.id = "clubPrizeRanking";
+    panel.setAttribute("aria-labelledby", "clubPrizeTitle");
+    panel.innerHTML = `<header><svg class="prize-suit" viewBox="0 0 42 48" aria-hidden="true">
+      <defs><linearGradient id="prize-suit-gold" x2=".28" y2="1">
+        <stop stop-color="#fff5c4"/><stop offset=".46" stop-color="#f8c56d"/>
+        <stop offset=".84" stop-color="#a66714"/><stop offset="1" stop-color="#ffdc85"/>
+      </linearGradient></defs>
+      <path d="M21 1C15 11 1 19 1 30C1 40 14 42 20 33Q19 42 12 46H30Q23 42 22 33C28 42 41 40 41 30C41 19 27 11 21 1Z" stroke="#ffdb8e" stroke-width="1"/>
+      <path d="M21 2V32C14 42 2 38 2 30Q2 24 11 14Z" fill="#fff6bb" opacity=".16"/>
+      </svg><div><h2 id="clubPrizeTitle">Рейтинг по призовым</h2>` +
+      '<div class="prize-caption" role="status">Загружаем результаты…</div></div>' +
+      '<button type="button" aria-label="Закрыть рейтинг" data-prize-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></header>' +
+      '<nav aria-label="Период рейтинга">' +
+      ["Месяц", "Год", "Всё время"].map((label, i) =>
+        '<button type="button" data-prize-period="' + i + '" aria-pressed="' + (i === 0) + '">' + label + '</button>'
+      ).join("") + '</nav>' +
+      '<div class="prize-scroll" tabindex="0"></div><footer hidden></footer>';
+    panel.prepend(navigation);
+    document.body.appendChild(panel);
+    const list = panel.querySelector(".prize-scroll");
+    const caption = panel.querySelector(".prize-caption");
+    const footer = panel.querySelector("footer");
+    const buttons = panel.querySelectorAll("[data-prize-period]");
+    const month = new Date(Date.now() + 10800000).toISOString().slice(0, 7);
+    const year = month.slice(0, 4);
+    const monthName = new Date(month + "-01T12:00:00Z").toLocaleString("ru-RU", {month:"long", timeZone:"Europe/Moscow"});
+    const rubles = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
+    let period = 0, data, identity = [], standings = [];
+
+    const crown = `<svg class="prize-crown" aria-hidden="true" viewBox="0 0 72 44">
+      <defs><linearGradient id="wins-gold"><stop stop-color="#995315"/><stop offset=".18" stop-color="#ffdf72"/>
+      <stop offset=".34" stop-color="#9e5712"/><stop offset=".55" stop-color="#fffad2"/>
+      <stop offset=".76" stop-color="#eea82a"/><stop offset="1" stop-color="#9c570e"/></linearGradient></defs>
+      <g fill="url(#wins-gold)" stroke="#ffecac" stroke-width="1">
+      <path d="M12 34 6 13Q28 37 36 6Q44 37 66 13L60 34Q36 30 12 34Z"/>
+      <path d="M12 36Q36 32 60 36L59 41Q36 37 13 41Z"/>
+      <circle cx="6" cy="12" r="3"/><circle cx="36" cy="6" r="4.5"/><circle cx="66" cy="12" r="3"/></g></svg>`;
+    // Fine engraved lines sit behind the live garage canvases.
+    const engraving = `<svg class="prize-spade" viewBox="0 0 120 152" aria-hidden="true" fill="none" stroke="currentColor">
+      <path d="M60 2C48 34 2 49 2 92Q4 140 57 115L42 148H78L63 115Q116 140 118 92C118 49 72 34 60 2Z" stroke-width=".55"/>
+      <g stroke-width=".24">${Array.from({length:28}, (_,i) =>
+        `<path d="M60 2C${50+i} ${40+i} ${-15+i*2} ${47+i*3} 60 124M60 2C${70-i} ${40+i} ${135-i*2} ${47+i*3} 60 124"/>`
+      ).join("")}</g></svg>`;
+
+    function amount(row) {
+      return rubles.format(row.total / 100) + " ₽";
+    }
+
+    function medals(row) {
+      return '<span class="prize-medals">' + row.medals.map((count, i) =>
+        '<span aria-label="' + (i + 1) + ' место, раз: ' + count + '">' + count + '</span>'
+      ).join("") + '</span>';
+    }
+
+    function line(row, own) {
+      return '<span class="prize-row"><b>' + row.rank + '</b><span><strong>' +
+        (own ? '<i>Ты</i> ' : "") + esc(row.nick) + '</strong>' + medals(row) +
+        '</span><b>' + amount(row) + '</b></span>';
+    }
+
+    function personal() {
+      const me = identity.map(key => standings.find(row => row.key === key || row.aliases.includes(key))).find(Boolean);
+      footer.hidden = !me;
+      footer.innerHTML = me ? '<button type="button" data-prize-me aria-label="Перейти к своему месту">' +
+        line(me, true) + '</button>' : "";
+      footer.onclick = me ? () => {
+        const index = standings.indexOf(me);
+        const target = index < 3 ? list.querySelectorAll(".prize-leader")[index] :
+          list.querySelectorAll(".prize-row")[index - 3];
+        target.scrollIntoView({block: "center", behavior: "instant"});
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          target.animate([{backgroundColor:"#af792457"}, {backgroundColor:"transparent"}], {duration:1050});
+        }
+      } : null;
+    }
+
+    function render() {
+      buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === period)));
+      if (!data) return;
+      const prefix = [month, year, ""][period];
+      standings = [];
+      for (const player of data.players) {
+        const row = { ...player, total: 0, medals: [0, 0, 0] };
+        for (const [date, counts] of Object.entries(player.months)) {
+          if (!date.startsWith(prefix)) continue;
+          row.total += counts[0];
+          for (let i = 0; i < 3; i++) row.medals[i] += counts[i + 1];
+        }
+        if (row.total) standings.push(row);
+      }
+      standings.sort((a,b) => b.total - a.total || a.nick.localeCompare(b.nick, "ru"));
+      standings.forEach((row,i) => {
+        row.rank = i && row.total === standings[i-1].total ? standings[i-1].rank : i + 1;
+      });
+      const label = [monthName + " " + year, year + " год", "Всё время"][period];
+      caption.textContent = label + "  ·  Данные на " + data.latest.split("-").reverse().join(".");
+      const podium = standings.slice(0, 3).map(row => {
+        const art = clubNewsPersonalArt(row.nick) || "./assets/player-hall/salon-regular-384.webp";
+        const garage = window.pokerGarageNewsShowcaseHtml?.({}, clubProfileForNick(row.nick)?.id, {
+          inline: true, nick: row.nick
+        }) || "";
+        return '<div class="prize-leader" data-place="' + row.rank + '">' +
+          (row.rank === 1 ? crown : "") +
+          '<div class="prize-stage">' + engraving + garage + '<img src="' + esc(art) + '" alt=""><b>' + row.rank + '</b></div>' +
+          '<strong>' + esc(row.nick) + '</strong><small>' + amount(row) + '</small>' + medals(row) + '</div>';
+      }).join("");
+      list.innerHTML = standings.length ? '<div class="prize-podium">' + podium + '</div>' +
+        '<div class="prize-columns">Игроки · ' + standings.length + '<span>Призовые</span></div>' +
+        standings.slice(3).map(row => line(row, false)).join("") :
+        '<p>За этот период пока нет призовых.</p>';
+      list.scrollTop = 0;
+      window.pokerHydrateGarageNews?.(list);
+      personal();
+    }
+
+    async function load() {
+      caption.textContent = "Загружаем результаты…";
+      list.innerHTML = "";
+      try {
+        const version = window.POKER_CLUB_NEWS_DATA?.archiveVersion || document.documentElement.dataset.releaseId || "";
+        const response = await fetch("./club-prize-ranking.json?v=" + encodeURIComponent(version), { cache: "no-cache" });
+        if (!response.ok) throw Error("ranking");
+        data = await response.json();
+        if (panel.open) render();
+      } catch {
+        data = null;
+        caption.textContent = "Не удалось загрузить рейтинг";
+        list.innerHTML = '<button type="button" data-prize-retry>Повторить</button>';
+      }
+    }
+
+    panel.addEventListener("click", event => {
+      const tab = event.target.closest("[data-prize-period]");
+      if (tab) {
+        period = Number(tab.dataset.prizePeriod);
+        render();
+      } else if (event.target.closest("[data-prize-close]")) panel.close();
+      else if (event.target.closest("[data-prize-retry]")) load();
+    });
+    panel.addEventListener("close", () => panel.remove(), {once:true});
+    panel.showModal();
+    load();
+    Promise.resolve().then(() => window.loadCurrentProfileUserInfo?.()).then(info => {
+      if (!panel.open || !info?.ok || info.bound === false) return;
+      identity = [info.tournamentRatingNick, info.pokerPlusNickname, info.poker21Nickname, info.ratingNick]
+        .filter(Boolean).map(n => n.trim().toLowerCase());
+      personal();
+    }).catch(() => {});
+  };
+
   function renderModalList(rows, force) {
     var modal = el("homeFriendNewsModal");
     if (modal && modal.hidden && !force) return;
@@ -3480,6 +3633,7 @@
   }
 
   function closeModal() {
+    el("clubPrizeRanking")?.close();
     newsModalOpenSequence += 1;
     var modal = el("homeFriendNewsModal");
     if (!modal) return;

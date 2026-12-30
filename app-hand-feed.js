@@ -18,7 +18,7 @@
   feed.className = "hf";
   feed.hidden = true;
   feed.innerHTML =
-    '<header><button aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button><div class="hf-meta"><time></time><button data-ranking class="hf-rank-link" aria-label="Рейтинг и призы">Рейтинг</button><button data-copy-feed aria-label="Скопировать ссылку на раздел Раздачи" aria-live="polite">Скопировать ссылку</button></div><button data-progress aria-label="Мои раздачи и статистика">Раздачи ☰</button></header><div class="hf-source" hidden><span class="hf-street"></span><span class="hf-format"></span><span class="hf-counter"></span></div><div class="hf-track"><article></article></div>';
+    '<header><button aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></button><div class="hf-meta"><time></time><button data-ranking class="hf-rank-link" aria-label="Зачёт по раздачам и призы">Зачёт</button><button data-copy-feed aria-label="Скопировать ссылку на раздел Раздачи" aria-live="polite">Скопировать ссылку</button></div><button data-progress aria-label="Мои раздачи и статистика">Раздачи ☰</button></header><div class="hf-source" hidden><span class="hf-street"></span><span class="hf-format"></span><span class="hf-counter"></span></div><div class="hf-track"><article></article></div>';
   const clubButton = document.querySelector(".bottom-nav [data-feed-open]");
   let suspended = false, fromWins = false;
   function winsStamp() {
@@ -46,12 +46,36 @@
     group.className = "club-feed-switch";
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", "Лента");
-    group.innerHTML = ["Раздачи", "Победы"].map((name, i) =>
+    group.innerHTML = ["Раздачи", "Победы", "Рейтинг"].map((name, i) =>
       `<button type="button" aria-pressed="${i === active}">${name}</button>`
     ).join("");
-    const wins = group.lastElementChild;
+    const wins = group.children[1];
     wins.className = "club-wins-tab";
-    wins.insertAdjacentHTML("afterbegin", '<span aria-hidden="true">🏆</span>');
+    const ranking = group.children[2];
+    ranking.setAttribute("aria-label", "Рейтинг по призовым");
+    if (active !== 2) ranking.onclick = async () => {
+      if (ranking.disabled) return;
+      ranking.disabled = true;
+      try {
+        await Promise.all([
+          window.pokerEnsureLazyDomains?.(["home-news-feed"]),
+          window.pokerPrepareNewsModal?.() ?? window.pokerEnsureLazyDomains?.(["home-news-modal"]),
+        ]);
+        if (!group.getClientRects().length) return;
+        const navigation = tabs(2);
+        for (const index of [0, 1]) {
+          navigation.children[index].onclick = () => {
+            navigation.closest("dialog").close();
+            if (index !== active) group.children[index].click();
+          };
+        }
+        window.pokerOpenPrizeRanking(navigation);
+      } catch {
+        window.alert("Не удалось открыть рейтинг. Попробуй ещё раз.");
+      } finally {
+        ranking.disabled = false;
+      }
+    };
     return group;
   }
   window.pokerMountFeedTabs = (modal, switchToHands, dismiss, copy) => {
@@ -78,7 +102,7 @@
       else openHand(null, clubButton);
     };
     const group = tabs(0);
-    group.lastElementChild.onclick = async () => {
+    group.children[1].onclick = async () => {
       if (busy) return;
       suspended = true;
       feed.hidden = true;
