@@ -50,6 +50,14 @@ const exported = [
     0,
     [-3075000, -7500, 3292500, -67500, -67500, -67500, -7500],
   ],
+  [37, 213010, 0, 21301, [-105455, -200, -700, -1200, 85254]],
+  [38, 2860000, 0, 0, [-1410000, -5000, -35000, 1450000]],
+  [39, 5942400, 0, 0, [162000, 162000, -284000, -20000, -20000]],
+  [40, 125760, 0, 4401, [58479, -62880]],
+  [41, 2155000, 0, 0, [-1000000, 0, -100000, -5000, -50000, 0, 1155000]],
+  [42, 6643888, 0, 0, [-3276944, -7500, -7500, -67500, 3366944, -7500]],
+  [43, 701664, 0, 0, [383332, -5000, -5000, -5000, -5000, -318332, -45000]],
+  [44, 18993332, 0, 0, [9556666, -10000, -10000, -90000, -10000, -9436666]],
 ];
 function cards(text) {
   return text
@@ -102,3 +110,44 @@ for (const [number, pot, excess, commission, deltas] of exported) {
     }
   });
 }
+
+test("Poker21 #37–44 advice agrees with the trainer on all 32 streets", () => {
+  const {
+    decisions,
+    evaluate,
+    explainDecision,
+    seatRoles,
+  } = require("../hand-feed-catalog");
+  for (let n = 37; n <= 44; n++) {
+    const hand = hands.find((h) => h.number === n);
+    if (n === 44 || n === 42) {
+      assert.deepEqual(seatRoles(hand), [
+        "MP+1",
+        "CO",
+        "BTN",
+        "BB",
+        "UTG",
+        "MP",
+      ]);
+    }
+    if (n === 44) {
+      assert.equal(hand.recordedRiverBet, 11040000);
+      assert.equal(hand.recordedRiverBet - hand.actions.at(-2)[2], 2923334);
+    }
+    for (const [phase, decision] of decisions(hand).entries()) {
+      const key = hand.profile;
+      const { recommended, target } = evaluate(key, { phase, bit: 0 });
+      const answer = { phase, bit: recommended, size: target };
+      const result = evaluate(key, answer);
+      const lesson = explainDecision(key, answer, result);
+      const context = n + "/" + phase;
+      assert.equal(result.points, 100, context);
+      assert.equal(
+        hand.spots[phase][0],
+        decision.options[recommended] + ".",
+        context
+      );
+      assert.equal(lesson.detail, hand.spots[phase][1], context);
+    }
+  }
+});
