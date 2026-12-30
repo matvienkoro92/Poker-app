@@ -3071,17 +3071,17 @@
     if (typeof window.pokerHydrateGarageNews === "function") window.pokerHydrateGarageNews(list);
   }
 
-  window.pokerOpenPrizeRanking = function (navigation, initialData, fetchPrizes) {
+  window.pokerOpenPrizeRanking = function (navigation, initialData, fetchPrizes, initialPeriod = 0, feedLink) {
     if (el("clubPrizeRanking")) return;
     const panel = document.createElement("dialog");
     panel.id = "clubPrizeRanking";
     panel.setAttribute("aria-label", "Рейтинг по призовым");
-    panel.innerHTML = '<header>' +
-      '<button type="button" aria-label="Закрыть рейтинг" data-prize-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></header>' +
-      '<nav aria-label="Период рейтинга">' +
+    panel.innerHTML = '<header class="club-feed-bar">' +
+      '<button type="button" class="club-feed-copy" data-prize-copy aria-label="Скопировать ссылку на рейтинг" title="Скопировать ссылку на рейтинг"></button></header>' +
+      '<div class="prize-periods"><nav aria-label="Период рейтинга">' +
       ["Месяц", "Год", "Всё время"].map((label, i) =>
-        '<button type="button" data-prize-period="' + i + '" aria-pressed="' + (i === 0) + '">' + label + '</button>'
-      ).join("") + '</nav>' +
+        '<button type="button" data-prize-period="' + i + '" aria-pressed="' + (i === initialPeriod) + '">' + label + '</button>'
+      ).join("") + '</nav></div>' +
       '<div class="prize-caption" role="status"></div>' +
       '<div class="prize-scroll" tabindex="0"></div><footer hidden></footer>';
     panel.querySelector("header").prepend(navigation);
@@ -3093,7 +3093,7 @@
     const month = new Date(Date.now() + 10800000).toISOString().slice(0, 7);
     const year = month.slice(0, 4);
     const rubles = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
-    let period = 0, data, identity = [], standings = [];
+    let period = initialPeriod, data, identity = [], standings = [];
 
     const crown = `<svg class="prize-crown" aria-hidden="true" viewBox="0 0 72 44">
       <defs><linearGradient id="wins-gold"><stop stop-color="#995315"/><stop offset=".18" stop-color="#ffdf72"/>
@@ -3211,6 +3211,25 @@
       }
     }
 
+    const copy = panel.querySelector("[data-prize-copy]");
+    let resetCopy;
+    copy.onclick = async () => {
+      const link = feedLink("club_prizes_" + ["month", "year", "all"][period]);
+      try {
+        if (window.pokerCopyTextToClipboard) {
+          if (!await window.pokerCopyTextToClipboard(link)) throw Error();
+        } else await navigator.clipboard.writeText(link);
+        copy.classList.add("copied");
+        copy.setAttribute("aria-label", "Ссылка скопирована");
+        clearTimeout(resetCopy);
+        resetCopy = setTimeout(() => {
+          copy.classList.remove("copied");
+          copy.setAttribute("aria-label", copy.title);
+        }, 1600);
+      } catch {
+        window.prompt("Скопируй ссылку на рейтинг", link);
+      }
+    };
     panel.addEventListener("click", event => {
       const tab = event.target.closest("[data-prize-period]");
       if (tab) {
@@ -3248,7 +3267,11 @@
           '<span class="home-friend-news-modal__achievement-promo-side">' +
           (heroStandings[1] ? '<small class="home-friend-news-modal__achievement-promo-runner">2-е место ' + clubHeroStandingHtml(heroStandings[1], true) + '</small>' : '') +
           '<button type="button" class="home-friend-news-modal__achievement-promo-action" data-home-news-achievements-open aria-label="К победам"></button></span>' +
-        '<div class="awards-bell"><label><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0q5 1 5 9l2 3v2H3v-2l2-3q0-8 5-9M9 19h6a3 3 0 0 1-6 0"/></svg><input type="checkbox" role="switch" data-day-hero-push aria-label="Пуши о героях дня"' +
+        '<div class="awards-bell"><label title="Уведомления о героях дня">' +
+          '<svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor">' +
+          '<path d="M12.4 5a1.6 1.6 0 1 1 3.2 0v.8c3.5.8 5.3 3.6 5.3 7.7 0 2.4.7 3.7 2 5.1.7.9.2 2.1-1 2.1H6.1c-1.2 0-1.7-1.2-1-2.1 1.3-1.4 2-2.7 2-5.1 0-4.1 1.8-6.9 5.3-7.7zM11 22h6a3.1 3.1 0 0 1-6 0"/>' +
+          '<path class="bell-mute" d="M4 4l20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>' +
+          '<input type="checkbox" role="switch" data-day-hero-push aria-label="Пуши о героях дня"' +
           (dayHeroPushEnabled === true ? ' checked' : '') + (dayHeroPushBusy || dayHeroPushEnabled === null ? ' disabled' : '') + '></label>' +
           '<button type="button" class="awards-copy" data-copy-wins-link aria-label="Скопировать ссылку на победы" title="Скопировать ссылку">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg></button>' +

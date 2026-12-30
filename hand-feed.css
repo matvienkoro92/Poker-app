@@ -1210,9 +1210,6 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
   color: #a7bcc9;
   font-variant-numeric: tabular-nums;
 }
-.hf header.club-feed-bar {
-  gap: 4px;
-}
 .hf header.club-feed-bar [data-progress] {
   display: grid;
   grid-template-columns: 1fr 16px;
@@ -1386,7 +1383,7 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
   color: #80e6cf;
   font: 650 clamp(11px, 3.2vw, 13px) system-ui;
 }
-.hf [data-copy-feed]::before {
+.hf [data-copy-feed]::before, .club-feed-copy::before {
   content: "";
   width: 9px;
   height: 11px;
@@ -1413,15 +1410,15 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
   top: 0;
   z-index: 20;
   flex: none;
-  padding: 8px max(12px, (100% - 460px) / 2);
+  padding: 10px max(12px, (100% - 460px) / 2) 8px;
   background: #0a1018;
   border-bottom: 1px solid #ffffff12;
 }
-.home-friend-news-modal--club .club-feed-bar, .hf header.club-feed-bar {
+.home-friend-news-modal--club .club-feed-bar, header.club-feed-bar {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) clamp(96px, 28vw, 118px);
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
   align-items: center;
-  gap: clamp(5px, 1.8vw, 10px);
+  gap: 4px 6px;
   box-sizing: border-box;
 }
 .club-feed-bar > button, .hf header.club-feed-bar > button:first-child {
@@ -1429,12 +1426,14 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
   place-items: center;
   cursor: pointer;
   height: 40px;
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
-  border: 1px solid #2c4757;
+  border: 1px solid #285745;
   border-radius: 12px;
   padding: 0;
-  color: #d3e6ee;
-  background: #122531;
+  color: #c0d3ca;
+  background: #081b16;
   font: 650 13px system-ui;
 }
 .hf header.club-feed-bar [data-progress] {
@@ -1447,9 +1446,10 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
 }
 .club-feed-switch {
   display: grid;
+  gap: 4px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: #08141f;
-  border: 1px solid #2b4252;
+  background: #061712;
+  border: 1px solid #285745;
   padding: 3px;
   border-radius: 13px;
   height: 40px;
@@ -1461,8 +1461,10 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
   border: none;
   border-radius: 9px;
   cursor: pointer;
-  background: transparent;
-  color: #a7becb;
+  background: #081b16;
+  color: #c0d3ca;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px #ffffff08;
   font: 750 clamp(11px, 3.35vw, 15px)/1 system-ui;
 }
 .club-feed-switch button[aria-pressed="true"], .hf header .club-feed-switch button[aria-pressed="true"] {
@@ -1473,8 +1475,12 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
 body .home-friend-news-modal.home-friend-news-modal--club:has(.club-feed-bar) {
   top: max(0px, env(safe-area-inset-top, 0px), var(--tg-ui-top-clearance, 0px), var(--app-top-from-tg, 0px));
 }
-.home-friend-news-modal--club .club-feed-bar {
-  padding-top: 10px;
+.home-friend-news-modal--club .home-friend-news-modal__panel:has(.club-feed-bar) {
+  border-width: 0;
+  scrollbar-width: none;
+}
+.home-friend-news-modal--club .home-friend-news-modal__panel:has(.club-feed-bar)::-webkit-scrollbar {
+  display: none;
 }
 .hf:not([hidden]):has(.club-feed-bar) {
   padding-top: calc(10px + max(0px, env(safe-area-inset-top, 0px), var(--tg-ui-top-clearance, 0px), var(--app-top-from-tg, 0px)));
@@ -1625,9 +1631,22 @@ body .home-friend-news-modal.home-friend-news-modal--club:has(.club-feed-bar) {
 .hf-library button.hf-rank-link { width:100%; min-height:42px; }
 .hf .hf-source { gap:6px; padding:3px 0; }
 
-.hf .hf-meta [data-copy-feed] { font-size:0; width:32px; justify-content:center; }
-.hf .hf-meta [data-copy-feed]::before { width:12px; height:15px; }
-.hf .hf-meta [data-copy-feed].copied::before { content:"✓"; font-size:16px; border:0; box-shadow:none; }
+.club-feed-bar > button.club-feed-copy, .hf header.club-feed-bar > button.club-feed-copy {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #ffe2a0;
+  background: linear-gradient(#25372a,#0a1d15);
+  border-color: #80683c;
+  font-size: 0;
+  gap: 0;
+  padding: 0;
+}
+.club-feed-bar .club-feed-copy::before, .hf header [data-copy-feed]::before {
+  width:12px;height:15px;box-shadow:-3px 3px 0 -1px #15291d,-4px 4px 0 -1px currentColor;
+}
+.club-feed-bar > button.club-feed-copy.copied {color:#81ffce;border-color:currentColor}
+.club-feed-bar .club-feed-copy.copied::before {content:"✓";font-size:16px;border:0;box-shadow:none;margin:0;width:auto;height:auto;}
 dialog.hf-ranking {
   --side:clamp(10px,3vw,16px);
   --green:#77f3cc;
@@ -1748,7 +1767,6 @@ dialog.hf-ranking {
 @media (max-width: 420px) {
 
   .hf-meta button.hf-rank-link { flex: none; font-size: 12px; padding-inline: 5px; }
-  .hf .hf-meta [data-copy-feed] { flex: none; }
 }
 
 .hf-ranking .hf-prize-conditions {
@@ -1862,13 +1880,17 @@ dialog.hf-ranking {
 
 /* Keep the table at the same height when progress moves below the tabs. */
 .hf header.club-feed-bar {
-  grid-template-columns:36px 1fr clamp(102px,28vw,126px);
-  gap:4px 6px;
+  margin: 0 auto 4px;
   flex:none;
 }
-.hf header.club-feed-bar .club-feed-switch {grid-column:2/4;gap:4px;}
+.hf-details {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(102px,28vw,126px);
+  align-items: center;
+  column-gap: inherit;
+}
 .hf-meta {
-  grid-column:1/3;
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -1907,9 +1929,8 @@ dialog.hf-ranking {
   .hf .hf-meta .hf-rank-link::before {width:24px;height:24px;}
 }
 @media (max-width:355px) {
-  .hf header.club-feed-bar {column-gap:4px;}
+  .home-friend-news-modal--club .club-feed-bar, header.club-feed-bar {column-gap:4px;}
   .hf-meta time {letter-spacing:-.025em;}
-  .hf .hf-meta [data-copy-feed] {width:27px;}
   .hf-source .hf-counter {margin-right:0;padding-left:3px;}
   .hf .hf-source .hf-format {font-size:10px;}
 }
@@ -1951,11 +1972,7 @@ dialog.hf-ranking {
   padding:0;
   white-space:nowrap;
 }
-.hf header .club-feed-switch .club-wins-tab[aria-pressed="false"] {
-  background:linear-gradient(165deg,#542032,#30101e);
-  color:#fff1ce;
-  box-shadow:inset 0 0 0 1px #be804877;
-}
+
 .club-wins-tab span {font-size:1.04em;line-height:1;pointer-events:none}
 .club-wins-tab.has-new-wins::after {
   content:"";
@@ -1966,10 +1983,7 @@ dialog.hf-ranking {
   background:#ff434d;
   box-shadow:0 0 0 1.5px #481326,0 0 6px #ff384d99;
 }
-@media (max-width:360px) {
-  .hf header .club-feed-switch button.club-wins-tab,
-  .club-feed-switch button.club-wins-tab {font-size:10px;}
-}
+
 
 /* Per-decision coaching */
 dialog.hf-coach {

@@ -266,7 +266,7 @@
     // The deep-link router owns navigation, including links resolved after login.
     const dest=window.Telegram?.WebApp?.initDataUnsafe?.start_param||new URLSearchParams(location.search).get("startapp");
     if((draft.step==="keys" || draft.step==="entrance" || /^intro[0-3]$/.test(draft.step)) && (document.body.dataset.view==="raffles" ||
-      /^(raffles|schedule|garage|villa|player_hall|news|club_feed|club_news|profile_friends|daily_prediction|winter_rating|spring_rating|summer_rating)$/.test(dest) ||
+      /^(raffles|schedule|garage|villa|player_hall|news|club_feed|club_news|club_prizes_(?:month|year|all)|profile_friends|daily_prediction|winter_rating|spring_rating|summer_rating)$/.test(dest) ||
       window.pokerParseRaffleActiveStartParam?.(dest) || window.pokerParseRaffleCompletedStartParam?.(dest))){
       tour.defer();
       return;

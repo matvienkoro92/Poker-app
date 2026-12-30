@@ -131,6 +131,13 @@ function pokerInitHomeDeepLinks(opts) {
       if (refSplit && refSplit.routeStartParam) startParam = refSplit.routeStartParam;
     }
     if (window.pokerPlayerChatEnabled === false && /^club_chat(?:$|_dm)/.test(startParam)) return;
+    var prizeLink = /^club_prizes_(month|year|all)$/.exec(startParam);
+    if (prizeLink) {
+      openHomeModalDeepLink(function () {
+        return window.pokerOpenPrizeLink?.(["month", "year", "all"].indexOf(prizeLink[1]));
+      });
+      return;
+    }
     if (startParam === "hands") {
       openHomeModalDeepLink(function () {
         return typeof window.pokerOpenHandFeed === "function" && window.pokerOpenHandFeed();

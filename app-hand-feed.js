@@ -72,23 +72,8 @@
       if (ranking.disabled) return;
       ranking.disabled = true;
       ranking.textContent = "Загрузка…";
-      const prizes = fetchPrizes();
       try {
-        await Promise.all([
-          window.pokerEnsureScriptDomains?.(["home-news-feed"]),
-          window.pokerEnsureStyleDomains?.(["home-news-modal"]),
-        ]);
-        if (!group.getClientRects().length) return;
-        const navigation = tabs(2);
-        for (const index of [0, 1]) {
-          navigation.children[index].onclick = () => {
-            navigation.closest("dialog").close();
-            if (index !== active) group.children[index].click();
-          };
-        }
-        window.pokerOpenPrizeRanking(navigation, prizes, fetchPrizes);
-      } catch {
-        window.alert("Не удалось открыть рейтинг. Попробуй ещё раз.");
+        await openPrizes(0, group, active);
       } finally {
         ranking.textContent = "Рейтинг";
         ranking.disabled = false;
@@ -96,6 +81,44 @@
     };
     return group;
   }
+  async function openPrizes(period, group, active) {
+    const prizes = fetchPrizes();
+    try {
+      await Promise.all([
+        window.pokerEnsureScriptDomains?.(["home-news-feed"]),
+        window.pokerEnsureStyleDomains?.(["home-news-modal"]),
+      ]);
+      if (group && !group.getClientRects().length) return;
+      const navigation = tabs(2);
+      for (const index of [0, 1]) {
+        navigation.children[index].onclick = () => {
+          navigation.closest("dialog").close();
+          if (group) {
+            if (index !== active) group.children[index].click();
+          } else if (index === 0) window.pokerOpenHandFeed();
+          else window.pokerOpenClubNewsModal();
+        };
+      }
+      const back = feed.querySelector("header > button").cloneNode(true);
+      back.setAttribute("data-prize-close", "");
+      back.setAttribute("aria-label", "Закрыть рейтинг");
+      const controls = document.createDocumentFragment();
+      controls.append(back, navigation);
+      window.pokerOpenPrizeRanking(controls, prizes, fetchPrizes, period, feedLink);
+    } catch {
+      window.alert("Не удалось открыть рейтинг. Попробуй ещё раз.");
+    }
+  }
+  let pendingPrizeLink;
+  window.pokerOpenPrizeLink = period => {
+    const current = document.querySelector("#clubPrizeRanking[open]");
+    if (current) {
+      current.querySelector('[data-prize-period="' + period + '"][aria-pressed="false"]')?.click();
+    } else if (!pendingPrizeLink) {
+      pendingPrizeLink = openPrizes(period).finally(() => { pendingPrizeLink = null; });
+    }
+    return true;
+  };
   window.pokerMountFeedTabs = (modal, switchToHands, dismiss, copy) => {
     const panel = modal.querySelector(".home-friend-news-modal__panel");
     if (!panel || panel.querySelector(".club-feed-bar")) return;
@@ -107,7 +130,8 @@
     group.firstElementChild.onclick = switchToHands;
     const link = document.createElement("button");
     link.type = "button";
-    link.textContent = "Ссылка";
+    link.className = "club-feed-copy";
+    link.title = "Скопировать ссылку на победы клуба";
     link.setAttribute("aria-label", "Скопировать ссылку на победы клуба");
     link.onclick = () => copy("wins");
     bar.append(back, group, link);
@@ -136,8 +160,15 @@
         }
       }
     };
-    feed.querySelector(".hf-meta").before(group);
-    feed.querySelector("header").classList.add("club-feed-bar");
+    const bar = feed.querySelector("header");
+    const copy = bar.querySelector("[data-copy-feed]");
+    copy.classList.add("club-feed-copy");
+    copy.title = copy.getAttribute("aria-label");
+    const details = document.createElement("div");
+    details.className = "hf-details";
+    details.append(bar.querySelector(".hf-meta"), bar.querySelector("[data-progress]"));
+    bar.classList.add("club-feed-bar");
+    bar.append(group, copy, details);
   }
   document.body.append(feed);
   const article = feed.querySelector("article");
