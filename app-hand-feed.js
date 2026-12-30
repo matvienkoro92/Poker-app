@@ -41,6 +41,21 @@
     tab.setAttribute("aria-label", unread ? "Победы, есть новые результаты" : "Победы");
   }
   window.pokerMarkWinsSeen = () => updateWinsDot(true);
+  async function fetchPrizes() {
+    const version = document.documentElement.dataset.releaseId || window.POKER_CLUB_NEWS_DATA?.archiveVersion || "";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch("./club-prize-ranking.json?v=" + encodeURIComponent(version),
+        {cache:"no-cache", signal:controller.signal});
+      if (response.ok) return await response.json();
+    } catch {
+      // The panel offers a retry even if this request finishes before the scripts.
+    } finally {
+      clearTimeout(timeout);
+    }
+    return null;
+  }
   function tabs(active) {
     const group = document.createElement("div");
     group.className = "club-feed-switch";
@@ -56,10 +71,12 @@
     if (active !== 2) ranking.onclick = async () => {
       if (ranking.disabled) return;
       ranking.disabled = true;
+      ranking.textContent = "Загрузка…";
+      const prizes = fetchPrizes();
       try {
         await Promise.all([
-          window.pokerEnsureLazyDomains?.(["home-news-feed"]),
-          window.pokerPrepareNewsModal?.() ?? window.pokerEnsureLazyDomains?.(["home-news-modal"]),
+          window.pokerEnsureScriptDomains?.(["home-news-feed"]),
+          window.pokerEnsureStyleDomains?.(["home-news-modal"]),
         ]);
         if (!group.getClientRects().length) return;
         const navigation = tabs(2);
@@ -69,10 +86,11 @@
             if (index !== active) group.children[index].click();
           };
         }
-        window.pokerOpenPrizeRanking(navigation);
+        window.pokerOpenPrizeRanking(navigation, prizes, fetchPrizes);
       } catch {
         window.alert("Не удалось открыть рейтинг. Попробуй ещё раз.");
       } finally {
+        ranking.textContent = "Рейтинг";
         ranking.disabled = false;
       }
     };
@@ -1980,8 +1998,16 @@
     article.innerHTML = "<h2>Пока нет опубликованных раздач</h2>";
     feed.querySelector("[data-progress]").textContent = "Раздачи ☰";
   }
+  let listInFlight;
   async function openHand(position, button, token, viaWins = false) {
     if (busy) return;
+    // Start the list alongside the stylesheet and share it across rapid taps.
+    if (!localPreview && !listInFlight) {
+      listInFlight = request({ action: "list" })
+        .then(data => ({data}), error => ({error}))
+        .finally(() => { listInFlight = null; });
+    }
+    const pendingList = listInFlight;
     if (window.pokerEnsureStyleDomains) {
       try { await window.pokerEnsureStyleDomains(["hand-feed"]); }
       catch { window.alert("Не удалось загрузить оформление раздач. Попробуй ещё раз."); return; }
@@ -2014,8 +2040,9 @@
         }
         order = catalogOrder;
       } else {
-        const data = await request({ action: "list" });
+        const {data, error} = await pendingList;
         if (stamp !== generation) return;
+        if (error) throw error;
         applyList(data);
       }
     } catch (error) {

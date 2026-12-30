@@ -3071,27 +3071,20 @@
     if (typeof window.pokerHydrateGarageNews === "function") window.pokerHydrateGarageNews(list);
   }
 
-  window.pokerOpenPrizeRanking = function (navigation) {
+  window.pokerOpenPrizeRanking = function (navigation, initialData, fetchPrizes) {
     if (el("clubPrizeRanking")) return;
     const panel = document.createElement("dialog");
     panel.id = "clubPrizeRanking";
-    panel.setAttribute("aria-labelledby", "clubPrizeTitle");
-    panel.innerHTML = `<header><svg class="prize-suit" viewBox="0 0 42 48" aria-hidden="true">
-      <defs><linearGradient id="prize-suit-gold" x2=".28" y2="1">
-        <stop stop-color="#fff5c4"/><stop offset=".46" stop-color="#f8c56d"/>
-        <stop offset=".84" stop-color="#a66714"/><stop offset="1" stop-color="#ffdc85"/>
-      </linearGradient></defs>
-      <path d="M21 1C15 11 1 19 1 30C1 40 14 42 20 33Q19 42 12 46H30Q23 42 22 33C28 42 41 40 41 30C41 19 27 11 21 1Z" stroke="#ffdb8e" stroke-width="1"/>
-      <path d="M21 2V32C14 42 2 38 2 30Q2 24 11 14Z" fill="#fff6bb" opacity=".16"/>
-      </svg><div><h2 id="clubPrizeTitle">Рейтинг по призовым</h2>` +
-      '<div class="prize-caption" role="status">Загружаем результаты…</div></div>' +
+    panel.setAttribute("aria-label", "Рейтинг по призовым");
+    panel.innerHTML = '<header>' +
       '<button type="button" aria-label="Закрыть рейтинг" data-prize-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></header>' +
       '<nav aria-label="Период рейтинга">' +
       ["Месяц", "Год", "Всё время"].map((label, i) =>
         '<button type="button" data-prize-period="' + i + '" aria-pressed="' + (i === 0) + '">' + label + '</button>'
       ).join("") + '</nav>' +
+      '<div class="prize-caption" role="status"></div>' +
       '<div class="prize-scroll" tabindex="0"></div><footer hidden></footer>';
-    panel.prepend(navigation);
+    panel.querySelector("header").prepend(navigation);
     document.body.appendChild(panel);
     const list = panel.querySelector(".prize-scroll");
     const caption = panel.querySelector(".prize-caption");
@@ -3099,7 +3092,6 @@
     const buttons = panel.querySelectorAll("[data-prize-period]");
     const month = new Date(Date.now() + 10800000).toISOString().slice(0, 7);
     const year = month.slice(0, 4);
-    const monthName = new Date(month + "-01T12:00:00Z").toLocaleString("ru-RU", {month:"long", timeZone:"Europe/Moscow"});
     const rubles = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
     let period = 0, data, identity = [], standings = [];
 
@@ -3168,35 +3160,49 @@
       standings.forEach((row,i) => {
         row.rank = i && row.total === standings[i-1].total ? standings[i-1].rank : i + 1;
       });
-      const label = [monthName + " " + year, year + " год", "Всё время"][period];
-      caption.textContent = label + "  ·  Данные на " + data.latest.split("-").reverse().join(".");
+      caption.textContent = "";
       const podium = standings.slice(0, 3).map(row => {
         const art = clubNewsPersonalArt(row.nick) || "./assets/player-hall/salon-regular-384.webp";
-        const garage = window.pokerGarageNewsShowcaseHtml?.({}, clubProfileForNick(row.nick)?.id, {
-          inline: true, nick: row.nick
-        }) || "";
         return '<div class="prize-leader" data-place="' + row.rank + '">' +
           (row.rank === 1 ? crown : "") +
-          '<div class="prize-stage">' + engraving + garage + '<img src="' + esc(art) + '" alt=""><b>' + row.rank + '</b></div>' +
+          '<div class="prize-stage">' + engraving + '<img data-profile-avatar="' + esc(art) + '" alt=""><b>' + row.rank + '</b></div>' +
           '<strong>' + esc(row.nick) + '</strong><small>' + amount(row) + '</small>' + medals(row) + '</div>';
       }).join("");
+      list.scrollTop = 0;
       list.innerHTML = standings.length ? '<div class="prize-podium">' + podium + '</div>' +
         '<div class="prize-columns">Игроки · ' + standings.length + '<span>Призовые</span></div>' +
         standings.slice(3).map(row => line(row, false)).join("") :
         '<p>За этот период пока нет призовых.</p>';
-      list.scrollTop = 0;
-      window.pokerHydrateGarageNews?.(list);
       personal();
+      const podiumNode = list.firstElementChild;
+      if (!standings.length) return;
+      function showFallback(stage) {
+        const image = stage.querySelector("img[data-profile-avatar]");
+        if (image && !image.hasAttribute("src")) image.src = image.dataset.profileAvatar;
+      }
+      requestAnimationFrame(() => {
+        if (!panel.open || !list.contains(podiumNode)) return;
+        Promise.resolve(window.pokerEnsureScriptDomains?.(["news-portraits"])).then(() => {
+          if (!panel.open || !list.contains(podiumNode)) return;
+          podiumNode.querySelectorAll(".prize-stage").forEach((stage, i) => {
+            const nick = standings[i].nick;
+            const garage = window.pokerGarageNewsShowcaseHtml?.({}, clubProfileForNick(nick)?.id, {inline:true, nick});
+            if (garage && window.pokerHydrateGarageNews) stage.querySelector("img").insertAdjacentHTML("beforebegin", garage);
+            else showFallback(stage);
+          });
+          window.pokerHydrateGarageNews?.(list);
+        }).catch(() => {
+          if (panel.open && list.contains(podiumNode)) podiumNode.querySelectorAll(".prize-stage").forEach(showFallback);
+        });
+      });
     }
 
-    async function load() {
+    async function load(pending = fetchPrizes()) {
       caption.textContent = "Загружаем результаты…";
       list.innerHTML = "";
       try {
-        const version = window.POKER_CLUB_NEWS_DATA?.archiveVersion || document.documentElement.dataset.releaseId || "";
-        const response = await fetch("./club-prize-ranking.json?v=" + encodeURIComponent(version), { cache: "no-cache" });
-        if (!response.ok) throw Error("ranking");
-        data = await response.json();
+        data = await pending;
+        if (!data) throw Error("ranking");
         if (panel.open) render();
       } catch {
         data = null;
@@ -3215,7 +3221,7 @@
     });
     panel.addEventListener("close", () => panel.remove(), {once:true});
     panel.showModal();
-    load();
+    load(initialData);
     Promise.resolve().then(() => window.loadCurrentProfileUserInfo?.()).then(info => {
       if (!panel.open || !info?.ok || info.bound === false) return;
       identity = [info.tournamentRatingNick, info.pokerPlusNickname, info.poker21Nickname, info.ratingNick]
