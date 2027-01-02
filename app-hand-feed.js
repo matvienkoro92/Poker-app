@@ -1507,7 +1507,7 @@
         }</span>
  ${
    choice && h.enemy && i === villain && y !== 71
-     ? `<section class="hf-show ${x === 50 ? "below" : "beside"}">${cards(
+     ? `<section class="hf-show ${y === 10 && x !== 50 ? "top-pair" : x === 50 ? "below" : "beside"}">${cards(
          h.enemy
        )}</section>`
      : ""

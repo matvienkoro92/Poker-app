@@ -287,6 +287,18 @@ body:has(.hf:not([hidden])) #pokerAppUpdateButton {
   top: 98%;
   left: -5%;
 }
+/* At a seven-seat table the two top seats have no room on either side. */
+.hf-player:has(.hf-show.top-pair) img {
+  visibility: hidden;
+}
+.hf-show.top-pair {
+  top: -5px;
+  white-space: nowrap;
+}
+.hf-show.top-pair b {
+  width: min(10cqw, 6.8cqh);
+  font-size: min(4.5cqw, 3.8cqh);
+}
 .hf-show.beside {
   top: 18%;
   right: 100%;

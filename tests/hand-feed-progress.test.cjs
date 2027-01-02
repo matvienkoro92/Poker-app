@@ -107,16 +107,20 @@ test("The feed endpoint rejects unsigned answers and publication requests", asyn
   }
 });
 
-test("Poker21 archive numbers follow Moscow start times, newest shown first", () => {
+test("Poker21 keeps archive IDs on backfill and shows newest Moscow starts first", () => {
   const timeline = order.map(i => hands[i]);
   assert.equal(new Set(timeline.map(h => h.number)).size, timeline.length);
+  // The second Dec 30 batch overlaps the first. Keep both sets of public links stable.
+  for (const [i, row] of [287,1643,1840,3301,3602,5287,5494,154,1690,3218,4049,5256,5993,6790].entries())
+    assert.equal(timeline.find(h => h.profile === "pick" + row)?.number, 45 + i);
   timeline.forEach((h, i) => {
     assert.match(h.startedAt, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+03:00$/);
     assert.equal(h.time, h.startedAt.slice(11, 16));
     assert.ok(Number.isInteger(h.number) && h.number > 0);
     if (i) {
       assert.ok(Date.parse(h.startedAt) <= Date.parse(timeline[i-1].startedAt));
-      assert.ok(h.number < timeline[i-1].number);
+      if (h.startedAt === timeline[i-1].startedAt)
+        assert.ok(h.number < timeline[i-1].number);
     }
   });
 });
